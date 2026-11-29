@@ -1310,3 +1310,12 @@ Not done, needs the hub or owner:
 
 Tests: the seven new `scraper/test_*.py` files pass; the `tools/regress.sh
 --quick` result is in the commit message.
+
+### 2026-11-29 batch 3 (after b1a18c75 merged batches 1-2)
+
+Two more CRUSH static-table tenants: Meeks Pic-N-Pull (Martinsville VA, 903
+cars, VINs, arrivals to 11-25) and Midwest Pull N Save (Tulsa OK, 908 cars,
+arrivals to 11-17). One GET each. Tests `test_meeks.py`,
+`test_midwestpullnsave.py`. Midwest's colour column often says "UNKNOWN",
+published as given ("Unknown"). Ario still held (hub, 11-29); the three
+terms-blocked yards were emailed by the hub and are not added.
