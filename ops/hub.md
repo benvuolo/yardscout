@@ -4102,3 +4102,20 @@ until Friday 12-04, then put to the owner if still short.
   marks unchanged lists and holds frozen ones from new-arrival alerts.
   Recommendation put to the owner: a yard counts toward the public number
   only with a set-out (or a list change) in the last 30 days.
+
+## 2026-11-29 22:39 UTC ten new yards merged (b1a18c75); three permission asks sent
+
+The data builder pushed `data/new-yards-1129` (2 batches, 10 yards, about
+8,800 cars, 111 requests a scan on 9 hosts) and then stopped on the account's
+usage limit. Hub review: no workaround or name spoofing, every new reader on
+`YARDSCOUT_HEADERS`, robots and terms recorded per yard and none forbids
+use, the only shared-code change is an opt-in per-tenant header map in the
+CRUSH table reader. Merged with `--no-ff`; the 8 new tests pass, quick set
+87/0/0. The 22:23 UTC scan runs on the commit before the merge; the yards
+show from the next scan. Expected live count after it: 279 + 10 = 289, then
+284 if the five refusing yards drop. Permission asks sent (section G of
+`ops/yard-outreach-drafts.md`). Ario: the builder found
+`ario.autorecycler.io/robots.txt` disallowing `/yard/` for every crawler and
+added no Ario yard; the scanner reads Ario through its search functions, not
+those pages. Adding more Ario yards (Paul's other six and others) is put to
+the owner. Builder to be resumed from main.

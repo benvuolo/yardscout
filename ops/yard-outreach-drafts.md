@@ -581,3 +581,12 @@ phones only), Road Tested Parts group (Bessler's x2, Bluegrass, Raceway, RTP),
 Tri-State Iron & Metal (Pickers x3, Pipes), US Auto Supply, Pick Ur Part;
 Rupert's, Parts Galore, Chuck & Eddie's, Sunshine. Their sites' forms were not
 used.
+
+### G. Permission asks to fresh yards whose terms limit use (2026-11-29 22:39 UTC, sent by the hub)
+
+Found by the data builder (`scraper/INDEPENDENT_YARDS.md`, 2026-11-29 pass);
+addresses as the builder recorded them from the yards' own sites. Sent:
+Rigo@upullits.com (Littleton U-Pull-It, 1,091 cars), hello@ cc sales@
+centralfloridapickandpay.com (Central Florida Pick & Pay, 1,283), and
+cheryl@BlueandGoldAuto.com (Blue & Gold, about 1,600). Each asks for a yes by
+email before we list them; nothing is read for the app until one says yes.
