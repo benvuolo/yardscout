@@ -989,7 +989,11 @@ Tests: `test_meeks.py`, `test_midwestpullnsave.py`.
 Also checked in batch 3 and not added: U-Pull-It Auto Salvage of Paducah KY
 (now has a Wix site, self-service, no online list), U Pull & Save Auto Parts
 (Jonesboro AR; no online list), Planet Auto Self-Serve (planetauto.com answers
-a Cloudflare "DNS resolution error" page), Midtown Auto (HTTP 500).
+a Cloudflare "DNS resolution error" page), Midtown Auto (HTTP 500), and S&W
+Auto Parts U-Pull, U-Save (Lithonia GA; 624 cars with VINs behind its own
+`/api/inventory/vehicles`, but the endpoint reports `status: stale`, last
+synced 2026-11-02; registry `candidate`, a one-GET reader once it syncs, and
+its terms' copy clause should be read with the hub first).
 
 For the yards workstream (existing readers, not changed here): OKC
 Pull-A-Part's home page now shows a "New Arrivals" list with a Yard Date
