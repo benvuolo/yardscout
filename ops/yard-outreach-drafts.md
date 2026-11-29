@@ -531,3 +531,29 @@ Thanks,
 Ben
 YardScout
 
+
+### E. Call and email list for the VinPlus yards and the refusing yards (2026-11-29 16:25 UTC)
+
+From a read-only search (directories and the yards' own contact pages; the
+refusing yards' sites were not opened). Mostly directory data: verify on the
+first call. Gmail drafts (owner sends): San Antonio Pick-N-Pull
+customerservice@picknpullsa.com (`r-2328972686056657784`, from a directory
+listing; domain matches the yard's site) and 195 Used Auto Parts
+hwy195usedautoparts@gmail.com (`r-4776749104926894444`, one directory).
+
+| Yard | Phone | Source / confidence |
+|---|---|---|
+| Chesterfield Auto Parts (3 yards) | Richmond (804) 233-5481, Fort Lee (804) 732-9253, Southside (804) 744-0716 | their own contact page; high |
+| Go Pull-It Jacksonville / Tallahassee | (904) 674-6060 / (850) 878-4119 | their own pages; high. Gainesville GA (470) 280-2299 search snippet only; none for Atlanta East |
+| Tri-State Iron & Metal (Pickers x3, Pipes) | (870) 773-8409 | directory; one call may cover four yards |
+| 195 Used Auto Parts, Killeen | (254) 616-2886 | directory; medium |
+| San Antonio Pick-N-Pull | 210-298-2698 (or 210-298-5420) | directories disagree; medium |
+| US Auto Supply, Sterling Heights | 586-731-1616 | several directories agree |
+| Joliet U-Pull-It | (815) 723-3011 | directory; others listed too |
+| Bessler's Hebron / Louisville | 859-586-6877 / 502-912-8399 | search snippet of their group's page |
+| Prestige Pull-Your-Part, Houston | 832-770-9953 | directory; may be the sister scrap business's line |
+| Pick Ur Part, Lubbock | none found | |
+| Sunshine Auto Salvage, Orangeburg | 803-531-1008 | directories agree |
+| Rupert's U-Pull-It, Fredericksburg | 540-625-8065 | one directory |
+| Chuck & Eddie's, Southington | 860-629-8041 or 860-628-9684 | directories disagree |
+| Parts Galore, Detroit | (313) 245-2944 | low-quality source |
