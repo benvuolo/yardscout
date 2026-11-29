@@ -590,3 +590,6 @@ Rigo@upullits.com (Littleton U-Pull-It, 1,091 cars), hello@ cc sales@
 centralfloridapickandpay.com (Central Florida Pick & Pay, 1,283), and
 cheryl@BlueandGoldAuto.com (Blue & Gold, about 1,600). Each asks for a yes by
 email before we list them; nothing is read for the app until one says yes.
+- Bounce, 11-29: info@pullyourpart.com (the address on prestigepullyourpart.com)
+  does not exist. Re-sent to info@prestigescrapmetal.com (sister business at
+  the same address and phone; directory-sourced), asking them to pass it on.
