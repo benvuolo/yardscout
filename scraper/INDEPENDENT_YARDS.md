@@ -880,7 +880,7 @@ search results only), which the static-table reader could use after the
 usual robots and terms check.
 
 
-## 2026-11-29 — New-yards pass (branch `data/new-yards-1129`; 8 yards added, 13 checked and not added)
+## 2026-11-29 — New-yards pass (branch `data/new-yards-1129`; 10 yards added, 13 checked and not added)
 
 Asked by the hub for the owner (back above 300 live yards; 279 on 11-29).
 Every site was read under the scanner's own name (`YardScout/1.12`), robots.txt
@@ -901,11 +901,22 @@ categories. No competitor's site was opened.
 | Pull & Save Auto Parts — Mead WA (11125 N Market St) | `pullandsave` | 1,065 (97% VIN) | 2026-11-25 | (same) | 1 |
 | Lucky's Self Serve — Grand Rapids MI (1981 Alpine Ave NW) | `luckys` | 1,875 (all VIN) | 2026-11-29 | new `AUTOLISTING_SITES` table (Weller's plugin; Weller untouched) | 63 at 10 s |
 | Recyc-Auto — Napierville QC (660 montée Douglas) | `recycauto` | 323 | 2026-11-28 | new `fetch_recycauto_inventory` | 1 |
+| Jack's Used Auto Parts — Cincinnati OH (4500 Kellogg Ave) | `jacks` | 1,110 (1,172 rows, 62 without a model skipped) | 2026-11-27 ("Updated November 28") | `CRUSH_TABLE_SITES` entry | 1 |
+| Your Part — Hinesville GA (6880 US-84) | `yourpart` | 509 (stock ids) | 2026-11-25 ("Updated 11/29/26") | `CRUSH_TABLE_SITES` entry with two new per-tenant options | 1 |
 
-About 7,200 cars counted, plus U Jerk It's lot. First South Dakota (Ewe
-Pullet), first Spokane (Pull & Save) and first Québec (Recyc-Auto) yards.
-Requests added a scan: 109, on 7 hosts; the slowest is Lucky's (~15 min at
-its 10 s crawl-delay, overlapped with the other hosts like Weller).
+About 8,800 cars counted, plus U Jerk It's lot. First South Dakota (Ewe
+Pullet), first Spokane (Pull & Save), first Cincinnati independent (Jack's)
+and first Québec (Recyc-Auto) yards. Requests added a scan: 111, on 9 hosts;
+the slowest is Lucky's (~15 min at its 10 s crawl-delay, overlapped with the
+other hosts like Weller).
+
+CRUSH static-table reader, three per-tenant options (2026-11-29; no older
+tenant sets them, so Barry's, Hwy 82, Intermountain, Route 34 and Sunshine
+read exactly as before): `require_make_model` (skip a row without a make or a
+model; set on all four new tenants), `extra_fields` (Your Part's Image column
+carries the stock number) and `open_last_cell` (Your Part never closes its last
+`<td>`). The header key "Date Set in Yard" was added to the shared map; no
+older tenant has that header.
 
 Notes:
 - **Freshness.** Every yard has set-outs within the last two weeks except
@@ -935,7 +946,7 @@ Notes:
 
 Tests: `test_diyautoparts.py` (DIY + U-Wrench), `test_ewepullet.py`,
 `test_ujerkit.py`, `test_pullandsave.py`, `test_luckys.py`,
-`test_recycauto.py`; fixtures in `scraper/fixtures/<source>/` (real pages read
+`test_recycauto.py`, `test_jacks_yourpart.py`; fixtures in `scraper/fixtures/<source>/` (real pages read
 2026-11-29, trimmed to a few rows).
 
 Not added (registry has each):

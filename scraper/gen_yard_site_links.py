@@ -202,6 +202,8 @@ ENTRIES: list[tuple[str, str | None, str | None, str]] = [
      "per-yard list page (Pull & Save's own inventory host)"),
     (r"^lucky'?s self serve", "Lucky's Self Serve", None, "Grand Rapids MI"),
     (r"^recyc-auto", "Recyc-Auto", None, "Napierville QC (French-language list)"),
+    (r"^jack'?s used auto parts", "Jack's Used Auto Parts", None, "Cincinnati OH"),
+    (r"^your part - ", "Your Part", None, "Hinesville GA (anchored with the dash)"),
 ]
 
 

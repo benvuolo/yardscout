@@ -3608,6 +3608,64 @@
           "state": "ON"
         }
       ]
+    },
+    {
+      "name": "Jack's Used Auto Parts",
+      "status": "adapter-built",
+      "platform": "CRUSH static table (<table id=\"vehicles\">, 'Updated: <date time>') on /vehicleInventory.php, which the WordPress /vehicle-inventory/ page iframes - config-driven adapter CRUSH_TABLE_SITES['jacks'] (fetch_jacks_inventory, 2026-11-29)",
+      "website": "https://jacksusedautoparts.com",
+      "inventory_url": "https://jacksusedautoparts.com/vehicle-inventory/",
+      "api": {
+        "endpoint": "https://jacksusedautoparts.com/vehicleInventory.php",
+        "method": "GET",
+        "auth": "none",
+        "format": "html table (Year, Make, Model, Color, Engine, Vehicle Row, Arrival Date MM/DD/YY)",
+        "requests_per_scan": 1,
+        "notes": "ADAPTER BUILT 2026-11-29 (web search for the CRUSH table's column wording). 'self-serve pull and pay, 1,800 cars' (home page), Cincinnati OH. 1,172 rows on 2026-11-29 ('Updated: November 28, 2026 19:56:42'), newest arrival 11/27/26 (210 in November, 57 since 11-15); dates back to 2024-08 published as given; 62 rows with no model skipped (require_make_model) -> 1,110 cars. No VIN or stock -> row-hash ids jacks-{sha1[:12]}. Test: scraper/test_jacks_yourpart.py, fixture scraper/fixtures/jacks/."
+      },
+      "update_freshness": "'Updated: November 28, 2026'; newest arrival 2026-11-27 (read 2026-11-29)",
+      "robots": "allow (only a WP-Optimize json path disallowed), read 2026-11-29",
+      "tos_flags": "no terms page, checked 2026-11-29",
+      "locations": [
+        {
+          "name": "Jack's Used Auto Parts - Cincinnati",
+          "city": "Cincinnati",
+          "state": "OH",
+          "lat": 39.0974,
+          "lng": -84.4302,
+          "address": "4500 Kellogg Ave, Cincinnati, OH 45226",
+          "pin_basis": "Census geocoder exact address match (address from the yard's header)"
+        }
+      ]
+    },
+    {
+      "name": "Your Part",
+      "status": "adapter-built",
+      "platform": "CRUSH static table (<table id=\"vehicles\">, 'Updated: MM/DD/YY', last cell never closed, Image column holding the stock number) on WordPress - config-driven adapter CRUSH_TABLE_SITES['yourpart'] (fetch_yourpart_inventory, 2026-11-29; open_last_cell + extra_fields image->stock)",
+      "website": "https://yourpart.com",
+      "inventory_url": "https://yourpart.com/find-parts/",
+      "api": {
+        "endpoint": "https://yourpart.com/find-parts/",
+        "method": "GET",
+        "auth": "none",
+        "format": "html table (Year, Make, Model, Color, Engine, Vehicle Row, Arrival Date MM/DD/YY, Image = STK###### + photo)",
+        "requests_per_scan": 1,
+        "notes": "ADAPTER BUILT 2026-11-29 (web search for the CRUSH table's column wording). 'You Pull It - Bring your own tools, pull your own parts' (home page), Hinesville GA; footer names SA Recycling. 510 rows on 2026-11-29 ('Updated: 11/29/26'), arrivals 2026-05-07..11-25 (85 since 11-15); one row without a model skipped -> 509 cars, ids yourpart-{stock}. Photos (/photos/STK*.jpg) not taken. Test: scraper/test_jacks_yourpart.py, fixture scraper/fixtures/yourpart/."
+      },
+      "update_freshness": "'Updated: 11/29/26'; newest arrival 2026-11-25 (read 2026-11-29)",
+      "robots": "allow (wp-admin excepted), read 2026-11-29",
+      "tos_flags": "no terms page, checked 2026-11-29",
+      "locations": [
+        {
+          "name": "Your Part - Hinesville",
+          "city": "Hinesville",
+          "state": "GA",
+          "lat": 31.7678,
+          "lng": -81.6437,
+          "address": "6880 US Hwy 84, Hinesville, GA 31313",
+          "pin_basis": "Census geocoder exact address match (address from the yard's header)"
+        }
+      ]
     }
   ]
 }

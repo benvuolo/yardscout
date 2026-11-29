@@ -21816,6 +21816,10 @@ def refresh_chuckeddies_pricing_file() -> Path:
 #                that never remove departed cars); undated rows are kept
 #   headers      new tenants send YARDSCOUT_HEADERS (honest YardScout UA);
 #                Barry's keeps the scan's legacy HEADERS
+#   (2026-11-29, per tenant; no older tenant sets them, so their reads are
+#   unchanged) require_make_model: skip rows without a make or a model;
+#   extra_fields: {normalized header: field} on top of _CRUSH_TABLE_FIELDS;
+#   open_last_cell: also read rows whose last <td> is never closed
 # One INDEPENDENT_FETCHERS entry per host (thin wrappers below).
 #
 # Barry's U Pull It (barrysupullit.net — NOTE: .com is a parked lander) —
@@ -21834,6 +21838,7 @@ def refresh_chuckeddies_pricing_file() -> Path:
 BARRYS_PRICES_URL = "https://barrysupullit.net/part-pricing/"
 _BARRYS_ROW_RE = re.compile(r"<tr[^>]*>(.*?)</tr>", re.S)
 _CRUSH_TABLE_TH_RE = re.compile(r"<th[^>]*>(.*?)</th>", re.S)
+_CRUSH_TABLE_OPEN_TD_RE = re.compile(r"<td[^>]*>(.*?)(?=</td>|<td\b|$)", re.S)
 # Normalized <th> label (lowercase, letters/digits only) -> field.
 _CRUSH_TABLE_FIELDS = {
     "year": "year", "make": "make", "model": "model",
@@ -21938,6 +21943,7 @@ CRUSH_TABLE_SITES: dict[str, dict] = {
         "label": "DIY Auto Parts (Denmark TN)",
         "url": "http://diyautopartstn.com/inventory.php",
         "table_id": "vehicles",
+        "require_make_model": True,
         "id_prefix": "diyautoparts-",
         "max_age_days": 365,
         "yard": {"name": "DIY Auto Parts - Denmark", "city": "Denmark",
@@ -21957,9 +21963,52 @@ CRUSH_TABLE_SITES: dict[str, dict] = {
         "label": "Tri-State U-Wrench and Save (Jackson MO)",
         "url": "https://uwrenchandsave.com/inventory/",
         "table_id": "vehicles",
+        "require_make_model": True,
         "id_prefix": "uwrenchandsave-",
         "yard": {"name": "Tri-State U-Wrench and Save - Jackson", "city": "Jackson",
                  "state": "MO", "lat": 37.3634, "lng": -89.6299},
+    },
+    # Jack's Used Auto Parts (jacksusedautoparts.com, 4500 Kellogg Ave,
+    # Cincinnati OH): "self-serve pull and pay, 1,800 cars". Its
+    # /vehicle-inventory/ page iframes /vehicleInventory.php, which is the
+    # same <table id="vehicles"> (Year, Make, Model, Color, Engine, Vehicle
+    # Row, Arrival Date MM/DD/YY) under "Updated: <date time>". 1,172 rows on
+    # 2026-11-29 ("Updated: November 28, 2026 19:56:42"), newest arrival
+    # 11/27/26 (210 in November, 57 since 11-15); dates run back to 2024-08
+    # and are published as given. 62 rows have no model and are skipped
+    # (require_make_model) -> 1,110 cars. No VIN or stock -> row-hash ids. robots.txt:
+    # allow (one WP-Optimize json path disallowed). No terms page. Pin: Census
+    # geocoder exact match.
+    "jacks": {
+        "label": "Jack's Used Auto Parts (Cincinnati OH)",
+        "url": "https://jacksusedautoparts.com/vehicleInventory.php",
+        "table_id": "vehicles",
+        "require_make_model": True,
+        "id_prefix": "jacks-",
+        "yard": {"name": "Jack's Used Auto Parts - Cincinnati", "city": "Cincinnati",
+                 "state": "OH", "lat": 39.0974, "lng": -84.4302},
+    },
+    # Your Part (yourpart.com, 6880 US-84, Hinesville GA; footer "SA
+    # Recycling"): "You Pull It - Bring your own tools, pull your own parts".
+    # /find-parts/ is the same table (Year, Make, Model, Color, Engine,
+    # Vehicle Row, Arrival Date, Image) under "Updated: MM/DD/YY". Two
+    # quirks, both handled per tenant: the last cell (Image) is never closed
+    # (open_last_cell), and its text is the stock number (STK######) ahead of
+    # the photo, so the Image column is read as the stock (extra_fields). 510
+    # rows on 2026-11-29 ("Updated: 11/29/26"), arrivals 2026-05-07..11-25
+    # (85 since 11-15); one row (a 1985 "GM" with no model) is skipped -> 509.
+    # Photos (/photos/STK*.jpg) are not taken. robots.txt:
+    # allow (wp-admin excepted). No terms page. Pin: Census geocoder exact.
+    "yourpart": {
+        "label": "Your Part (Hinesville GA)",
+        "url": "https://yourpart.com/find-parts/",
+        "table_id": "vehicles",
+        "require_make_model": True,
+        "id_prefix": "yourpart-",
+        "open_last_cell": True,
+        "extra_fields": {"image": "stock"},
+        "yard": {"name": "Your Part - Hinesville", "city": "Hinesville",
+                 "state": "GA", "lat": 31.7678, "lng": -81.6437},
     },
 }
 # Back-compat names.
@@ -21994,8 +22043,9 @@ def fetch_crush_table_site(source: str) -> list[dict]:
     labels = [re.sub(r"[^a-z0-9]", "", html_mod.unescape(re.sub(r"<[^>]+>", "", t)).lower())
               for t in _CRUSH_TABLE_TH_RE.findall(m.group(1))]
     col = {}
+    extra_fields = site.get("extra_fields") or {}   # per-tenant header names (none before 2026-11-29)
     for i, lab in enumerate(labels):
-        field = _CRUSH_TABLE_FIELDS.get(lab)
+        field = extra_fields.get(lab) or _CRUSH_TABLE_FIELDS.get(lab)
         if field and field not in col:
             col[field] = i
     if not all(f in col for f in ("year", "make", "model")):
@@ -22010,9 +22060,15 @@ def fetch_crush_table_site(source: str) -> list[dict]:
     vehicles: list[dict] = []
     dupes: dict[str, int] = {}
     n_aged = 0
+    n_blank = 0
     for block in _BARRYS_ROW_RE.findall(m.group(1)):
         cells = [html_mod.unescape(re.sub(r"<[^>]+>", "", c)).strip()
                  for c in _FENIX_TD_RE.findall(block)]
+        if len(cells) < min_cells and site.get("open_last_cell"):
+            # The tenant's markup leaves a cell unclosed (Your Part: the last
+            # <td> runs to </tr>); read each cell up to the next cell or row end.
+            cells = [html_mod.unescape(re.sub(r"<[^>]+>", "", c)).strip()
+                     for c in _CRUSH_TABLE_OPEN_TD_RE.findall(block)]
         if len(cells) < min_cells:
             continue
 
@@ -22024,6 +22080,9 @@ def fetch_crush_table_site(source: str) -> list[dict]:
         color_s, vin_s, stock_s = cell("color"), cell("vin"), cell("stock")
         row_s, date_s = cell("row"), cell("date")
         if not year_s.isdigit():
+            continue
+        if site.get("require_make_model") and not (make_s and model_s):
+            n_blank += 1   # tenants from 2026-11-29: a car needs year, make AND model
             continue
         date_iso = ""
         dm = re.match(r"(\d{2})/(\d{2})/(\d{2})$", date_s)
@@ -22066,6 +22125,8 @@ def fetch_crush_table_site(source: str) -> list[dict]:
     if n_aged:
         print(f"  [{label}] dropped {n_aged} rows older than {max_age} days "
               f"(departed cars the export never removed)", file=sys.stderr)
+    if n_blank:
+        print(f"  [{label}] skipped {n_blank} rows without a make or model", file=sys.stderr)
     print(f"  [{label}] {len(unique)} vehicles", file=sys.stderr)
     return unique
 
@@ -22103,6 +22164,16 @@ def fetch_diyautoparts_inventory() -> list[dict]:
 def fetch_uwrenchandsave_inventory() -> list[dict]:
     """Tri-State U-Wrench and Save (Jackson MO) via the CRUSH static-table adapter."""
     return fetch_crush_table_site("uwrenchandsave")
+
+
+def fetch_jacks_inventory() -> list[dict]:
+    """Jack's Used Auto Parts (Cincinnati OH) via the CRUSH static-table adapter."""
+    return fetch_crush_table_site("jacks")
+
+
+def fetch_yourpart_inventory() -> list[dict]:
+    """Your Part (Hinesville GA) via the CRUSH static-table adapter."""
+    return fetch_crush_table_site("yourpart")
 
 
 # Intermountain Auto iPull publishes its price list at /pricelist/: one
@@ -26442,6 +26513,8 @@ INDEPENDENT_FETCHERS: list = [
     ("Pull & Save Auto Parts", fetch_pullandsave_inventory),        # Spokane Valley + Mead WA, 2 GETs
     ("Lucky's Self Serve", fetch_luckys_inventory),                 # Grand Rapids MI, 63 GETs at 10 s
     ("Recyc-Auto", fetch_recycauto_inventory),                      # Napierville QC, 1 GET
+    ("Jack's Used Auto Parts", fetch_jacks_inventory),              # Cincinnati OH, 1 GET
+    ("Your Part", fetch_yourpart_inventory),                        # Hinesville GA, 1 GET
 ]
 
 
