@@ -4046,3 +4046,22 @@ drop a scan or two earlier than the "about 04:30 UTC 11-25" given before.
   1; +3 since 11-21); visitors 30.7 a day (-22%, Thanksgiving week); watches
   36; Pro sheet 54 opens, 2 checkout taps, 2 bought; landed pages 86 views.
 - Free trial: still waiting on the owner (asked 11-27).
+
+## 2026-11-29 16:23 UTC owner: "I need to be at 300 yards, we need to figure out a way to get back to 300 yards asap"
+
+Live: 279 yards. Missing for outside reasons: 22 VinPlus, 6 Pull-N-Save, 3
+U-Pull-R (31); 5 more refuse GitHub's network and will drop (would be 274).
+"300+" is claimed in the site title and meta (`docs/index.html`), the App
+Store description and promotional text, and the Play full description; the
+in-app count is computed (`yardCountDisplay()`). Put to the owner: change the
+static "300+" until we are back over 300 (website now; store text needs their
+word).
+Started (hub): (1) a data builder on its own branch to add NEW self-service
+yards on platforms we already read (Ario, yardconnect-pro, iis-pro-upull,
+CRUSH MVC/table) and to re-check registry candidates (JDM, Southside, Santa
+Maria, Harold's, Paul's other locations, Ewe Pullet, Andersen); rules 2 and
+robots/terms binding, no VinPlus tenants, YardScout UA, pushes to its branch
+in batches for hub review; (2) a read-only search for published contact
+details of the 4 refusing yards with no address and the VinPlus yards (yard
+route is the strongest for VinPlus). Owner's part: send the VinPlus
+follow-up and the C&C and Pull-N-Save drafts; call one or two VinPlus yards.
