@@ -557,3 +557,27 @@ hwy195usedautoparts@gmail.com (`r-4776749104926894444`, one directory).
 | Rupert's U-Pull-It, Fredericksburg | 540-625-8065 | one directory |
 | Chuck & Eddie's, Southington | 860-629-8041 or 860-628-9684 | directories disagree |
 | Parts Galore, Detroit | (313) 245-2944 | low-quality source |
+
+### F. Sent by the hub on the owner's word (2026-11-29 16:30 UTC)
+
+Owner, 11-29: "Calling people at junkyards will not move the needle, I need
+those yards back asap so we can be at 300. Please draft and send emails as
+you see fit, don't make them look like AI slop please we need these yards
+back". Sent from the owner's Gmail, plain text, no links:
+
+| To | About | Address source |
+|---|---|---|
+| info@texnrewards.com | VinPlus follow-up (reply in the 11-24 thread) | owner |
+| autoparts@candcmetal.com | C&C Pick A Part: site turns away the scanner since 11-26 | mailto on their inventory page |
+| info@pullnsave.com | Pull-N-Save: 6 stores blank on their site again (reply in the 11-02 thread) | on file |
+| hwy195usedautoparts@gmail.com | 195 Used Auto Parts: ask them to tell VinPlus we're welcome | directory (none on their site) |
+| info@picknpullsa.com, cc customerservice@picknpullsa.com | San Antonio Pick-N-Pull: same ask | info@ on their own site; cc from a directory |
+| jolietupullit@gmail.com | Joliet U-Pull-It: same ask | their own site |
+| info@pullyourpart.com | Prestige Pull-Your-Part: same ask | contact block on prestigepullyourpart.com |
+| info@gopullit.com | Go Pull-It, 4 yards: same ask | their privacy policy page |
+
+No address found (own site, privacy pages, directories): Chesterfield (3,
+phones only), Road Tested Parts group (Bessler's x2, Bluegrass, Raceway, RTP),
+Tri-State Iron & Metal (Pickers x3, Pipes), US Auto Supply, Pick Ur Part;
+Rupert's, Parts Galore, Chuck & Eddie's, Sunshine. Their sites' forms were not
+used.

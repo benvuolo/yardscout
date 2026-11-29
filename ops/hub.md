@@ -4065,3 +4065,11 @@ in batches for hub review; (2) a read-only search for published contact
 details of the 4 refusing yards with no address and the VinPlus yards (yard
 route is the strongest for VinPlus). Owner's part: send the VinPlus
 follow-up and the C&C and Pull-N-Save drafts; call one or two VinPlus yards.
+
+## 2026-11-29 16:30 UTC owner: "send emails as you see fit"; 8 sent
+
+Owner rejected calling ("will not move the needle") and authorized sending.
+8 emails sent (list in `ops/yard-outreach-drafts.md` F): VinPlus follow-up,
+5 VinPlus yards (Go Pull-It covering 4, San Antonio, Joliet, Prestige, 195;
+8 of the 22 yards), C&C, Pull-N-Save. CLAUDE.md's email rule now records the
+owner's exception for yard and vendor emails. Replies to be read Monday.

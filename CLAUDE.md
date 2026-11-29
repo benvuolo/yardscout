@@ -70,6 +70,12 @@ yardscout.io@gmail.com, they/them). Accuracy and dependability come first.
   recepients"): a draft goes into the owner's Gmail only with a recipient
   address. With no confirmed address, keep the text in the workstream's ops
   file (`ops/yard-outreach-drafts.md` for outreach) and tell the owner which
-  address is missing. Sessions draft; the owner sends.
+  address is missing. Sessions draft; the owner sends. Exception (owner,
+  2026-11-29: "Please draft and send emails as you see fit, don't make them
+  look like AI slop please we need these yards back"): emails to yards and
+  their inventory vendors about listing them may be sent by the session, to
+  an address the business publishes (its own site first, a directory only
+  when it has none), never a guessed one; short, plain, first person. Log
+  each send in `ops/yard-outreach-drafts.md`.
 - Keep one session per workstream (`ops/README.md`). Do not take on another
   workstream's files in passing; note the need in that workstream's file.
