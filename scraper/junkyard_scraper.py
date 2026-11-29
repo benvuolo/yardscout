@@ -21069,8 +21069,36 @@ IIS_UPULL_SITES: dict[str, dict] = {
                                "lat": 39.2006, "lng": -94.402},
         },
     },
-    # NOT HERE: Grandpa John's (WI25) is live via ARIO_CHAINS['grandpajohns'];
-    # Ewe Pullet (SD) still renders 0 cards (yard-hunt 2026-10-27).
+    # Ewe Pullet (Nordstrom's), ewepullet.com, Garretson SD (NE of Sioux
+    # Falls) — 2026-11-29, first South Dakota yard. Same plugin (upullurgid
+    # PP93). From 2026-10-27 to 11-17 every deck page rendered "No Results
+    # Found"; on 11-29 the deck is back: 3 pages, 500 + 500 + 130 = 1,130
+    # cards (1,128 distinct stock numbers), all Location "Ewe Pullet", 1,078
+    # (96%) with a 17-character VIN. The
+    # yard hides the Set Date line (their CSS: "Hide Set Date (last line on
+    # the vehicle cards)") and the cards carry none, so dateAdded stays ""
+    # (go2upullit precedent; never invented). Freshness basis: the deck is
+    # newest-first and its first 114 cards carry the plugin's green FRESH
+    # ribbon ("Fresh Set"). Photos are on nordstromsauto.com, not URG's
+    # CloudFront, so _iis_upull_photo_codes finds none (no photos).
+    # robots.txt: allow all, admin-ajax allowed; no terms page (privacy and
+    # cookie policies only). Pin: Census geocoder exact match for the site's
+    # header address, 47989 255th St, Garretson SD 57030.
+    "ewepullet": {
+        "label": "Ewe Pullet (Garretson SD)",
+        "page_url": "https://ewepullet.com/inventory/ANY/ANY/?k=1{urg_q}&pagenum={n}",
+        "urg_ids": [None],
+        "page_size": None,
+        "max_pages": 20,
+        "delay": 2.5,
+        "inventory_url": "https://ewepullet.com/inventory/ANY/ANY/?k=1",
+        "yards": {
+            "Ewe Pullet": {"code": "garretson", "name": "Ewe Pullet - Garretson",
+                           "city": "Garretson", "state": "SD",
+                           "lat": 43.6886, "lng": -96.6224},
+        },
+    },
+    # NOT HERE: Grandpa John's (WI25) is live via ARIO_CHAINS['grandpajohns'].
 }
 # Set Date is OPTIONAL (go2upullit cards have none): group 7 is the whole
 # Set Date field ("" when absent), group 8 its value.
@@ -21273,6 +21301,11 @@ def fetch_aesop_inventory() -> list[dict]:
 def fetch_midwayupull_inventory() -> list[dict]:
     """Midway U-Pull (Muncie/Kansas City KS + Liberty MO) via iis-pro-upull."""
     return fetch_iis_upull_site("midwayupull")
+
+
+def fetch_ewepullet_inventory() -> list[dict]:
+    """Ewe Pullet (Garretson SD) via iis-pro-upull (2026-11-29)."""
+    return fetch_iis_upull_site("ewepullet")
 
 
 # Go Pull-It (gopullit.com) — 4 yards: Jacksonville FL, Atlanta East
@@ -21783,6 +21816,10 @@ def refresh_chuckeddies_pricing_file() -> Path:
 #                that never remove departed cars); undated rows are kept
 #   headers      new tenants send YARDSCOUT_HEADERS (honest YardScout UA);
 #                Barry's keeps the scan's legacy HEADERS
+#   (2026-11-29, per tenant; no older tenant sets them, so their reads are
+#   unchanged) require_make_model: skip rows without a make or a model;
+#   extra_fields: {normalized header: field} on top of _CRUSH_TABLE_FIELDS;
+#   open_last_cell: also read rows whose last <td> is never closed
 # One INDEPENDENT_FETCHERS entry per host (thin wrappers below).
 #
 # Barry's U Pull It (barrysupullit.net — NOTE: .com is a parked lander) —
@@ -21801,6 +21838,7 @@ def refresh_chuckeddies_pricing_file() -> Path:
 BARRYS_PRICES_URL = "https://barrysupullit.net/part-pricing/"
 _BARRYS_ROW_RE = re.compile(r"<tr[^>]*>(.*?)</tr>", re.S)
 _CRUSH_TABLE_TH_RE = re.compile(r"<th[^>]*>(.*?)</th>", re.S)
+_CRUSH_TABLE_OPEN_TD_RE = re.compile(r"<td[^>]*>(.*?)(?=</td>|<td\b|$)", re.S)
 # Normalized <th> label (lowercase, letters/digits only) -> field.
 _CRUSH_TABLE_FIELDS = {
     "year": "year", "make": "make", "model": "model",
@@ -21809,6 +21847,7 @@ _CRUSH_TABLE_FIELDS = {
     "stock": "stock", "stocknumber": "stock", "stockno": "stock",
     "row": "row", "vehiclerow": "row", "rowno": "row",
     "arrivaldate": "date", "arrived": "date", "datesetout": "date", "dateset": "date",
+    "datesetinyard": "date",  # 2026-11-29, Tri-State U-Wrench and Save (no older tenant has it)
     "engine": "engine", "reference": "engine", "location": "location",
 }
 CRUSH_TABLE_SITES: dict[str, dict] = {
@@ -21888,6 +21927,89 @@ CRUSH_TABLE_SITES: dict[str, dict] = {
         "yard": {"name": "Sunshine Auto Salvage - Orangeburg", "city": "Orangeburg",
                  "state": "SC", "lat": 33.4752, "lng": -80.8787},
     },
+    # --- 2026-11-29 (data/new-yards-1129): two more tenants, both read under
+    # the scanner's own name (no "headers" key = YARDSCOUT_HEADERS). ---
+    # DIY Auto Parts (diyautopartstn.com, Denmark TN, between Jackson and
+    # Memphis): "a self service auto parts salvage yard", $2 admission.
+    # /inventory.php is one <table id="vehicles">: Year, Make, Model, Color,
+    # Vehicle Row, Arrival Date (MM/DD/YY). No VIN or stock -> row-hash ids.
+    # 622 rows on 2026-11-29, newest arrival 11/25/26 (80 in November). Two
+    # rows are dated more than a year back (07/22/15, 08/07/25); the 365-day
+    # floor (Bevell's guard) drops them -> 620. http only: the https certificate does not
+    # verify (Budget Bartow precedent). robots.txt: none (404). No terms page
+    # (home, about, yard information, price list only). Pin: Census geocoder
+    # exact match for 677 Betty Manley Rd, Denmark TN 38391.
+    "diyautoparts": {
+        "label": "DIY Auto Parts (Denmark TN)",
+        "url": "http://diyautopartstn.com/inventory.php",
+        "table_id": "vehicles",
+        "require_make_model": True,
+        "id_prefix": "diyautoparts-",
+        "max_age_days": 365,
+        "yard": {"name": "DIY Auto Parts - Denmark", "city": "Denmark",
+                 "state": "TN", "lat": 35.5573, "lng": -88.9059},
+    },
+    # Tri-State U-Wrench and Save (uwrenchandsave.com, Jackson MO, Cape
+    # Girardeau area): "Self-Service, Used Auto Parts". /inventory/ is one
+    # <table id="vehicles"> under "Inventory Updated: MM/DD/YY": Year, Make,
+    # Model, Color, Engine, Stock#, Vehicle Row, Date Set in Yard. 1,140 rows
+    # on 2026-11-29, every one with a stock number (STK######, the id basis),
+    # newest set date 11/24/26 (11 since 11-15), "Updated: 11/26/26". A slow
+    # lot: set dates run back to 2018 and are published as the yard gives
+    # them (no max_age: the export is current, nothing shows they left).
+    # robots.txt: "User-Agent: * / Disallow:" (allow all). No terms page.
+    # Pin: Census geocoder exact match for 3310 Old Cape Rd, Jackson MO 63755.
+    "uwrenchandsave": {
+        "label": "Tri-State U-Wrench and Save (Jackson MO)",
+        "url": "https://uwrenchandsave.com/inventory/",
+        "table_id": "vehicles",
+        "require_make_model": True,
+        "id_prefix": "uwrenchandsave-",
+        "yard": {"name": "Tri-State U-Wrench and Save - Jackson", "city": "Jackson",
+                 "state": "MO", "lat": 37.3634, "lng": -89.6299},
+    },
+    # Jack's Used Auto Parts (jacksusedautoparts.com, 4500 Kellogg Ave,
+    # Cincinnati OH): "self-serve pull and pay, 1,800 cars". Its
+    # /vehicle-inventory/ page iframes /vehicleInventory.php, which is the
+    # same <table id="vehicles"> (Year, Make, Model, Color, Engine, Vehicle
+    # Row, Arrival Date MM/DD/YY) under "Updated: <date time>". 1,172 rows on
+    # 2026-11-29 ("Updated: November 28, 2026 19:56:42"), newest arrival
+    # 11/27/26 (210 in November, 57 since 11-15); dates run back to 2024-08
+    # and are published as given. 62 rows have no model and are skipped
+    # (require_make_model) -> 1,110 cars. No VIN or stock -> row-hash ids. robots.txt:
+    # allow (one WP-Optimize json path disallowed). No terms page. Pin: Census
+    # geocoder exact match.
+    "jacks": {
+        "label": "Jack's Used Auto Parts (Cincinnati OH)",
+        "url": "https://jacksusedautoparts.com/vehicleInventory.php",
+        "table_id": "vehicles",
+        "require_make_model": True,
+        "id_prefix": "jacks-",
+        "yard": {"name": "Jack's Used Auto Parts - Cincinnati", "city": "Cincinnati",
+                 "state": "OH", "lat": 39.0974, "lng": -84.4302},
+    },
+    # Your Part (yourpart.com, 6880 US-84, Hinesville GA; footer "SA
+    # Recycling"): "You Pull It - Bring your own tools, pull your own parts".
+    # /find-parts/ is the same table (Year, Make, Model, Color, Engine,
+    # Vehicle Row, Arrival Date, Image) under "Updated: MM/DD/YY". Two
+    # quirks, both handled per tenant: the last cell (Image) is never closed
+    # (open_last_cell), and its text is the stock number (STK######) ahead of
+    # the photo, so the Image column is read as the stock (extra_fields). 510
+    # rows on 2026-11-29 ("Updated: 11/29/26"), arrivals 2026-05-07..11-25
+    # (85 since 11-15); one row (a 1985 "GM" with no model) is skipped -> 509.
+    # Photos (/photos/STK*.jpg) are not taken. robots.txt:
+    # allow (wp-admin excepted). No terms page. Pin: Census geocoder exact.
+    "yourpart": {
+        "label": "Your Part (Hinesville GA)",
+        "url": "https://yourpart.com/find-parts/",
+        "table_id": "vehicles",
+        "require_make_model": True,
+        "id_prefix": "yourpart-",
+        "open_last_cell": True,
+        "extra_fields": {"image": "stock"},
+        "yard": {"name": "Your Part - Hinesville", "city": "Hinesville",
+                 "state": "GA", "lat": 31.7678, "lng": -81.6437},
+    },
 }
 # Back-compat names.
 BARRYS_INVENTORY_URL = CRUSH_TABLE_SITES["barrys"]["url"]
@@ -21921,8 +22043,9 @@ def fetch_crush_table_site(source: str) -> list[dict]:
     labels = [re.sub(r"[^a-z0-9]", "", html_mod.unescape(re.sub(r"<[^>]+>", "", t)).lower())
               for t in _CRUSH_TABLE_TH_RE.findall(m.group(1))]
     col = {}
+    extra_fields = site.get("extra_fields") or {}   # per-tenant header names (none before 2026-11-29)
     for i, lab in enumerate(labels):
-        field = _CRUSH_TABLE_FIELDS.get(lab)
+        field = extra_fields.get(lab) or _CRUSH_TABLE_FIELDS.get(lab)
         if field and field not in col:
             col[field] = i
     if not all(f in col for f in ("year", "make", "model")):
@@ -21937,9 +22060,15 @@ def fetch_crush_table_site(source: str) -> list[dict]:
     vehicles: list[dict] = []
     dupes: dict[str, int] = {}
     n_aged = 0
+    n_blank = 0
     for block in _BARRYS_ROW_RE.findall(m.group(1)):
         cells = [html_mod.unescape(re.sub(r"<[^>]+>", "", c)).strip()
                  for c in _FENIX_TD_RE.findall(block)]
+        if len(cells) < min_cells and site.get("open_last_cell"):
+            # The tenant's markup leaves a cell unclosed (Your Part: the last
+            # <td> runs to </tr>); read each cell up to the next cell or row end.
+            cells = [html_mod.unescape(re.sub(r"<[^>]+>", "", c)).strip()
+                     for c in _CRUSH_TABLE_OPEN_TD_RE.findall(block)]
         if len(cells) < min_cells:
             continue
 
@@ -21951,6 +22080,9 @@ def fetch_crush_table_site(source: str) -> list[dict]:
         color_s, vin_s, stock_s = cell("color"), cell("vin"), cell("stock")
         row_s, date_s = cell("row"), cell("date")
         if not year_s.isdigit():
+            continue
+        if site.get("require_make_model") and not (make_s and model_s):
+            n_blank += 1   # tenants from 2026-11-29: a car needs year, make AND model
             continue
         date_iso = ""
         dm = re.match(r"(\d{2})/(\d{2})/(\d{2})$", date_s)
@@ -21993,6 +22125,8 @@ def fetch_crush_table_site(source: str) -> list[dict]:
     if n_aged:
         print(f"  [{label}] dropped {n_aged} rows older than {max_age} days "
               f"(departed cars the export never removed)", file=sys.stderr)
+    if n_blank:
+        print(f"  [{label}] skipped {n_blank} rows without a make or model", file=sys.stderr)
     print(f"  [{label}] {len(unique)} vehicles", file=sys.stderr)
     return unique
 
@@ -22020,6 +22154,26 @@ def fetch_sunshine_inventory() -> list[dict]:
 def fetch_ifipull_inventory() -> list[dict]:
     """Intermountain Auto iPull (Idaho Falls ID) via the CRUSH static-table adapter."""
     return fetch_crush_table_site("ifipull")
+
+
+def fetch_diyautoparts_inventory() -> list[dict]:
+    """DIY Auto Parts (Denmark TN) via the CRUSH static-table adapter."""
+    return fetch_crush_table_site("diyautoparts")
+
+
+def fetch_uwrenchandsave_inventory() -> list[dict]:
+    """Tri-State U-Wrench and Save (Jackson MO) via the CRUSH static-table adapter."""
+    return fetch_crush_table_site("uwrenchandsave")
+
+
+def fetch_jacks_inventory() -> list[dict]:
+    """Jack's Used Auto Parts (Cincinnati OH) via the CRUSH static-table adapter."""
+    return fetch_crush_table_site("jacks")
+
+
+def fetch_yourpart_inventory() -> list[dict]:
+    """Your Part (Hinesville GA) via the CRUSH static-table adapter."""
+    return fetch_crush_table_site("yourpart")
 
 
 # Intermountain Auto iPull publishes its price list at /pricelist/: one
@@ -24213,6 +24367,30 @@ CRUSH_MVC_SITES: dict[str, dict] = {
              "state": "MO", "lat": 37.6967, "lng": -92.6280},
         ],
     },
+    # U Jerk It - Hwy 60 Pick & Pay (ujerkit.com, Rack Auto Parts Inc.,
+    # Mulberry FL, between Lakeland and Bartow) — 2026-11-29. "Self-Serive
+    # [sic] Auto Parts", same app as S&S: server-rendered #car-make select
+    # (37 makes), multipart POST per make to /Home/Inventory. Columns YEAR,
+    # MAKE, MODEL, COLOR, REFERENCE (a 4-digit yard reference, kept in the
+    # hash like M&M's), ROW, ARRIVAL DATE (MM/DD/YYYY). Probe 2026-11-29:
+    # Ford 175 cars (newest 10/30/2026), Honda 63 (newest 11/25/2026, 10
+    # since 11-15). The old rackautoparts.s3softwaresolutions.com host is
+    # dead; this is the yard's own domain. robots.txt: none (404). No terms
+    # page (Returns & Exchanges and Yard Rules only). Read under the
+    # scanner's own name. Pin: Census geocoder exact match for 4375 State Rd
+    # 60, Mulberry FL 33860.
+    "ujerkit": {
+        "label": "U Jerk It - Hwy 60 Pick & Pay (Mulberry FL)",
+        "base": "https://www.ujerkit.com",
+        "page_path": "/Home/Inventory",
+        "search_path": "/Home/Inventory",
+        "headers": "yardscout",
+        "yards": [
+            {"yard_id": None, "code": "mulberry",
+             "name": "U Jerk It Hwy 60 Pick & Pay - Mulberry", "city": "Mulberry",
+             "state": "FL", "lat": 27.9230, "lng": -82.0296},
+        ],
+    },
 }
 
 
@@ -24419,6 +24597,11 @@ def fetch_cpsupullit_inventory() -> list[dict]:
 def fetch_ssupullit_inventory() -> list[dict]:
     """S&S U-Pull-It (Lebanon MO) via the CRUSH MVC adapter."""
     return fetch_crush_mvc_site("ssupullit")
+
+
+def fetch_ujerkit_inventory() -> list[dict]:
+    """U Jerk It - Hwy 60 Pick & Pay (Mulberry FL) via the CRUSH MVC adapter."""
+    return fetch_crush_mvc_site("ujerkit")
 
 
 def _crush_mvc_price_columns(page: str) -> tuple[int, int, int]:
@@ -25828,6 +26011,345 @@ def fetch_standardupic_inventory() -> list[dict]:
     return vehicles
 
 
+# ---- 2026-11-29 (data/new-yards-1129): three more single-site readers ------
+# All three send the scanner's own name (YARDSCOUT_HEADERS), keep photos off
+# (no photo_sources.json entry: when unsure, no photos) and never invent a
+# date: a row without one keeps dateAdded "".
+#
+# Pull & Save Auto Parts (pullandsave.com, Spokane WA) — two self-service
+# yards: Spokane Valley (10414 E Knox Ave) and Mead (11125 N Market St). The
+# site's "Inventory" button opens a PHPMaker list page per yard on
+# newautopart.net (the yard's own photo/parts host):
+# includes/pullandsave/{spokane|mead}/yard_locationslist.php. With
+# ?recperpage=ALL (the page's own page-size picker: 10/20/50/All) the whole
+# yard is one table, one GET per yard. Each <td data-name="..."> names its
+# column: Image, Stock_Ticket, Row, Date_Set (MM/DD/YYYY), Vin, Year, Make,
+# Model. 2026-11-29: Spokane Valley 1,044 rows (1,021 with a VIN, set dates
+# to 11/25/2026, 237 since 11-15), Mead 1,066 (1,036 VIN, to 11/25/2026, 185
+# since 11-15). Stock tickets are the id basis (unique per yard). The yard
+# files Nissans as "DATSUN - NISSAN" (both marques in one label): model year
+# 1984+ reads Nissan, earlier Datsun (the US badge change); "OLDMOBILE" is
+# read as Oldsmobile. Everything else is passed through (normalize_make
+# already folds MERCEDES / INFINITY; a Jeep VIN filed under PLYMOUTH is left
+# to the scan's other-make VIN rule). Rows without a make are skipped.
+# robots.txt: allow all on both hosts; pullandsave.com links no terms page.
+# Pins: Census geocoder exact matches. Spokane Valley's address is on the
+# yard's home page; Mead's (not on the site) is the directory listing that
+# carries the Mead phone number the site gives, 509-928-4000.
+PULLANDSAVE_URL = ("https://newautopart.net/includes/pullandsave/{lot}/"
+                   "yard_locationslist.php?recperpage=ALL")
+PULLANDSAVE_DELAY_SEC = 2.0
+PULLANDSAVE_MIN_ROWS = 200   # fewer is a broken page, not a yard of ~1,000 cars
+PULLANDSAVE_YARDS = [
+    {"lot": "spokane", "code": "spokanevalley", "name": "Pull & Save Auto Parts - Spokane Valley",
+     "city": "Spokane Valley", "state": "WA", "lat": 47.6769, "lng": -117.2651},
+    {"lot": "mead", "code": "mead", "name": "Pull & Save Auto Parts - Mead",
+     "city": "Mead", "state": "WA", "lat": 47.7587, "lng": -117.3571},
+]
+_PULLANDSAVE_TR_RE = re.compile(r'<tr[^>]*data-rowindex="\d+"[^>]*>(.*?)</tr>', re.S)
+_PULLANDSAVE_TD_RE = re.compile(r'<td[^>]*data-name="([A-Za-z_]+)"[^>]*>(.*?)</td>', re.S)
+
+
+def _pullandsave_make(make_s: str, year: int) -> str:
+    up = re.sub(r"\s+", " ", make_s).strip().upper()
+    if up == "DATSUN - NISSAN":
+        return "Nissan" if year >= 1984 else "Datsun"
+    if up == "OLDMOBILE":
+        return "Oldsmobile"
+    return make_s.strip()
+
+
+def _pullandsave_parse(page: str, yard: dict) -> list[dict]:
+    """One yard's list page -> vehicles (header names come from data-name)."""
+    import html as html_mod
+    out: list[dict] = []
+    seen: set[str] = set()
+    for block in _PULLANDSAVE_TR_RE.findall(page):
+        cells = {k: re.sub(r"\s+", " ", html_mod.unescape(re.sub(r"<[^>]+>", "", v))).strip()
+                 for k, v in _PULLANDSAVE_TD_RE.findall(block)}
+        year_s, stock = cells.get("Year", ""), cells.get("Stock_Ticket", "")
+        model_s = cells.get("Model", "")
+        if not year_s.isdigit() or not stock or not model_s:
+            continue
+        make_s = _pullandsave_make(cells.get("Make", ""), int(year_s))
+        if not make_s:
+            continue
+        vid = f"pullandsave-{yard['code']}-{stock.lower()}"
+        if vid in seen:
+            continue
+        seen.add(vid)
+        date_iso = ""
+        dm = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})$", cells.get("Date_Set", ""))
+        if dm:
+            date_iso = _sanitize_date_added(
+                f"{dm.group(3)}-{int(dm.group(1)):02d}-{int(dm.group(2)):02d}")
+        vin = cells.get("Vin", "").replace(" ", "").upper()
+        out.append({
+            "id": vid,
+            "vin": vin if len(vin) == 17 else "",
+            "year": int(year_s),
+            "make": _utpap_format_label(make_s),
+            "model": _utpap_format_label(model_s),
+            "row": cells.get("Row", ""),
+            "dateAdded": date_iso,
+            "_location": yard["name"],
+            "_city": yard["city"],
+            "_state": yard["state"],
+            "_lat": yard["lat"],
+            "_lng": yard["lng"],
+            "_source": "pullandsave",
+        })
+    return out
+
+
+def fetch_pullandsave_inventory() -> list[dict]:
+    """Pull & Save Auto Parts (Spokane Valley + Mead WA): one list page per yard."""
+    label = "Pull & Save"
+    vehicles: list[dict] = []
+    for i, yard in enumerate(PULLANDSAVE_YARDS):
+        if i:
+            time.sleep(PULLANDSAVE_DELAY_SEC)
+        url = PULLANDSAVE_URL.format(lot=yard["lot"])
+        try:
+            r = requests.get(url, headers={**YARDSCOUT_HEADERS, "Accept": "text/html"}, timeout=120)
+            r.raise_for_status()
+        except Exception as e:
+            print(f"  [{label}] {yard['code']}: fetch failed: {e}", file=sys.stderr)
+            continue
+        _indep_cache_raw(f"pullandsave_{yard['lot']}.html", r.content)
+        rows = _pullandsave_parse(r.text, yard)
+        if len(rows) < PULLANDSAVE_MIN_ROWS:
+            print(f"  [{label}] {yard['code']}: only {len(rows)} rows parsed — layout "
+                  f"changed or a block page? skipping this yard this scan", file=sys.stderr)
+            continue
+        print(f"  [{label}] {yard['code']}: {len(rows)} vehicles", file=sys.stderr)
+        vehicles.extend(rows)
+    print(f"  [{label}] {len(vehicles)} vehicles across "
+          f"{len({v['_location'] for v in vehicles})} yards", file=sys.stderr)
+    return vehicles
+
+
+# "Automotive Listings" WordPress plugin (wp-content/plugins/automotive), the
+# one Weller Self Serve is read from above, as a config table for further
+# yards. Weller keeps its own function (unchanged). Same page shape: GET
+# /inventory/?paged=N, cards <div class="inventory clearfix" data-listing=ID>
+# with a spec table (Date Added MM/DD/YYYY, Year, Make, Model, VIN Number,
+# sometimes Exterior Color); "Page 1 of N" (.total_pages) and "N Vehicles
+# Matching" (.number_of_listings). Ids: {source}-{vin} (17-char VIN), else
+# {source}-p{post id}. No row on these cards. A crawl that reads fewer than
+# 90% of the cars the site says it lists is not published (cards move
+# between pages while a slow, crawl-delayed pass runs; a short lot would
+# read as mass departures, and carry-forward keeps the last full read).
+#
+# Lucky's Self Serve (luckyselfserve.com, 1981 Alpine Ave NW, Grand Rapids
+# MI; Weller is ~10 km south) — 2026-11-29. 1,876 vehicles listed, 30 a
+# page, 63 pages. Live run of this reader 2026-11-29: 1,875 cars (the one
+# left out is a motorcycle card with no year), every one with a VIN, Date
+# Added up to 11/29/2026 (153 since 11-15).
+# robots.txt: "User-agent: * Disallow:" (allow all) with a "Crawl-delay: 10"
+# line above the group; honored anyway (10 s, ~15 min a scan, overlapped
+# with the other hosts like Weller and Wilbert's). No terms page. Make and
+# model are the yard's own words (some are short codes such as "CHERGRAND"
+# or "AVALNCH15"; the scan's model canon folds the ones it knows). Pin:
+# Census geocoder exact match.
+AUTOLISTING_MAX_PAGES = 400   # runaway guard
+AUTOLISTING_MIN_SHARE = 0.9
+AUTOLISTING_SITES: dict[str, dict] = {
+    "luckys": {
+        "label": "Lucky's Self Serve (Grand Rapids MI)",
+        "url": "https://luckyselfserve.com/inventory/",
+        "delay": 10.0,
+        "yard": {"name": "Lucky's Self Serve - Grand Rapids", "city": "Grand Rapids",
+                 "state": "MI", "lat": 42.9998, "lng": -85.6885},
+    },
+}
+
+
+def fetch_autolisting_site(source: str) -> list[dict]:
+    """One AUTOLISTING_SITES yard: paged server-rendered listing cards."""
+    import html as html_mod
+    site = AUTOLISTING_SITES[source]
+    label, yard = site["label"], site["yard"]
+    delay = max(2.0, float(site.get("delay") or 0))
+    session = requests.Session()
+    vehicles: list[dict] = []
+    seen: set[str] = set()
+    total_pages, expected, page_n = 1, 0, 1
+    while page_n <= min(total_pages, AUTOLISTING_MAX_PAGES):
+        if page_n > 1:
+            time.sleep(delay)
+        try:
+            r = session.get(site["url"], params={"paged": page_n} if page_n > 1 else None,
+                            headers={**YARDSCOUT_HEADERS, "Accept": "text/html"}, timeout=90)
+            r.raise_for_status()
+            page = r.text
+        except Exception as e:
+            print(f"  [{label}] page {page_n} fetch failed: {e} — not publishing a partial "
+                  f"lot this scan", file=sys.stderr)
+            return []
+        if page_n == 1:
+            _indep_cache_raw(f"{source}_inventory_p1.html", page.encode())
+            m = _WELLER_TOTAL_PAGES_RE.search(page)
+            total_pages = int(m.group(1)) if m else 1
+            m = _WELLER_TOTAL_RE.search(page)
+            expected = int(m.group(1)) if m else 0
+        cards = _WELLER_CARD_RE.findall(page)
+        if not cards:
+            break
+        for post_id, body in cards:
+            spec = {k: html_mod.unescape(v).strip() for k, v in _WELLER_SPEC_RE.findall(body)}
+            year_s = spec.get("year", "")
+            make_s = re.sub(r"\s+", " ", spec.get("make", "")).strip()
+            model_s = re.sub(r"\s+", " ", spec.get("model", "")).strip()
+            if not year_s.isdigit() or not make_s or not model_s:
+                continue
+            vin = re.sub(r"\s+", "", spec.get("vin-number", "")).upper()
+            vid = f"{source}-{vin.lower()}" if len(vin) == 17 else f"{source}-p{post_id}"
+            if vid in seen:
+                continue
+            seen.add(vid)
+            date_iso = ""
+            dm = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})$", spec.get("date-added", ""))
+            if dm:
+                date_iso = _sanitize_date_added(
+                    f"{dm.group(3)}-{int(dm.group(1)):02d}-{int(dm.group(2)):02d}")
+            v = {
+                "id": vid,
+                "vin": vin if len(vin) == 17 else "",
+                "year": int(year_s),
+                "make": _utpap_format_label(make_s),
+                "model": _utpap_format_label(model_s),
+                "row": "",
+                "dateAdded": date_iso,
+                "_location": yard["name"],
+                "_city": yard["city"],
+                "_state": yard["state"],
+                "_lat": yard["lat"],
+                "_lng": yard["lng"],
+                "_source": source,
+            }
+            color = spec.get("exterior-color", "")
+            if color:
+                v["_color"] = color.title()
+            vehicles.append(v)
+        page_n += 1
+    if expected and len(vehicles) < expected * AUTOLISTING_MIN_SHARE:
+        print(f"  [{label}] only {len(vehicles)} of the {expected} vehicles the site lists "
+              f"were read — not publishing a partial lot this scan", file=sys.stderr)
+        return []
+    print(f"  [{label}] {len(vehicles)} vehicles ({page_n - 1} pages, site says {expected})",
+          file=sys.stderr)
+    return vehicles
+
+
+def fetch_luckys_inventory() -> list[dict]:
+    """Lucky's Self Serve (Grand Rapids MI) via the Automotive Listings reader."""
+    return fetch_autolisting_site("luckys")
+
+
+# Recyc-Auto (recyc-auto.com), centre de pièces libre-service, 660 montée
+# Douglas (route 219), Napierville QC (south of Montréal) — 2026-11-29, the
+# first Québec yard. The yard's own page: customers take their tools and
+# remove the parts themselves ("les clients peuvent venir démonter eux-mêmes
+# les pièces"), free entry. /inventaire-des-vehicules/ ("Véhicules
+# disponibles pour pièces") server-renders the whole lot as one
+# <table id="list">: hidden make and model cells, Stock (A-####), Véhicule
+# ("ACURA CSX 2007": the year is the last word), Moteur, Transmission,
+# Motricité, Type, Date d'arrivée (French text, with the ISO timestamp in
+# the cell's data-sort-value), Localisation ("Rangée: 23-07"). 323 rows on
+# 2026-11-29, every one at Napierville, arrivals 2026-09-04..11-28 (231
+# since 11-15). No VIN in the list. Stock numbers are the id basis.
+# robots.txt: allow all (Yoast). Privacy and cookie policies only, no terms
+# of use. One GET a scan. Pin: the yard's own map link on its Napierville
+# page (Google Maps place "Recyc-Auto", 660 Montée Douglass): 45.1962,
+# -73.4265; the federal geocoder only knows route 219's centreline there.
+RECYCAUTO_URL = "https://www.recyc-auto.com/inventaire-des-vehicules/"
+RECYCAUTO_MIN_ROWS = 50
+RECYCAUTO_YARD = {"name": "Recyc-Auto - Napierville", "city": "Napierville",
+                  "state": "QC", "lat": 45.1962, "lng": -73.4265}
+_RECYCAUTO_TABLE_RE = re.compile(r'<table[^>]*id="list"[^>]*>(.*?)</table>', re.S)
+_RECYCAUTO_TR_RE = re.compile(r"<tr[^>]*>(.*?)</tr>", re.S)
+_RECYCAUTO_TD_RE = re.compile(r"<td([^>]*)>(.*?)</td>", re.S)
+_RECYCAUTO_SORT_RE = re.compile(r'data-sort-value="(\d{4}-\d{2}-\d{2})')
+
+
+def _recycauto_parse(page: str) -> tuple[list[dict], str]:
+    """(vehicles, problem). Header-checked: the table must still have the
+    Stock / Véhicule / Date d'arrivée / Localisation columns."""
+    import html as html_mod
+    m = _RECYCAUTO_TABLE_RE.search(page)
+    if not m:
+        return [], "table#list not found"
+    heads = [html_mod.unescape(re.sub(r"<[^>]+>", "", h)).strip().lower()
+             for h in re.findall(r"<th[^>]*>(.*?)</th>", m.group(1), re.S)]
+    want = {"véhicule": "vehicle", "date d'arrivée": "date", "localisation": "loc"}
+    col = {want[h]: i for i, h in enumerate(heads) if h in want}
+    stock_cols = [i for i, h in enumerate(heads) if h == "stock"]
+    if len(col) < 3 or not stock_cols or len(heads) < 5:
+        return [], f"table headers {heads} changed"
+    col["stock"] = stock_cols[0]
+    out: list[dict] = []
+    seen: set[str] = set()
+    for block in _RECYCAUTO_TR_RE.findall(m.group(1)):
+        tds = _RECYCAUTO_TD_RE.findall(block)
+        if len(tds) < len(heads):
+            continue
+        cells = [re.sub(r"\s+", " ", html_mod.unescape(re.sub(r"<[^>]+>", " ", c))).strip()
+                 for _a, c in tds]
+        make_s, model_s = cells[0], cells[1]          # the two hidden cells
+        stock = cells[col["stock"]]
+        words = cells[col["vehicle"]].split()
+        year_s = words[-1] if words else ""
+        if not (year_s.isdigit() and len(year_s) == 4) or not make_s or not model_s or not stock:
+            continue
+        vid = f"recycauto-{stock.lower()}"
+        if vid in seen:
+            continue
+        seen.add(vid)
+        dm = _RECYCAUTO_SORT_RE.search(tds[col["date"]][0])
+        row_s = re.sub(r"(?i)^rang[ée]e\s*:\s*", "", cells[col["loc"]]).strip()
+        out.append({
+            "id": vid,
+            "vin": "",
+            "year": int(year_s),
+            "make": _utpap_format_label(make_s),
+            "model": _utpap_format_label(model_s),
+            "row": row_s,
+            "dateAdded": _sanitize_date_added(dm.group(1)) if dm else "",
+            "_location": RECYCAUTO_YARD["name"],
+            "_city": RECYCAUTO_YARD["city"],
+            "_state": RECYCAUTO_YARD["state"],
+            "_lat": RECYCAUTO_YARD["lat"],
+            "_lng": RECYCAUTO_YARD["lng"],
+            "_source": "recycauto",
+        })
+    return out, ""
+
+
+def fetch_recycauto_inventory() -> list[dict]:
+    """Recyc-Auto (Napierville QC): one server-rendered table."""
+    label = "Recyc-Auto"
+    try:
+        r = requests.get(RECYCAUTO_URL, headers={**YARDSCOUT_HEADERS, "Accept": "text/html"},
+                         timeout=120)
+        r.raise_for_status()
+    except Exception as e:
+        print(f"  [{label}] inventory fetch failed: {e}", file=sys.stderr)
+        return []
+    _indep_cache_raw("recycauto_inventory.html", r.content)
+    vehicles, problem = _recycauto_parse(r.text)
+    if problem:
+        print(f"  [{label}] {problem} — site layout changed? skipping the yard this scan",
+              file=sys.stderr)
+        return []
+    if len(vehicles) < RECYCAUTO_MIN_ROWS:
+        print(f"  [{label}] only {len(vehicles)} rows — skipping the yard this scan rather "
+              f"than publishing a partial lot", file=sys.stderr)
+        return []
+    print(f"  [{label}] {len(vehicles)} vehicles", file=sys.stderr)
+    return vehicles
+
+
 # Chains the scan EXPECTS to return vehicles (source tag -> display name).
 # After the U-Pull-R plugin upgrade silently zeroed all MN/OH coverage for 4
 # days (2026-10-13 → 10-17), any onboarded chain coming back empty now prints
@@ -25895,6 +26417,14 @@ INDEPENDENT_EXPECTED_SOURCES.update({
     "ipullca": "iPull-uPull (Edmonton AB)",
 })
 INDEPENDENT_EXPECTED_SOURCES.update({"standardupic": "Standard Auto Wreckers UPIC (Toronto ON)"})  # 2026-11-17
+# 2026-11-29 single-site readers (the config-table tenants added the same day,
+# DIY / U-Wrench / Ewe Pullet / U Jerk It, register through their tables above).
+INDEPENDENT_EXPECTED_SOURCES.update({
+    "pullandsave": "Pull & Save Auto Parts (Spokane Valley + Mead WA)",
+    "recycauto": "Recyc-Auto (Napierville QC)",
+})
+INDEPENDENT_EXPECTED_SOURCES.update(
+    {src: c["label"] for src, c in AUTOLISTING_SITES.items()})
 
 
 def independent_sources_switched_off() -> set[str]:
@@ -25974,6 +26504,17 @@ INDEPENDENT_FETCHERS: list = [
     ("Pasco EZ Pull It", fetch_ezpullit_inventory),
     ("iPull-uPull Canada", fetch_ipullca_inventory),
     ("Standard Auto Wreckers UPIC", fetch_standardupic_inventory),  # 2026-11-17, Scarborough ON (2 GETs)
+    # 2026-11-29 (data/new-yards-1129), one entry per host. Lucky's honors a
+    # 10 s crawl-delay (63 GETs, ~15 min), overlapping the other hosts.
+    ("DIY Auto Parts", fetch_diyautoparts_inventory),               # Denmark TN, 1 GET
+    ("Tri-State U-Wrench and Save", fetch_uwrenchandsave_inventory),  # Jackson MO, 1 GET
+    ("Ewe Pullet", fetch_ewepullet_inventory),                      # Garretson SD, 3 GETs at 2.5 s
+    ("U Jerk It Hwy 60 Pick & Pay", fetch_ujerkit_inventory),       # Mulberry FL, 1 + 37 POSTs at 1 s
+    ("Pull & Save Auto Parts", fetch_pullandsave_inventory),        # Spokane Valley + Mead WA, 2 GETs
+    ("Lucky's Self Serve", fetch_luckys_inventory),                 # Grand Rapids MI, 63 GETs at 10 s
+    ("Recyc-Auto", fetch_recycauto_inventory),                      # Napierville QC, 1 GET
+    ("Jack's Used Auto Parts", fetch_jacks_inventory),              # Cincinnati OH, 1 GET
+    ("Your Part", fetch_yourpart_inventory),                        # Hinesville GA, 1 GET
 ]
 
 

@@ -105,9 +105,11 @@ try:
     check("zero-vehicle alarm knows the source", "ssupullit" in js.INDEPENDENT_EXPECTED_SOURCES)
 
     # The older tenants of the same reader are not changed by this addition.
+    # (Tenants added later, U Jerk It on 2026-11-29, are read under the
+    # scanner's own name too; test_ujerkit.py checks that one.)
     check("tenants added before 2026-11-17 keep the headers they sent",
           all(js._crush_mvc_headers(s) is js.HEADERS
-              for src, s in js.CRUSH_MVC_SITES.items() if src != "ssupullit"))
+              for src, s in js.CRUSH_MVC_SITES.items() if src not in ("ssupullit", "ujerkit")))
     check("this tenant is read under the scanner's own name",
           js._crush_mvc_headers(site) is js.YARDSCOUT_HEADERS)
 

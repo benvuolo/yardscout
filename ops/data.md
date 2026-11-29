@@ -1257,3 +1257,56 @@ dropped after fewer than 30 carried scans (Bessler's Louisville: last read
 11-22 17:58, drops about 11-25, 2.5 days, not 5). If the owner wants "about 5
 days since the last read", count from `listReadAt`. That shows an unread
 list for longer, so it needs the owner's word.
+
+## 2026-11-29 — ten new self-service yards (branch `data/new-yards-1129`, hub reviews and merges)
+
+Asked by the hub: back above 300 live yards (279 on 11-29) by adding new
+yards only; the 31 missing for outside reasons (VinPlus 429, Pull-N-Save's
+blank stores, U-Pull-R captcha) and the five yards refusing GitHub's network
+were left alone. Full account per yard: `scraper/INDEPENDENT_YARDS.md`
+("2026-11-29 — New-yards pass") and the registry.
+
+Added (10 yards, about 8,800 cars counted, 111 requests a scan on 9 hosts):
+DIY Auto Parts (Denmark TN, 620), Tri-State U-Wrench and Save (Jackson MO,
+1,140), Ewe Pullet (Garretson SD, 1,128, no set dates published), U Jerk It
+Hwy 60 Pick & Pay (Mulberry FL), Pull & Save Auto Parts Spokane Valley (1,041)
+and Mead (1,065) WA, Lucky's Self Serve (Grand Rapids MI, 1,875), Recyc-Auto
+(Napierville QC, 323), Jack's Used Auto Parts (Cincinnati OH, 1,110), Your
+Part (Hinesville GA, 509). Six are config entries on existing readers
+(`CRUSH_TABLE_SITES` x4, `IIS_UPULL_SITES`, `CRUSH_MVC_SITES`); three are new
+readers (`fetch_pullandsave_inventory`, `AUTOLISTING_SITES` /
+`fetch_autolisting_site`, `fetch_recycauto_inventory`). All send the scanner's
+own name; no photos; no existing reader's behaviour changed (shared changes:
+a new header key, "Date Set in Yard", that no older CRUSH-table tenant has,
+and three per-tenant options no older tenant sets: `require_make_model`,
+`extra_fields`, `open_last_cell`).
+
+Data-quality notes for this workstream:
+- Pull & Save's "DATSUN - NISSAN" make is split by model year in its reader
+  (1984+ Nissan, else Datsun) and "OLDMOBILE" is read as Oldsmobile. Its Jeep
+  Compass/Patriot rows are filed under PLYMOUTH with Jeep VINs; left for the
+  scan's other-make VIN rule (`resolve_other_make_model`). Worth a look in the
+  first scan log.
+- Lucky's (same plugin as Weller) uses short model codes: CHERGRAND,
+  AVALNCH15, BLAZERS10, S10PICKUP, CROWN VIC. Passed through; candidates for
+  `_MODEL_CANON_BY_MAKE` once the first scan shows the full list (with the
+  app/Worker mirror rule).
+- Ewe Pullet publishes no set date; its cars show "set-out date unknown"
+  and never "new".
+
+Not done, needs the hub or owner:
+- **Ario**: `ario.autorecycler.io/robots.txt` still says `Disallow: /yard/`
+  for every crawler (read 11-29). No Ario yard was added or probed (Harold's,
+  JDM, Southside, Santa Maria, Paul's other six, Carolina Salvage and Nicklin
+  embeds). If the owner says yes, each is an `ARIO_CHAINS` entry after a
+  freshness probe.
+- **Terms** forbid our use at Littleton U-Pull-It (fresh, 1,091 cars),
+  Central Florida Pick & Pay (1,283) and Blue & Gold (about 1,600): about
+  4,000 cars behind three notes to the yards (contacts are in the
+  INDEPENDENT_YARDS.md table). No outreach text written here; outreach is the
+  yards workstream's file.
+- **Site links**: `gen_yard_site_links.py` has the ten new entries; run it
+  after the first scan that has these yards (it rewrites `docs/app.js`).
+
+Tests: the seven new `scraper/test_*.py` files pass; the `tools/regress.sh
+--quick` result is in the commit message.

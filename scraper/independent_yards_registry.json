@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-17",
+  "updated": "2026-11-29",
   "notes": "Independent/regional SELF-SERVICE yards with (or researched for) public online inventory. Statuses: adapter-built | candidate | blocked | retired | directory-only. Coordinates geocoded once via Nominatim (OSM) and hardcoded, matching the YARD_COORDS convention. Row52-embedded inventories are permanently out of scope (see INDEPENDENT_YARDS.md).",
   "chains": [
     {
@@ -980,28 +980,30 @@
     },
     {
       "name": "Ewe Pullet (Nordstrom's)",
-      "status": "candidate",
-      "platform": "wordpress + iis-pro-upull plugin v1.8 (URG-hosted; same plugin family as Pick-A-Part VA) - server-rendered card deck - RE-CHECKED 2026-11-03 and 2026-11-04 (Geofabrik sweep tier A): plugin present (upullurgid PP93) but no cards render on /inventory/, /vehicles/ or /vehicle-list/; the vehicle backend still returns nothing. Re-check monthly (coverage sweep).",
+      "status": "adapter-built",
+      "platform": "wordpress + iis-pro-upull plugin (URG-hosted; upullurgid PP93) - config-driven adapter IIS_UPULL_SITES['ewepullet'] (fetch_ewepullet_inventory, 2026-11-29). The deck was empty 2026-10-27..11-17 ('No Results Found') and is back since at least 11-29.",
       "website": "https://ewepullet.com",
       "inventory_url": "https://ewepullet.com/inventory/ANY/ANY/?k=1",
       "api": {
         "endpoint": "https://ewepullet.com/inventory/ANY/ANY/?k=1&pagenum={n}",
         "method": "GET",
         "auth": "none",
-        "format": "html card deck (expected; see notes)",
-        "requests_per_scan": "unverified",
-        "notes": "NOT BUILT 2026-10-27: the plugin's inventory backend is erroring. Every inventory URL (/inventory/ANY/ANY/?k=1, &id=PP93, &pagenum=1, make/model paths like /inventory/FORD/ESCAPE/?k=1, with and without the plugin's cookies) renders the empty-results shell ('No Results Found. Try Browsing Our Parts Or Search Again'; zero .car-details-uPull cards) while the control site on the same plugin (pickapartva.com) renders 500 cards; admin-ajax action=getMakesIISupull answers {\"error\":\"api error\"} (the catalog actions getYearsIISupull / ajaxflowupull getAllModelsIISupull still work, so the WordPress side is up and the URG data feed behind it is down). No 403 / challenge - plain requests get HTTP 200 - so nothing to work around; re-probe later. Price list is a PDF (/wp-content/uploads/2026/04/2026carpricelist-1.pdf) plus a PNG, not an HTML table - not wired. robots.txt allow-all with admin-ajax explicitly allowed. Address on the site header: 47989 255th Street, Garretson SD 57030 (NE of Sioux Falls; not Brandon) - would be the FIRST South Dakota coverage. Pin = Garretson place centroid (the rural house number is not in OSM). 2026-11-04 re-check: /inventory/ANY/ANY/?k=1 (with and without &pagenum=1) still renders 'No Results Found' with zero car-details-uPull cards. /vehicle-list/ shows an unrendered [Product_Table id='1015707' name='VehicleList'] shortcode. No Ario embed. Still candidate. 2026-11-17 re-check (YardScout User-Agent): /inventory/ANY/ANY/?k=1 still renders 'No Results Found' with zero cards. Still candidate."
+        "format": "html card deck (Stock, Year, Make/Model, Vin, Location, Row; no Set Date)",
+        "requests_per_scan": 3,
+        "notes": "ADAPTER BUILT 2026-11-29 (data/new-yards-1129). Read 2026-11-29 with the YardScout User-Agent, 2.5 s apart: 3 pages (500 + 500 + 130 cards; the reader follows the deck's own pager), 1,128 distinct stock numbers, all Location 'Ewe Pullet', 1,078 (96%) with a 17-character VIN. The yard hides the Set Date line (its CSS: 'Hide Set Date (last line on the vehicle cards)') and the cards carry none, so dateAdded stays '' (go2upullit precedent). Freshness basis: the deck is newest-first and its first 114 cards carry the plugin's green FRESH ribbon ('Fresh Set'). Photos are on nordstromsauto.com, not URG's CloudFront, so none are taken. Ids ewepullet-garretson-{stock}. Price list is still a PDF (not wired). Test: scraper/test_ewepullet.py, fixtures scraper/fixtures/ewepullet/. History: 2026-10-27..11-17 every deck page rendered 'No Results Found' and admin-ajax getMakesIISupull answered 'api error'."
       },
-      "update_freshness": "unknown (inventory backend still empty 2026-11-04)",
-      "robots": "allow all; /wp-admin/admin-ajax.php explicitly allowed",
-      "tos_flags": "none found",
+      "update_freshness": "live: 114 cards carry the FRESH ribbon on 2026-11-29 (no set dates published)",
+      "robots": "allow all; /wp-admin/admin-ajax.php explicitly allowed (read 2026-11-29)",
+      "tos_flags": "no terms page (privacy, cookie and do-not-sell pages only), checked 2026-11-29",
       "locations": [
         {
           "name": "Ewe Pullet - Garretson",
           "city": "Garretson",
           "state": "SD",
-          "lat": 43.7173,
-          "lng": -96.5029
+          "lat": 43.6886,
+          "lng": -96.6224,
+          "address": "47989 255th St, Garretson, SD 57030",
+          "pin_basis": "Census geocoder exact address match (the site header's address)"
         }
       ]
     },
@@ -2756,8 +2758,8 @@
     },
     {
       "name": "Blue & Gold Auto Salvage",
-      "status": "directory-only",
-      "platform": "no website found (2026-11-03): directory listings only; Ario org exists but holds no live rows",
+      "status": "blocked",
+      "platform": "OWN SITE FOUND 2026-11-29: blueandgoldauto.com (Automotiveinet build; WordPress Toolset table like Bevell's: Year, Make, Model, Row, Arrival Date; 50 a page, 32 pages ~1,600 cars). NOT READ by the scan: the site's terms forbid any use but personal non-commercial use (see tos_flags).",
       "locations": [
         {
           "name": "Blue & Gold Auto Salvage - Goose Creek",
@@ -2766,7 +2768,14 @@
           "address": "429 Howe Hall Rd, Goose Creek, SC 29445",
           "ario_slug": "blue--gold-auto-salvage-goose-creek-south-carolina"
         }
-      ]
+      ],
+      "website": "https://blueandgoldauto.com",
+      "inventory_url": "https://blueandgoldauto.com/local-used-auto-parts-cars-inventory-sc/",
+      "api": {
+        "notes": "2026-11-29: page 1 read once: 50 rows, all Arrival Date 11/17/26 (newest-first), 32 pages. Outreach: cheryl@BlueandGoldAuto.com (named on the site's terms page)."
+      },
+      "robots": "allow all except /wp-admin/ (read 2026-11-29)",
+      "tos_flags": "terms_of_use: 'published for your personal non-commercial use only. Any other use is strictly prohibited. Information obtained from this site ... may not be copied, reproduced or redistributed in any way' (read 2026-11-29)"
     },
     {
       "name": "Young's U-Pull-It",
@@ -2991,16 +3000,16 @@
     },
     {
       "name": "Littleton U-Pull",
-      "status": "directory-only",
-      "platform": "littletonupull.com serves only the default IIS Windows page (2026-11-04)",
-      "inventory_url": null,
+      "status": "blocked",
+      "platform": "NEW SITE littletonupullit.com (Consult PR / The Digital WOW build; also embeds the VinPlus parts iframe vinplus.texnrewards.com/parts/littleton): /vehicle-inventory server-renders the whole lot as one table (Year, Make, Model, Stock#, Vehicle Row, Date Set in Yard MM.DD.YY). NOT READ by the scan: terms reserve commercial use (see tos_flags).",
+      "inventory_url": "https://littletonupullit.com/vehicle-inventory",
       "api": {
-        "endpoint": null,
-        "method": null,
-        "auth": null,
-        "format": null,
-        "requests_per_scan": null,
-        "notes": "Found by the Geofabrik coverage sweep 2026-11-04 (tier D). Self-service yard (directories: ~1,200 vehicles, mostly 2000+, on stands). The website shows the bare IIS start page, so there is no inventory online. Directory addresses conflict (5100 Aspen Leaf Dr vs 8571 US-85 N, Littleton CO 80125); pin is the OSM node. Phone (303) 791-1380. Re-check if the site comes back."
+        "endpoint": "https://littletonupullit.com/vehicle-inventory",
+        "method": "GET",
+        "auth": "none",
+        "format": "html table",
+        "requests_per_scan": 1,
+        "notes": "2026-11-29 (data/new-yards-1129): read once (robots Crawl-delay 10 honored; robots names ClaudeBot and allows it): 1,091 rows, unique STK stock numbers, set dates 2026-06-05..11-27 (987 in November) - fresh. The site's 'Select Location' lists Littleton and Joliet (Joliet U-Pull-It is a VinPlus tenant, missing while VinPlus refuses us). Not added because the Terms of Use say 'you will have no rights to make any commercial use of this web site or provided services without Littleton U-Pull-It prior written consent' and forbid using the site 'to promote or operate any service ... without ... prior written consent'. Outreach: Rigo@upullits.com (on the site's footer and contact block). A reader is a CRUSH-table-like config away once they say yes."
       },
       "locations": [
         {
@@ -3008,9 +3017,14 @@
           "city": "Littleton",
           "state": "CO",
           "lat": 39.4872,
-          "lng": -104.9972
+          "lng": -104.9972,
+          "address": "8571 US Hwy 85 N, Littleton, CO 80125"
         }
-      ]
+      ],
+      "website": "https://littletonupullit.com",
+      "update_freshness": "live: newest set date 2026-11-27 (read 2026-11-29)",
+      "robots": "Crawl-delay: 10 for all others; ClaudeBot, Claude-User, Claude-SearchBot named and allowed (read 2026-11-29)",
+      "tos_flags": "Terms of Use reserve all commercial use without prior written consent (read 2026-11-29)"
     },
     {
       "name": "Andersen's U-Pull-It (Alter Trading)",
@@ -3280,6 +3294,376 @@
           "city": "Russellville",
           "state": "AR",
           "address": "3001 S. Mobile Ave, Russellville, AR 72802"
+        }
+      ]
+    },
+    {
+      "name": "DIY Auto Parts",
+      "status": "adapter-built",
+      "platform": "CRUSH static table (<table id=\"vehicles\">) on the yard's own PHP page - config-driven adapter CRUSH_TABLE_SITES['diyautoparts'] (fetch_diyautoparts_inventory, 2026-11-29)",
+      "website": "http://diyautopartstn.com",
+      "inventory_url": "http://diyautopartstn.com/inventory.php",
+      "api": {
+        "endpoint": "http://diyautopartstn.com/inventory.php",
+        "method": "GET",
+        "auth": "none",
+        "format": "html table (Year, Make, Model, Color, Vehicle Row, Arrival Date MM/DD/YY)",
+        "requests_per_scan": 1,
+        "notes": "ADAPTER BUILT 2026-11-29 (found by a web search for the CRUSH table's column wording). Self-service per its own home page ('a self service auto parts salvage yard', $2 admission, bring your own tools). 622 rows on 2026-11-29, newest arrival 11/25/26 (80 in November); two rows dated more than a year back (07/22/15, 08/07/25) are dropped by the 365-day floor -> 620 cars. No VIN or stock -> row-hash ids diyautoparts-{sha1[:12]}. http only: the https certificate does not verify. Price list at /price_list.php (not wired). Test: scraper/test_diyautoparts.py, fixtures scraper/fixtures/diyautoparts/."
+      },
+      "update_freshness": "newest arrival 2026-11-25 (read 2026-11-29)",
+      "robots": "none (404 on diyautopartstn.com), read 2026-11-29",
+      "tos_flags": "no terms page (home, about, contact, yard information, price list only), checked 2026-11-29",
+      "locations": [
+        {
+          "name": "DIY Auto Parts - Denmark",
+          "city": "Denmark",
+          "state": "TN",
+          "lat": 35.5573,
+          "lng": -88.9059,
+          "address": "677 Betty Manley Rd, Denmark, TN 38391",
+          "pin_basis": "Census geocoder exact address match (address from the yard's home page)"
+        }
+      ]
+    },
+    {
+      "name": "Tri-State U-Wrench and Save",
+      "status": "adapter-built",
+      "platform": "CRUSH static table (<table id=\"vehicles\">, 'Inventory Updated: MM/DD/YY') on WordPress - config-driven adapter CRUSH_TABLE_SITES['uwrenchandsave'] (fetch_uwrenchandsave_inventory, 2026-11-29)",
+      "website": "https://uwrenchandsave.com",
+      "inventory_url": "https://uwrenchandsave.com/inventory/",
+      "api": {
+        "endpoint": "https://uwrenchandsave.com/inventory/",
+        "method": "GET",
+        "auth": "none",
+        "format": "html table (Year, Make, Model, Color, Engine, Stock#, Vehicle Row, Date Set in Yard MM/DD/YY)",
+        "requests_per_scan": 1,
+        "notes": "ADAPTER BUILT 2026-11-29 (web search for 'Date Set in Yard'). 'Self-Service, Used Auto Parts' (site header), Jackson MO, Cape Girardeau area. 1,140 rows on 2026-11-29, every one with a stock number (STK######, ids uwrenchandsave-{stock}), 'Inventory Updated: 11/26/26', newest set date 11/24/26 (11 since 11-15). A slow lot: set dates run back to 2018 and are published as given (no age floor). The 'Date Set in Yard' header was added to the table's column map (_CRUSH_TABLE_FIELDS 'datesetinyard'; no older tenant has it). Price list /part-prices/ not wired. Test: scraper/test_diyautoparts.py (shared with DIY), fixtures scraper/fixtures/uwrenchandsave/."
+      },
+      "update_freshness": "'Inventory Updated: 11/26/26'; newest set date 2026-11-24 (read 2026-11-29)",
+      "robots": "'User-Agent: * / Disallow:' (allow all), read 2026-11-29",
+      "tos_flags": "no terms page, checked 2026-11-29",
+      "locations": [
+        {
+          "name": "Tri-State U-Wrench and Save - Jackson",
+          "city": "Jackson",
+          "state": "MO",
+          "lat": 37.3634,
+          "lng": -89.6299,
+          "address": "3310 Old Cape Rd, Jackson, MO 63755",
+          "pin_basis": "Census geocoder exact address match (address from the yard's footer)"
+        }
+      ]
+    },
+    {
+      "name": "U Jerk It - Hwy 60 Pick & Pay",
+      "status": "adapter-built",
+      "platform": "CRUSH MVC 'Enterprise Websites' app (S3 Software Solutions) on the yard's own domain - config-driven adapter CRUSH_MVC_SITES['ujerkit'] (fetch_ujerkit_inventory, 2026-11-29); single yard, server-rendered #car-make select",
+      "website": "https://www.ujerkit.com",
+      "inventory_url": "https://www.ujerkit.com/Home/Inventory",
+      "api": {
+        "endpoint": "https://www.ujerkit.com/Home/Inventory",
+        "method": "GET (form) + one multipart POST per make (VehicleMake, VehicleModel empty)",
+        "auth": "none",
+        "format": "html table (YEAR, MAKE, MODEL, COLOR, REFERENCE, ROW, ARRIVAL DATE MM/DD/YYYY)",
+        "requests_per_scan": 38,
+        "notes": "ADAPTER BUILT 2026-11-29 (web search for the CRUSH MVC banner 'New vehicles added DAILY!'). Rack Auto Parts Inc., Mulberry FL (between Lakeland and Bartow); 'Self-Serive [sic] Auto Parts'. Read with the YardScout User-Agent, 1 s apart (CRUSH_MVC_DELAY_SEC). Probe 2026-11-29: Ford 175 cars (newest 10/30/2026), Honda 63 (newest 11/25/2026, 10 since 11-15), Fiat 1, Scion 7; the other 33 makes were not counted. No VIN or stock -> content-hash ids ujerkit-mulberry-{sha1[:12]}. The old rackautoparts.s3softwaresolutions.com host is dead. Price list /Home/PartPrices not wired. Test: scraper/test_ujerkit.py, fixtures scraper/fixtures/ujerkit/."
+      },
+      "update_freshness": "newest arrival seen 2026-11-25 (Honda), read 2026-11-29",
+      "robots": "none (404 on www.ujerkit.com), read 2026-11-29",
+      "tos_flags": "no terms page (Returns & Exchanges and Yard Rules only), checked 2026-11-29",
+      "locations": [
+        {
+          "name": "U Jerk It Hwy 60 Pick & Pay - Mulberry",
+          "city": "Mulberry",
+          "state": "FL",
+          "lat": 27.923,
+          "lng": -82.0296,
+          "address": "4375 State Rd 60, Mulberry, FL 33860",
+          "pin_basis": "Census geocoder exact address match (address from the yard's footer)"
+        }
+      ]
+    },
+    {
+      "name": "Pull & Save Auto Parts",
+      "status": "adapter-built",
+      "platform": "PHPMaker list pages per yard on newautopart.net (the yard's own inventory/photo host, linked from pullandsave.com's Inventory button) - fetch_pullandsave_inventory (2026-11-29)",
+      "website": "http://www.pullandsave.com",
+      "inventory_url": "https://newautopart.net/includes/pullandsave/spokane/yard_locationslist.php",
+      "api": {
+        "endpoint": "https://newautopart.net/includes/pullandsave/{spokane|mead}/yard_locationslist.php?recperpage=ALL",
+        "method": "GET",
+        "auth": "none",
+        "format": "html table, <td data-name=...>: Image, Stock_Ticket, Row, Date_Set (MM/DD/YYYY), Vin, Year, Make, Model",
+        "requests_per_scan": 2,
+        "notes": "ADAPTER BUILT 2026-11-29 (web search for a Spokane self-service yard with an online list). 'A completely self-service automotive used parts business located in Spokane, WA', two yards. recperpage=ALL is the page's own page-size choice ('10 20 50 All'). 2026-11-29: Spokane Valley 1,044 rows (1,021 with a VIN, set dates to 11/25/2026, 237 since 11-15), Mead 1,066 (1,036 VIN, to 11/25/2026, 185 since 11-15); 4 rows without a make are skipped -> 1,041 + 1,065 cars. Ids pullandsave-{spokanevalley|mead}-{stock ticket}. 'DATSUN - NISSAN' reads Nissan for 1984+ and Datsun before; 'OLDMOBILE' reads Oldsmobile; all else as given. Photos (newautopart.net/.../spokane_photos/) are not taken. A page with fewer than 200 rows is skipped. Test: scraper/test_pullandsave.py, fixtures scraper/fixtures/pullandsave/."
+      },
+      "update_freshness": "newest set date 2026-11-25 at both yards (read 2026-11-29)",
+      "robots": "pullandsave.com and newautopart.net: allow all ('Disallow:' empty), read 2026-11-29",
+      "tos_flags": "no terms page on pullandsave.com (home, hours, prices, directions, FAQ only); the list pages carry the PHPMaker vendor's copyright line only, checked 2026-11-29",
+      "locations": [
+        {
+          "name": "Pull & Save Auto Parts - Spokane Valley",
+          "city": "Spokane Valley",
+          "state": "WA",
+          "lat": 47.6769,
+          "lng": -117.2651,
+          "address": "10414 E Knox Ave, Spokane Valley, WA 99206",
+          "pin_basis": "Census geocoder exact address match (address from the yard's home page)",
+          "inventory_url": "https://newautopart.net/includes/pullandsave/spokane/yard_locationslist.php"
+        },
+        {
+          "name": "Pull & Save Auto Parts - Mead",
+          "city": "Mead",
+          "state": "WA",
+          "lat": 47.7587,
+          "lng": -117.3571,
+          "address": "11125 N Market St, Mead, WA 99021",
+          "pin_basis": "Census geocoder exact address match; the street address is not on the yard's site - taken from the directory listing (loc8nearme) that carries the Mead phone the site gives, 509-928-4000",
+          "inventory_url": "https://newautopart.net/includes/pullandsave/mead/yard_locationslist.php"
+        }
+      ]
+    },
+    {
+      "name": "Recyc-Auto",
+      "status": "adapter-built",
+      "platform": "WordPress theme page that server-renders the whole lot as <table id=\"list\"> (French) - fetch_recycauto_inventory (2026-11-29)",
+      "website": "https://www.recyc-auto.com",
+      "inventory_url": "https://www.recyc-auto.com/inventaire-des-vehicules/",
+      "api": {
+        "endpoint": "https://www.recyc-auto.com/inventaire-des-vehicules/",
+        "method": "GET",
+        "auth": "none",
+        "format": "html table: hidden make + model cells, Stock (A-####), Véhicule ('ACURA CSX 2007'), Moteur, Transmission, Motricité, Type, Date d'arrivée (ISO in data-sort-value), Localisation ('Rangée: 23-07')",
+        "requests_per_scan": 1,
+        "notes": "ADAPTER BUILT 2026-11-29 (web search for Québec self-service yards with an online list). First Québec yard. Self-service per its own page ('un centre où les clients peuvent venir démonter eux-mêmes les pièces', free entry, bring your tools). 323 rows on 2026-11-29, all at Napierville, arrivals 2026-09-04..11-28 (231 since 11-15). No VIN in the list. Ids recycauto-{stock}. A list under 50 rows is skipped. Test: scraper/test_recycauto.py, fixture scraper/fixtures/recycauto/."
+      },
+      "update_freshness": "newest arrival 2026-11-28 (read 2026-11-29); the yard says the list is shown in real time",
+      "robots": "allow all (Yoast), read 2026-11-29",
+      "tos_flags": "no terms of use; privacy and cookie policies only, checked 2026-11-29",
+      "locations": [
+        {
+          "name": "Recyc-Auto - Napierville",
+          "city": "Napierville",
+          "state": "QC",
+          "lat": 45.1962,
+          "lng": -73.4265,
+          "address": "660 montée Douglas (route 219), Napierville, QC J0J 1L0",
+          "pin_basis": "the yard's own Google Maps link on its Napierville page (place 'Recyc-Auto', 660 Montée Douglass); the federal geocoder has only route 219's centreline there"
+        }
+      ]
+    },
+    {
+      "name": "Lucky's Self Serve",
+      "status": "adapter-built",
+      "platform": "WordPress + 'Automotive Listings' plugin (the one Weller Self Serve uses) - config-driven adapter AUTOLISTING_SITES['luckys'] (fetch_luckys_inventory, 2026-11-29)",
+      "website": "https://luckyselfserve.com",
+      "inventory_url": "https://luckyselfserve.com/inventory/",
+      "api": {
+        "endpoint": "https://luckyselfserve.com/inventory/?paged={n}",
+        "method": "GET",
+        "auth": "none",
+        "format": "html listing cards (Date Added MM/DD/YYYY, Year, Make, Model, VIN Number), 30 a page",
+        "requests_per_scan": 63,
+        "notes": "ADAPTER BUILT 2026-11-29 (web search for the plugin's 'Vehicles Matching' wording). Grand Rapids MI, ~10 km from Weller. Live run 2026-11-29 with the new reader: 63 pages at 10 s, 1875 cars read of the 1876 the site lists (1875 with a VIN), Date Added up to 2026-11-29 (153 since 11-15). Listings without a year (motorcycles) are skipped. Ids luckys-{vin} (else luckys-p{post id}). A crawl reading under 90% of the listed cars is not published. Make/model are the yard's own words (some short codes, e.g. CHERGRAND). Photos (ik.imagekit.io) are not taken. Test: scraper/test_luckys.py, fixtures scraper/fixtures/luckys/."
+      },
+      "update_freshness": "newest Date Added 2026-11-29 (read 2026-11-29)",
+      "robots": "'User-agent: * / Disallow:' (allow all) with a 'Crawl-delay: 10' line above the group; honored (10 s), read 2026-11-29",
+      "tos_flags": "no terms page, checked 2026-11-29",
+      "locations": [
+        {
+          "name": "Lucky's Self Serve - Grand Rapids",
+          "city": "Grand Rapids",
+          "state": "MI",
+          "lat": 42.9998,
+          "lng": -85.6885,
+          "address": "1981 Alpine Ave NW, Grand Rapids, MI 49504",
+          "pin_basis": "Census geocoder exact address match (address from the yard's header)"
+        }
+      ]
+    },
+    {
+      "name": "Central Florida Pick & Pay",
+      "status": "blocked",
+      "platform": "WordPress page with the CRUSH static table (<table id=\"vehicles\">: Year, Make, Model, Color, Engine, Row, Arrival Date, VIN), 'Updated Daily'; also TexN 'just-in' and review widgets. NOT READ by the scan: terms forbid copying and public display.",
+      "website": "https://centralfloridapickandpay.com",
+      "inventory_url": "https://centralfloridapickandpay.com/vehicle-inventory/",
+      "api": {
+        "notes": "2026-11-29: read once: 1,283 cars with VIN, arrivals to 11/26/26 (476 in November) - fresh, one GET would read it. Not added: Terms of Service 'Use License' grants only 'personal, non-commercial transitory viewing' and says you may not 'modify or copy the materials; use the materials for any commercial purpose, or for any public display'. Outreach: hello@centralfloridapickandpay.com / sales@centralfloridapickandpay.com (mailto links on the site)."
+      },
+      "update_freshness": "live: newest arrival 2026-11-26 (read 2026-11-29)",
+      "robots": "allow (read 2026-11-29)",
+      "tos_flags": "terms-of-service: personal non-commercial viewing only; no copying, commercial use or public display (read 2026-11-29)",
+      "locations": [
+        {
+          "name": "Central Florida Pick & Pay - Orlando",
+          "city": "Orlando",
+          "state": "FL",
+          "address": "10694 Cosmonaut Blvd, Orlando, FL 32824"
+        }
+      ]
+    },
+    {
+      "name": "Big D Pick & Pull",
+      "status": "blocked",
+      "platform": "bigdsalvage.com/inventory/ (Cloudflare)",
+      "website": "https://bigdsalvage.com",
+      "inventory_url": "https://bigdsalvage.com/inventory/",
+      "api": {
+        "notes": "2026-11-29: robots.txt and /inventory/ both answered HTTP 403 with a Cloudflare 'Just a moment...' challenge to the YardScout User-Agent. Not worked around (rule 2). A news item places 'Big D Pick & Pull' at 1296 E Iona Rd, Idaho Falls ID (the former D&C Salvage); not confirmed from the yard's own site. No contact address seen."
+      },
+      "robots": "403 (challenge), 2026-11-29",
+      "tos_flags": "not read (blocked)",
+      "locations": [
+        {
+          "name": "Big D Pick & Pull - Idaho Falls",
+          "city": "Idaho Falls",
+          "state": "ID",
+          "address": "1296 E Iona Rd, Idaho Falls, ID (news item, unconfirmed)"
+        }
+      ]
+    },
+    {
+      "name": "Tolpa's Auto Parts",
+      "status": "candidate",
+      "platform": "not read: robots.txt disallows AI agents by name (ClaudeBot, anthropic-ai)",
+      "website": "https://www.tolpas.com",
+      "api": {
+        "notes": "2026-11-29: found in the ARA member directory's self-service category (Remsen NY). Only robots.txt was read; the owner can look at the site by hand."
+      },
+      "robots": "disallows ClaudeBot and anthropic-ai (read 2026-11-29)",
+      "locations": [
+        {
+          "name": "Tolpa's Auto Parts - Remsen",
+          "city": "Remsen",
+          "state": "NY"
+        }
+      ]
+    },
+    {
+      "name": "A-Z U-Pull-It (pullinparts.com)",
+      "status": "candidate",
+      "platform": "new WordPress site pullinparts.com (A-Z U-PULL-IT USED AUTO PARTS INC., 194 Ridge Rd, Shoemakersville PA); its /vehicle-inventory/ search renders 'No vehicles match your search.'",
+      "website": "https://pullinparts.com",
+      "inventory_url": "https://pullinparts.com/vehicle-inventory/",
+      "api": {
+        "notes": "2026-11-29: one read; empty list. Ario org a-to-z-u-pull-it is not on Ario's live backend. Re-check monthly; email on the site: sales@pullinparts.com."
+      },
+      "robots": "allow (read 2026-11-29)",
+      "locations": [
+        {
+          "name": "A-Z U-Pull-It - Shoemakersville",
+          "city": "Shoemakersville",
+          "state": "PA",
+          "address": "194 Ridge Rd, Shoemakersville, PA 19555"
+        }
+      ]
+    },
+    {
+      "name": "Carolina Salvage (Rock Hill)",
+      "status": "candidate",
+      "platform": "Automotiveinet WordPress site; its u-pull inventory is an Ario embed (autorecycler.io) - held with every Ario addition (owner's Ario decision; ario.autorecycler.io robots.txt disallows /yard/, read 2026-11-29)",
+      "website": "https://www.carolinasalvage3.com",
+      "api": {
+        "notes": "2026-11-29: home page read once ('U-Pull-It yard'). Terms of use not read; Blue & Gold's Automotiveinet terms forbid non-personal use, so check these before any reader."
+      },
+      "locations": [
+        {
+          "name": "Carolina Salvage - Rock Hill",
+          "city": "Rock Hill",
+          "state": "SC"
+        }
+      ]
+    },
+    {
+      "name": "DD Auto & Salvage",
+      "status": "candidate",
+      "platform": "Wix site; 'Parts Cars Inventory' is a Glide app (dd-auto-parts-cars.glide.page) rendered in the browser - no server-rendered list",
+      "website": "https://www.ddautoandsalvage.com",
+      "api": {
+        "notes": "2026-11-29: self-service parts yard ('Pick n' Pull'), 1976 West 200 North, Logan UT. Not built: the list is a client-side Glide app; reading its backend would be a new kind of reader. Email on the site: ddauto2007@gmail.com."
+      },
+      "locations": [
+        {
+          "name": "DD Auto & Salvage - Logan",
+          "city": "Logan",
+          "state": "UT",
+          "address": "1976 West 200 North, Logan, UT 84321"
+        }
+      ]
+    },
+    {
+      "name": "Pic N Save (Ontario)",
+      "status": "candidate",
+      "platform": "WordPress; 'Vehicle Inventory Search (Old)' POSTs to /inventory-search-results// (Make, Model, Year, Row, City, Stock Number; max 500 rows) - no set dates; year list stops at 2017",
+      "website": "https://picnsave.ca",
+      "inventory_url": "https://picnsave.ca/vehicle-inventory/",
+      "api": {
+        "notes": "2026-11-29: one search (Honda) read: 73 cars, all City 'STONEY CREEK', no dates. Not added: freshness cannot be shown (no dates, the menu calls this search 'Old'). Their new search is a parts interchange search."
+      },
+      "locations": [
+        {
+          "name": "Pic N Save - Stoney Creek",
+          "city": "Stoney Creek",
+          "state": "ON"
+        }
+      ]
+    },
+    {
+      "name": "Jack's Used Auto Parts",
+      "status": "adapter-built",
+      "platform": "CRUSH static table (<table id=\"vehicles\">, 'Updated: <date time>') on /vehicleInventory.php, which the WordPress /vehicle-inventory/ page iframes - config-driven adapter CRUSH_TABLE_SITES['jacks'] (fetch_jacks_inventory, 2026-11-29)",
+      "website": "https://jacksusedautoparts.com",
+      "inventory_url": "https://jacksusedautoparts.com/vehicle-inventory/",
+      "api": {
+        "endpoint": "https://jacksusedautoparts.com/vehicleInventory.php",
+        "method": "GET",
+        "auth": "none",
+        "format": "html table (Year, Make, Model, Color, Engine, Vehicle Row, Arrival Date MM/DD/YY)",
+        "requests_per_scan": 1,
+        "notes": "ADAPTER BUILT 2026-11-29 (web search for the CRUSH table's column wording). 'self-serve pull and pay, 1,800 cars' (home page), Cincinnati OH. 1,172 rows on 2026-11-29 ('Updated: November 28, 2026 19:56:42'), newest arrival 11/27/26 (210 in November, 57 since 11-15); dates back to 2024-08 published as given; 62 rows with no model skipped (require_make_model) -> 1,110 cars. No VIN or stock -> row-hash ids jacks-{sha1[:12]}. Test: scraper/test_jacks_yourpart.py, fixture scraper/fixtures/jacks/."
+      },
+      "update_freshness": "'Updated: November 28, 2026'; newest arrival 2026-11-27 (read 2026-11-29)",
+      "robots": "allow (only a WP-Optimize json path disallowed), read 2026-11-29",
+      "tos_flags": "no terms page, checked 2026-11-29",
+      "locations": [
+        {
+          "name": "Jack's Used Auto Parts - Cincinnati",
+          "city": "Cincinnati",
+          "state": "OH",
+          "lat": 39.0974,
+          "lng": -84.4302,
+          "address": "4500 Kellogg Ave, Cincinnati, OH 45226",
+          "pin_basis": "Census geocoder exact address match (address from the yard's header)"
+        }
+      ]
+    },
+    {
+      "name": "Your Part",
+      "status": "adapter-built",
+      "platform": "CRUSH static table (<table id=\"vehicles\">, 'Updated: MM/DD/YY', last cell never closed, Image column holding the stock number) on WordPress - config-driven adapter CRUSH_TABLE_SITES['yourpart'] (fetch_yourpart_inventory, 2026-11-29; open_last_cell + extra_fields image->stock)",
+      "website": "https://yourpart.com",
+      "inventory_url": "https://yourpart.com/find-parts/",
+      "api": {
+        "endpoint": "https://yourpart.com/find-parts/",
+        "method": "GET",
+        "auth": "none",
+        "format": "html table (Year, Make, Model, Color, Engine, Vehicle Row, Arrival Date MM/DD/YY, Image = STK###### + photo)",
+        "requests_per_scan": 1,
+        "notes": "ADAPTER BUILT 2026-11-29 (web search for the CRUSH table's column wording). 'You Pull It - Bring your own tools, pull your own parts' (home page), Hinesville GA; footer names SA Recycling. 510 rows on 2026-11-29 ('Updated: 11/29/26'), arrivals 2026-05-07..11-25 (85 since 11-15); one row without a model skipped -> 509 cars, ids yourpart-{stock}. Photos (/photos/STK*.jpg) not taken. Test: scraper/test_jacks_yourpart.py, fixture scraper/fixtures/yourpart/."
+      },
+      "update_freshness": "'Updated: 11/29/26'; newest arrival 2026-11-25 (read 2026-11-29)",
+      "robots": "allow (wp-admin excepted), read 2026-11-29",
+      "tos_flags": "no terms page, checked 2026-11-29",
+      "locations": [
+        {
+          "name": "Your Part - Hinesville",
+          "city": "Hinesville",
+          "state": "GA",
+          "lat": 31.7678,
+          "lng": -81.6437,
+          "address": "6880 US Hwy 84, Hinesville, GA 31313",
+          "pin_basis": "Census geocoder exact address match (address from the yard's header)"
         }
       ]
     }
