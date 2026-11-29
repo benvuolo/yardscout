@@ -3666,6 +3666,90 @@
           "pin_basis": "Census geocoder exact address match (address from the yard's header)"
         }
       ]
+    },
+    {
+      "name": "Meeks Pic-N-Pull",
+      "status": "adapter-built",
+      "platform": "CRUSH static table (<table id=\"vehicles\">, 'Updated: MM/DD/YY h:mm am') on WordPress - config-driven adapter CRUSH_TABLE_SITES['meeks'] (fetch_meeks_inventory, 2026-11-29)",
+      "website": "https://meeksrecycling.com",
+      "inventory_url": "https://meeksrecycling.com/pic-and-pull-inventory/",
+      "api": {
+        "endpoint": "https://meeksrecycling.com/pic-and-pull-inventory/",
+        "method": "GET",
+        "auth": "none",
+        "format": "html table (Year, Make, Model, Color, Stock #, VIN #, Vehicle Row, Arrival Date MM/DD/YY, Front/Rear/Inside photo cells)",
+        "requests_per_scan": 1,
+        "notes": "ADAPTER BUILT 2026-11-29 (web search for 'STK' + 'Arrival Date' inventory pages). 'Self-Service PIC and PULL auto parts yard', $2 entry, use your own tools (home page). 903 rows on 2026-11-29 ('Updated: 11/29/26 1:30 am'), all with a stock number (ids meeks-{stock}), 885 with a VIN, arrivals 2024-06-17..2026-11-25 (66 since 11-15). Photo cells not read. The site's /pic-and-pull/ 'Full Inventory' (with a Location column) is not read. Test: scraper/test_meeks.py, fixture scraper/fixtures/meeks/."
+      },
+      "update_freshness": "'Updated: 11/29/26 1:30 am'; newest arrival 2026-11-25 (read 2026-11-29)",
+      "robots": "allow (wp-admin excepted), read 2026-11-29",
+      "tos_flags": "no terms page, checked 2026-11-29",
+      "locations": [
+        {
+          "name": "Meeks Pic-N-Pull - Martinsville",
+          "city": "Martinsville",
+          "state": "VA",
+          "lat": 36.6984,
+          "lng": -79.901,
+          "address": "1205 Virginia Ave, Martinsville, VA 24112",
+          "pin_basis": "Census geocoder exact address match (the Pic-N-Pull address on the yard's home page)"
+        }
+      ]
+    },
+    {
+      "name": "Midwest Pull N Save",
+      "status": "adapter-built",
+      "platform": "CRUSH static table (<table id=\"vehicles\">, 'Updated: MM/DD/YY'; Your Part's template: last cell never closed, Image cell holding the stock number) on WordPress - config-driven adapter CRUSH_TABLE_SITES['midwestpullnsave'] (fetch_midwestpullnsave_inventory, 2026-11-29; open_last_cell + extra_fields image->stock)",
+      "website": "https://midwestpullnsave.com",
+      "inventory_url": "https://midwestpullnsave.com/inventory/",
+      "api": {
+        "endpoint": "https://midwestpullnsave.com/inventory/",
+        "method": "GET",
+        "auth": "none",
+        "format": "html table (Year, Make, Model, Color, Details, Row, Arrival Date MM/DD/YY, Image = STK###### + photo)",
+        "requests_per_scan": 1,
+        "notes": "ADAPTER BUILT 2026-11-29 (web search for the CRUSH table's column wording). 'Pull your own parts and save', $3 admission, bring your own tools (home page), Tulsa OK; not part of the Pull-N-Save chain (AZ/UT/CA). 908 rows on 2026-11-29 ('Updated: 11/29/26'), all with a stock number (ids midwestpullnsave-{stock}), arrivals 2026-02-18..11-17 (151 in November, 62 since 11-15). 'Details' (a number) not read; photos not taken. Test: scraper/test_midwestpullnsave.py, fixture scraper/fixtures/midwestpullnsave/."
+      },
+      "update_freshness": "'Updated: 11/29/26'; newest arrival 2026-11-17 (read 2026-11-29)",
+      "robots": "allow (wp-admin excepted), read 2026-11-29",
+      "tos_flags": "no site terms page; the only terms link is TexN's text-alert terms for the sign-up form (checked 2026-11-29)",
+      "locations": [
+        {
+          "name": "Midwest Pull N Save - Tulsa",
+          "city": "Tulsa",
+          "state": "OK",
+          "lat": 36.2067,
+          "lng": -95.9582,
+          "address": "3637 N Lewis Ave, Tulsa, OK 74110",
+          "pin_basis": "Census geocoder exact address match (the address in the yard's own map embed)"
+        }
+      ]
+    },
+    {
+      "name": "S&W Auto Parts U-Pull, U-Save",
+      "status": "candidate",
+      "platform": "React site (sandwauto.com) whose U-Pull search reads its own JSON endpoint /api/inventory/vehicles ({status, lastSyncedAt, vehicles: [stockNumber, year, make, model, color, vin, location 'Row N', arrivalDate ISO, imageUrl]}), fed from the yard's daily CRUSH report",
+      "website": "https://www.sandwauto.com",
+      "inventory_url": "https://www.sandwauto.com/inventory-search",
+      "api": {
+        "endpoint": "https://www.sandwauto.com/api/inventory/vehicles",
+        "method": "GET",
+        "auth": "none",
+        "format": "json",
+        "requests_per_scan": 1,
+        "notes": "Checked 2026-11-29 (one read of the page, the terms, the JS bundle and the endpoint, YardScout User-Agent). 624 cars with stock numbers and VINs, but the endpoint itself says status 'stale', lastSyncedAt 2026-11-02, newest arrival 2026-10-31: the sync has stopped, so not wired. One GET a scan once it syncs again (the reader would be a few lines). Terms of Use (effective 2026-09-12): inventory is 'informational'; 'S&W content and branding may not be copied or used to impersonate S&W'; do not interfere or gain unauthorized access. Read the copy clause with the hub before wiring. The full-service lot (6770 Chapman Rd) is a separate parts search (used-auto-parts.biz) and is not a candidate."
+      },
+      "update_freshness": "stale: lastSyncedAt 2026-11-02 per the endpoint (read 2026-11-29)",
+      "robots": "User-agent: * Allow: / (read 2026-11-29)",
+      "tos_flags": "copy/impersonation clause (see notes); no automated-access clause",
+      "locations": [
+        {
+          "name": "S&W U-Pull, U-Save - Lithonia",
+          "city": "Lithonia",
+          "state": "GA",
+          "address": "1826 Lithonia Industrial Blvd, Lithonia, GA 30058"
+        }
+      ]
     }
   ]
 }

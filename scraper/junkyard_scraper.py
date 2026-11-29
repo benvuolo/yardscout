@@ -22010,6 +22010,49 @@ CRUSH_TABLE_SITES: dict[str, dict] = {
         "yard": {"name": "Your Part - Hinesville", "city": "Hinesville",
                  "state": "GA", "lat": 31.7678, "lng": -81.6437},
     },
+    # Meeks Pic-N-Pull (meeksrecycling.com, 1205 Virginia Ave, Martinsville
+    # VA): "the cleanest and easiest to use Self-Service PIC and PULL auto
+    # parts yard in the region", $2 entry, use your own tools.
+    # /pic-and-pull-inventory/ is the same table (Year, Make, Model, Color,
+    # Stock #, VIN #, Vehicle Row, Arrival Date, then Front / Rear / Inside
+    # photo cells, not read) under "Updated: MM/DD/YY h:mm am". 903 rows on
+    # 2026-11-29 ("Updated: 11/29/26 1:30 am"), every one with a stock number
+    # (STK######, the id basis) and nearly all with a VIN, arrivals to
+    # 11/25/26 (66 since 11-15). The site's other list, /pic-and-pull/ ("Full
+    # Inventory", with a Location column), is not read. robots.txt: allow
+    # (wp-admin excepted). No terms page. Pin: Census geocoder exact match.
+    "meeks": {
+        "label": "Meeks Pic-N-Pull (Martinsville VA)",
+        "url": "https://meeksrecycling.com/pic-and-pull-inventory/",
+        "table_id": "vehicles",
+        "require_make_model": True,
+        "id_prefix": "meeks-",
+        "yard": {"name": "Meeks Pic-N-Pull - Martinsville", "city": "Martinsville",
+                 "state": "VA", "lat": 36.6984, "lng": -79.9010},
+    },
+    # Midwest Pull N Save (midwestpullnsave.com, 3637 N Lewis Ave, Tulsa OK):
+    # "Pull your own parts and save", $3 admission, bring your own tools.
+    # /inventory/ is Your Part's table template: Year, Make, Model, Color,
+    # Details (a number, not read), Row, Arrival Date, Image, with the last
+    # cell never closed and the Image cell's text the stock number
+    # (STK######) -> the same two per-tenant options. 908 rows on 2026-11-29
+    # ("Updated: 11/29/26"), arrivals 2026-02-18..11-17 (151 in November, 62
+    # since 11-15). Photos (/inventory-photos/) not taken. robots.txt: allow
+    # (wp-admin excepted). The only terms link is TexN's text-alert terms
+    # (client.texnrewards.net) for its sign-up form; no site terms page. Not a
+    # Pull-N-Save store (that chain is AZ/UT/CA); the name starts "Midwest" so
+    # the app's "pull-n-save" prefix rules do not apply. Pin: Census exact.
+    "midwestpullnsave": {
+        "label": "Midwest Pull N Save (Tulsa OK)",
+        "url": "https://midwestpullnsave.com/inventory/",
+        "table_id": "vehicles",
+        "require_make_model": True,
+        "id_prefix": "midwestpullnsave-",
+        "open_last_cell": True,
+        "extra_fields": {"image": "stock"},
+        "yard": {"name": "Midwest Pull N Save - Tulsa", "city": "Tulsa",
+                 "state": "OK", "lat": 36.2067, "lng": -95.9582},
+    },
 }
 # Back-compat names.
 BARRYS_INVENTORY_URL = CRUSH_TABLE_SITES["barrys"]["url"]
@@ -22174,6 +22217,16 @@ def fetch_jacks_inventory() -> list[dict]:
 def fetch_yourpart_inventory() -> list[dict]:
     """Your Part (Hinesville GA) via the CRUSH static-table adapter."""
     return fetch_crush_table_site("yourpart")
+
+
+def fetch_meeks_inventory() -> list[dict]:
+    """Meeks Pic-N-Pull (Martinsville VA) via the CRUSH static-table adapter."""
+    return fetch_crush_table_site("meeks")
+
+
+def fetch_midwestpullnsave_inventory() -> list[dict]:
+    """Midwest Pull N Save (Tulsa OK) via the CRUSH static-table adapter."""
+    return fetch_crush_table_site("midwestpullnsave")
 
 
 # Intermountain Auto iPull publishes its price list at /pricelist/: one
@@ -26515,6 +26568,8 @@ INDEPENDENT_FETCHERS: list = [
     ("Recyc-Auto", fetch_recycauto_inventory),                      # Napierville QC, 1 GET
     ("Jack's Used Auto Parts", fetch_jacks_inventory),              # Cincinnati OH, 1 GET
     ("Your Part", fetch_yourpart_inventory),                        # Hinesville GA, 1 GET
+    ("Meeks Pic-N-Pull", fetch_meeks_inventory),                    # Martinsville VA, 1 GET
+    ("Midwest Pull N Save", fetch_midwestpullnsave_inventory),      # Tulsa OK, 1 GET
 ]
 
 

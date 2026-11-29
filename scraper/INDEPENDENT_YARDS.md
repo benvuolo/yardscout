@@ -971,3 +971,32 @@ Also seen and dropped: Quarno's Auto Salvage (Cocoa FL; its "New Arrivals"
 are full-service purchases with Hollander codes and no dates), Miller's Auto
 Recycling (Fort Erie ON; full-service iis-pro parts search), yardconnectpro.com
 (vendor site; robots.txt names ClaudeBot, not read).
+
+### Batch 3 (same day, after batches 1-2 were merged as b1a18c75)
+
+| Yard | Source | Cars (2026-11-29) | Newest set-out | Reader | Requests a scan |
+|---|---|---|---|---|---|
+| Meeks Pic-N-Pull — Martinsville VA (1205 Virginia Ave) | `meeks` | 903 (stock ids, 885 VIN) | 2026-11-25 ("Updated 11/29/26 1:30 am") | `CRUSH_TABLE_SITES` entry | 1 |
+| Midwest Pull N Save — Tulsa OK (3637 N Lewis Ave) | `midwestpullnsave` | 908 (stock ids) | 2026-11-17 ("Updated 11/29/26") | `CRUSH_TABLE_SITES` entry, Your Part's two options | 1 |
+
+Both are self-service by their own pages ("Self-Service PIC and PULL", $2
+entry; "Pull your own parts", $3 admission), robots.txt allows, no terms page
+(Midwest links only TexN's text-alert terms for its sign-up form), Census
+exact pins. Midwest Pull N Save is not part of the Pull-N-Save chain; its name
+starts "Midwest" so the app's "pull-n-save" prefix rules do not catch it.
+Tests: `test_meeks.py`, `test_midwestpullnsave.py`.
+
+Also checked in batch 3 and not added: U-Pull-It Auto Salvage of Paducah KY
+(now has a Wix site, self-service, no online list), U Pull & Save Auto Parts
+(Jonesboro AR; no online list), Planet Auto Self-Serve (planetauto.com answers
+a Cloudflare "DNS resolution error" page), Midtown Auto (HTTP 500), and S&W
+Auto Parts U-Pull, U-Save (Lithonia GA; 624 cars with VINs behind its own
+`/api/inventory/vehicles`, but the endpoint reports `status: stale`, last
+synced 2026-11-02; registry `candidate`, a one-GET reader once it syncs, and
+its terms' copy clause should be read with the hub first).
+
+For the yards workstream (existing readers, not changed here): OKC
+Pull-A-Part's home page now shows a "New Arrivals" list with a Yard Date
+(the reader publishes no dates today); Bevell's site is an Automotiveinet build
+like Blue & Gold, whose terms forbid non-personal use. Bevell's own site links
+only TexN's rewards terms, so its terms are worth a look.

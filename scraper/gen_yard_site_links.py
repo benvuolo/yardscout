@@ -204,6 +204,8 @@ ENTRIES: list[tuple[str, str | None, str | None, str]] = [
     (r"^recyc-auto", "Recyc-Auto", None, "Napierville QC (French-language list)"),
     (r"^jack'?s used auto parts", "Jack's Used Auto Parts", None, "Cincinnati OH"),
     (r"^your part - ", "Your Part", None, "Hinesville GA (anchored with the dash)"),
+    (r"^meeks pic-n-pull", "Meeks Pic-N-Pull", None, "Martinsville VA"),
+    (r"^midwest pull n save", "Midwest Pull N Save", None, "Tulsa OK (not the Pull-N-Save chain)"),
 ]
 
 
