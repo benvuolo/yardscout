@@ -4073,3 +4073,32 @@ Owner rejected calling ("will not move the needle") and authorized sending.
 5 VinPlus yards (Go Pull-It covering 4, San Antonio, Joliet, Prestige, 195;
 8 of the 22 yards), C&C, Pull-N-Save. CLAUDE.md's email rule now records the
 owner's exception for yard and vendor emails. Replies to be read Monday.
+
+## 2026-11-29 17:11 UTC owner: "Do what you think" on "300+"; asked whether the dropped yards are just slow updaters
+
+**Wording:** the website's static "300+" (title, description, og/twitter,
+three coverage spans) is now "270+", the app's own figure for 279 yards
+(`yardCountDisplay()` rounds down to tens); sw `jh-v222`. Back to "300+" the
+day the live count passes 300. Store listings (App Store description and
+promotional text, Play full description) and the brand images
+(`docs/brand/feature-graphic.html`, `og-card.html`) still say 300+: left
+until Friday 12-04, then put to the owner if still short.
+
+**Owner's question, answered from the data:**
+- VinPlus 22 (snapshot 11-22 17:58): 2,506 cars set out in the 7 days before
+  the block, 4,924 in 14; every yard active (13 to 352 a week). Not slow
+  updaters; blocked.
+- Five refusing GitHub (snapshot 11-24): 4 with dates set out 38 to 107 a
+  week up to 11-23; C&C's feed has no dates. Blocked, not slow.
+- Pull-N-Save six: no new car since 11-13, 9 days before their site went
+  blank; same as the October episode. Their feed stalls, then empties.
+- The owner's sense holds for a different group of live yards: 11 dated
+  yards with nothing new in 14+ days (Utah Pic-A-Part Orem since 07-05, S&S
+  Lebanon since 08-28, Colorado Auto 10-07, Wrench-A-Part Holland 10-09, UAPI
+  Alexandria 10-20, Army's 10-28, Eichelberger's 11-01, Budget Bartow 11-05;
+  Genesis, H and H, Smith 11-11..11-13, possibly the holiday) and 16 yards
+  whose feeds carry no set-out dates (Jalopy Jungle x5, Trusty, Paul's x4,
+  U-Pull-It WA x3, C&C, Kiker's, OKC), judged only by list changes. The app
+  marks unchanged lists and holds frozen ones from new-arrival alerts.
+  Recommendation put to the owner: a yard counts toward the public number
+  only with a set-out (or a list change) in the last 30 days.
