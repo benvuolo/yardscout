@@ -4119,3 +4119,24 @@ show from the next scan. Expected live count after it: 279 + 10 = 289, then
 added no Ario yard; the scanner reads Ario through its search functions, not
 those pages. Adding more Ario yards (Paul's other six and others) is put to
 the owner. Builder to be resumed from main.
+
+## 2026-11-29 22:54 UTC batch 3 merged: 12 new yards in all; builder finished
+
+Meeks Pic-N-Pull (Martinsville VA, 903) and Midwest Pull N Save (Tulsa OK,
+908) merged; new tests pass, quick set 89/0/0. Builder total: 12 yards,
+about 10,600 cars, 113 requests a scan on 11 hosts (report in
+`ops/data.md` and `scraper/INDEPENDENT_YARDS.md`). Expected after the next
+scan on this commit: 279 + 12 = 291 (286 if the five refusing yards drop).
+Not added: terms (Littleton, Central Florida, Blue & Gold: emailed), refused
+(Big D Pick & Pull, Idaho Falls: Cloudflare 403, no contact), robots names AI
+agents (Tolpa's, Remsen NY: owner to look by hand), Ario held (Carolina
+Salvage, Nicklin, Paul's other six, Harold's, JDM, Southside, Santa Maria),
+stale or empty (S&W Lithonia stale since 11-02; Andersen; A-Z; Pic N Save
+Ontario), no list online or unreachable (several).
+For the yards workstream (from the builder): Bevell's site is built by the
+same vendor (Automotiveinet) as Blue & Gold, whose terms forbid all but
+personal use; Bevell's own terms need a look. OKC Pull-A-Part's home page now
+shows arrival dates its reader does not publish.
+The site-link generator (scraper/gen_yard_site_links.py) has the 12 new
+entries: run it after the first scan with these yards (it rewrites the app
+file; shell change, sw bump).
