@@ -189,6 +189,19 @@ ENTRIES: list[tuple[str, str | None, str | None, str]] = [
     # --- 2026-11-17 breadth pass ---
     (r"^standard auto wreckers upic", "Standard Auto Wreckers UPIC", None,
      "Scarborough ON; the UPIC (self-service) page, not the full-service search"),
+    # --- 2026-11-29 new-yards pass (branch data/new-yards-1129) ---
+    (r"^diy auto parts", "DIY Auto Parts", None, "Denmark TN; one table (http only)"),
+    (r"^tri-state u-wrench", "Tri-State U-Wrench and Save", None, "Jackson MO"),
+    (r"^ewe pullet", "Ewe Pullet (Nordstrom's)", None, "Garretson SD card deck"),
+    (r"^u jerk it", "U Jerk It - Hwy 60 Pick & Pay", None, "CRUSH MVC app: no deep links"),
+    (r"^pull & save auto parts - spokane valley", None,
+     "https://newautopart.net/includes/pullandsave/spokane/yard_locationslist.php",
+     "per-yard list page (Pull & Save's own inventory host)"),
+    (r"^pull & save auto parts - mead", None,
+     "https://newautopart.net/includes/pullandsave/mead/yard_locationslist.php",
+     "per-yard list page (Pull & Save's own inventory host)"),
+    (r"^lucky'?s self serve", "Lucky's Self Serve", None, "Grand Rapids MI"),
+    (r"^recyc-auto", "Recyc-Auto", None, "Napierville QC (French-language list)"),
 ]
 
 

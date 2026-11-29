@@ -879,3 +879,84 @@ and Cash-N-Carry also publish CRUSH tables on their own sites
 search results only), which the static-table reader could use after the
 usual robots and terms check.
 
+
+## 2026-11-29 — New-yards pass (branch `data/new-yards-1129`; 8 yards added, 13 checked and not added)
+
+Asked by the hub for the owner (back above 300 live yards; 279 on 11-29).
+Every site was read under the scanner's own name (`YardScout/1.12`), robots.txt
+first, 2.5 s or slower per host (10 s where robots.txt asks). No scan or
+workflow was run. Found by web searches for the column wording of platforms we
+already parse ("Date Set in Yard", "New vehicles added DAILY!", "Vehicles
+Matching", "Arrival Date" + "Vehicle Row") and for self-service yards in
+uncovered metros, plus the ARA member directory's self-service and U-Pull-It
+categories. No competitor's site was opened.
+
+| Yard | Source | Cars (2026-11-29) | Newest set-out | Reader | Requests a scan |
+|---|---|---|---|---|---|
+| DIY Auto Parts — Denmark TN (677 Betty Manley Rd) | `diyautoparts` | 620 (622 rows, 2 over a year old dropped) | 2026-11-25 | `CRUSH_TABLE_SITES` entry | 1 |
+| Tri-State U-Wrench and Save — Jackson MO (3310 Old Cape Rd) | `uwrenchandsave` | 1,140 (stock ids) | 2026-11-24 ("Updated 11/26/26") | `CRUSH_TABLE_SITES` entry; new header key "Date Set in Yard" | 1 |
+| Ewe Pullet — Garretson SD (47989 255th St) | `ewepullet` | 1,128 (96% VIN) | no dates on the cards; 114 carry the FRESH ribbon | `IIS_UPULL_SITES` entry | 3 |
+| U Jerk It Hwy 60 Pick & Pay — Mulberry FL (4375 State Rd 60) | `ujerkit` | not counted (Ford 175, Honda 63, Fiat 1, Scion 7) | 2026-11-25 (Honda) | `CRUSH_MVC_SITES` entry, scanner's name | 38 |
+| Pull & Save Auto Parts — Spokane Valley WA (10414 E Knox Ave) | `pullandsave` | 1,041 (98% VIN) | 2026-11-25 | new `fetch_pullandsave_inventory` | 1 |
+| Pull & Save Auto Parts — Mead WA (11125 N Market St) | `pullandsave` | 1,065 (97% VIN) | 2026-11-25 | (same) | 1 |
+| Lucky's Self Serve — Grand Rapids MI (1981 Alpine Ave NW) | `luckys` | 1,875 (all VIN) | 2026-11-29 | new `AUTOLISTING_SITES` table (Weller's plugin; Weller untouched) | 63 at 10 s |
+| Recyc-Auto — Napierville QC (660 montée Douglas) | `recycauto` | 323 | 2026-11-28 | new `fetch_recycauto_inventory` | 1 |
+
+About 7,200 cars counted, plus U Jerk It's lot. First South Dakota (Ewe
+Pullet), first Spokane (Pull & Save) and first Québec (Recyc-Auto) yards.
+Requests added a scan: 109, on 7 hosts; the slowest is Lucky's (~15 min at
+its 10 s crawl-delay, overlapped with the other hosts like Weller).
+
+Notes:
+- **Freshness.** Every yard has set-outs within the last two weeks except
+  Ewe Pullet, whose cards publish no date at all (the yard hides it); its basis
+  is the plugin's FRESH ribbon on the newest 114 cards and the fact that the
+  deck, empty from 10-27 to 11-17, is back. Ewe Pullet's cars therefore show
+  "set-out date unknown", like go2upullit's.
+- **Never invented.** No VIN where the yard shows none (DIY, U-Wrench, U Jerk
+  It, Recyc-Auto); no row on Lucky's cards; no dates on Ewe Pullet's.
+- **Makes.** Pull & Save files Nissans as "DATSUN - NISSAN": model year 1984+
+  reads Nissan, earlier Datsun (the US badge change); "OLDMOBILE" reads
+  Oldsmobile. A Jeep VIN filed under PLYMOUTH is left to the scan's
+  other-make VIN rule. Lucky's uses some short model codes (CHERGRAND,
+  AVALNCH15); passed through for the model canon.
+- **Photos.** None. Each of these yards shows photos on its own host
+  (nordstromsauto.com, newautopart.net, ik.imagekit.io, recyc-auto.com) but
+  none is in `scraper/photo_sources.json`; adding them is a separate,
+  per-host decision.
+- **Pins.** Census geocoder exact address matches for the seven US yards
+  (Pull & Save Mead's street address is not on the yard's site: it is the
+  directory listing that carries the Mead phone the site gives). Recyc-Auto:
+  the yard's own Google Maps link (the federal geocoder only has route 219's
+  centreline there).
+- **Guards.** Pull & Save skips a yard whose page has under 200 rows;
+  Recyc-Auto under 50; Lucky's publishes nothing if a page fails or under 90%
+  of the listed cars were read (carry-forward keeps the last full read).
+
+Tests: `test_diyautoparts.py` (DIY + U-Wrench), `test_ewepullet.py`,
+`test_ujerkit.py`, `test_pullandsave.py`, `test_luckys.py`,
+`test_recycauto.py`; fixtures in `scraper/fixtures/<source>/` (real pages read
+2026-11-29, trimmed to a few rows).
+
+Not added (registry has each):
+
+| Yard | What we saw | Why not | Contact seen |
+|---|---|---|---|
+| Littleton U-Pull-It, Littleton CO | new site littletonupullit.com: 1,091 cars, set dates to 11-27 | Terms of Use reserve any commercial use without written consent | Rigo@upullits.com |
+| Central Florida Pick & Pay, Orlando FL | 1,283 cars with VIN, to 11-26 (CRUSH table) | Terms: personal, non-commercial viewing only; no copying or public display | hello@ / sales@centralfloridapickandpay.com |
+| Blue & Gold Auto Salvage, Goose Creek SC | own site found (registry said none): ~1,600 cars, 32 pages | Terms: personal non-commercial use only, no copying or redistribution | cheryl@BlueandGoldAuto.com |
+| Big D Pick & Pull, Idaho Falls ID | bigdsalvage.com | Cloudflare challenge (HTTP 403) to robots.txt and the page | none seen |
+| Tolpa's Auto Parts, Remsen NY (ARA self-service member) | — | robots.txt disallows AI agents by name; only robots.txt read | — |
+| Pic N Save, Stoney Creek ON | "Vehicle Inventory Search (Old)" | no set dates (freshness not shown); the menu calls it old | — |
+| A-Z U-Pull-It, Shoemakersville PA | new site pullinparts.com | its search shows "No vehicles match" | sales@pullinparts.com |
+| DD Auto & Salvage, Logan UT | Glide app list | client-side app, no server-rendered list | ddauto2007@gmail.com |
+| Carolina Salvage, Rock Hill SC; Nicklin U-Pull | Ario embeds | Ario additions held (robots.txt still `Disallow: /yard/`, owner's 11-19 decision) | — |
+| Andersen Self-Service (Kearney NE) | 1,721 cars | still frozen: newest set date 2026-08-22 | (draft 12) |
+| West Fargo Self Service, Pull N' Go, U-Pull It Russellville | — | unchanged: "under construction" / 503 / stale | — |
+| Joliet U-Pull-It, Pipes U-Pull-It, Pickers Texarkana/Reno, 195 Used Auto Parts | own-site tables or CRUSH apps | VinPlus yards now missing for the VinPlus refusal: out of scope for this pass (hub/owner) | — |
+| Danny's U Pull (Tulsa), Bill's Auto Parts (Tolland CT), Doug's Auto Recyclers (Coldwater MI) | ARA members | connection reset to this network on robots.txt and home page; not retried | — |
+
+Also seen and dropped: Quarno's Auto Salvage (Cocoa FL; its "New Arrivals"
+are full-service purchases with Hollander codes and no dates), Miller's Auto
+Recycling (Fort Erie ON; full-service iis-pro parts search), yardconnectpro.com
+(vendor site; robots.txt names ClaudeBot, not read).
