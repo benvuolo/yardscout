@@ -4009,3 +4009,40 @@ drop a scan or two earlier than the "about 04:30 UTC 11-25" given before.
   `npm install --no-save --package-lock=false` in `backend/`, that test,
   `e2e-ops.sh` and `ops_yard_list_unit.mjs` pass (3/0/0). Note for the next
   session: `backend/` has no package-lock.json, so `npm ci` refuses.
+
+## 2026-11-29 05:04 UTC owner asked "Update?": all VinPlus and the six Pull-N-Save stores dropped; five more yards refuse GitHub's network since Thanksgiving
+
+- **VinPlus:** no reply to the 11-24 email (Gmail, 11-29 05:00 UTC). Every scan
+  through 11-29 01:08 UTC refused (4 searches each). All 22 yards dropped at
+  the carry cap between 11-25 03:25 and 11-29 01:08 (Joliet last). Follow-up
+  drafted as a reply in that thread (`r5605154407694804733`), for the owner to
+  send Monday if nothing comes back.
+- **Pull-N-Save six stores:** dropped in the 11-28 22:33 scan. The heads-up
+  draft to info@pullnsave.com (`r-6189970851950725184`) is still unsent.
+- **Live now:** 279 yards, 309,843 cars (11-26: 306 yards, 338,210).
+- **New: five yards carried since 11-25..11-28:** Chuck & Eddie's Southington
+  (11-25), Rupert's Fredericksburg, C&C Greenwood, Parts Galore Detroit
+  (11-26), Sunshine Orangeburg (11-28); about 4,500 cars. From GitHub the
+  readers get a ~12 KB page without inventory ("page without inventory",
+  "table not found"). One request each from this session's network, 11-29
+  ~05:10 UTC, with the readers' own headers: Rupert's 200 with 834 table rows,
+  Parts Galore 200 with `table#alldata` (1,051 rows), C&C 200 with
+  `inventoryTable` (1,008 rows). So the sites answer, but not to GitHub's
+  network: a refusal (rule 2). Nothing from this session's fetches is
+  published; they were for diagnosis only. No reader changed (no other
+  network, no other name). Outreach: Gmail draft to C&C at
+  autoparts@candcmetal.com (`r-8423053629385104384`; address from the mailto
+  on their own inventory page). **No address on file for Rupert's, Parts
+  Galore, Chuck & Eddie's or Sunshine**: text held in
+  `ops/yard-outreach-drafts.md` (D). They drop at the cap in a few days.
+  Note: these readers send the generic browser name (`HEADERS`), so the
+  notes do not claim the scanner names itself.
+- **Foss U-Pull-It:** all 6 yards unchanged since 11-26 12:39 (Thanksgiving
+  weekend, Ario feed). Look again Monday.
+- **Search Console (11-26): "Indexed, though blocked by robots.txt".** Expected:
+  `/car/` pages are disallowed on purpose since 11-14 (`docs/robots.txt`);
+  Google lists some it found through links. No action.
+- **Ops email 11-28:** 9 paying (App Store 4, Google Play 4 as of 11-26, web
+  1; +3 since 11-21); visitors 30.7 a day (-22%, Thanksgiving week); watches
+  36; Pro sheet 54 opens, 2 checkout taps, 2 bought; landed pages 86 views.
+- Free trial: still waiting on the owner (asked 11-27).

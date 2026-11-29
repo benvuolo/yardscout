@@ -499,3 +499,35 @@ Thanks,
 Ben
 YardScout
 
+### D. Yards whose sites turn away the scanner's network since Thanksgiving (added 2026-11-29)
+
+Rupert's U-Pull-It (Fredericksburg VA), Parts Galore (Detroit MI), Chuck &
+Eddie's (Southington CT), Sunshine Auto Salvage (Orangeburg SC): **no address
+on file** (Rupert's and Parts Galore pages carry no mailto; the other two were
+not fetched). C&C Pick A Part has the same note as a Gmail draft to
+autoparts@candcmetal.com. Fill in the yard name and the date its list stopped
+(Chuck & Eddie's Nov 25, Rupert's and Parts Galore Nov 26, Sunshine Nov 28).
+
+Subject: YardScout and your online inventory
+
+Hi,
+
+I run YardScout, a small app that shows people which cars are sitting in
+self-service yards near them, so they come out and pull parts. [Yard] has
+been on it for a while, with every car credited to you and linked to your own
+inventory page.
+
+Since Thanksgiving your website has been showing our reader a short page
+without the inventory, so your cars on YardScout haven't updated since
+[date]. My guess is a firewall or hosting setting that started turning away
+traffic from the servers our reader runs on. It reads your inventory page
+about six times a day, one page each time.
+
+If you're fine with being listed, could you or whoever runs your website let
+it through? If you'd rather not be on YardScout, just tell me and I'll take
+the yard down.
+
+Thanks,
+Ben
+YardScout
+
