@@ -4180,3 +4180,25 @@ cars) have no rows and no dates in the feed, the same source. If those rows
 are full-service stock, they are not cars a visitor can pull. Recommendation:
 ask Paul's which it is; take them out if it is not the lot.
 Records merged (registry, INDEPENDENT_YARDS.md 2026-11-30 section).
+
+## 2026-11-30 16:03 UTC follow-up: 291 yards live (287 counted, "280+"); four refusing yards read again; LKQ store list timed out once
+
+- **Live (scan 10:23 UTC):** 291 yards, 321,299 cars. 11 of the 12 new yards
+  read (Meeks timed out once, carried); Ewe Pullet read 114 cars (it was 1,128
+  in the builder's sample: data workstream to look). Under the 30-day rule
+  287 count: shown "280+". The website's static text still says "270+" (true).
+- **The four yards that turned GitHub away read again** since the 11-30 03:33
+  scan: Rupert's 833, Parts Galore 1,050, Chuck & Eddie's 872, Sunshine 733;
+  C&C 1,020 (list unchanged since 11-29). No reply from any of them.
+- **VinPlus:** still 429 at 10:23 (4 searches). No reply from texnrewards or
+  the yards.
+- **LKQ Pick Your Part:** in the 10:23 scan the store list timed out once
+  ("Read timed out", pyp.com), so all 60 LKQ yards were carried for that scan.
+  The two scans before read them. Reader not changed (owner 11-24: keep LKQ
+  as is); watch the next scan. If it repeats, a single retry of the store
+  list after a pause (as the page reads already have) is the proposal.
+- **Mail:** Littleton's contact Rigo has left; the auto-reply named Rich
+  Brookman (rich@upullits.com) and forwarded our note. Sent Rich a short note
+  directly. No other replies; one bounce (Prestige, re-sent 11-29).
+- **Search Console (11-29):** "Not found (404)" for pages in the sitemap.
+  Probably yard pages of yards that dropped; for the SEO workstream.

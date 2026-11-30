@@ -593,3 +593,5 @@ email before we list them; nothing is read for the app until one says yes.
 - Bounce, 11-29: info@pullyourpart.com (the address on prestigepullyourpart.com)
   does not exist. Re-sent to info@prestigescrapmetal.com (sister business at
   the same address and phone; directory-sourced), asking them to pass it on.
+- 11-30: Littleton auto-reply (Rigo has left; mail forwarded to Rich Brookman,
+  rich@upullits.com, named by the business). Sent Rich the same ask directly.
