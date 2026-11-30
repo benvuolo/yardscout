@@ -4264,3 +4264,15 @@ returning phone visitors with a place; phones only). Read in the ops email:
   the store trial could start before the update. Put to the owner.
 - Web trial waits for the owner's Stripe dashboard settings (trial-ending
   reminder email; customer portal allows cancelling).
+
+## 2026-11-30 19:59 UTC 1.13.4 test builds: iOS build 45 in TestFlight; Android versionCode 45 on the internal track
+
+- iOS run 46498865366: Archive and "Upload to App Store Connect (TestFlight)"
+  succeeded (the trial's Swift change compiles); the run is marked failed only
+  because "Commit version bump" found nothing to commit (the builder had
+  already set 1.13.4 / 45) and exits 1. Fix for the release workflow: commit
+  only when the bump changed something. When the owner says "ship", submit
+  build 45 with `submit_only` (no rebuild).
+- Android run 46498870752 stopped at "Set version" (versionCode 44 equal to
+  the file); rerun 46500631983 with a blank code: versionCode 45 on the
+  internal track, success; the workflow pushed the bump to main.
