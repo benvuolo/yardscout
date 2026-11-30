@@ -4229,3 +4229,14 @@ when eligible, Android offer token, Stripe trial, entitlements during and
 after a trial, store-offer setup as a dry-run-capable workflow (not run),
 version bump in its own commit. Nothing live changes until the hub reviews;
 the store submission waits for the owner's "ship" (rule 1).
+
+## 2026-11-30 18:58 UTC phone-browser app card merged (sw jh-v224)
+
+Branch `web/app-step-1130` reviewed (only the tagged /app link is added as a
+web address; one localStorage key in try/catch; screenshots checked) and
+merged. Quick 92/0/0; app_card, app_promo, funnel counters, store-taps and
+ops tests 10/0/0. Known on main and unchanged: cars_feed_e2e 3 date-dependent
+failures, ui_no_truncation 18 (same 18 on main). Decisions taken as the
+builder proposed (banner x also quiets the card; card replaces the banner for
+returning phone visitors with a place; phones only). Read in the ops email:
+"Store link taps ... from: Cars app card". Free-trial branch must use jh-v225.
