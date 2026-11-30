@@ -44,7 +44,8 @@ try {
               : 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36' });
           await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
           await page.addInitScript(() => {
-            localStorage.setItem('jh_honesty_ack', '1'); localStorage.setItem('jh_zip', '84401');
+            localStorage.setItem('jh_honesty_ack', '1');
+            if (!sessionStorage.getItem('__nozip')) localStorage.setItem('jh_zip', '84401');
             localStorage.setItem('jh_zip_coords', JSON.stringify({ '84401': { lat: 41.223, lng: -111.973 } }));
           });
           await page.goto(BASE + '?appbanner=' + plat, { waitUntil: 'domcontentloaded' });
@@ -88,8 +89,11 @@ try {
             ok(await page.evaluate(() => getComputedStyle(document.getElementById('app-promo')).display === 'none'), `${cfg}: dismissed banner came back without the test hook`);
           }
           if (!big && theme === 'dark' && width === 320) {
-            // A returning visitor (first day earlier): the banner shows at once, as before.
-            await page.evaluate(() => { localStorage.removeItem('ys_app_promo'); localStorage.setItem('ys_first_day', 'Sun Nov 01 2026'); });
+            // A returning visitor (first day earlier) with no saved place: the
+            // banner shows at once, as before. (With a saved place the Cars app
+            // card, 2026-11-30, is this visit's ask and the banner waits as on
+            // the first day: backend/test/app_card_e2e.mjs.)
+            await page.evaluate(() => { localStorage.removeItem('ys_app_promo'); localStorage.setItem('ys_first_day', 'Sun Nov 01 2026'); localStorage.removeItem('jh_zip'); sessionStorage.setItem('__nozip', '1'); });
             await page.goto(BASE, { waitUntil: 'domcontentloaded' });
             await page.waitForTimeout(500);
             ok(await page.evaluate(() => getComputedStyle(document.getElementById('app-promo')).display !== 'none'), `${cfg}: a phone visit without the hook shows no banner`);

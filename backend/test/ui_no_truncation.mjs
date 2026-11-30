@@ -644,6 +644,21 @@ const SCREENS = [
     });
     await settle(page, 400);
   }, async (page) => { await page.evaluate(() => { saveWatchlist(window.__acWl || []); window.__acWl = null; renderLive(); window.scrollTo(0, 0); }); }],
+  // The app card (2026-11-30): phone browsers only, after the second row of
+  // tiles. This browser is not a phone, so the case says it is an iPhone.
+  ['feed-app-card', async (page) => {
+    await tab(page, 'live');
+    await page.evaluate(() => {
+      _appCardPlatform = 'ios';
+      _appCardGone = false;
+      localStorage.removeItem('ys_app_card_x');
+      renderLive();
+      const c = document.getElementById('app-card');
+      if (!c) throw new Error('no app card in the feed (wanted: ' + appCardWanted() + ', pro: ' + isPro() + ', own place: ' + !!ownCenter() + ')');
+      c.scrollIntoView({ block: 'center' });
+    });
+    await settle(page, 400);
+  }, async (page) => { await page.evaluate(() => { _appCardPlatform = null; renderLive(); window.scrollTo(0, 0); }); }],
   // Car search (2026-11-12): the suggestion list open, a pick applied, and a
   // #cars= link for a model not in range (the box prefilled + a note).
   ['car-search', async (page) => {
