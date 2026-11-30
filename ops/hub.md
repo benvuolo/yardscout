@@ -4219,3 +4219,13 @@ Records merged (registry, INDEPENDENT_YARDS.md 2026-11-30 section).
 - Free trial explained to the owner (store trials: payment method on file, $0
   for 7 days, charged on day 8 unless cancelled; once per person). Needs the
   owner's yes for the store offers and a "ship" for the app update.
+
+## 2026-11-30 16:24 UTC owner: "yes set up the trial"
+
+7-day free trial on Pro (store standard: payment method on file, $0 for 7
+days, charged day 8 unless cancelled, once per person; web via Stripe trial).
+A builder prepares it on `billing/free-trial-1130`: Pro sheet wording only
+when eligible, Android offer token, Stripe trial, entitlements during and
+after a trial, store-offer setup as a dry-run-capable workflow (not run),
+version bump in its own commit. Nothing live changes until the hub reviews;
+the store submission waits for the owner's "ship" (rule 1).
