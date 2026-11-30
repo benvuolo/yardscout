@@ -7,13 +7,24 @@ import StoreKit
 /// right level of enforcement for an app whose Pro gate is client-side anyway.
 ///
 /// JS surface (window.Capacitor.Plugins.Purchases):
-///   getProduct({ productId })        -> { available, price?, displayName?, period? }
 ///   getProduct({ productId })        -> { available, price, displayName, period,
-///                                        introPrice?, introPeriod?, introCycles? }
-///   purchase({ productId })          -> { entitled }
-///   restore()                        -> { entitled }
-///   isEntitled({ productId })        -> { entitled }
+///                                        periodUnit?, introPrice?, introPeriod?,
+///                                        introCycles?, introMode?, introUnit?,
+///                                        introValue?, introDays? }
+///   purchase({ productId })          -> { entitled, trial?, expires? }
+///   restore()                        -> { entitled, trial?, expires? }
+///   isEntitled({ productId })        -> { entitled, trial?, expires? }
 ///   getTransactionJws({ productId }) -> { entitled, jws? }   (ships with 1.4)
+///
+/// Free trial (2026-11-30): the App Store introductory offer on the Pro
+/// subscription is a 7-day FREE_TRIAL. The intro keys are present only when
+/// Apple says this Apple ID is eligible (isEligibleForIntroOffer: once per
+/// person per subscription group), and product.purchase() applies the offer
+/// by itself; nothing extra is passed. introMode / introUnit / introValue /
+/// introDays are spelled out here (not left to Swift's description of the
+/// enum) so the sheet can say "7-day" whether StoreKit reports the period as
+/// 1 week or 7 days. trial / expires: the current entitlement is that free
+/// trial and when it ends (ms since 1970), for the "free trial until" line.
 @objc(PurchasesPlugin)
 public class PurchasesPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "PurchasesPlugin"
@@ -30,6 +41,69 @@ public class PurchasesPlugin: CAPPlugin, CAPBridgedPlugin {
         return call.getString("productId") ?? "yardscout_pro_monthly"
     }
 
+    static func unitName(_ unit: Product.SubscriptionPeriod.Unit) -> String {
+        switch unit {
+        case .day: return "day"
+        case .week: return "week"
+        case .month: return "month"
+        case .year: return "year"
+        default: return "unknown"
+        }
+    }
+
+    static func modeName(_ mode: Product.SubscriptionOffer.PaymentMode) -> String {
+        switch mode {
+        case .freeTrial: return "freeTrial"
+        case .payAsYouGo: return "payAsYouGo"
+        case .payUpFront: return "payUpFront"
+        default: return "other"
+        }
+    }
+
+    /// "1 week" / "7 days": whole days, or nil for months and years.
+    static func days(_ period: Product.SubscriptionPeriod) -> Int? {
+        switch period.unit {
+        case .day: return period.value
+        case .week: return period.value * 7
+        default: return nil
+        }
+    }
+
+    /// Is this verified transaction the free-trial introductory offer?
+    static func isFreeTrial(_ transaction: Transaction, product: Product?) async -> Bool {
+        if #available(iOS 17.2, *) {
+            if let offer = transaction.offer {
+                return offer.type == .introductory && offer.paymentMode == .freeTrial
+            }
+            return false
+        }
+        // Before iOS 17.2: an introductory transaction is the subscription's
+        // only intro offer, so it is the free trial when that offer is free.
+        guard transaction.offerType == .introductory else { return false }
+        var p = product
+        if p == nil, let list = try? await Product.products(for: [transaction.productID]) { p = list.first }
+        return p?.subscription?.introductoryOffer?.paymentMode == .freeTrial
+    }
+
+    /// { entitled, trial?, expires? } for the current entitlement.
+    static func entitlementInfo(productId: String) async -> [String: Any] {
+        for await entitlement in Transaction.currentEntitlements {
+            if case .verified(let transaction) = entitlement,
+               transaction.productID == productId,
+               transaction.revocationDate == nil {
+                var out: [String: Any] = ["entitled": true]
+                if await isFreeTrial(transaction, product: nil) {
+                    out["trial"] = true
+                    if let exp = transaction.expirationDate {
+                        out["expires"] = (exp.timeIntervalSince1970 * 1000).rounded()
+                    }
+                }
+                return out
+            }
+        }
+        return ["entitled": false]
+    }
+
     @objc func getProduct(_ call: CAPPluginCall) {
         let id = productId(from: call)
         Task {
@@ -44,14 +118,22 @@ public class PurchasesPlugin: CAPPlugin, CAPBridgedPlugin {
                     "displayName": product.displayName,
                 ]
                 if let sub = product.subscription {
-                    out["period"] = "\(sub.subscriptionPeriod.value) \(sub.subscriptionPeriod.unit)"
-                    // Intro offer (2026-10-30) — shown only to people Apple says
-                    // are eligible (once per Apple ID). StoreKit applies it on
+                    let unit = Self.unitName(sub.subscriptionPeriod.unit)
+                    out["period"] = "\(sub.subscriptionPeriod.value) \(unit)"
+                    out["periodUnit"] = unit
+                    // Intro offer (2026-10-30; a 7-day free trial from
+                    // 2026-11-30) — shown only to people Apple says are
+                    // eligible (once per Apple ID). StoreKit applies it on
                     // purchase by itself; this is just so the sheet can say so.
                     if let intro = sub.introductoryOffer, await sub.isEligibleForIntroOffer {
+                        let iunit = Self.unitName(intro.period.unit)
                         out["introPrice"] = intro.paymentMode == .freeTrial ? "Free" : intro.displayPrice
-                        out["introPeriod"] = "\(intro.period.value) \(intro.period.unit)"
+                        out["introPeriod"] = "\(intro.period.value) \(iunit)"
                         out["introCycles"] = intro.periodCount
+                        out["introMode"] = Self.modeName(intro.paymentMode)
+                        out["introUnit"] = iunit
+                        out["introValue"] = intro.period.value
+                        if let d = Self.days(intro.period) { out["introDays"] = d * max(1, intro.periodCount) }
                     }
                 }
                 call.resolve(out)
@@ -75,7 +157,16 @@ public class PurchasesPlugin: CAPPlugin, CAPBridgedPlugin {
                     switch verification {
                     case .verified(let transaction):
                         await transaction.finish()
-                        call.resolve(["entitled": true])
+                        var out: [String: Any] = ["entitled": true]
+                        // A free trial started (nothing charged today): the
+                        // app counts it as a trial, never as a purchase.
+                        if await Self.isFreeTrial(transaction, product: product) {
+                            out["trial"] = true
+                            if let exp = transaction.expirationDate {
+                                out["expires"] = (exp.timeIntervalSince1970 * 1000).rounded()
+                            }
+                        }
+                        call.resolve(out)
                     case .unverified:
                         call.reject("Purchase could not be verified.")
                     }
@@ -100,16 +191,14 @@ public class PurchasesPlugin: CAPPlugin, CAPBridgedPlugin {
             // AppStore.sync() forces a refresh from the App Store (sign-in UI
             // may appear); then re-derive entitlement from current state.
             try? await AppStore.sync()
-            let entitled = await Self.checkEntitled(productId: id)
-            call.resolve(["entitled": entitled])
+            call.resolve(await Self.entitlementInfo(productId: id))
         }
     }
 
     @objc func isEntitled(_ call: CAPPluginCall) {
         let id = productId(from: call)
         Task {
-            let entitled = await Self.checkEntitled(productId: id)
-            call.resolve(["entitled": entitled])
+            call.resolve(await Self.entitlementInfo(productId: id))
         }
     }
 
