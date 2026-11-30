@@ -961,7 +961,7 @@ Not added (registry has each):
 | Pic N Save, Stoney Creek ON | "Vehicle Inventory Search (Old)" | no set dates (freshness not shown); the menu calls it old | — |
 | A-Z U-Pull-It, Shoemakersville PA | new site pullinparts.com | its search shows "No vehicles match" | sales@pullinparts.com |
 | DD Auto & Salvage, Logan UT | Glide app list | client-side app, no server-rendered list | ddauto2007@gmail.com |
-| Carolina Salvage, Rock Hill SC; Nicklin U-Pull | Ario embeds | Ario additions held (robots.txt still `Disallow: /yard/`, owner's 11-19 decision) | — |
+| Carolina Salvage, Rock Hill SC; Nicklin U-Pull, Guelph ON | no online lot list (corrected 11-30: NOT Ario embeds; the "autorecycler" fingerprint matched carolinaautorecyclers.com and nicklinautorecyclers links) | no vehicle list on either site | — |
 | Andersen Self-Service (Kearney NE) | 1,721 cars | still frozen: newest set date 2026-08-22 | (draft 12) |
 | West Fargo Self Service, Pull N' Go, U-Pull It Russellville | — | unchanged: "under construction" / 503 / stale | — |
 | Joliet U-Pull-It, Pipes U-Pull-It, Pickers Texarkana/Reno, 195 Used Auto Parts | own-site tables or CRUSH apps | VinPlus yards now missing for the VinPlus refusal: out of scope for this pass (hub/owner) | — |
@@ -1000,3 +1000,40 @@ Pull-A-Part's home page now shows a "New Arrivals" list with a Yard Date
 (the reader publishes no dates today); Bevell's site is an Automotiveinet build
 like Blue & Gold, whose terms forbid non-personal use. Bevell's own site links
 only TexN's rewards terms, so its terms are worth a look.
+
+## 2026-11-30 — Ario candidates probed (owner: yes to more Ario yards); none added
+
+How: only the reader's own functions. The legacy org table
+(`_ario_search_all` on `custom.organization`, as `coverage_sweep.fetch_ario`
+does) listed 138 orgs not in `ARIO_CHAINS`; each slug was asked once through
+`_ario_live_post("search-inventory")` (limit 1, 2 s apart, the reader's
+headers), plus 24 guessed Paul's slugs; the live ones were then read in full
+with `_ario_live_yard_items`. No `/yard/` page was requested. 32 orgs answer
+with rows; 23 of them are Pull-A-Part mirrors (a chain we read directly).
+
+| Yard | Live rows | Newest set-out | Verdict |
+|---|---|---|---|
+| JDM Automotive & Recycling, Maysville NC | 461 | 2026-11-25 | not added: set dates 2017 (140), 2018 (104) ... 2025 (19), only 8 in 2026; the 365-day ghost rule would publish 9 cars. Not a lot with regular set-outs |
+| Southside U-Pull-It, Houston TX | 211 | 2026-11-14 | not added: 129 undated, two set-outs since June (11-02, 11-14) |
+| Harold's Auto Parts U-Pull-It, Briggs TX | 518 | 2026-09-29 | not added: stale |
+| Santa Maria Recycling Center, CA | 3,297 | 2026-08-24 | not added: stale |
+| Paul's Auto Yard — South Bend IN (`pauls-auto-yard-south-bend`) | 723 | none in the feed | not added: no dates; by Ario's item-id sequence nothing new since summer |
+| Paul's Auto Yard — Knox IN (`pauls-auto-yard-knox`) | 472 | none in the feed | held for a hub call: no dates, but 28 items with ids of about 11-14..17 and 51 of October |
+| Paul's Auto Yard — Elkhart North IN (`pauls-auto-yard-elkhart-north`) | 990 | none in the feed | held for a hub call: no dates; 6 items with ids of about 11-25 |
+| Paul's Fort Wayne, Gary, Logansport, Elkhart South, Kokomo, Terre Haute | 0 | — | not on the live backend under any slug tried |
+| A-1 Metals, Paso Robles CA | 490 | 2026-11-24 | not added: Ario flags it not self-service |
+| TAS Recycling Knoxville | 14 | 2025-11-07 | not added: stale |
+| Carolina Salvage (Rock Hill SC), Nicklin (Guelph ON) | — | — | not Ario at all (11-29 fingerprint error, corrected above); no online lot list |
+
+Item ids as a freshness proxy: Ario numbers items in one global sequence, and
+on the dated yards id 7.13M was set out about 11-14 and 7.18M about 11-25.
+Paul's rows come from each location's Hollander store
+(`paulsknox.hollanderstores.com`, the "Online Inventory" link on
+paulsautosalvage.com/knox-location, which also lists a "Pick-A-Part Lot"), the
+same `hollander_html_sync` the four live Paul's yards use. Whether those rows
+are the Pick-A-Part lot or full-service stock is not shown; that question also
+applies to the four live Paul's yards (approved 10-28).
+
+Not covered: Ario customers added since the legacy table froze (August) are
+only listed in the live backend's own yards table, which no existing function
+reads; none was identified.
