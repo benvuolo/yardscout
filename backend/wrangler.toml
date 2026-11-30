@@ -98,6 +98,9 @@ FCM_SA_EMAIL = "yardscout-fcm-sender@yardscout-play.iam.gserviceaccount.com"
 #   Pass   — one-time price ($6.99, grants 72h of Pro)
 STRIPE_PRICE_PRO = ""
 STRIPE_PRICE_PASS = ""
+# Free trial on the Pro subscription only (never the pass); "0" = off. The
+# live web checkout is the site Worker's (backend/site-proxy/wrangler.toml).
+STRIPE_TRIAL_DAYS = "0"
 
 # Secrets expected at runtime (set via `wrangler secret put`, or .dev.vars locally):
 #   UPLOAD_TOKEN              — bearer for the scan workflow's inventory pushes

@@ -60,6 +60,18 @@ Stripe steps were done.)
    sure "cancel subscriptions" is allowed).
 7. **Deploy the price id change**: `cd backend/site-proxy && npx wrangler deploy`
 
+8. **Free trial (2026-11-30, off until switched on):** `STRIPE_TRIAL_DAYS`
+   in `wrangler.toml` (`"0"` = off, `"7"` = a 7-day Stripe Checkout trial:
+   card taken at checkout, $0 for 7 days, charged on day 8 unless cancelled
+   in Manage billing; the web sheet then says "Start 7-day free trial" to a
+   browser that never had one). Before `"7"`: Settings → Billing →
+   Subscriptions and emails → turn on the trial-ending reminder email (card
+   network rule for trials) and keep "cancel subscriptions" allowed in the
+   customer portal. No new webhook events are needed. Store trials (App
+   Store intro offer, Play offer) are set up by
+   `.github/workflows/store-trial-offers.yml`; see `ops/release.md`
+   2026-11-30 for the order.
+
 > The moment `STRIPE_SECRET_KEY` + `STRIPE_PRICE_PRO` are both set, the
 > **"Get Pro — $8.99/mo"** button appears on yardscout.io automatically
 > (`/api/ent/config` flips to `{"billing":true}`). Nothing else to flip.

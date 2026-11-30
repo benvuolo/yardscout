@@ -20,6 +20,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -29,8 +30,11 @@ import java.util.List;
  * docs/app.js needs no platform branching for purchases:
  *
  *   getProduct({ productId })  -> { available, price?, displayName?, period?,
- *                                   introPrice?, introPeriod?, introCycles? }
- *   purchase({ productId })    -> { entitled } (+ cancelled / pending flags)
+ *                                   periodUnit?, introPrice?, introPeriod?,
+ *                                   introCycles?, introMode?, introDays?, offerId? }
+ *   purchase({ productId })    -> { entitled, trial? } (+ cancelled / pending flags)
+ *       (the free-trial offer's token when Play lists one for this user,
+ *        else the base plan's; see OfferChoice)
  *   restore()                  -> { entitled }
  *   isEntitled({ productId })  -> { entitled }
  *   getPurchaseToken({ productId }) -> { entitled, purchaseToken?, orderId? }
@@ -59,6 +63,8 @@ public class PurchasesPlugin extends Plugin implements PurchasesUpdatedListener 
     /** The in-flight purchase() call, resolved from onPurchasesUpdated. */
     private PluginCall purchaseCall;
     private String purchaseProductId;
+    /** The in-flight purchase uses the free-trial offer's token. */
+    private boolean purchaseIsTrial;
 
     @Override
     public void load() {
@@ -137,8 +143,8 @@ public class PurchasesPlugin extends Plugin implements PurchasesUpdatedListener 
         void onResult(ProductDetails product, String error);
     }
 
-    /** Base-plan recurring price lives in the LAST pricing phase (earlier
-     *  phases are intro offers / free trials, none configured today). */
+    /** The recurring price: the LAST pricing phase of the chosen offer (its
+     *  earlier phases are the free trial / intro price). */
     private static ProductDetails.PricingPhase basePricingPhase(ProductDetails product) {
         ProductDetails.SubscriptionOfferDetails o = bestOffer(product);
         if (o == null) return null;
@@ -147,35 +153,41 @@ public class PurchasesPlugin extends Plugin implements PurchasesUpdatedListener 
     }
 
     /**
-     * The offer to show and buy (2026-10-30, intro price). Play lists only the
-     * offers this user is ELIGIBLE for, in no guaranteed order — the base plan
-     * (offerId null) plus e.g. a "new customer" intro offer. offers.get(0) could
-     * be the base plan and charge a first-timer full price. Prefer the offer
-     * whose first phase is cheapest; ties go to the base plan.
+     * The offer to show and buy. Play lists only the offers this user is
+     * ELIGIBLE for (the base plan, offerId null, plus e.g. the 7-day free
+     * trial for new customers), in no guaranteed order. OfferChoice.pick:
+     * the offer with a free first phase when there is one, else the base
+     * plan (2026-11-30; before, the cheapest first phase, ties to the base).
      */
     private static ProductDetails.SubscriptionOfferDetails bestOffer(ProductDetails product) {
         List<ProductDetails.SubscriptionOfferDetails> offers = product.getSubscriptionOfferDetails();
         if (offers == null || offers.isEmpty()) return null;
-        ProductDetails.SubscriptionOfferDetails best = null;
-        long bestMicros = Long.MAX_VALUE;
+        List<OfferChoice.Candidate> cands = new ArrayList<>();
         for (ProductDetails.SubscriptionOfferDetails o : offers) {
             List<ProductDetails.PricingPhase> phases = o.getPricingPhases().getPricingPhaseList();
-            if (phases.isEmpty()) continue;
-            long first = phases.get(0).getPriceAmountMicros();
-            boolean better = first < bestMicros || (first == bestMicros && o.getOfferId() == null);
-            if (best == null || better) { best = o; bestMicros = first; }
+            long[] micros = new long[phases.size()];
+            String[] periods = new String[phases.size()];
+            int[] cycles = new int[phases.size()];
+            for (int i = 0; i < phases.size(); i++) {
+                micros[i] = phases.get(i).getPriceAmountMicros();
+                periods[i] = phases.get(i).getBillingPeriod();
+                cycles[i] = phases.get(i).getBillingCycleCount();
+            }
+            cands.add(new OfferChoice.Candidate(o.getOfferId(), micros, periods, cycles));
         }
-        return best != null ? best : offers.get(0);
+        int i = OfferChoice.pick(cands);
+        return i >= 0 ? offers.get(i) : offers.get(0);
+    }
+
+    private static boolean isFreeTrialOffer(ProductDetails.SubscriptionOfferDetails o) {
+        if (o == null) return false;
+        List<ProductDetails.PricingPhase> phases = o.getPricingPhases().getPricingPhaseList();
+        return phases.size() >= 2 && phases.get(0).getPriceAmountMicros() == 0
+            && phases.get(phases.size() - 1).getPriceAmountMicros() > 0;
     }
 
     private static String humanPeriod(String iso) {
-        if (iso == null) return null;
-        switch (iso) {
-            case "P1M": return "1 month";
-            case "P1Y": return "1 year";
-            case "P1W": return "1 week";
-            default: return iso;
-        }
+        return OfferChoice.humanPeriod(iso);
     }
 
     @PluginMethod
@@ -197,19 +209,31 @@ public class PurchasesPlugin extends Plugin implements PurchasesUpdatedListener 
                 String period = humanPeriod(phase.getBillingPeriod());
                 if (period != null) out.put("period", period);
             }
-            // Intro price (same keys as the iOS plugin): the best offer's
-            // first phase, when it's cheaper than the recurring price.
+            // Intro price (same keys as the iOS plugin): the chosen offer's
+            // first phase, when it's cheaper than the recurring price. Play
+            // lists the free-trial offer only to people eligible for it, so
+            // these keys mean "this person can start the trial".
             ProductDetails.SubscriptionOfferDetails best = bestOffer(product);
             if (best != null && phase != null) {
                 List<ProductDetails.PricingPhase> phases = best.getPricingPhases().getPricingPhaseList();
                 ProductDetails.PricingPhase first = phases.get(0);
                 if (phases.size() > 1 && first.getPriceAmountMicros() < phase.getPriceAmountMicros()) {
-                    out.put("introPrice", first.getPriceAmountMicros() == 0 ? "Free" : first.getFormattedPrice());
+                    boolean free = first.getPriceAmountMicros() == 0;
+                    out.put("introPrice", free ? "Free" : first.getFormattedPrice());
                     String ip = humanPeriod(first.getBillingPeriod());
                     if (ip != null) out.put("introPeriod", ip);
-                    out.put("introCycles", Math.max(1, first.getBillingCycleCount()));
+                    int cycles = Math.max(1, first.getBillingCycleCount());
+                    out.put("introCycles", cycles);
+                    out.put("introMode", free ? "freeTrial" : (cycles > 1 ? "payAsYouGo" : "payUpFront"));
+                    int d = OfferChoice.isoDays(first.getBillingPeriod());
+                    if (d > 0) out.put("introDays", d * cycles);
+                    if (best.getOfferId() != null) out.put("offerId", best.getOfferId());
                 }
             }
+            String unit = phase != null ? phase.getBillingPeriod() : null;
+            if ("P1M".equals(unit)) out.put("periodUnit", "month");
+            else if ("P1Y".equals(unit)) out.put("periodUnit", "year");
+            else if ("P1W".equals(unit)) out.put("periodUnit", "week");
             call.resolve(out);
         }));
     }
@@ -241,6 +265,7 @@ public class PurchasesPlugin extends Plugin implements PurchasesUpdatedListener 
                 .build();
             purchaseCall = call;
             purchaseProductId = id;
+            purchaseIsTrial = isFreeTrialOffer(offer);
             activity.runOnUiThread(() -> {
                 BillingResult launch = billingClient.launchBillingFlow(activity, flowParams);
                 if (launch.getResponseCode() != BillingClient.BillingResponseCode.OK) {
@@ -257,8 +282,10 @@ public class PurchasesPlugin extends Plugin implements PurchasesUpdatedListener 
     public void onPurchasesUpdated(BillingResult result, List<Purchase> purchases) {
         PluginCall call = purchaseCall;
         String id = purchaseProductId != null ? purchaseProductId : DEFAULT_PRODUCT_ID;
+        boolean trial = purchaseIsTrial;
         purchaseCall = null;
         purchaseProductId = null;
+        purchaseIsTrial = false;
         if (call == null) return; // e.g. out-of-app renewal notification
 
         if (result.getResponseCode() == BillingClient.BillingResponseCode.USER_CANCELED) {
@@ -282,6 +309,10 @@ public class PurchasesPlugin extends Plugin implements PurchasesUpdatedListener 
         if (match != null && match.getPurchaseState() == Purchase.PurchaseState.PURCHASED) {
             acknowledgeIfNeeded(match);
             out.put("entitled", true);
+            // Bought with the free-trial offer's token: nothing is charged
+            // today (Play charges when the trial ends unless cancelled), so
+            // the app counts it as a trial, never as a purchase.
+            if (trial) out.put("trial", true);
         } else if (match != null && match.getPurchaseState() == Purchase.PurchaseState.PENDING) {
             // Slow payment method — entitlement arrives later; the app
             // re-checks isEntitled on every launch (mirrors iOS ask-to-buy).

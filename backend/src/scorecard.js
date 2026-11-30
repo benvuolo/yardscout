@@ -78,8 +78,10 @@ export const NARROW_EVENTS = ['narrow/search', 'narrow/search-trim', 'narrow/fil
 export const CHECKOUT_TRY = 'checkout-try';
 export const CHECKOUT_END_PREFIX = 'checkout-end/';
 export const PRODUCT_FAIL_PREFIX = 'iap-product-failed/';
-export const CHECKOUT_OUTCOMES = ['bought', 'cancelled', 'pending', 'incomplete', 'unconfirmed', 'failed'];
-const OUTCOME_LABELS = { bought: 'bought', cancelled: 'cancelled', pending: 'waiting for approval', incomplete: 'did not complete',
+// 'trial' (billing/free-trial-1130): the tap started a free trial; nothing
+// was paid, so it is not 'bought'.
+export const CHECKOUT_OUTCOMES = ['bought', 'trial', 'cancelled', 'pending', 'incomplete', 'unconfirmed', 'failed'];
+const OUTCOME_LABELS = { bought: 'bought', trial: 'started a free trial', cancelled: 'cancelled', pending: 'waiting for approval', incomplete: 'did not complete',
   unconfirmed: 'back from payment, not confirmed', failed: 'failed' };
 // docs/app.js CHECKOUT_FAIL_CLASSES, in plain words.
 export const FAIL_CLASS_LABELS = {

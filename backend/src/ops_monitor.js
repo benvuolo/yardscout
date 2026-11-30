@@ -642,7 +642,11 @@ const FUNNEL_ROWS = [
   ['co:cancelled', 'Checkout cancelled'], ['co:pending', 'Checkout pending'], ['co:incomplete', 'Checkout incomplete'],
   ['co:failed', 'Checkout failed'], ['co:unconfirmed', 'Paid, not confirmed'], ['co:noresult', 'Checkout: no result'],
   ['co:product-failed', 'Store price not loaded'],
-  ['pro-converted', 'Purchases'], ['review-prompt', 'Rating prompts'],
+  ['pro-converted', 'Purchases'],
+  // A store or Stripe free trial started (billing/free-trial-1130): Pro for
+  // the trial, nothing paid yet, so never a purchase.
+  ['trial-started', 'Free trials started'],
+  ['review-prompt', 'Rating prompts'],
 ];
 const OUTCOME_ROWS = new Set(['co:cancelled', 'co:pending', 'co:incomplete', 'co:failed', 'co:unconfirmed', 'co:noresult', 'co:product-failed']);
 /* The funnel by platform (2026-11-12). One column pair per platform, exactly
@@ -1286,7 +1290,9 @@ const STORE_SUBS_KEY = 'ops:store-subs';
 const STORE_SUBS_STALE_H = 36;
 
 async function loadSubscribers(env, now) {
-  const out = { stripe: 0, comps: 0, stores: null, storesAgeH: null };
+  // stripeTrial: web subscriptions still in their free trial (nothing paid
+  // yet; billing/free-trial-1130). Never added to "paying".
+  const out = { stripe: 0, stripeTrial: 0, comps: 0, stores: null, storesAgeH: null };
   let cursor = null;
   let seen = 0;
   do {
@@ -1295,7 +1301,7 @@ async function loadSubscribers(env, now) {
       seen++;
       const ent = await env.ENTITLEMENTS.get(k.name, 'json');
       if (!ent || !ent.pro || (ent.expiresAt && Date.parse(ent.expiresAt) <= now)) continue;
-      if (ent.source === 'stripe') out.stripe++;
+      if (ent.source === 'stripe') { if (ent.trial) out.stripeTrial++; else out.stripe++; }
       else if (ent.source === 'comp') out.comps++;
     }
     cursor = page.list_complete ? null : page.cursor;
@@ -1317,7 +1323,10 @@ function subscriberSummary(sb) {
     if (st && Number.isFinite(st.active)) {
       paying += st.active;
       parts.push([label, `${fmtInt(st.active)}${st.asOf ? ` (as of ${String(st.asOf).slice(5)})` : ''}`]);
-      if (st.trial) notes.push(`${label}: ${fmtInt(st.trial)} more in a free trial`);
+      // Apple's report splits trials out; Play's counts them as active, so
+      // store_subscribers.py gives Google's paid count with an upper bound.
+      if (st.trial) notes.push(`${label}: ${st.trialUpTo ? 'up to ' : ''}${fmtInt(st.trial)} more in a free trial`);
+      if (st.trialNote) notes.push(`${label}: ${st.trialNote}`);
     } else {
       complete = false;
       parts.push([label, '?']);
@@ -1326,6 +1335,7 @@ function subscriberSummary(sb) {
   }
   paying += sb.stripe;
   parts.push(['Web (Stripe)', fmtInt(sb.stripe)]);
+  if (sb.stripeTrial) notes.push(`Web (Stripe): ${fmtInt(sb.stripeTrial)} more in a free trial`);
   if (stale) notes.push(`store counts are ${sb.storesAgeH} h old; the store-subscribers workflow may be failing`);
   return { paying, parts, complete, notes, comps: sb.comps };
 }

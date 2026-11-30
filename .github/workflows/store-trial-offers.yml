@@ -1,0 +1,56 @@
+# Sets up the 7-day free trial on YardScout Pro in the stores
+# (tools/store_trial_offers.py; owner, 2026-11-30: "yes set up the trial"):
+#   App Store: introductory offer FREE_TRIAL, ONE_WEEK, in every territory the
+#              Pro subscription is sold in.
+#   Google Play: offer "free-trial-7d" on the Pro base plan, one free 7-day
+#              phase, new customers only, created and activated.
+# Manual only. apply=false (the default) reads and prints the plan; nothing
+# changes. apply=true makes the changes and reads them back. Idempotent: what
+# already exists is left alone. Not a store release: no build, no submission.
+# Order (ops/release.md, 2026-11-30): run it with apply=true only after the
+# app update that words the trial (1.13.4) is live in both stores.
+# Prints ids, territory codes, states and HTTP codes; never a secret.
+name: Store trial offers
+
+on:
+  workflow_dispatch:
+    inputs:
+      store:
+        description: "Which store (both, apple, google)"
+        default: "both"
+      apply:
+        description: "Make the changes (false = print the plan only)"
+        type: boolean
+        default: false
+      play_duration:
+        description: "Play free phase length (P1W reads as '1 week' in 1.13.3; P7D if Play refuses P1W)"
+        default: "P1W"
+
+permissions:
+  contents: read
+
+jobs:
+  offers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests pyjwt cryptography
+      - name: Trial offers (dry run unless apply)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          PLAY_SA_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          STORE: ${{ github.event.inputs.store }}
+          APPLY: ${{ github.event.inputs.apply }}
+          PLAY_DURATION: ${{ github.event.inputs.play_duration }}
+        run: |
+          case "$STORE" in both|apple|google) ;; *) echo "store must be both, apple or google"; exit 1 ;; esac
+          case "$PLAY_DURATION" in P1W|P7D) ;; *) echo "play_duration must be P1W or P7D"; exit 1 ;; esac
+          ARGS=(--store "$STORE" --play-duration "$PLAY_DURATION")
+          if [ "$APPLY" = "true" ]; then ARGS+=(--apply); fi
+          python3 tools/store_trial_offers.py "${ARGS[@]}"

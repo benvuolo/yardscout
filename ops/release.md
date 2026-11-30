@@ -1,4 +1,4 @@
-# Release workstream — status (updated 2026-11-16)
+# Release workstream — status (updated 2026-11-30)
 
 Owns: version bumps and store submissions via `release-ios.yml` and
 `release-android.yml`, `fastlane/metadata/`, release notes.
@@ -162,3 +162,166 @@ from before 09:23 UTC 11-20; **READY_FOR_SALE at the 17:22 UTC 11-20 check**
 (asc-status 44782687250; review submission COMPLETE). Play at the same
 time: production 1.13.3 (43), completed, rollout 100% (play-status
 44782691927). Both stores carry 1.13.3.
+
+## 2026-11-30 7-day free trial on Pro: prepared on `billing/free-trial-1130`, nothing live
+
+Owner, 2026-11-30: "yes set up the trial" (store standard trial: payment
+method on file, $0 for 7 days, charged on day 8 unless cancelled, once per
+person; the web the same through Stripe; Pro subscription only). Builder
+branch, for the hub to review. Nothing dispatched, no store setting changed,
+nothing built, uploaded or submitted.
+
+**How it worked before this branch (read from the code):**
+- Prices on the Pro sheet: web, static $8.99 in `docs/index.html`; the buy
+  button appears when `/api/ent/config` (site Worker,
+  `backend/site-proxy/src/entitlements.js`, not `backend/src/`) says billing
+  is on; Stripe Checkout through `/api/ent/checkout` (`STRIPE_PRICE_PRO`).
+  Apps: `refreshNativeIapUi` asks `Purchases.getProduct`; since 10-30 both
+  plugins report an intro offer (introPrice/introPeriod/introCycles) only to
+  an eligible person, and `introOfferText` worded it. No intro offer exists in
+  either store (hub 11-13).
+- iOS: StoreKit 2 `product.purchase()`, which applies an eligible intro offer
+  by itself; eligibility from `subscription.isEligibleForIntroOffer`.
+- Android (Play Billing 8.0.0): `bestOffer` passed the token of the eligible
+  offer with the cheapest first phase, ties to the base plan (`monthly` on
+  `yardscout_pro_monthly`).
+- Entitlement on a phone comes from the store at each launch
+  (`Transaction.currentEntitlements`; `queryPurchasesAsync`). The server (KV)
+  holds web Stripe Pro and the optional email link only (verify-ios: offline
+  JWS; verify-android: subscriptionsv2). No App Store Server Notifications or
+  Play RTDN handler exists. A linked email kept the expiry of the transaction
+  shown at link time, so it lapsed after that period unless linked again.
+- Stripe webhook: trialing and past_due counted as active to the period end
+  + 3 days; the return confirm already accepted `no_payment_required`.
+- Daily email: App Store from Apple's SUBSCRIPTION report (trials in their own
+  column); Google from Play's monthly report, whose "active" includes free
+  trials; web = KV records with source stripe; app/web counters
+  `iap-purchased` / `ent-purchased` -> "Purchases".
+- `backend/src/billing.js` is the dormant account path (its
+  `STRIPE_PRICE_PRO` is empty); the live web checkout is the site Worker.
+
+**What the branch changes** (commits 9271817a..67e4b5dc):
+- Sheet (`docs/app.js`, `index.html`, `styles.css`, sw `jh-v225`): only when
+  the store lists the trial for this person (iOS eligibility; Play lists the
+  new-customer offer only to the eligible) or, on the web, the Worker's
+  `trialDays` is on and this browser never had a web trial or web Pro:
+  button "Start 7-day free trial", line "Free for 7 days, then
+  **$8.99/month**. Cancel at least 24 hours before it ends and you won't be
+  charged." (iOS; Android and web: "Cancel before it ends ..."), the store's
+  localized price; the store fine print names the trial terms. Otherwise
+  exactly today's text. Pro state: "Free trial until Dec 7" and how to cancel.
+  Screenshots: run `SHOTS=<dir> node backend/test/trial_sheet_e2e.mjs`.
+- Purchase: iOS unchanged (StoreKit applies the offer); Android passes the
+  free-trial offer's token when listed, else the base plan's
+  (`OfferChoice.java`); web asks Stripe for `trial_period_days=7`,
+  `payment_method_collection=always`, cancel if no card at the end, only
+  when the button said "free trial".
+- Entitlements: a trial is Pro on every platform. Stripe: one mapping
+  (`stripeSubPatch`): trialing = Pro to the trial end + 1 day (late-webhook
+  cover), cancelled trial ends at `customer.subscription.deleted`, active =
+  paid, past_due = 3-day grace from the failed charge, unpaid/paused/canceled
+  = off. Store links: Apple FREE_TRIAL (offerType 1) and Play
+  `offerPhase.freeTrial` link Pro to the trial's own end, no grace. Phones
+  re-check when their trial has ended (resume) and the web daily check runs
+  at once after it; a linked email is re-verified quietly once a day so a
+  converted trial stays Pro on other devices.
+- Never counted as paid: client counts `trial-started` and
+  `checkout-end/trial` (never `pro-converted`/`bought`); the email shows
+  "Free trials started"; web trials are listed apart from paying; Google's
+  count while a Play trial offer is live = report active minus new subs of
+  the last 7 days, "up to N more in a free trial".
+- Store setup as code, NOT run: `tools/store_trial_offers.py` +
+  `.github/workflows/store-trial-offers.yml` (workflow_dispatch only, dry run
+  unless `apply=true`, idempotent): App Store intro offer FREE_TRIAL ONE_WEEK
+  in every territory the subscription is sold in (today USA, CAN); Play offer
+  `free-trial-7d` (one free P1W phase, new customers of this subscription,
+  every region sold to new subscribers, tag free-trial), created and
+  activated. Secrets: the release ones (ASC_KEY_ID, ASC_ISSUER_ID,
+  ASC_API_KEY_P8; PLAY_SERVICE_ACCOUNT_JSON).
+- Web trial switch: `STRIPE_TRIAL_DAYS` in `backend/site-proxy/wrangler.toml`,
+  committed as "0" (off).
+- Versions in their own commit 67e4b5dc (drop it if the release workflow's
+  own bump is preferred): 1.13.4, Android versionCode 44, iOS build 45.
+
+**Go-live order:**
+1. Hub reviews and merges the branch. The web shell (jh-v225) and the site
+   Worker deploy on push; the sheet looks as today (trial switch "0", no
+   store offer). Live at once: the Stripe status mapping above (see risks).
+2. Web trial, independent of the stores: owner turns on Stripe Dashboard ->
+   Settings -> Billing -> Subscriptions and emails -> trial-ending reminder
+   email (card-network rule for trials; dashboard only, no API) and checks
+   that the customer portal allows cancelling. Then the hub sets
+   `STRIPE_TRIAL_DAYS = "7"` (one-line commit; deploy-workers.yml runs).
+3. Owner says "ship": 1.13.4 through `release-android.yml` and
+   `release-ios.yml` as RELEASING.md. Suggest iOS `submit=false` first (a
+   TestFlight build): the Swift change has not been compiled anywhere yet.
+4. When 1.13.4 is live in both stores (asc-status READY_FOR_SALE,
+   play-status completed), and a few days later for auto-updates: dispatch
+   `store-trial-offers.yml` with `apply=false`, read the plan, then
+   `apply=true`. It creates the store offers; nothing needs review by Apple
+   or Google for that. Why after the app: the wording ships in the app
+   bundle; 1.13.3 would show an eligible trial in the old words ("Try free
+   for a week" / "Then $8.99/mo. Cancel anytime."), and "Try free for a 7
+   day" if StoreKit reports the period as 7 days.
+5. Next ops emails: "Free trials started", the App Store trial column,
+   Google "up to N in a free trial", "Web (Stripe): N more in a free trial".
+
+**What the owner must do:** say "ship" for the 1.13.4 store submission; tick
+the one Stripe dashboard setting before the web trial is switched on. The
+store offers need no other owner step if the keys have the roles below.
+
+**Keys:** the release App Store key (ASC_KEY_ID / ASC_API_KEY_P8, App
+Manager per RELEASING.md) set the Pro subscription's price and availability
+on 11-13 (appstore-add-territory apply run 43478608446), the same permission
+area as intro offers; expected to work. The Sales key (ASC_SALES_*) is read
+only and is not used. The Play service account edited the Pro subscription
+through the same monetization API on 11-19 (play-subscription-listing run
+44543917581); expected to work. Neither can be proven without a write: a
+403 in the apply run is printed with the fix (App Manager/Admin key; Play
+Console permission to manage the app's products).
+
+**Risks:**
+- iOS plugin not compiled (no Xcode here); Android `PurchasesPlugin.java`
+  parse-checked only (javac without the Billing library); `OfferChoice.java`
+  compiled and unit-tested.
+- App Review 3.1.2 asks that the billed amount be the most prominent price
+  and the trial subordinate. $8.99/mo is the largest price on the sheet
+  (tier card) and bold in the line under the button, but the button itself
+  says "Start 7-day free trial". If Apple rejects it: button "Subscribe —
+  $8.99/mo", line "Starts with a 7-day free trial ..." (one function,
+  `trialOfferText`).
+- Web "once per person" is per browser and per known email; a new email in
+  a new browser can start another web trial (recorded as a repeat only when
+  the email returns). A card-fingerprint check would close it; worth it
+  only if repeats show.
+- Stripe mapping change affects every web subscriber (1 today): a failed
+  renewal keeps Pro 3 days from the failed charge (was: to the next period
+  end); unpaid/paused now end Pro at once.
+- Play `P1W`: if Play refuses it, run with `play_duration=P7D`, but only once
+  nearly all Android users have 1.13.4 (1.13.3 would show "Try free for a
+  P7D").
+- Google paying count while the trial is live is a lower bound (a
+  re-subscriber in the last 7 days is counted as a possible trialist).
+- A store-linked email still follows the transaction it was shown: after a
+  trial converts, other devices stay Pro only once the app has re-verified
+  (now daily, on launch); an app not opened for days lets them lapse until
+  it is.
+
+**Tests (2026-11-30, branch head b9fa0676 and later docs-only commits):**
+- `tools/regress.sh --quick`: 94 passed, 0 failed, 0 skipped (includes the
+  new `trial_sheet_unit` 48, `trial_entitlements_unit` 37,
+  `test_android_offer_choice` 10 JUnit, `test_store_trial_offers`,
+  `test_store_subscribers`, and `scorecard_unit` 172).
+- `--only 'trial|pro_sheet|funnel_events|free_email_alert_ui|free_instant|cars_feed|/e2e\.sh|e2e-ops|e2e-devices|scorecard'`:
+  12 passed, 1 failed: `cars_feed_e2e`, its 3 known date checks ("New: only
+  cars set out today or yesterday" n=0, empty new-cars line, no divider; the
+  data's newest set-out is 11-27), as on main. `trial_sheet_e2e` 65/0,
+  `pro_sheet_fold_e2e` pass.
+- `backend/site-proxy/test/e2e.sh` (by hand, wrangler): 43 passed, 0 failed.
+- Layout `ui_no_truncation` both halves: FAIL, 18 distinct failures, all at
+  200% text (zip/yard-name/yard-search placeholders, Pro car-detail price
+  row at 320) plus 3 data/date setup errors (feed-since, divider, pf-am-cv).
+  The same screens on origin/main (`git archive` copy) fail identically;
+  no failure is on the Pro sheet.
+- Not run: the iOS build (no Xcode), the Android build (no SDK), any
+  workflow.

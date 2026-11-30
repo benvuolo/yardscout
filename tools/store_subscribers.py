@@ -16,6 +16,7 @@ Apple: App Store Connect Sales and Trends, SUBSCRIPTION/SUMMARY (the newest
        and optional ASC_VENDOR_LLC (the account became YardScout LLC on
        2026-11-05 with a second vendor number; both are read for the same
        day and added, see apple_combine).
+       Free trials are their own column there ("trial"), never in "active".
 Google: Play Console's monthly subscriptions report, which Google writes to
        the developer account's Cloud Storage bucket
        (financial-stats/subscriptions/subscriptions_<package>_<YYYYMM>_*.csv).
@@ -24,6 +25,11 @@ Google: Play Console's monthly subscriptions report, which Google writes to
        Financial → "Copy Cloud Storage URI".
        Env: PLAY_SA_JSON (service-account JSON), PLAY_REPORTS_BUCKET
        ("pubsite_prod_rev_…" or the gs:// URI), PLAY_PACKAGE.
+       Play counts free-trial subscriptions as active. While a free-trial
+       offer is live on Play (checked read-only through androidpublisher),
+       "active" is the report's count minus the new subscriptions of the
+       last 7 days (an upper bound on people in the trial), with
+       "trial": that bound and "trialUpTo": true (see google_with_trials).
 
 Either store failing leaves an "error" for that store only. Nothing secret
 is printed.
@@ -83,10 +89,90 @@ def active_from_report(text: str) -> tuple[int, str]:
 
 def pick_report(names: list[str], package: str) -> str | None:
     """Newest month's subscriptions report for this package."""
+    got = pick_reports(names, package)
+    return got[-1] if got else None
+
+
+def pick_reports(names: list[str], package: str) -> list[str]:
+    """This package's subscriptions reports, oldest month first."""
     cands = [n for n in names if package in n and re.search(r"_(\d{6})", n) and n.lower().endswith(".csv")]
-    if not cands:
+    return sorted(cands, key=lambda n: re.search(r"_(\d{6})", n).group(1))
+
+
+# ---------------------------------------------------------------- Google free trial
+# Play's report counts a subscription in its free trial as ACTIVE (Play
+# Console help: active subscriptions include free trials). With the Pro free
+# trial live (billing/free-trial-1130) the email must not call those paying.
+# The report has no trial column, so: everyone in a 7-day trial on the
+# report's day started within the 7 days up to it, so "new subscriptions" in
+# those 7 days is an upper bound on trialists (re-subscribers, who get no
+# trial and pay at once, are in it too). Paid = active - that bound (a lower
+# bound), and the email says "up to N more in a free trial".
+PLAY_TRIAL_DAYS = 7
+
+
+def new_in_window(texts: list[str], as_of: str, days: int = PLAY_TRIAL_DAYS) -> int:
+    """New subscriptions on the `days` days up to and including as_of, over
+    one or more monthly reports (a window can span the month boundary)."""
+    end = dt.date.fromisoformat(as_of)
+    start = end - dt.timedelta(days=days - 1)
+    total = 0
+    for text in texts:
+        rows = list(csv.DictReader(io.StringIO(text)))
+        if not rows:
+            continue
+        fields = list(rows[0].keys())
+        date_col = _col(fields, "date")
+        new_col = _col(fields, "new", avoid=("cancel", "active"))
+        if not date_col or not new_col:
+            raise ValueError(f"no new-subscriptions column: {fields[:8]}")
+        for r in rows:
+            try:
+                d = dt.date.fromisoformat((r.get(date_col) or "").strip()[:10])
+            except ValueError:
+                continue
+            if start <= d <= end:
+                try:
+                    total += int(float(r.get(new_col) or 0))
+                except ValueError:
+                    pass
+    return total
+
+
+def google_with_trials(active: int, new7: int | None, trial_offer: bool | None) -> dict:
+    """{active (paid), trial?, trialUpTo?, activeInReport?, trialNote?} (pure).
+    trial_offer: True = a free-trial offer is active on Play, False = none,
+    None = could not check."""
+    if trial_offer is False:
+        return {"active": active}
+    if trial_offer is None:
+        return {"active": active, "trialNote": "could not check Play for a free-trial offer; "
+                                               "this count may include people in a free trial"}
+    up_to = max(0, min(active, int(new7 or 0)))
+    return {"active": active - up_to, "trial": up_to, "trialUpTo": True, "activeInReport": active}
+
+
+def play_trial_offer_active(headers: dict, package: str) -> bool | None:
+    """True when any subscription base plan of the app has an ACTIVE offer whose
+    first phase is free; False when none; None when Play could not be read."""
+    import requests
+    app = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{package}"
+    r = requests.get(f"{app}/subscriptions", headers=headers, timeout=30)
+    if r.status_code != 200:
         return None
-    return max(cands, key=lambda n: re.search(r"_(\d{6})", n).group(1))
+    for s in r.json().get("subscriptions", []):
+        for bp in s.get("basePlans", []):
+            o = requests.get(f"{app}/subscriptions/{s.get('productId')}/basePlans/{bp.get('basePlanId')}/offers",
+                             headers=headers, timeout=30)
+            if o.status_code == 204:
+                continue
+            if o.status_code != 200:
+                return None
+            for of in o.json().get("subscriptionOffers", []):
+                phases = of.get("phases") or []
+                if of.get("state") == "ACTIVE" and phases and any("free" in c for c in phases[0].get("regionalConfigs", [])):
+                    return True
+    return False
 
 
 def bucket_name(raw: str) -> str:
@@ -128,22 +214,55 @@ def google_count(sa_json: str, bucket_raw: str, package: str) -> dict:
         page = j.get("nextPageToken")
         if not page:
             break
-    name = pick_report(names, package)
-    if not name:
+    reports = pick_reports(names, package)
+    if not reports:
         return {"error": "no subscriptions report in the bucket yet"}
+    name = reports[-1]
     from urllib.parse import quote
-    r = requests.get(f"https://storage.googleapis.com/storage/v1/b/{bucket}/o/{quote(name, safe='')}",
-                     headers=H, params={"alt": "media"}, timeout=60)
-    if r.status_code != 200:
-        return {"error": f"downloading {name.rsplit('/', 1)[-1]} failed (HTTP {r.status_code})"}
-    body = r.content
-    if body[:2] == b"\x1f\x8b":
-        body = gzip.decompress(body)
+
+    def fetch(n: str) -> str | None:
+        r = requests.get(f"https://storage.googleapis.com/storage/v1/b/{bucket}/o/{quote(n, safe='')}",
+                         headers=H, params={"alt": "media"}, timeout=60)
+        if r.status_code != 200:
+            return None
+        body = r.content
+        if body[:2] == b"\x1f\x8b":
+            body = gzip.decompress(body)
+        return decode_report(body)
+
+    text = fetch(name)
+    if text is None:
+        return {"error": f"downloading {name.rsplit('/', 1)[-1]} failed"}
     try:
-        active, as_of = active_from_report(decode_report(body))
+        active, as_of = active_from_report(text)
     except ValueError as e:
         return {"error": f"couldn't read {name.rsplit('/', 1)[-1]}: {e}"}
-    return {"active": active, "asOf": as_of, "file": name.rsplit("/", 1)[-1]}
+    out = {"active": active, "asOf": as_of, "file": name.rsplit("/", 1)[-1]}
+    # Free trial: is a free-trial offer live on Play? (androidpublisher, read only)
+    trial_offer = None
+    try:
+        r = requests.post("https://oauth2.googleapis.com/token", timeout=30, data={
+            "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+            "assertion": jwt.encode({"iss": sa["client_email"], "scope": "https://www.googleapis.com/auth/androidpublisher",
+                                     "aud": "https://oauth2.googleapis.com/token", "iat": int(time.time()),
+                                     "exp": int(time.time()) + 3600}, sa["private_key"], algorithm="RS256")})
+        if r.status_code == 200:
+            trial_offer = play_trial_offer_active({"Authorization": f"Bearer {r.json()['access_token']}"}, package)
+    except Exception:  # never sink the count
+        trial_offer = None
+    new7 = None
+    if trial_offer:
+        texts = [text]
+        if dt.date.fromisoformat(as_of).day < PLAY_TRIAL_DAYS and len(reports) > 1:
+            prev = fetch(reports[-2])
+            if prev is not None:
+                texts.insert(0, prev)
+        try:
+            new7 = new_in_window(texts, as_of)
+        except ValueError:
+            trial_offer = None
+    out.update(google_with_trials(active, new7, trial_offer))
+    return out
 
 
 # ---------------------------------------------------------------- Apple
