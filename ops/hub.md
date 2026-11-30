@@ -4140,3 +4140,25 @@ shows arrival dates its reader does not publish.
 The site-link generator (scraper/gen_yard_site_links.py) has the 12 new
 entries: run it after the first scan with these yards (it rewrites the app
 file; shell change, sw bump).
+
+## 2026-11-30 02:48 UTC owner: "Yes, whatever you think" (Ario yes; count only usable yards); IG message for a mobile mechanic
+
+- **Public yard count:** `coverageYardCount()` now also leaves out a yard whose
+  list has not changed (no car added or removed) for 30+ days
+  (`yardQuietLong`, `COUNT_QUIET_DAYS = 30`, listChangedAt from the yard rows,
+  else yard_health). The yard stays listed and marked. Local check on 11-30
+  data: 279 listed, 1 dormant (Utah Pic-A-Part Orem), 3 quiet 30+ days
+  (Wrench-A-Part Holland, UAPI Alexandria, Colorado Auto Englewood): counted
+  275, shown "270+"; no page errors. sw `jh-v223`. Store apps keep their
+  bundled shell until the next release.
+- **Ario:** builder resumed to probe and add fresh self-service Ario yards
+  through the same search functions `ARIO_CHAINS` uses (not the `/yard/`
+  pages that ario.autorecycler.io's robots.txt disallows).
+- **Instagram:** a short DM for the owner to send to macsmobilemechanic (no
+  sponsorship ask; just try the app). Given in chat; not stored.
+- Tests for the count change: quick set 89/0/0; `cars_feed_e2e.mjs` fails 3
+  checks ("New: only cars set out today or yesterday" n=0, the new-cars line
+  empty, no divider) and fails the same way on origin/main without the change:
+  the data's newest set-out is 11-27 and the test runs on 11-30 (holiday
+  weekend). Pre-existing, date-dependent; for the web workstream (the test
+  should not need set-outs in the last two days).

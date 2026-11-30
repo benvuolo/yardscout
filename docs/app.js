@@ -2330,15 +2330,31 @@ document.addEventListener('resume', refreshIfStale);
 
 /* Coverage transparency: the yard count shown in the zip banner / footer is
  * computed from the live data, never hardcoded. */
+/* A yard counts toward the public yard number only if its list changed (a
+ * car added or removed) within the last 30 days (owner, 2026-11-30, "Yes,
+ * whatever you think", to counting only yards people can really use). A
+ * quieter yard stays listed and marked as before; only the count leaves it
+ * out. The date is the yard row's listChangedAt, else yard_health's. */
+const COUNT_QUIET_DAYS = 30;
+function yardQuietLong(loc) {
+  const l = yardLists && yardLists[loc];
+  const h = yardHealth[loc];
+  const iso = (l && l.changedAt) || (h && (h.listChangedAt || h.lastChangedAt));
+  if (!iso) return false;
+  const t = Date.parse(iso);
+  const ref = liveScrapedAt ? Date.parse(liveScrapedAt) : Date.now();
+  return Number.isFinite(t) && Number.isFinite(ref) && (ref - t) > COUNT_QUIET_DAYS * 86400000;
+}
+function yardCountable(loc) { return !yardDormant(loc) && !yardQuietLong(loc); }
 function coverageYardCount() {
   // Radius-first: until the whole scan is in, count from the shard
   // manifest's yards table (the same yards the full data will have).
   if (!liveComplete && _inv) {
     const m = _inv.m;
     return new Set(m.yards.filter((y, i) => m.yardCount[i] > 0).map(y => y[0])
-      .filter(l => l && !yardDormant(l))).size;
+      .filter(l => l && yardCountable(l))).size;
   }
-  return new Set(liveInventory.map(v => v.location).filter(l => l && !yardDormant(l))).size;
+  return new Set(liveInventory.map(v => v.location).filter(l => l && yardCountable(l))).size;
 }
 /* Marketing surfaces (zip banner, header ticker, about copy) show a rounded
  * tier that auto-scales with coverage — floored to the nearest 10 with a
