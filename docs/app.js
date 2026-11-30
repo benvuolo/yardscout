@@ -5676,8 +5676,8 @@ document.getElementById('live-grid').addEventListener('click', (e) => {
  * zip and 4 set a watch; the iPhone app 45 / 21 / 18, Android 20 / 12 / 9;
  * one store-link tap from the website all week. A watch is what brings
  * people back, and watches happen in the apps. So on a PHONE BROWSER, once
- * the visitor's own place is set (a zip or "Use my location", never the
- * /geo guess or a link's place) and the list has cars, one card after the
+ * the visitor's own place is set (a zip or "Use my location"; the /geo guess
+ * or a link's place alone does not count) and the list has cars, one card after the
  * second row of tiles: "Get a ping on your phone when a car you want
  * lands", one button to yardscout.io/app (the site proxy sends an iPhone to
  * the App Store and an Android phone to Google Play), tagged

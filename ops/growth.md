@@ -1436,3 +1436,118 @@ The counting script never ran in a browser until `00ca0f11` (bundler helper
 (7 d)" in the ops email only from 11-23 17:15 UTC on. The Reddit 3rd-gen post
 linked the app, not a landed page, so its numbers (about 44 visits, 11 zip
 entries, 2 watches) were never affected.
+
+## 2026-11-30 The app, as the next step after the first cars (branch `web/app-step-1130`, sw `jh-v224`, NOT merged)
+
+Why (daily report, Nov 23-29): website 110 first visits, 24 zips, 4 watches;
+iPhone app 45 / 21 / 18; Android 20 / 12 / 9; one store-link tap from the
+website all week. A watch brings people back, and watches happen in the apps.
+
+**What a phone-browser visitor sees.** After the second row of car tiles
+(after the "How to read this" note on a first visit), one full-row card in
+the petrol style (accent border, accent-soft ground):
+
+> **Get a ping on your phone when a car you want lands.** Watch it in the
+> free app and we'll send a push when one is set out near you.
+> [Get the app]  ✕
+
+The button goes to `https://yardscout.io/app?utm_source=web&utm_medium=cars&utm_campaign=app-card`
+(new tab); the site proxy's `/app` sends an iPhone to the App Store and an
+Android phone to Google Play (Play gets the tag as its install referrer;
+Apple has none). Its accessible name says which store. It is a row in the
+list: it never covers a car. Screens: `ops/screens/app-card-1130-light.png`,
+`ops/screens/app-card-1130-dark.png` (390 x 844, iPhone, first visit, just
+after a zip; yard photos left out of the shots on purpose).
+
+**When.** Website only, on an iPhone or an Android phone (`appCardPlatform`:
+iPhone/iPod, or Android + Mobile), once the visitor's own place is set (a
+zip or "Use my location"; the /geo guess alone never) and the list has
+cars. Never in the app shells (`IS_NATIVE`, the same Capacitor check the
+banner uses), an installed web app, a desktop, an iPad, an Android tablet,
+for Pro, or in a shared car's view. A list shorter than two rows: after its
+last car. A one-model list: the watch strip stays after row one, the card
+after row two.
+
+**Respect.** One "not now" clock in this browser (`ys_app_card_x`, the time
+in ms, never sent): the card's ✕, its button, or the app banner's ✕ start
+it, and for 14 days neither the card nor the banner asks. Storage that
+throws: the ✕ still holds for the visit. One app ask on screen: once the
+card has been half in view, the banner stands down for the visit. On a
+later day, a phone with a saved place: the banner now waits as on the first
+day (third row or 30 s) instead of showing at once and vanishing when the
+card is seen. Elsewhere (no saved place, Pro, header and footer badges, the
+watch toast's "Get the app", the Monday email and free email alert asks)
+nothing changed. `?appbanner=` (QA) still forces the banner, and the card
+does not hold it.
+
+**Counting.** `app-card-shown` (half in view, once a visit), `app-card-x`
+(✕), and the button as a store-link tap, `store-click/appstore-cars` or
+`store-click/play-cars` (store = the visitor's platform; `storeClickEvent`
+now also knows `yardscout.io/app`). Daily email: "Store link taps (7 d,
+web): ... · from: Cars app card N, ..." (label added to `PLACE_NAMES` in
+`backend/src/ops_monitor.js`; it deploys with the API worker on merge, and
+until then the line says "cars N"). The two card events are stored but not
+printed in the email yet (suggestion 1). No counting-rules version step.
+
+**Files.** `docs/app.js` (GET THE APP AFTER THE FIRST CARS block,
+`storeClickEvent`/`storeClickPlace`, banner: `appCardQuietNow` check,
+`appCardExpected`, `appPromoHold`, its ✕ starts the clock),
+`docs/styles.css` (`.app-card`), `docs/sw.js` (`jh-v224`),
+`backend/src/ops_monitor.js` (label; `storeTapsLine` exported for its test).
+Tests: new `backend/test/app_card_e2e.mjs`, `app_card_unit.mjs`,
+`ops_store_taps_unit.mjs`; `funnel_counters_unit.mjs` (the /app link, the
+listener's platform argument), `ui_no_truncation.mjs` (new `feed-app-card`),
+`app_promo_e2e.mjs` (its "returning visitor: banner at once" case now has no
+saved place; with one, the card is the ask).
+
+**Decisions the owner may want to change.** (1) The banner's ✕ also quiets
+the card for 14 days. (2) A later-day phone visit with a saved place gets the
+card, not the banner (the banner waits, and stands down once the card is
+seen). (3) The button tap starts the 14 days, like the ✕. (4) Phones only:
+iPads and Android tablets keep the banner and badges. (5) Shown on one-model
+lists too, below the watch strip. Each is a line or two in `docs/app.js`.
+
+**Seen, not fixed / suggestions.**
+1. Add "Cars app card (7 d): shown N, taps N, dismissed N" to the ops email
+   so taps can be read against views (`app-card-shown`, `app-card-x` and
+   `store-click/*-cars` are all in `events_daily`).
+2. `/app` drops the tag on iPhone (Apple has no install referrer). App Store
+   Connect campaign links (`pt=<provider token>&ct=<campaign>` on the
+   apps.apple.com URL) would carry `ct=app-card`: a small change in
+   `backend/site-proxy/src/index.js` (SEO workstream), with the owner's
+   provider token.
+3. A visitor with no watch sees both this card (row 2) and the alert card
+   ("Hunting one car?", after 12 cars). Both lead to a watch; if the app
+   card does well, the alert card could stand down on phones while the app
+   card is up.
+4. On a first visit the card sits just below the first screen (390 x 844:
+   top at about 950 px) because the "How to read this" note takes row one's
+   slot; returning visitors see it on the first screen.
+5. The free app's instant push covers one watch within 50 mi (others get the
+   Monday recap); the card's line is true for the first car watched.
+
+**Test runs (2026-11-30, branch head e73a7a63 + a comment-only change).**
+- `tools/regress.sh --quick`: 92 passed, 0 failed, 0 skipped.
+- `app_card_e2e.mjs` 48/48, `app_card_unit.mjs` 28/28 (re-run after the
+  comment change), `ops_store_taps_unit.mjs` 4/4, `funnel_counters_unit.mjs`
+  all pass; `ui_no_truncation.mjs SCREENS=feed-app-card,feed-alert-card`:
+  48 checks, 0 failures.
+- `tools/regress.sh --only 'app_card|app_promo|car_search|card_share|cars_feed|free_email_alert_ui|funnel_events|no_gate|no_pick_models|photo_layout|recap_ask|share_watch|strip_guess|tab_retap|ui_no_truncation'`:
+  16 passed, 3 failed. All three fail the same way on main (`origin/main`
+  docs and tests, same data):
+  - `cars_feed_e2e.mjs`: 111 ok, 3 FAIL ("New: only cars set out today or
+    yesterday", and the two "since your last visit" checks: nothing set out
+    after 11-27, the newest set-out day in the data is 11-26), then a
+    30 s timeout waiting for `.since-show` at line 711 stops the run before
+    sections 8-12. Main: the same 114 checks, the same 3 FAIL, the same
+    stop. With the faked last visit moved from 3 to 6 days back (a scratch
+    copy, not committed) the branch runs every section: 143 passed, 1
+    failed (the "New" chip check), including 10 (the banner waits) and 12
+    (the alert card).
+  - `ui_no_truncation.mjs` both halves: 18 distinct failures, the same 18 on
+    main (200% text at 320-390 px in the car screen's Pro price line and
+    five input placeholders; setup errors for `feed-since`,
+    `feed-since-divider` (the same data date) and `pf-am-cv` (no
+    aftermarket donor card for a 2013 Audi A6 CV axle in today's data)).
+    None involves the app card; `feed-app-card` passed at all six widths.
+- Not run: the API suites (wrangler) and the rest of the browser tests.
