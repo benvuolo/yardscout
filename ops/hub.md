@@ -4240,3 +4240,27 @@ failures, ui_no_truncation 18 (same 18 on main). Decisions taken as the
 builder proposed (banner x also quiets the card; card replaces the banner for
 returning phone visitors with a place; phones only). Read in the ops email:
 "Store link taps ... from: Cars app card". Free-trial branch must use jh-v225.
+
+## 2026-11-30 19:46 UTC free trial merged (off), store dry run read, 1.13.4 test builds started
+
+- `billing/free-trial-1130` reviewed and merged (`6db590f1`): no secret
+  printed, only Apple/Google/Stripe API hosts added; one conflict (sw.js, took
+  `jh-v225`). Quick 96/0/0; trial, app-card, Pro sheet, entitlement, ops
+  tests 17/0/0. Live now: nothing visible (`STRIPE_TRIAL_DAYS = "0"`, no store
+  offer); one behaviour change for web subscribers (`past_due` keeps Pro 3
+  days from the failed charge, `unpaid`/`paused` end it at once).
+- Store offers dry run (run 46498725331, apply=false): Apple would create
+  FREE_TRIAL ONE_WEEK on yardscout_pro_monthly in CAN and USA (state APPROVED);
+  Google would create offer free-trial-7d, one P1W free phase, new customers,
+  174 regions. Nothing changed.
+- Test builds (rule 1 allows internal tracks): iOS 1.13.4 build 45 TestFlight
+  only (run 46498865366, submit=false) to compile the Swift change; Android
+  1.13.4 versionCode 44 internal track (run 46498870752). The submission waits
+  for the owner's "ship" (iOS: submit_only of build 45).
+- The builder's go-live order put the store offers after 1.13.4. With
+  ONE_WEEK/P1W the current 1.13.3 already words an eligible offer correctly
+  ("Try free for a week" / "Then $8.99/mo. Cancel anytime."), buys the
+  cheapest offer on Android, and the deployed entitlements handle trials, so
+  the store trial could start before the update. Put to the owner.
+- Web trial waits for the owner's Stripe dashboard settings (trial-ending
+  reminder email; customer portal allows cancelling).
