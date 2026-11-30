@@ -3041,6 +3041,11 @@ a { color: var(--accent); }
 .sheet-foot .btn-primary { width: 100%; min-height: 52px; font-size: var(--t-md); }
 .sheet-foot-line, .sheet-foot .iap-intro { display: block; margin-top: var(--s2); font-size: var(--t-sm); font-weight: 600; line-height: 1.35; text-align: center; color: var(--text); }
 .sheet-foot .iap-intro { color: var(--accent); }
+/* Free trial (2026-11-30): the terms under "Start 7-day free trial" read as
+ * plain text at full contrast, with the price after the trial in bold. */
+.sheet-foot .iap-intro.iap-trial, .sheet-foot .sheet-foot-line.iap-trial { color: var(--text); font-weight: 500; }
+.sheet-foot .iap-trial strong { font-weight: 700; }
+.waitlist-thanks .pro-trial-line { display: block; margin-top: 0.35rem; color: var(--text); }
 .sheet-foot-status { min-height: 0; margin-top: var(--s1); text-align: center; }
 .sheet-foot-status:empty { display: none; }
 #ent-store-row { display: flex; flex-direction: column; margin-top: 0.4rem; }

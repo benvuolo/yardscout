@@ -35,6 +35,10 @@ const FUNNEL_EVENTS = {
   'watch-created': 'watch-created', 'push-enabled': 'push-enabled', 'native-push-enable': 'push-enabled',
   'email-alerts-linked': 'push-enabled', 'checkout-start': 'checkout-start', 'iap-subscribe': 'checkout-start',
   'ent-checkout-start': 'checkout-start', 'iap-purchased': 'pro-converted', 'ent-purchased': 'pro-converted',
+  // A free trial started (store intro offer or Stripe trial, 2026-11-30): Pro
+  // for the trial, nothing paid, so never 'pro-converted'. The store's or
+  // Stripe's own records say later whether it turned into a payment.
+  'trial-started': 'trial-started',
   'pro-lock': 'paywall', 'store-click': 'store-click',
   // Free Monday email (web): asked = the Monday-email field shown (in the
   // toast after a new watch; in the Cars watch strip once per visit; never
@@ -241,6 +245,8 @@ document.addEventListener('visibilitychange', () => {
 /* How each checkout attempt ends (2026-11-13, counting rules v4). The tap
  * counts 'checkout-try'; the end counts exactly one 'checkout-end/<outcome>':
  *   bought        the store / Stripe confirmed Pro
+ *   trial         the store / Stripe confirmed Pro as a free trial (nothing
+ *                 charged today; 2026-11-30, no counting-rules version step)
  *   cancelled     the person closed the store sheet, or came back from
  *                 Stripe with "cancel"
  *   pending       the store says it awaits approval (Ask to Buy, slow payment)
@@ -253,7 +259,7 @@ document.addEventListener('visibilitychange', () => {
  * more; the email shows taps minus ends as "no result recorded". The web
  * attempt spans the Stripe redirect, so its open state rides in this tab's
  * sessionStorage (ys_co_try, a "1"; nothing else). */
-const CHECKOUT_OUTCOMES = ['bought', 'cancelled', 'pending', 'incomplete', 'unconfirmed'];
+const CHECKOUT_OUTCOMES = ['bought', 'trial', 'cancelled', 'pending', 'incomplete', 'unconfirmed'];
 const CHECKOUT_FAIL_CLASSES = ['product-unavailable', 'network', 'store-unavailable', 'unverified', 'store', 'not-configured', 'server', 'unknown'];
 let _coOpen = false;
 /* A rejected Purchases call -> its class, from the exact texts the native
@@ -274,6 +280,7 @@ function checkoutFailClass(e) {
 }
 /* What Purchases.purchase() resolved with -> the outcome. */
 function checkoutOutcomeOf(r) {
+  if (r && r.entitled && r.trial) return 'trial';
   if (r && r.entitled) return 'bought';
   if (r && r.pending) return 'pending';
   if (r && r.cancelled) return 'cancelled';
@@ -3615,6 +3622,13 @@ function openUpgradeSheet(trigger, carKey) {
   // it too (a comp or web purchase has no App Store receipt to restore).
   const redeem = document.getElementById('ent-redeem');
   if (redeem) redeem.style.display = (isPro() || apiMode) ? 'none' : '';
+  {
+    // A free trial running on this device: when it ends and how to cancel.
+    const tl = document.getElementById('pro-trial-line');
+    const t = isPro() && typeof proTrialLine === 'function'
+      ? proTrialLine(trialEndAt(), Date.now(), IS_NATIVE ? (IS_ANDROID ? 'android' : 'ios') : 'web') : '';
+    if (tl) { tl.textContent = t; tl.style.display = t ? '' : 'none'; }
+  }
   if (isPro()) {
     // Already Pro: no waitlist, no "launches soon" — just confirmation.
     document.getElementById('upgrade-form-wrap').style.display = 'none';
@@ -14385,6 +14399,29 @@ function maybeAskForReview(reason) {
 })();
 
 /* ---- IAP: entitlement on launch + upgrade sheet flow ---- */
+// The store product as the Pro sheet last loaded it (trial length for the
+// "free trial until" line after an Android purchase, which carries no date).
+let lastIapProduct = null;
+/* When this device's free trial ends (ms), from the store (iOS isEntitled /
+ * purchase: expires), Stripe (checkout-session / status: trialEndsAt) or, on
+ * Android, the purchase time + the offer's days. Display and re-check timing
+ * only: Pro itself is always the store's or the server's answer. */
+const TRIAL_END_KEY = 'ys_trial_end';
+function trialEndAt() {
+  try { const n = Number(localStorage.getItem(TRIAL_END_KEY) || 0); return n > 0 ? n : 0; } catch (e) { return 0; }
+}
+function setTrialEnd(ms) {
+  try { if (ms > 0) localStorage.setItem(TRIAL_END_KEY, String(Math.round(ms))); else localStorage.removeItem(TRIAL_END_KEY); } catch (e) { /* private mode */ }
+}
+/* The Pro state's one line about a running free trial ('' when none):
+ * the end date and how to cancel on this platform. Pure (tested). */
+function proTrialLine(endMs, nowMs, where) {
+  if (!endMs || endMs <= nowMs) return '';
+  const d = new Date(endMs).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (where === 'ios') return `Free trial until ${d}. To avoid being charged, cancel in iOS Settings → Subscriptions at least 24 hours before then.`;
+  if (where === 'android') return `Free trial until ${d}. Cancel in Play Store → Subscriptions before then and you won’t be charged.`;
+  return `Free trial until ${d}. Cancel before then with Manage billing and you won’t be charged.`;
+}
 function grantNativePro() {
   localStorage.setItem('jh_pro', '1');
   localStorage.setItem('jh_pro_source', 'iap');
@@ -14407,12 +14444,36 @@ function revokeNativePro() {
   const P = nativePlugin('Purchases');
   if (!P) return;
   // Subscription state is re-derived from StoreKit on every launch: renewals
-  // extend it, cancellations lapse at period end, refunds revoke.
+  // extend it, cancellations lapse at period end, refunds revoke. A free
+  // trial is Pro too (the store lists it among current entitlements until
+  // it ends); a cancelled trial drops out when it ends.
+  let lastEntCheck = 0;
+  async function checkEntitlement() {
+    lastEntCheck = Date.now();
+    try {
+      const r = await P.isEntitled({ productId: IAP_PRODUCT_ID });
+      if (r && r.entitled) {
+        if (r.trial && r.expires) setTrialEnd(Number(r.expires));
+        else if (!IS_ANDROID || (trialEndAt() && trialEndAt() < Date.now())) setTrialEnd(0);   // paid now (Android never says "trial" here)
+        grantNativePro();
+      } else {
+        setTrialEnd(0);
+        revokeNativePro();
+      }
+    } catch (e) { /* offline: keep last known state */ }
+  }
+  await checkEntitlement();
+  // Back in the foreground: check again when a free trial on this device has
+  // ended since (it may have been cancelled), else at most every 6 hours, so
+  // a lapsed subscription does not stay Pro until the next cold start.
   try {
-    const r = await P.isEntitled({ productId: IAP_PRODUCT_ID });
-    if (r && r.entitled) grantNativePro();
-    else revokeNativePro();
-  } catch (e) { /* offline: keep last known state */ }
+    const AppP = nativePlugin('App');
+    if (AppP) AppP.addListener('appStateChange', (st) => {
+      if (!st || !st.isActive) return;
+      const te = trialEndAt();
+      if ((te && Date.now() > te) || Date.now() - lastEntCheck > 6 * 3600 * 1000) checkEntitlement();
+    });
+  } catch (e) { /* older shell */ }
 
   const subBtn = document.getElementById('iap-subscribe');
   const restoreBtn = document.getElementById('iap-restore');
@@ -14420,9 +14481,7 @@ function revokeNativePro() {
   // The static fine print is written for iOS; reword for Play on Android.
   if (IS_ANDROID) {
     const note = document.getElementById('iap-note');
-    if (note) note.innerHTML = 'Auto-renews monthly through your Google Play account &mdash; '
-      + 'cancel anytime in Play Store subscriptions. '
-      + '<a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a>.';
+    if (note) note.innerHTML = iapNoteHtml('android', null);
     // Push is live on Android as of 1.2 (FCM) — the static "Push alerts
     // within hours" copy is now honest on both platforms, no override needed.
   }
@@ -14434,7 +14493,17 @@ function revokeNativePro() {
     try {
       const r = await P.purchase({ productId: IAP_PRODUCT_ID });
       checkoutEnd(checkoutOutcomeOf(r));
-      if (r && r.entitled) {
+      if (r && r.entitled && r.trial) {
+        // A free trial started: Pro now, nothing charged today. Counted as a
+        // trial, never as a purchase (the store's report says later whether
+        // it turned into a payment).
+        const days = introPeriodDays(lastIapProduct) || 7;
+        setTrialEnd(r.expires ? Number(r.expires) : Date.now() + days * 86400000);
+        grantNativePro();
+        track('trial-started/' + upgradeTrigger);
+        closeUpgradeSheet();
+      } else if (r && r.entitled) {
+        setTrialEnd(0);
         grantNativePro();
         track('iap-purchased/' + upgradeTrigger);
         closeUpgradeSheet();
@@ -14475,11 +14544,84 @@ function revokeNativePro() {
  * stays (with its baked-in price) and a status line says to retry; the
  * purchase call does its own product lookup, so a tap can still succeed the
  * moment connectivity returns. */
+/* FREE TRIAL (owner, 2026-11-30: "yes set up the trial"). Pro has a 7-day
+ * free trial in both stores (App Store introductory offer, Play offer with a
+ * free phase) and on the web (Stripe Checkout trial). The sheet says so ONLY
+ * when the store says this person is eligible (the native plugins send the
+ * intro keys only then) or, on the web, when the server has the trial on and
+ * this browser never had one. Otherwise today's wording stands.
+ * The price after the trial is always on screen: in the line under the
+ * button (in bold), in the tier card ($8.99/mo, the largest price on the
+ * sheet) and in the store fine print (App Store guideline 3.1.2, Play's
+ * subscription policy). No countdown, no "limited time". */
+
+/* Whole days in the store's intro period ("1 week", "7 days", "7 day",
+ * "2 weeks"; or introDays from the 1.13.4 plugins), else null. */
+function introPeriodDays(p) {
+  if (!p) return null;
+  const n = parseInt(p.introDays, 10);
+  if (n > 0) return n;
+  const m = /^\s*(\d+)\s*(day|week)s?\s*$/i.exec(String(p.introPeriod || ''));
+  if (!m) return null;
+  const cycles = Math.max(1, parseInt(p.introCycles, 10) || 1);
+  return parseInt(m[1], 10) * (/week/i.test(m[2]) ? 7 : 1) * cycles;
+}
+/* Is the store's intro offer a free trial? */
+function introIsFreeTrial(p) {
+  return !!p && (p.introMode === 'freeTrial' || /^free$/i.test(String(p.introPrice || '')));
+}
+/* "month" from periodUnit or "1 month"; month when unknown (Pro is monthly). */
+function billingUnitOf(p) {
+  const u = String((p && (p.periodUnit || p.period)) || '').replace(/^\s*1\s+/, '').replace(/s$/, '').trim().toLowerCase();
+  return /^(day|week|month|year)$/.test(u) ? u : 'month';
+}
+/* The free-trial button and the line under it, one builder for the apps and
+ * the website. where: 'ios' | 'android' | 'web'. On iOS a renewal is billed
+ * up to 24 hours before the period ends, so the line says so. */
+function trialOfferText(days, price, where, unit) {
+  const per = unit || 'month';
+  const cancel = where === 'ios'
+    ? 'Cancel at least 24 hours before it ends and you won’t be charged.'
+    : 'Cancel before it ends and you won’t be charged.';
+  return {
+    trial: true,
+    days,
+    button: `Start ${days}-day free trial`,
+    line: `Free for ${days} days, then ${price}/${per}. ${cancel}`,
+    lineHtml: `Free for ${days} days, then <strong>${escapeHtml(price)}/${per}</strong>. ${cancel}`,
+  };
+}
+/* Web: offer the Stripe trial? The Worker has it on (1..30 days), this
+ * browser never had a web trial or web Pro, and the visitor is not Pro. */
+function webTrialOffered(trialDays, usedHere, pro) {
+  const n = Number(trialDays);
+  return Number.isInteger(n) && n >= 1 && n <= 30 && !usedHere && !pro;
+}
+/* The store fine print under Restore: the trial's terms when this person is
+ * offered the trial, else the plain auto-renew note (as before). */
+function iapNoteHtml(where, trial, price) {
+  const legal = ' <a href="privacy.html">Privacy</a> &middot; <a href="terms.html">Terms</a>.';
+  const pr = escapeHtml(price || '$8.99');
+  if (where === 'android') {
+    return (trial
+      ? `${trial.days}-day free trial for new subscribers, then ${pr}/month through your Google Play account until you cancel. Cancel anytime in Play Store subscriptions; cancel during the trial and you pay nothing.`
+      : 'Auto-renews monthly through your Google Play account &mdash; cancel anytime in Play Store subscriptions.') + legal;
+  }
+  return (trial
+    ? `${trial.days}-day free trial for new subscribers, then ${pr}/month through your App Store account. Renews automatically unless cancelled at least 24 hours before the trial or the current month ends; cancel anytime in iOS Settings.`
+    : 'Auto-renews monthly through your App Store account &mdash; cancel anytime in iOS Settings.') + legal;
+}
 /* "$1.99 for your first month, then $8.99/mo" from the store's product info
  * (introPrice / introPeriod / introCycles — see the native Purchases
- * plugins). null when there's no offer for this person. */
-function introOfferText(p) {
+ * plugins). null when there's no offer for this person. A free trial in
+ * whole days gets the trial wording (trialOfferText); where: 'ios' |
+ * 'android' (the line's cancel rule). */
+function introOfferText(p, where) {
   if (!p || !p.introPrice || !p.price) return null;
+  if (introIsFreeTrial(p)) {
+    const days = introPeriodDays(p);
+    if (days) return trialOfferText(days, p.price, where || 'ios', billingUnitOf(p));
+  }
   const unit = String(p.introPeriod || '1 month').replace(/^1 /, '').replace(/s$/, '');
   const n = Math.max(1, parseInt(p.introCycles, 10) || 1);
   const free = /^free$/i.test(p.introPrice);
@@ -14518,7 +14660,11 @@ async function refreshNativeIapUi() {
       // eligible (new subscribers), and applies it at checkout by itself —
       // say it plainly on the button and in one line under it. Both are in
       // the pinned footer, so the first price is on screen with the button.
-      const intro = introOfferText(p);
+      // Free trial (2026-11-30): "Start 7-day free trial" and the price after
+      // it, only when the store lists the trial for this person.
+      const where = IS_ANDROID ? 'android' : 'ios';
+      const intro = introOfferText(p, where);
+      lastIapProduct = p;
       if (sub && intro) sub.textContent = intro.button;
       else if (sub && p.price) sub.textContent = 'Subscribe — ' + p.price + '/mo';
       let line = document.getElementById('iap-intro');
@@ -14529,8 +14675,12 @@ async function refreshNativeIapUi() {
           line.className = 'iap-intro';
           sub.insertAdjacentElement('afterend', line);
         }
-        if (line) line.textContent = intro.then;
+        if (line) {
+          if (intro.trial) { line.innerHTML = intro.lineHtml; line.classList.add('iap-trial'); }
+          else { line.textContent = intro.then; line.classList.remove('iap-trial'); }
+        }
       } else if (line) line.remove();
+      { const note = document.getElementById('iap-note'); if (note) note.innerHTML = iapNoteHtml(where, intro && intro.trial ? intro : null, p.price); }
       if (status) status.textContent = '';
     } else if (status) {
       status.textContent = 'Can\u2019t reach ' + STORE_NAME + ' right now — try again in a minute.';
@@ -14587,6 +14737,28 @@ async function refreshNativeIapUi() {
   // The sheet re-renders on every open; keep this block in sync then too.
   document.getElementById('pro-pill').addEventListener('click', refreshLinkUi);
   setTimeout(refreshLinkUi, 1500); // after the launch entitlement check
+
+  /* Keep a linked email in step with the store (2026-11-30). The server
+   * records the end of the transaction it was shown, so after a renewal, or
+   * a free trial turning into a paid month, Pro on the person's other
+   * devices would lapse until they linked again. Once a day, while Pro here
+   * and linked, the app sends the same proof again for the same email,
+   * quietly: nothing is shown, and a failure changes nothing. */
+  async function refreshLinkQuietly() {
+    const linked = localStorage.getItem(LINK_KEY);
+    if (!linked || !isPro() || localStorage.getItem('jh_pro_source') !== 'iap') return;
+    const last = Number(localStorage.getItem('ys_link_refreshed') || 0);
+    if (Date.now() - last < 20 * 3600 * 1000) return;
+    const P = nativePlugin('Purchases');
+    if (!P) return;
+    try {
+      const spec = await buildVerifyRequest(P, linked);
+      if (!spec) return;
+      const r = await fetch(ENT_API + spec.path, { method: 'POST', body: JSON.stringify(spec.body) });
+      if (r.ok) localStorage.setItem('ys_link_refreshed', String(Date.now()));
+    } catch (e) { /* offline or an older shell: try again next launch */ }
+  }
+  setTimeout(refreshLinkQuietly, 8000);
 
   /* Platform proof-of-purchase → the request body for its verify endpoint.
    * Returns null (with a status message set) when there's nothing to send. */
@@ -14755,11 +14927,31 @@ async function refreshNativeIapUi() {
 
   applyStoreLinks(WEB_STORE, false);
   refreshUpgradeFoot();
+  /* ---- free trial on the web (2026-11-30) ----
+   * Offered when the Worker has it on (config.trialDays > 0) and this
+   * browser never had a web trial or web Pro (once per person, as far as a
+   * browser can tell; the Worker also refuses a trial to a known email).
+   * The checkout then asks for the trial, so Stripe shows exactly what the
+   * button said: 7 days free, the card taken now, $8.99 on day 8. */
+  let webTrialDays = 0;
+  function applyWebTrialUi() {
+    const btn = $id('ent-checkout'), line = document.querySelector('#ent-buy .sheet-foot-line');
+    const t = webTrialDays ? trialOfferText(webTrialDays, '$8.99', 'web', 'month') : null;
+    if (btn) btn.textContent = t ? t.button : 'Get Pro — $8.99/mo';
+    if (line) {
+      if (t) line.innerHTML = t.lineHtml; else line.textContent = '$8.99/month, cancel anytime.';
+      line.classList.toggle('iap-trial', !!t);
+    }
+  }
   /* ---- purchase button: shown only once the Worker reports billing live ---- */
   (async () => {
     try {
       const { ok, data } = await entApi('config');
       if (ok && data.billing) {
+        let used = false;
+        try { used = !!(localStorage.getItem('ys_trial_used') || localStorage.getItem('ys_ent_email')); } catch (e) { used = true; }
+        webTrialDays = webTrialOffered(data.trialDays, used, isPro()) ? Number(data.trialDays) : 0;
+        applyWebTrialUi();
         const buy = $id('ent-buy');
         if (buy) buy.style.display = '';
         const note = $id('ent-buy-note');
@@ -14787,7 +14979,8 @@ async function refreshNativeIapUi() {
     checkoutBtn.disabled = true;
     setMsg($id('ent-checkout-status'), 'Opening secure checkout\u2026');
     try {
-      const { ok, status, data } = await postJson('checkout', {});
+      // trial: true only when the button said "free trial" (webTrialDays).
+      const { ok, status, data } = await postJson('checkout', webTrialDays ? { trial: true } : {});
       if (ok && data.url) { location.href = data.url; return; }
       checkoutEnd('failed-' + webCheckoutFailClass(status, false));
       setMsg($id('ent-checkout-status'), status === 503
@@ -14832,7 +15025,22 @@ async function refreshNativeIapUi() {
     for (let i = 0; i < 8; i++) {
       try {
         const { ok, data } = await entApi('checkout-session?id=' + encodeURIComponent(id));
+        if (ok && data.pro && data.trial) {
+          // A free trial started: Pro now, the card is charged when it ends
+          // unless cancelled. Counted as a trial, never as a purchase.
+          try { localStorage.setItem('ys_trial_used', '1'); } catch (e) { /* private mode */ }
+          setTrialEnd(Date.parse(data.trialEndsAt || '') || 0);
+          const end = trialEndAt() ? new Date(trialEndAt()).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'the end of the trial';
+          grantWebPro({ email: data.email, token: data.token, source: 'stripe',
+            note: 'Your free trial has started — Pro is unlocked on this device and linked to ' + data.email
+              + '. You’ll be charged $8.99/month from ' + end + ' unless you cancel before then (Manage billing).' });
+          track('trial-started' + (gate ? '/' + gate : ''));
+          checkoutEnd('trial');
+          openUpgradeSheet('checkout-done'); // re-render: now shows the Pro state
+          return;
+        }
         if (ok && data.pro) {
+          setTrialEnd(0);
           grantWebPro({ email: data.email, token: data.token, source: 'stripe',
             note: 'Payment received — Pro is unlocked on this device and linked to ' + data.email + '.' });
           track('ent-purchased' + (gate ? '/' + gate : ''));
@@ -14886,6 +15094,9 @@ async function refreshNativeIapUi() {
     try {
       const { ok, data } = await postJson('redeem-code', { email, code });
       if (ok && data.pro) {
+        // A web trial's end date for the Pro state's line (a store trial is
+        // cancelled in the phone's store, which this browser cannot say).
+        setTrialEnd(data.trial && data.source === 'stripe' ? (Date.parse(data.trialEndsAt || '') || 0) : 0);
         grantWebPro({ email, token: data.token, source: data.source,
           note: 'Pro is unlocked on this device — linked to ' + email + '.' });
         track('ent-code-redeemed');
@@ -14928,13 +15139,18 @@ async function refreshNativeIapUi() {
     refreshProActions();
     if (!token) return;
     const last = Number(localStorage.getItem('ys_ent_checked') || 0);
-    if (Date.now() - last < 24 * 3600 * 1000) return;
+    // A free trial that has ended since the last check is checked now (a
+    // cancelled trial ends Pro when it ends), not up to a day later.
+    const te = trialEndAt();
+    if (Date.now() - last < 24 * 3600 * 1000 && !(te && Date.now() > te)) return;
     try {
       const { ok, data } = await entApi('status?token=' + encodeURIComponent(token));
       if (!ok) return;
       if (data.pro) {
         localStorage.setItem('ys_ent_checked', String(Date.now()));
+        setTrialEnd(data.trial && data.source === 'stripe' ? (Date.parse(data.trialEndsAt || '') || 0) : 0);
       } else {
+        setTrialEnd(0);
         revokeWebPro();
       }
     } catch (e) { /* offline — keep last known state */ }
