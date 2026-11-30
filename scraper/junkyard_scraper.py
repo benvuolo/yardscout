@@ -21464,6 +21464,28 @@ YARDCONNECT_SITES: dict[str, dict] = {
              "state": "NE", "lat": 41.2045, "lng": -96.0048},
         ],
     },
+    # Wangelin's Auto (wangelinsparts.com, 2272 W River Dr, Davenport IA) —
+    # 2026-11-30. "an old-school, self-serve salvage yard"; yardconnect-pro
+    # v2.3-style ajax tenant (default view table, one lot, no lot select).
+    # One table-view POST read 2026-11-30: 135 cars, every row with a Date Set
+    # (05/13/26..11/25/26; 59 in November, 21 since 11-16), stock numbers on
+    # the thumbnails (data-stock-number) as the id basis. Read under the
+    # scanner's own name ("headers"); no YARDSMART_SITE_IDS entry, so no
+    # photos. robots.txt: Disallow /wp-admin/ with admin-ajax allowed. No
+    # terms page. The site's /resale-vehicles/ (cars for sale) is not read.
+    # Pin: Census geocoder exact match for the footer address.
+    "wangelins": {
+        "label": "Wangelin's Auto (Davenport IA)",
+        "site": "https://wangelinsparts.com",
+        "mode": "ajax",
+        "headers": "yardscout",
+        "nonce_paths": ("/inventory-search/", "/"),
+        "yards": [
+            {"lot": None, "code": "davenport",
+             "name": "Wangelin's Auto - Davenport", "city": "Davenport",
+             "state": "IA", "lat": 41.5087, "lng": -90.6081},
+        ],
+    },
 }
 _YARDCONNECT_NONCE_RE = re.compile(
     r'yardconnectPublic\s*=\s*{[^}]*"nonce"\s*:\s*"([0-9a-f]+)"')
@@ -21578,11 +21600,19 @@ _YARDCONNECT_DEFAULT_COLS = {  # positional fallback when no <thead> is present
 }
 
 
+def _yardconnect_headers(site: dict) -> dict:
+    """Request headers for one yardconnect-pro tenant. Tenants added from
+    2026-11-30 set "headers": "yardscout" and are read under the scanner's
+    own name; the earlier tenants keep the headers they have always sent
+    (the CRUSH MVC reader's rule, 2026-11-17)."""
+    return YARDSCOUT_HEADERS if site.get("headers") == "yardscout" else HEADERS
+
+
 def _yardconnect_nonce(session: "requests.Session", site: dict) -> str:
     label = site["label"]
     for path in site.get("nonce_paths", ("/",)):
         try:
-            r = session.get(site["site"] + path, headers={**HEADERS, "Accept": "text/html"},
+            r = session.get(site["site"] + path, headers={**_yardconnect_headers(site), "Accept": "text/html"},
                             timeout=60)  # no raise_for_status: 404 pages carry the nonce too
             m = _YARDCONNECT_NONCE_RE.search(r.text)
             if m:
@@ -21603,7 +21633,7 @@ def _yardconnect_fetch_lot(session: "requests.Session", site: dict, yard: dict,
         try:
             if site["mode"] == "get":
                 r = session.get(site["site"] + site["inventory_path"],
-                                headers={**HEADERS, "Accept": "text/html"}, timeout=120)
+                                headers={**_yardconnect_headers(site), "Accept": "text/html"}, timeout=120)
                 r.raise_for_status()
                 if "data-stock-number" not in r.text and "yardconnect" not in r.text:
                     print(f"  [{label}] attempt {attempt} returned page without "
@@ -21619,7 +21649,7 @@ def _yardconnect_fetch_lot(session: "requests.Session", site: dict, yard: dict,
             if yard.get("lot"):
                 data[site.get("lot_param", "lot")] = yard["lot"]
             r = session.post(site["site"] + "/wp-admin/admin-ajax.php", data=data,
-                             headers=HEADERS, timeout=120)
+                             headers=_yardconnect_headers(site), timeout=120)
             if r.status_code == 403 and attempt == 1:
                 try:  # expired nonce self-heal: fresh one in the 403 body
                     nonce = r.json()["data"]["nonce"]
@@ -21742,6 +21772,11 @@ def fetch_genesis_inventory() -> list[dict]:
 def fetch_robertsons_inventory() -> list[dict]:
     """Fetch Robertson's U-Pull-It Wareham inventory (one table-view POST)."""
     return fetch_yardconnect_site("robertsons")
+
+
+def fetch_wangelins_inventory() -> list[dict]:
+    """Wangelin's Auto (Davenport IA): yardconnect-pro, one table-view POST (2026-11-30)."""
+    return fetch_yardconnect_site("wangelins")
 
 
 _YARDCONNECT_PRICE_ROW_RE = re.compile(
@@ -26470,6 +26505,7 @@ INDEPENDENT_EXPECTED_SOURCES.update({
     "ipullca": "iPull-uPull (Edmonton AB)",
 })
 INDEPENDENT_EXPECTED_SOURCES.update({"standardupic": "Standard Auto Wreckers UPIC (Toronto ON)"})  # 2026-11-17
+INDEPENDENT_EXPECTED_SOURCES.update({"wangelins": "Wangelin's Auto (Davenport IA)"})  # 2026-11-30
 # 2026-11-29 single-site readers (the config-table tenants added the same day,
 # DIY / U-Wrench / Ewe Pullet / U Jerk It, register through their tables above).
 INDEPENDENT_EXPECTED_SOURCES.update({
@@ -26570,6 +26606,7 @@ INDEPENDENT_FETCHERS: list = [
     ("Your Part", fetch_yourpart_inventory),                        # Hinesville GA, 1 GET
     ("Meeks Pic-N-Pull", fetch_meeks_inventory),                    # Martinsville VA, 1 GET
     ("Midwest Pull N Save", fetch_midwestpullnsave_inventory),      # Tulsa OK, 1 GET
+    ("Wangelin's Auto", fetch_wangelins_inventory),                 # Davenport IA, 1 GET + 1 POST
 ]
 
 

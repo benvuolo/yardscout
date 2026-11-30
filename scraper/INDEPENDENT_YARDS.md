@@ -1037,3 +1037,39 @@ applies to the four live Paul's yards (approved 10-28).
 Not covered: Ario customers added since the legacy table froze (August) are
 only listed in the live backend's own yards table, which no existing function
 reads; none was identified.
+
+## 2026-11-30 (later) — Ewe Pullet's drop explained; Wangelin's Auto added; new-angle search
+
+**Ewe Pullet read 114 cars in scan 46399587115** (STALE-KEEP carried the 1,128
+of 11-29). Not a reader fault: the yard's own deck now shows 114 cards on a
+single page with no pager (read 11-30 under the scanner's name), and its
+CHEVROLET filter shows the same 30 Chevrolets the full deck shows (229 on
+11-29). 81 of the 114 carry the FRESH ribbon. Either the yard now publishes
+only recent arrivals or its URG feed is partly down again (it was empty
+10-27..11-17). The reader is unchanged; after STALE-KEEP's cap the app shows
+what the site shows.
+
+**Added:** Wangelin's Auto, Davenport IA (2272 W River Dr): yardconnect-pro,
+one nonce GET + one table-view POST, 135 cars, Date Set 2026-05-13..11-25 (21
+since 11-16), stock ids, no photos. First tenant on the yardconnect reader's
+new per-tenant `"headers": "yardscout"` option (the CRUSH MVC rule of 11-17;
+older tenants keep the headers they sent). Test `test_wangelins.py`.
+
+**Searched this round** (state by state, least-covered first: MT, WY, ND, SD,
+MN, IA, WI, AR, KY, NM, OR/WA/ID, NJ/PA/NY, Canada's prairies and Atlantic
+provinces; platform wording for CRUSH tables, CRUSH MVC, yardconnect-pro,
+iis-pro-upull, Automotive Listings, PHPMaker lists and Shopify "Complete
+Vehicle" stores; the Carolina recyclers' association directory). Checked and
+not added:
+
+| Yard | Finding |
+|---|---|
+| UPI Auto Parts / NWA U-Pull-It, Rogers AR | "online inventory" page renders client-side; no list or data source found in the page |
+| Buck's Auto Parts (Winnipeg + four Western Canada yards) | Wix site: the page carries a 20-row table (dates 2024-09..2026-09) from a Wix dataset; the full list is client-side. Not read further |
+| Misgen Auto Parts, Ellendale MN | U-Pull page has no vehicle list |
+| Wrench-N-Go, Des Moines IA | no website found (directory listings only) |
+| Hundt's Auto Salvage, Plymouth IN | inventory is a car-part.com (full-service parts) search |
+| Westside Auto Dismantlers, Fresno CA | site gone (404) |
+| U-PULL-IT, Wroxeter ON (upullit.ca) | unreachable from this network (proxy 502 / DNS) |
+| Planet Auto Self-Serve | planetauto.com answers a Cloudflare DNS-error page |
+| Carolina Auto Recyclers member directory | rendered client-side; no member list in the page |

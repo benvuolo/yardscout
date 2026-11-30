@@ -1330,3 +1330,16 @@ North gained items in November by Ario's id sequence: held for a hub call
 (one `ARIO_CHAINS` entry each). Carolina Salvage and Nicklin are not Ario
 (the 11-29 note was a fingerprint error; corrected). Details:
 `scraper/INDEPENDENT_YARDS.md` "2026-11-30".
+
+### 2026-11-30 (later): Ewe Pullet's 114; Wangelin's Auto added
+
+- Ewe Pullet's drop to 114 (scan 46399587115) is the site's own list: one
+  page of 114 cards, no pager, its Chevrolet filter shows the same 30. Not a
+  reader bug; no code change. STALE-KEEP carries the 11-29 list until its cap.
+  Watch whether the deck comes back or stays a recent-arrivals list.
+- Added Wangelin's Auto (Davenport IA, yardconnect-pro, 135 cars, set dates
+  to 11-25). The yardconnect reader gained a per-tenant `"headers":
+  "yardscout"` option; only Wangelin's sets it. Test `test_wangelins.py`.
+- Search leads are thin now: a state-by-state and platform-wording pass
+  found one fresh, allowed yard. Leads that failed are listed in
+  `scraper/INDEPENDENT_YARDS.md` "2026-11-30 (later)".
