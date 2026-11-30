@@ -376,6 +376,13 @@ check('text: counting note names Android as not yet fixed', /not yet for the iPh
     JSON.stringify(scorecardItems(extra).items[3].lines));
   check('outcomes: an events read error adds no outcome line', !scorecardTextLines(computeScorecard({ today: T, eventsError: 'D1 down', subs: subsA })).some((l) => /checkout taps ended/.test(l)));
   check('outcomes: no error text or ids in the numbers', !/message|@|"id"/.test(JSON.stringify(all.proSheet.outcomes)));
+  // A free trial started (billing/free-trial-1130): its own outcome, never "bought".
+  const tr = computeScorecard({ today: T, rows: [R('2026-11-24', 'checkout-try', 3, { p: 'ios' }), R('2026-11-24', 'checkout-end/trial', 2, { p: 'ios' }),
+    R('2026-11-24', 'checkout-end/cancelled', 1, { p: 'ios' })], presence: presenceA, v2: { web: '2026-11-12' }, v4: { ios: '2026-11-19' },
+    v4Presence: mark('ios', '2026-11-19'), subs: subsA });
+  check('outcomes: a trial start is "started a free trial", not bought',
+    scorecardItems(tr).items[3].lines.some((l) => l.includes('of 3 checkout taps: 0 bought · 2 started a free trial · 1 cancelled · 0 no result recorded')),
+    JSON.stringify(scorecardItems(tr).items[3].lines));
 }
 
 /* ---------- integration: SQLite with every migration (D1 shim) ---------- */
@@ -486,6 +493,8 @@ check('D1: the markers are not counted as narrowing or as funnel events', I.visi
 kv2.set('ent:a@users.test', JSON.stringify({ pro: true, source: 'stripe', expiresAt: '2099-01-01T00:00:00Z' }));
 kv2.set('ent:b@users.test', JSON.stringify({ pro: true, source: 'stripe', expiresAt: '2099-01-01T00:00:00Z' }));
 kv2.set('ent:c@users.test', JSON.stringify({ pro: true, source: 'comp', expiresAt: '2099-01-01T00:00:00Z' }));
+// A web free trial (billing/free-trial-1130): Pro, nothing paid — never "paying".
+kv2.set('ent:d@users.test', JSON.stringify({ pro: true, source: 'stripe', trial: true, trialEndsAt: '2026-12-03T00:00:00Z', expiresAt: '2026-12-04T00:00:00Z' }));
 kv2.set('ops:store-subs', JSON.stringify({ at: '2026-11-26T09:00:00Z', apple: { active: 4, trial: 1, asOf: '2026-11-25' }, google: { active: 2, asOf: '2026-11-25' } }));
 kv2.set(SUBS_HISTORY_KEY, JSON.stringify({ days: { '2026-11-19': snap(3, 2, 1) } }));
 db.prepare("INSERT OR REPLACE INTO inv_meta (id, updated_at, manifest, directory) VALUES (1, ?, '{}', ?)").run('2026-11-26T11:00:00Z',
@@ -535,6 +544,10 @@ check('daily html: narrowing block before Open issues', h.indexOf('How people na
 check('daily html: scorecard before Open issues', h.indexOf('Weekly scorecard') > 0 && h.indexOf('Weekly scorecard') < h.indexOf('Open issues'));
 check('daily html: existing sections still there', ['Open issues', 'Scan', 'Paying subscribers', 'Funnel'].every((x) => h.includes(x)));
 check('daily email leaks no subscriber address', !/users\.test/.test(t) && !/users\.test/.test(h));
+check('daily: a web free trial is not paying; it is named apart',
+  /SUBSCRIBERS: 8 paying — App Store 4 \(as of 11-25\) · Google Play 2 \(as of 11-25\) · Web \(Stripe\) 2/.test(t)
+  && t.includes('  Web (Stripe): 1 more in a free trial') && h.includes('Web (Stripe): 1 more in a free trial'), (t.match(/SUBSCRIBERS[^\n]*\n(  [^\n]*\n)*/) || [''])[0]);
+check('daily funnel: a "Free trials started" row, apart from Purchases', t.split('\n').some((l) => l.startsWith('    Free trials started')) && h.includes('Free trials started'));
 console.log = () => {};
 try { await buildDailyReport(env, { now, storeSnapshot: true }); } finally { console.log = quiet; }
 check('daily: the real run stores today\'s snapshot', eq(JSON.parse(kv2.get(SUBS_HISTORY_KEY)).days['2026-11-26'], { apple: 4, google: 2, web: 2, total: 8, complete: true }));
