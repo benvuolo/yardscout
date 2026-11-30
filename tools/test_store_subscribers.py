@@ -49,6 +49,25 @@ r = ss.apple_combine([old], T)
 check("one vendor number: as before, no entities key", r == {"active": 2, "trial": 0, "asOf": "2026-11-18"}, str(r))
 r = ss.apple_combine([{}, {}], T)
 check("no report anywhere: 0 with the note", r["active"] == 0 and r["asOf"] == "2026-11-18" and "none active" in r["note"], str(r))
+# Google free trial (billing/free-trial-1130): Play counts trialists as active.
+H = "Date,Package Name,Product ID,Country,New Subscriptions,Cancelled Subscriptions,Active Subscriptions\n"
+nov = H + "".join(f"2026-11-{d:02d},io.yardscout.app,yardscout_pro_monthly,US,{n},0,{a}\n"
+                  for d, n, a in ((22, 5, 9), (23, 1, 10), (24, 0, 10), (28, 2, 12), (29, 1, 13), (30, 3, 16)))
+check("new subs in the 7 days up to the report day (Nov 24..30)", ss.new_in_window([nov], "2026-11-30") == 6, ss.new_in_window([nov], "2026-11-30"))
+octo = H + "2026-10-29,io.yardscout.app,yardscout_pro_monthly,US,4,0,3\n2026-10-31,io.yardscout.app,yardscout_pro_monthly,US,2,0,5\n"
+dec = H + "2026-12-02,io.yardscout.app,yardscout_pro_monthly,US,1,0,6\n"
+check("a window across the month boundary reads both reports (Oct 27..Dec 2 = Nov 26..Dec 2 here)",
+      ss.new_in_window([octo, nov, dec], "2026-12-02") == 1 + 2 + 1 + 3, ss.new_in_window([octo, nov, dec], "2026-12-02"))
+check("new column found, not Cancelled/Active", ss._col(["New Subscriptions", "Cancelled Subscriptions", "Active Subscriptions"], "new",
+      avoid=("cancel", "active")) == "New Subscriptions")
+g = ss.google_with_trials(16, 6, True)
+check("trial offer live: paid = active - new in 7 days; 'up to' that many in a trial",
+      g == {"active": 10, "trial": 6, "trialUpTo": True, "activeInReport": 16}, str(g))
+check("trial offer live, more new than active: never below 0", ss.google_with_trials(2, 9, True)["active"] == 0)
+check("no trial offer on Play: the report's count as before", ss.google_with_trials(16, None, False) == {"active": 16})
+g = ss.google_with_trials(16, None, None)
+check("could not check Play: the count with a note, nothing subtracted", g["active"] == 16 and "free trial" in g["trialNote"], str(g))
+check("reports listed oldest month first", ss.pick_reports(names, "io.yardscout.app") == names[:2])
 wf = (Path(__file__).resolve().parent.parent / ".github/workflows/store-subscribers.yml").read_text()
 check("workflow passes the second vendor number", "ASC_VENDOR_LLC: ${{ secrets.ASC_VENDOR_NUMBER_LLC }}" in wf)
 print("\n" + ("ALL PASS" if not fails else f"{len(fails)} FAILURES"))
