@@ -82,6 +82,23 @@ export async function handleCheckout(req, env) {
   const price = plan === 'pro' ? env.STRIPE_PRICE_PRO : env.STRIPE_PRICE_PASS;
   if (!price) return err(503, 'billing_off', 'Price not configured for this plan.');
 
+  const params = checkoutParamsFor(env, plan, price, user);
+  const session = await stripe(env, 'POST', '/v1/checkout/sessions', params);
+  return json({ url: session.url });
+}
+
+/** Web trial length from STRIPE_TRIAL_DAYS: 1..30 days, else 0 (off). */
+export function trialDaysOf(env) {
+  const n = parseInt(String((env && env.STRIPE_TRIAL_DAYS) || '0'), 10);
+  return Number.isFinite(n) && n >= 1 && n <= 30 ? n : 0;
+}
+
+/** The Checkout Session params (pure; exported for the unit test). The free
+ * trial (STRIPE_TRIAL_DAYS) applies to the Pro SUBSCRIPTION only — never to
+ * the one-time Weekend Pass — and only to an account that never had a Stripe
+ * customer here (once per person). Card collected at checkout, $0 for N
+ * days, charged on day N+1 unless cancelled. */
+export function checkoutParamsFor(env, plan, price, user) {
   const appUrl = (env.APP_URL || '').replace(/\/+$/, '') + '/';
   const params = {
     mode: plan === 'pro' ? 'subscription' : 'payment',
@@ -99,9 +116,13 @@ export async function handleCheckout(req, env) {
   if (user.stripe_customer_id) params.customer = user.stripe_customer_id;
   else params.customer_email = user.email;
   if (plan === 'pass') params['payment_intent_data[description]'] = 'YardScout Weekend Pass (72h)';
-
-  const session = await stripe(env, 'POST', '/v1/checkout/sessions', params);
-  return json({ url: session.url });
+  const trialDays = plan === 'pro' && !user.stripe_customer_id ? trialDaysOf(env) : 0;
+  if (trialDays) {
+    params['subscription_data[trial_period_days]'] = trialDays;
+    params.payment_method_collection = 'always';
+    params['subscription_data[trial_settings][end_behavior][missing_payment_method]'] = 'cancel';
+  }
+  return params;
 }
 
 /* ---------- POST /v1/billing/portal ---------- */
@@ -166,9 +187,11 @@ export async function handleStripeWebhook(req, env) {
           .bind(obj.customer, user.id).run();
       }
       const plan = (obj.metadata && obj.metadata.plan) || (obj.mode === 'payment' ? 'pass' : 'pro');
+      // A Pro trial ($0 today) is provisional only to the trial's end.
+      const trial = plan === 'pro' && obj.payment_status === 'no_payment_required';
       const expiresAt = plan === 'pass'
         ? new Date(Date.now() + PASS_HOURS * 3600_000).toISOString()
-        : new Date(Date.now() + SUB_PROVISIONAL_MS).toISOString();
+        : new Date(Date.now() + (trial ? ((trialDaysOf(env) || 7) + 1) * 86400_000 : SUB_PROVISIONAL_MS)).toISOString();
       await setTier(env, {
         userId: user.id, email: user.email, tier: 'pro', expiresAt,
         source: plan === 'pass' ? 'stripe_pass' : 'stripe',
@@ -184,7 +207,11 @@ export async function handleStripeWebhook(req, env) {
       if (!user) break;
       const active = obj.status === 'active' || obj.status === 'trialing' || obj.status === 'past_due';
       if (active && obj.current_period_end) {
-        const expiresAt = new Date(obj.current_period_end * 1000 + SUB_GRACE_MS).toISOString();
+        // trialing: Pro to the trial's end + 1 day (a cancelled trial is
+        // ended by customer.subscription.deleted); paid: period end + grace.
+        const expiresAt = obj.status === 'trialing'
+          ? new Date((obj.trial_end || obj.current_period_end) * 1000 + 86400_000).toISOString()
+          : new Date(obj.current_period_end * 1000 + SUB_GRACE_MS).toISOString();
         await setTier(env, {
           userId: user.id, email: user.email, tier: 'pro', expiresAt, source: 'stripe',
           note: `subscription ${obj.status}${obj.cancel_at_period_end ? ' (cancels at period end)' : ''}`,

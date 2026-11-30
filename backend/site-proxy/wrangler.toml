@@ -35,6 +35,14 @@ ENT_APP_URL = "https://yardscout.io/"
 # Stripe price id for Pro — $8.99/month recurring (mirrors the iOS product).
 # Create in the Stripe dashboard, then paste the price id (price_…) here.
 STRIPE_PRICE_PRO = "price_1UShwjITsj7pDGFWNBNeEXR8"
+# Web free trial on Pro (owner, 2026-11-30: "yes set up the trial"). "7" =
+# Stripe Checkout starts a 7-day trial (card taken at checkout, $0 for 7 days,
+# charged on day 8 unless cancelled in Manage billing) and the web Pro sheet
+# says "Start 7-day free trial" to a browser that never had one. "0" = off
+# (today's "Get Pro" checkout). Before "7": Stripe dashboard → Settings →
+# Billing → Subscriptions and emails → trial-ending reminder email ON (card
+# network rule for trials), and the customer portal allows cancelling.
+STRIPE_TRIAL_DAYS = "0"
 # iOS StoreKit expectations for /api/ent/verify-ios.
 IOS_BUNDLE_ID = "com.benvuolo.yardscout"
 IOS_PRODUCT_ID = "yardscout_pro_monthly"

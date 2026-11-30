@@ -33,8 +33,19 @@
  *   gauth:v1        cached Google service-account access token (~1h TTL)
  *   rl:<bucket>     rate-limit counters (TTL'd)
  *
- * Env vars (wrangler.toml):  ENT_APP_URL, STRIPE_PRICE_PRO, IOS_PRODUCT_ID,
- *                            IOS_BUNDLE_ID, ANDROID_PACKAGE_NAME,
+ * Free trial (2026-11-30, owner: "yes set up the trial"): STRIPE_TRIAL_DAYS
+ * (wrangler.toml, "0" = off) makes the web checkout a Stripe subscription
+ * trial: card collected at checkout, $0 for N days, charged on day N+1
+ * unless cancelled (Manage billing). A trialing subscription IS Pro until the
+ * trial ends; a cancelled trial ends Pro when it ends (Stripe deletes the
+ * subscription then, customer.subscription.deleted). Records carry
+ * trial / trialEndsAt / trialUsedAt so the daily email never counts a trial
+ * as a paying subscriber. Store trials (App Store intro offer, Play offer
+ * with a free phase) are recognised in verify-ios / verify-android the same
+ * way: Pro until the trial's own end, no billing-retry grace on top.
+ *
+ * Env vars (wrangler.toml):  ENT_APP_URL, STRIPE_PRICE_PRO, STRIPE_TRIAL_DAYS,
+ *                            IOS_PRODUCT_ID, IOS_BUNDLE_ID, ANDROID_PACKAGE_NAME,
  *                            ANDROID_PRODUCT_ID, EMAIL_FROM, DEV_MODE
  * Secrets (wrangler secret put): STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
  *                            RESEND_API_KEY, GOOGLE_SA_EMAIL, GOOGLE_SA_KEY
@@ -48,6 +59,17 @@ const CODE_MAX_ATTEMPTS = 6;     // then the code is burned
 const TOKEN_TTL_S = 400 * 24 * 3600; // device tokens — re-minted on each redeem
 const SUB_GRACE_MS = 3 * 24 * 3600 * 1000;       // billing-retry grace
 const SUB_PROVISIONAL_MS = 35 * 24 * 3600 * 1000; // until the first webhook lands
+const DAY_MS = 24 * 3600 * 1000;
+// A trialing Stripe subscription: Pro to the trial's end plus one day, so a
+// late conversion webhook never locks out someone who has just paid. A
+// cancelled trial is ended exactly by customer.subscription.deleted.
+const TRIAL_GRACE_MS = DAY_MS;
+
+/** Web trial length from STRIPE_TRIAL_DAYS: 1..30 days, else 0 (off). */
+export function trialDaysOf(env) {
+  const n = parseInt(String((env && env.STRIPE_TRIAL_DAYS) || '0'), 10);
+  return Number.isFinite(n) && n >= 1 && n <= 30 ? n : 0;
+}
 
 /* ---------- tiny helpers ---------- */
 
@@ -231,8 +253,52 @@ async function sendCodeEmail(env, email, code) {
 /*  Route handlers                                                          */
 /* ======================================================================== */
 
-/* POST /api/ent/checkout {email?} → {url}
- * Starts Stripe Checkout for Pro ($8.99/mo subscription — mirrors iOS). */
+/* The Checkout Session for Pro (pure; exported for the unit test).
+ * trialDays > 0 adds a subscription trial: Stripe Checkout still collects a
+ * card (payment_method_collection=always), shows "N days free" and the price
+ * after it, charges nothing today and charges on day N+1 unless the
+ * subscription is cancelled first. Pro only: this Worker sells nothing else. */
+export function checkoutParams(env, { email = null, trialDays = 0, appUrl } = {}) {
+  const base = (appUrl || env.ENT_APP_URL || 'https://yardscout.io').replace(/\/+$/, '') + '/';
+  const params = {
+    mode: 'subscription',
+    'line_items[0][price]': env.STRIPE_PRICE_PRO,
+    'line_items[0][quantity]': 1,
+    // {CHECKOUT_SESSION_ID} is substituted by Stripe; the app confirms the
+    // session server-side on return (UI feedback can't self-grant Pro —
+    // the confirm endpoint re-checks payment status with Stripe).
+    success_url: base + '?entco={CHECKOUT_SESSION_ID}',
+    cancel_url: base + '?entco=cancel',
+    allow_promotion_codes: 'true',
+    'metadata[source]': 'yardscout_web',
+  };
+  if (email) params.customer_email = email;
+  if (trialDays > 0) {
+    params['subscription_data[trial_period_days]'] = trialDays;
+    // The card is taken now and charged when the trial ends (Stripe's
+    // default for subscriptions; said explicitly so a dashboard default can
+    // never turn this into a no-card trial). Without a card on file at the
+    // end, the subscription is cancelled rather than left unpaid.
+    params.payment_method_collection = 'always';
+    params['subscription_data[trial_settings][end_behavior][missing_payment_method]'] = 'cancel';
+    params['subscription_data[metadata][trial_days]'] = trialDays;
+    params['metadata[trial_days]'] = trialDays;
+  }
+  return params;
+}
+
+/* Once per person on the web: an email that already had a web trial or a
+ * web subscription gets none. Only knowable when the email is given before
+ * checkout; otherwise the webhook records a repeat (see noteTrialStart). */
+function hadWebTrialOrSub(ent) {
+  return !!(ent && (ent.trialUsedAt || ent.stripeSubscriptionId || ent.source === 'stripe'));
+}
+
+/* POST /api/ent/checkout {email?, trial?} → {url, trial, trialDays}
+ * Starts Stripe Checkout for Pro ($8.99/mo subscription — mirrors iOS).
+ * trial: true is sent only by a client that showed the free-trial wording
+ * (STRIPE_TRIAL_DAYS on, this browser never had a web trial), so the
+ * checkout always matches what the button said. */
 async function handleCheckout(req, env) {
   if (!env.STRIPE_SECRET_KEY || !env.STRIPE_PRICE_PRO) {
     return err(503, 'billing_off', 'Web purchase is not live yet — Pro is available in the iOS app.');
@@ -242,25 +308,92 @@ async function handleCheckout(req, env) {
   }
   const body = (await readJson(req)) || {};
   const email = body.email ? normEmail(body.email) : null;
-  const appUrl = (env.ENT_APP_URL || 'https://yardscout.io').replace(/\/+$/, '') + '/';
+  let trialDays = body.trial === true ? trialDaysOf(env) : 0;
+  if (trialDays && email && hadWebTrialOrSub(await getEnt(env, email))) trialDays = 0;
 
-  const params = {
-    mode: 'subscription',
-    'line_items[0][price]': env.STRIPE_PRICE_PRO,
-    'line_items[0][quantity]': 1,
-    // {CHECKOUT_SESSION_ID} is substituted by Stripe; the app confirms the
-    // session server-side on return (UI feedback can't self-grant Pro —
-    // the confirm endpoint re-checks payment status with Stripe).
-    success_url: appUrl + '?entco={CHECKOUT_SESSION_ID}',
-    cancel_url: appUrl + '?entco=cancel',
-    allow_promotion_codes: 'true',
-    'metadata[source]': 'yardscout_web',
-  };
-  if (email) params.customer_email = email;
-
+  const params = checkoutParams(env, { email, trialDays });
   const session = await stripe(env, 'POST', '/v1/checkout/sessions', params).catch((e) => ({ __err: e.message }));
   if (session.__err) return err(502, 'stripe_error', session.__err);
-  return json({ url: session.url });
+  return json({ url: session.url, trial: trialDays > 0, trialDays });
+}
+
+/* ---------- Stripe subscription → entitlement (one place for every path) ----------
+ * statuses (https://docs.stripe.com/billing/subscriptions/overview):
+ *   trialing            Pro until the trial ends (+1 day for a late webhook);
+ *                       nothing has been paid: trial:true, never counted paying
+ *   active              paid: Pro to the period end + the 3-day retry grace
+ *   past_due            a renewal (or the first charge after a trial) failed
+ *                       and Stripe is retrying: Pro for the 3-day grace from
+ *                       the start of the unpaid period, not a whole free month
+ *   unpaid, canceled, incomplete_expired, paused
+ *                       not Pro from now
+ *   incomplete          first payment still being confirmed: no change */
+function subPeriod(sub) {
+  const item = sub && sub.items && sub.items.data && sub.items.data[0];
+  return {
+    start: Number(sub.current_period_start || (item && item.current_period_start) || 0),
+    end: Number(sub.current_period_end || (item && item.current_period_end) || 0),
+  };
+}
+
+/** {patch, note} for grantEntitlement, or null to leave the record alone. Pure. */
+export function stripeSubPatch(sub, prev, nowMs = Date.now()) {
+  if (!sub || typeof sub !== 'object') return null;
+  const { start, end } = subPeriod(sub);
+  const st = String(sub.status || '');
+  const base = { source: 'stripe', stripeSubscriptionId: sub.id || (prev && prev.stripeSubscriptionId) || null,
+    cancelAtPeriodEnd: !!sub.cancel_at_period_end };
+  const iso = (ms) => new Date(ms).toISOString();
+  const cancels = sub.cancel_at_period_end ? ' (cancels at period end)' : '';
+  if (st === 'trialing') {
+    const endS = Number(sub.trial_end || end || 0);
+    if (!endS) return null;
+    return {
+      patch: { ...base, pro: true, trial: true, trialEndsAt: iso(endS * 1000), expiresAt: iso(endS * 1000 + TRIAL_GRACE_MS),
+        trialUsedAt: (prev && prev.trialUsedAt) || iso((Number(sub.trial_start) || nowMs / 1000) * 1000) },
+      note: `subscription trialing until ${iso(endS * 1000).slice(0, 10)}${sub.cancel_at_period_end ? ' (cancelled: ends with the trial)' : ''}`,
+    };
+  }
+  if (st === 'active') {
+    if (!end) return null;
+    const converted = prev && prev.trial ? ' (trial converted: first payment)' : '';
+    return { patch: { ...base, pro: true, trial: false, expiresAt: iso(end * 1000 + SUB_GRACE_MS) }, note: `subscription active${converted}${cancels}` };
+  }
+  if (st === 'past_due') {
+    const from = start ? start * 1000 : nowMs;
+    const until = Math.min(end ? end * 1000 + SUB_GRACE_MS : Infinity, from + SUB_GRACE_MS);
+    return { patch: { ...base, pro: true, trial: false, expiresAt: iso(until) },
+      note: `subscription past_due${prev && prev.trial ? ' (first charge after the trial failed)' : ''}: Pro for the retry grace only` };
+  }
+  if (['unpaid', 'canceled', 'incomplete_expired', 'paused'].includes(st)) {
+    return { patch: { ...base, trial: false, expiresAt: iso(nowMs) }, note: `subscription ${st}` };
+  }
+  return null;
+}
+
+async function applyStripeSub(env, email, sub, label) {
+  const prev = await getEnt(env, email);
+  const r = stripeSubPatch(sub, prev);
+  if (!r) return prev;
+  return grantEntitlement(env, email, r.patch, label ? `${label}: ${r.note}` : r.note);
+}
+
+/* A web trial began for this email: remember it (once per person), and say
+ * so in the record's history when the email had one before (the checkout
+ * could not know the email in advance). Never charges or cancels anything. */
+function trialStartPatch(prev, sessionId, nowMs = Date.now()) {
+  const repeat = !!(prev && prev.trialUsedAt && prev.trialSessionId !== sessionId);
+  return {
+    patch: { trialUsedAt: (prev && prev.trialUsedAt) || new Date(nowMs).toISOString(), trialSessionId: sessionId,
+      trialCount: (prev && prev.trialSessionId === sessionId ? prev.trialCount : ((prev && prev.trialCount) || 0) + 1) || 1 },
+    note: repeat ? `repeat web trial (earlier trial ${String(prev.trialUsedAt).slice(0, 10)})` : 'web trial started',
+  };
+}
+
+/** Did this Checkout Session start a trial? (subscription mode, $0 today). */
+function sessionIsTrial(s, sub) {
+  if (sub && typeof sub === 'object') return sub.status === 'trialing';
+  return s && s.mode === 'subscription' && s.payment_status === 'no_payment_required';
 }
 
 /* GET /api/ent/checkout-session?id=cs_… → {pro, email, token}
@@ -275,24 +408,43 @@ async function handleCheckoutSession(req, env, url) {
     return err(429, 'slow_down', 'Too many attempts — try again in an hour.');
   }
 
-  const s = await stripe(env, 'GET', '/v1/checkout/sessions/' + id).catch((e) => ({ __err: e.message }));
+  // The subscription comes back expanded so a trial is known at once (its
+  // status and trial_end), not only when the webhook lands.
+  const s = await stripe(env, 'GET', '/v1/checkout/sessions/' + id + '?expand[]=subscription').catch((e) => ({ __err: e.message }));
   if (s.__err) return err(502, 'stripe_error', s.__err);
+  // A trial checkout completes with payment_status "no_payment_required":
+  // nothing is due today, and that IS Pro (not "unpaid, locked").
   const paid = s.status === 'complete' && (s.payment_status === 'paid' || s.payment_status === 'no_payment_required');
   const email = normEmail(s.customer_details && s.customer_details.email);
   if (!paid || !email) return json({ pro: false });
 
+  const sub = s.subscription && typeof s.subscription === 'object' ? s.subscription : null;
+  const trial = sessionIsTrial(s, sub);
   let ent = await getEnt(env, email);
-  if (!entActive(ent)) {
+  if (trial && !(ent && ent.trialSessionId === id)) {
+    const t = trialStartPatch(ent, id);
+    ent = await grantEntitlement(env, email, t.patch, t.note);
+  }
+  if (sub && stripeSubPatch(sub, ent)) {
+    ent = await grantEntitlement(env, email, { productId: 'yardscout_pro_monthly',
+      stripeCustomerId: s.customer || (ent && ent.stripeCustomerId) || null }, 'checkout-session confirm ' + id);
+    ent = await applyStripeSub(env, email, sub, 'checkout-session confirm');
+  } else if (!entActive(ent)) {
+    // No subscription object (older API shape): provisional until the
+    // webhook lands; a trial only to its end, never 35 days.
+    const days = trialDaysOf(env) || 7;
     ent = await grantEntitlement(env, email, {
       source: 'stripe',
       productId: 'yardscout_pro_monthly',
-      expiresAt: new Date(Date.now() + SUB_PROVISIONAL_MS).toISOString(),
+      expiresAt: new Date(Date.now() + (trial ? days * DAY_MS + TRIAL_GRACE_MS : SUB_PROVISIONAL_MS)).toISOString(),
       stripeCustomerId: s.customer || (ent && ent.stripeCustomerId) || null,
+      ...(trial ? { trial: true, trialEndsAt: new Date(Date.now() + days * DAY_MS).toISOString() } : { trial: false }),
     }, 'checkout-session confirm ' + id);
   }
   if (s.customer) await env.ENTITLEMENTS.put('cust:' + s.customer, email);
   const token = await mintToken(env, email);
-  return json({ pro: true, email, token, expiresAt: ent.expiresAt });
+  return json({ pro: entActive(ent), email, token, expiresAt: ent.expiresAt,
+    trial: !!ent.trial, trialEndsAt: ent.trial ? ent.trialEndsAt || null : null });
 }
 
 /* POST /api/ent/stripe-webhook — the durable source of truth for Stripe subs. */
@@ -311,12 +463,31 @@ async function handleStripeWebhook(req, env) {
       const email = normEmail((obj.customer_details && obj.customer_details.email) || obj.customer_email);
       if (!email) { console.log('webhook: session without email', obj.id); break; }
       if (obj.customer) await env.ENTITLEMENTS.put('cust:' + obj.customer, email);
+      // The subscription itself says whether this is a trial and until when
+      // (customer.subscription.created can arrive before this event, while
+      // no cust: mapping exists yet, so it is read here too).
+      let sub = null;
+      if (obj.subscription && typeof obj.subscription === 'object') sub = obj.subscription;
+      else if (obj.subscription && env.STRIPE_SECRET_KEY) {
+        sub = await stripe(env, 'GET', '/v1/subscriptions/' + encodeURIComponent(obj.subscription)).catch(() => null);
+      }
+      const trial = sessionIsTrial(obj, sub);
+      let prev = await getEnt(env, email);
+      if (trial && !(prev && prev.trialSessionId === obj.id)) {
+        const t = trialStartPatch(prev, obj.id);
+        prev = await grantEntitlement(env, email, t.patch, t.note);
+      }
+      const days = trialDaysOf(env) || 7;
       await grantEntitlement(env, email, {
         source: 'stripe',
         productId: 'yardscout_pro_monthly',
-        expiresAt: new Date(Date.now() + SUB_PROVISIONAL_MS).toISOString(),
+        // Provisional until the subscription events land; a trial only to
+        // its own end, never the 35 days a paid first month gets.
+        expiresAt: new Date(Date.now() + (trial ? days * DAY_MS + TRIAL_GRACE_MS : SUB_PROVISIONAL_MS)).toISOString(),
         stripeCustomerId: obj.customer || null,
-      }, 'checkout.session.completed');
+        ...(trial ? { trial: true, trialEndsAt: new Date(Date.now() + days * DAY_MS).toISOString() } : { trial: false }),
+      }, 'checkout.session.completed' + (trial ? ' (free trial)' : ''));
+      if (sub) await applyStripeSub(env, email, sub, 'checkout.session.completed');
       break;
     }
 
@@ -324,25 +495,18 @@ async function handleStripeWebhook(req, env) {
     case 'customer.subscription.updated': {
       const email = await env.ENTITLEMENTS.get('cust:' + obj.customer);
       if (!email) break;
-      const active = obj.status === 'active' || obj.status === 'trialing' || obj.status === 'past_due';
-      // Stripe moved current_period_end from the subscription to its items in
-      // newer API versions — accept either shape.
-      const periodEnd = obj.current_period_end
-        || (obj.items && obj.items.data && obj.items.data[0] && obj.items.data[0].current_period_end);
-      if (active && periodEnd) {
-        await grantEntitlement(env, email, {
-          source: 'stripe',
-          expiresAt: new Date(periodEnd * 1000 + SUB_GRACE_MS).toISOString(),
-          stripeSubscriptionId: obj.id,
-        }, `subscription ${obj.status}${obj.cancel_at_period_end ? ' (cancels at period end)' : ''}`);
-      }
+      // trialing / active / past_due / unpaid / canceled ...: stripeSubPatch.
+      await applyStripeSub(env, email, obj, '');
       break;
     }
 
     case 'customer.subscription.deleted': {
       const email = await env.ENTITLEMENTS.get('cust:' + obj.customer);
       if (!email) break;
-      await grantEntitlement(env, email, { expiresAt: isoNow() }, 'subscription deleted');
+      // A trial cancelled in the portal ends here, when the trial ends.
+      const prev = await getEnt(env, email);
+      await grantEntitlement(env, email, { expiresAt: isoNow(), trial: false },
+        prev && prev.trial ? 'subscription deleted (trial ended without a payment)' : 'subscription deleted');
       break;
     }
 
@@ -416,7 +580,23 @@ async function handleRedeemCode(req, env) {
   const ent = await getEnt(env, email);
   if (!entActive(ent)) return err(410, 'lapsed', 'Pro on that email has lapsed.');
   const token = await mintToken(env, email);
-  return json({ pro: true, token, expiresAt: ent.expiresAt || null, source: ent.source });
+  return json({ pro: true, token, expiresAt: ent.expiresAt || null, source: ent.source,
+    trial: !!ent.trial, trialEndsAt: (ent.trial && ent.trialEndsAt) || null });
+}
+
+/* App Store free trial: an introductory offer (offerType 1) whose discount
+ * type is FREE_TRIAL (App Store Server API JWSTransaction). Older payloads
+ * without offerDiscountType: an introductory transaction at price 0. Pure. */
+export function appleTxIsTrial(tx) {
+  if (!tx || Number(tx.offerType) !== 1) return false;
+  if (tx.offerDiscountType) return tx.offerDiscountType === 'FREE_TRIAL';
+  return tx.price !== undefined && Number(tx.price) === 0;
+}
+
+/* Google Play free trial: the line item's current offer phase is freeTrial
+ * (subscriptionsv2 SubscriptionPurchaseLineItem.offerPhase). Pure. */
+export function playLineIsTrial(line) {
+  return !!(line && line.offerPhase && typeof line.offerPhase === 'object' && 'freeTrial' in line.offerPhase);
 }
 
 /* POST /api/ent/verify-ios {jws, email} → {linked}
@@ -456,7 +636,13 @@ async function handleVerifyIos(req, env) {
     return err(400, 'sandbox', 'Sandbox transactions are not accepted.');
   }
   const expiresMs = Number(tx.expiresDate || 0);
-  if (!expiresMs || expiresMs + SUB_GRACE_MS < Date.now()) {
+  // A free-trial transaction (the App Store introductory offer) is Pro until
+  // the trial's own end and no longer: nothing was paid, so no billing-retry
+  // grace on top. After the first payment the renewal transaction (sent by
+  // the app's next re-link) carries the paid period.
+  const trial = appleTxIsTrial(tx);
+  const graceMs = trial ? 0 : SUB_GRACE_MS;
+  if (!expiresMs || expiresMs + graceMs < Date.now()) {
     return err(410, 'lapsed', 'That subscription has expired.');
   }
 
@@ -477,12 +663,14 @@ async function handleVerifyIos(req, env) {
   const ent = await grantEntitlement(env, email, {
     source: 'apple_iap',
     productId: tx.productId,
-    expiresAt: new Date(expiresMs + SUB_GRACE_MS).toISOString(),
+    expiresAt: new Date(expiresMs + graceMs).toISOString(),
     appleOriginalTransactionId: txId || null,
     appleEnvironment: tx.environment || null,
-  }, 'verify-ios (StoreKit 2 JWS)');
+    trial,
+    trialEndsAt: trial ? new Date(expiresMs).toISOString() : null,
+  }, 'verify-ios (StoreKit 2 JWS)' + (trial ? ' free trial' : ''));
 
-  return json({ linked: true, email, expiresAt: ent.expiresAt });
+  return json({ linked: true, email, expiresAt: ent.expiresAt, trial });
 }
 
 /* POST /api/ent/verify-android {purchaseToken, email, productId?} → {linked}
@@ -543,7 +731,12 @@ async function handleVerifyAndroid(req, env) {
 
   const state = String(sub.subscriptionState || '');
   const expiresMs = Date.parse(line.expiryTime || '') || 0;
-  if (!PLAY_ENTITLED_STATES.includes(state) || !expiresMs || expiresMs + SUB_GRACE_MS < Date.now()) {
+  // In the free phase of the trial offer: ACTIVE (or CANCELED when the person
+  // has cancelled; Pro runs to the trial's end either way), Pro until
+  // expiryTime = the trial's end, with no grace on top (nothing was paid).
+  const trial = playLineIsTrial(line);
+  const graceMs = trial ? 0 : SUB_GRACE_MS;
+  if (!PLAY_ENTITLED_STATES.includes(state) || !expiresMs || expiresMs + graceMs < Date.now()) {
     return err(410, 'lapsed', 'That subscription has expired or is paused.');
   }
 
@@ -569,12 +762,14 @@ async function handleVerifyAndroid(req, env) {
   const ent = await grantEntitlement(env, email, {
     source: 'google_play',
     productId: wantProduct,
-    expiresAt: new Date(expiresMs + SUB_GRACE_MS).toISOString(),
+    expiresAt: new Date(expiresMs + graceMs).toISOString(),
     googleTokenHash: tokHash,
     googleOrderId: sub.latestOrderId || null,
-  }, 'verify-android (subscriptionsv2 ' + state.replace('SUBSCRIPTION_STATE_', '') + ')');
+    trial,
+    trialEndsAt: trial ? new Date(expiresMs).toISOString() : null,
+  }, 'verify-android (subscriptionsv2 ' + state.replace('SUBSCRIPTION_STATE_', '') + (trial ? ', free trial' : '') + ')');
 
-  return json({ linked: true, email, expiresAt: ent.expiresAt });
+  return json({ linked: true, email, expiresAt: ent.expiresAt, trial });
 }
 
 /* GET /api/ent/status?token=… → {pro, expiresAt, source}
@@ -588,7 +783,8 @@ async function handleStatus(req, env, url) {
   const rec = await env.ENTITLEMENTS.get('tok:' + token, 'json');
   if (!rec) return json({ pro: false, token_valid: false });
   const ent = await getEnt(env, rec.email);
-  return json({ pro: entActive(ent), expiresAt: (ent && ent.expiresAt) || null, source: (ent && ent.source) || null });
+  return json({ pro: entActive(ent), expiresAt: (ent && ent.expiresAt) || null, source: (ent && ent.source) || null,
+    trial: !!(ent && ent.trial && entActive(ent)), trialEndsAt: (ent && ent.trial && ent.trialEndsAt) || null });
 }
 
 /* POST /api/ent/portal {token} → {url}
@@ -616,7 +812,10 @@ async function handlePortal(req, env) {
  * only once Stripe is actually configured (no broken button pre-launch). */
 function handleConfig(env) {
   const billing = !!(env.STRIPE_SECRET_KEY && env.STRIPE_PRICE_PRO);
-  return new Response(JSON.stringify({ billing }), {
+  // trialDays > 0: the web sheet may offer "Start N-day free trial" (to a
+  // browser that never had one); 0 = today's "Get Pro" wording.
+  const trialDays = billing ? trialDaysOf(env) : 0;
+  return new Response(JSON.stringify({ billing, trialDays }), {
     headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=300', ...corsHeaders() },
   });
 }
