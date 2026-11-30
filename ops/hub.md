@@ -4202,3 +4202,20 @@ Records merged (registry, INDEPENDENT_YARDS.md 2026-11-30 section).
   directly. No other replies; one bounce (Prestige, re-sent 11-29).
 - **Search Console (11-29):** "Not found (404)" for pages in the sitemap.
   Probably yard pages of yards that dropped; for the SEO workstream.
+
+## 2026-11-30 16:18 UTC owner: "Do what you think should be done"; asked how a free trial works
+
+- Yards round 2: Wangelin's Auto (Davenport IA, 135 cars, yardconnect-pro,
+  opt-in scanner name for new tenants only) merged `4e604ca8`; quick 90/0/0.
+  292 listed after the next scan. Builder out of good leads (list of checked
+  yards in its report and `scraper/INDEPENDENT_YARDS.md`). Ewe Pullet's 114
+  is the yard's own site showing fewer cars, not a reader fault.
+- Web: a builder on `web/app-step-1130` adds a dismissible "get the app"
+  step for phone-browser visitors after a zip (not desktop, not inside the
+  apps), tagged and counted by source; hub reviews before merge.
+- Reddit: Tacoma "what landed" post generated from live data (19 Tacomas in
+  10 states, 11-23..11-30; `tools/landed_post.py Toyota Tacoma --days 7`),
+  given to the owner as rendered text.
+- Free trial explained to the owner (store trials: payment method on file, $0
+  for 7 days, charged on day 8 unless cancelled; once per person). Needs the
+  owner's yes for the store offers and a "ship" for the app update.
