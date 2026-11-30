@@ -1319,3 +1319,14 @@ arrivals to 11-17). One GET each. Tests `test_meeks.py`,
 `test_midwestpullnsave.py`. Midwest's colour column often says "UNKNOWN",
 published as given ("Unknown"). Ario still held (hub, 11-29); the three
 terms-blocked yards were emailed by the hub and are not added.
+
+### 2026-11-30 Ario candidates (owner said yes): probed, none added
+
+Read only through the reader's own functions (org table + `search-inventory`,
+2 s apart). JDM (461 rows, only 8 dated 2026), Southside (two set-outs since
+June), Harold's (09-29), Santa Maria (08-24) are not fresh lots. Paul's
+South Bend, Knox and Elkhart North are live but undated; Knox and Elkhart
+North gained items in November by Ario's id sequence: held for a hub call
+(one `ARIO_CHAINS` entry each). Carolina Salvage and Nicklin are not Ario
+(the 11-29 note was a fingerprint error; corrected). Details:
+`scraper/INDEPENDENT_YARDS.md` "2026-11-30".

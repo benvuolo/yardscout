@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-29",
+  "updated": "2026-11-30",
   "notes": "Independent/regional SELF-SERVICE yards with (or researched for) public online inventory. Statuses: adapter-built | candidate | blocked | retired | directory-only. Coordinates geocoded once via Nominatim (OSM) and hardcoded, matching the YARD_COORDS convention. Row52-embedded inventories are permanently out of scope (see INDEPENDENT_YARDS.md).",
   "chains": [
     {
@@ -1598,9 +1598,9 @@
       "platform": "Ario legacy (Bubble) org exists but holds a one-time Mar–Oct 2025 dump and the yard is 'Yard not found' on the live Supabase backend; paulsautosalvage.com has no public vehicle rows (parts/engines pages only). Needs a fresh source before it can be wired.",
       "inventory_url": "https://app.autorecycler.io/inventory/pauls-south-bend",
       "api": {
-        "notes": "2026-10-26: wave-1 build dropped it; see EXPANSION_CANDIDATES.md §8.6.2"
+        "notes": "2026-11-30 Ario probe (owner yes 11-30; read only through the reader's own search-inventory function, 2 s apart, no /yard/ pages): the live backend answers three more Paul's slugs: pauls-auto-yard-south-bend (723 rows), pauls-auto-yard-knox (472) and pauls-auto-yard-elkhart-north (990); Fort Wayne, Gary, Logansport, Elkhart South, Kokomo and Terre Haute (tried with and without -in / -indiana) answer 0. None of the rows carries a set-out date or a row (the hollander_html_sync feed, like the four live Paul's yards). Item ids are Ario's global sequence (7.13M ~ 11-14, 7.18M ~ 11-25 on dated yards): South Bend's newest is one id at 7.14M and the rest are below 6.85M (summer or earlier), so stale; Knox has 28 ids from 7.10M up to 7.144M (about 11-14..17) and 51 more from 7.0M (October); Elkhart North has 6 ids at 7.18M (about 11-25), the rest 6.9M or lower. The location pages (paulsautosalvage.com/knox-location) list a 'Pick-A-Part Lot' and link 'Online Inventory' to the location's Hollander store (paulsknox.hollanderstores.com), which is what Ario syncs: whether these rows are the Pick-A-Part lot or full-service stock is not shown. Not added (no set-out dates to show freshness); Knox and Elkhart North are one ARIO_CHAINS entry each if the hub accepts the id evidence, as the 10-28 approval did for the four live yards. || earlier: 2026-10-26: wave-1 build dropped it; see EXPANSION_CANDIDATES.md §8.6.2"
       },
-      "update_freshness": "live",
+      "update_freshness": "no set-out dates in the feed; Knox and Elkhart North gained new Ario items in November, South Bend none since summer (checked 2026-11-30)",
       "robots": "paulsautoyard.com redirects to paulsautosalvage.com (no inventory page found on the WP site — Ario public pages are the inventory); app.autorecycler.io: allow all except /version-test/",
       "tos_flags": "none found",
       "locations": [
@@ -1985,9 +1985,9 @@
       "platform": "Ario (autorecycler.io) — LIVE feed is the Supabase-backed ario.autorecycler.io/yard/{slug} frontend (search-inventory + get-inventory-item edge functions; fetch_ario_inventory / ARIO_CHAINS). The older Bubble app at app.autorecycler.io/inventory/{slug} froze in late Aug 2026 and is only used to seed VINs (fetch_ario_legacy_inventory). See EXPANSION_CANDIDATES.md §8.6.",
       "inventory_url": "https://app.autorecycler.io/inventory/jdm-automotive-recycling",
       "api": {
-        "notes": "On Ario's live backend but no set-outs for 2+ months at the 2026-10-26 probe (JDM newest 08-26, Southside 06-16, Santa Maria 08-24) — not wired. Re-probe with scraper/_probe_ario_live.py before enabling."
+        "notes": "2026-11-30 Ario probe (owner yes 11-30; read only through the reader's own search-inventory function, 2 s apart, no /yard/ pages): 461 live rows, but their set-out dates are 2017 (140), 2018 (104), 2019-2023 (125), 2024 (65), 2025 (19) and only 8 in 2026 (5 in November, newest 11-25); 155 sit in row 'OB'. The reader's 365-day ghost rule would publish 9 cars. Not added: not a lot with regular set-outs. || earlier: On Ario's live backend but no set-outs for 2+ months at the 2026-10-26 probe (JDM newest 08-26, Southside 06-16, Santa Maria 08-24) — not wired. Re-probe with scraper/_probe_ario_live.py before enabling."
       },
-      "update_freshness": "live",
+      "update_freshness": "8 set-outs dated 2026 among 461 rows; newest 2026-11-25 (checked 2026-11-30)",
       "robots": "app.autorecycler.io: allow all except /version-test/",
       "tos_flags": "none found",
       "locations": [
@@ -2036,9 +2036,9 @@
       "platform": "Ario (autorecycler.io) — LIVE feed is the Supabase-backed ario.autorecycler.io/yard/{slug} frontend (search-inventory + get-inventory-item edge functions; fetch_ario_inventory / ARIO_CHAINS). The older Bubble app at app.autorecycler.io/inventory/{slug} froze in late Aug 2026 and is only used to seed VINs (fetch_ario_legacy_inventory). See EXPANSION_CANDIDATES.md §8.6.",
       "inventory_url": "https://app.autorecycler.io/inventory/southside-u-pull-it",
       "api": {
-        "notes": "On Ario's live backend but no set-outs for 2+ months at the 2026-10-26 probe (JDM newest 08-26, Southside 06-16, Santa Maria 08-24) — not wired. Re-probe with scraper/_probe_ario_live.py before enabling."
+        "notes": "2026-11-30 Ario probe (owner yes 11-30; read only through the reader's own search-inventory function, 2 s apart, no /yard/ pages): 211 live rows: 129 undated, 71 dated 2025, 11 dated 2026 (one in March, eight on 06-15/16, then 11-02 and 11-14). Not added: two set-outs since June. || earlier: On Ario's live backend but no set-outs for 2+ months at the 2026-10-26 probe (JDM newest 08-26, Southside 06-16, Santa Maria 08-24) — not wired. Re-probe with scraper/_probe_ario_live.py before enabling."
       },
-      "update_freshness": "live",
+      "update_freshness": "two set-outs since 2026-06 (11-02, 11-14); checked 2026-11-30",
       "robots": "app.autorecycler.io: allow all except /version-test/",
       "tos_flags": "none found",
       "locations": [
@@ -2059,9 +2059,9 @@
       "platform": "Ario (autorecycler.io) — LIVE feed is the Supabase-backed ario.autorecycler.io/yard/{slug} frontend (search-inventory + get-inventory-item edge functions; fetch_ario_inventory / ARIO_CHAINS). The older Bubble app at app.autorecycler.io/inventory/{slug} froze in late Aug 2026 and is only used to seed VINs (fetch_ario_legacy_inventory). See EXPANSION_CANDIDATES.md §8.6.",
       "inventory_url": "https://app.autorecycler.io/inventory/santa-maria-recycling-center",
       "api": {
-        "notes": "On Ario's live backend but no set-outs for 2+ months at the 2026-10-26 probe (JDM newest 08-26, Southside 06-16, Santa Maria 08-24) — not wired. Re-probe with scraper/_probe_ario_live.py before enabling."
+        "notes": "2026-11-30 Ario probe (owner yes 11-30; read only through the reader's own search-inventory function, 2 s apart, no /yard/ pages): 3,297 live rows, newest set-out 2026-08-24. Not added: no set-out in three months. || earlier: On Ario's live backend but no set-outs for 2+ months at the 2026-10-26 probe (JDM newest 08-26, Southside 06-16, Santa Maria 08-24) — not wired. Re-probe with scraper/_probe_ario_live.py before enabling."
       },
-      "update_freshness": "live",
+      "update_freshness": "stale: newest set-out 2026-08-24 (checked 2026-11-30)",
       "robots": "app.autorecycler.io: allow all except /version-test/",
       "tos_flags": "none found",
       "locations": [
@@ -2897,9 +2897,9 @@
         "auth": "publishable key (same as ARIO_CHAINS)",
         "format": "json",
         "requests_per_scan": 16,
-        "notes": "Checked 2026-11-04: 612 rows, 606 with a row number, unique stock numbers. NOT WIRED because the feed looks like a one-time load: every dated row was set out 2026-09-09..09-25 (plus one on 09-29), none in October, so the lot may have turned over since. Wire it into ARIO_CHAINS (config only) once set-outs newer than 30 days appear. The sweep pin (30.2535,-97.7484, central Austin) is Ario's org default, not the yard: the yard is at 223 CR 218, Briggs TX 78608 (Burnet County). Pin below is the Briggs hamlet centroid (Nominatim) - refine to the parcel before wiring. Harold's site itself is framed as full-service (warranty, delivery); Ario's flag and yard name say U-Pull-It - confirm with the yard if in doubt."
+        "notes": "2026-11-30 Ario probe (owner yes 11-30; read only through the reader's own search-inventory function, 2 s apart, no /yard/ pages): 518 live rows, newest set-out 2026-09-29 (unchanged since the 11-04 check). Not added: no set-out in two months. || earlier: Checked 2026-11-04: 612 rows, 606 with a row number, unique stock numbers. NOT WIRED because the feed looks like a one-time load: every dated row was set out 2026-09-09..09-25 (plus one on 09-29), none in October, so the lot may have turned over since. Wire it into ARIO_CHAINS (config only) once set-outs newer than 30 days appear. The sweep pin (30.2535,-97.7484, central Austin) is Ario's org default, not the yard: the yard is at 223 CR 218, Briggs TX 78608 (Burnet County). Pin below is the Briggs hamlet centroid (Nominatim) - refine to the parcel before wiring. Harold's site itself is framed as full-service (warranty, delivery); Ario's flag and yard name say U-Pull-It - confirm with the yard if in doubt."
       },
-      "update_freshness": "stale: newest set-out 2026-09-29 (checked 2026-11-04)",
+      "update_freshness": "stale: newest set-out 2026-09-29 (checked 2026-11-30)",
       "robots": "allow all (Yoast)",
       "tos_flags": "none found",
       "locations": [
@@ -3562,10 +3562,10 @@
     {
       "name": "Carolina Salvage (Rock Hill)",
       "status": "candidate",
-      "platform": "Automotiveinet WordPress site; its u-pull inventory is an Ario embed (autorecycler.io) - held with every Ario addition (owner's Ario decision; ario.autorecycler.io robots.txt disallows /yard/, read 2026-11-29)",
+      "platform": "Automotiveinet WordPress site (234 Porter Rd, Rock Hill SC). CORRECTION 2026-11-30: NOT an Ario yard - the 11-29 'autorecycler' fingerprint matched a link to carolinaautorecyclers.com (the state association), not an Ario embed. Its You Pull It page has prices and rules only; no online lot list found.",
       "website": "https://www.carolinasalvage3.com",
       "api": {
-        "notes": "2026-11-29: home page read once ('U-Pull-It yard'). Terms of use not read; Blue & Gold's Automotiveinet terms forbid non-personal use, so check these before any reader."
+        "notes": "2026-11-30: /you_pull_it_parts_yard_rock_hill/ read once; no vehicle list. Terms not read (Blue & Gold's Automotiveinet terms forbid non-personal use)."
       },
       "locations": [
         {
