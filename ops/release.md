@@ -302,3 +302,26 @@ Console permission to manage the app's products).
   P7D").
 - Google paying count while the trial is live is a lower bound (a
   re-subscriber in the last 7 days is counted as a possible trialist).
+- A store-linked email still follows the transaction it was shown: after a
+  trial converts, other devices stay Pro only once the app has re-verified
+  (now daily, on launch); an app not opened for days lets them lapse until
+  it is.
+
+**Tests (2026-11-30, branch head b9fa0676 and later docs-only commits):**
+- `tools/regress.sh --quick`: 94 passed, 0 failed, 0 skipped (includes the
+  new `trial_sheet_unit` 48, `trial_entitlements_unit` 37,
+  `test_android_offer_choice` 10 JUnit, `test_store_trial_offers`,
+  `test_store_subscribers`, and `scorecard_unit` 172).
+- `--only 'trial|pro_sheet|funnel_events|free_email_alert_ui|free_instant|cars_feed|/e2e\.sh|e2e-ops|e2e-devices|scorecard'`:
+  12 passed, 1 failed: `cars_feed_e2e`, its 3 known date checks ("New: only
+  cars set out today or yesterday" n=0, empty new-cars line, no divider; the
+  data's newest set-out is 11-27), as on main. `trial_sheet_e2e` 65/0,
+  `pro_sheet_fold_e2e` pass.
+- `backend/site-proxy/test/e2e.sh` (by hand, wrangler): 43 passed, 0 failed.
+- Layout `ui_no_truncation` both halves: FAIL, 18 distinct failures, all at
+  200% text (zip/yard-name/yard-search placeholders, Pro car-detail price
+  row at 320) plus 3 data/date setup errors (feed-since, divider, pf-am-cv).
+  The same screens on origin/main (`git archive` copy) fail identically;
+  no failure is on the Pro sheet.
+- Not run: the iOS build (no Xcode), the Android build (no SDK), any
+  workflow.
