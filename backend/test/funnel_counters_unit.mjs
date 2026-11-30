@@ -198,8 +198,21 @@ function boot({ hostname = 'yardscout.io', webdriver = false, native = false, an
   check('store tap: any other link is not one', ev('https://yardscout.io/yards', 'footer') === null && ev('privacy.html', 'sheet') === null && ev('', 'x') === null);
   b.api.track(ev('https://play.google.com/store/apps/details?id=io.yardscout.app', 'banner'));
   check('store tap sends the funnel counter and the per-store, per-place counter', JSON.stringify(b.events()) === JSON.stringify(['store-click', 'store-click/play-banner']), JSON.stringify(b.events()));
+  // yardscout.io/app (2026-11-30, the Cars app card): the site proxy picks
+  // the store by phone, so the tap counts under the visitor's platform.
+  const APP = 'https://yardscout.io/app?utm_source=web&utm_medium=cars&utm_campaign=app-card';
+  check('store tap: yardscout.io/app from an iPhone is an App Store tap', ev(APP, 'cars', 'ios') === 'store-click/appstore-cars', ev(APP, 'cars', 'ios'));
+  check('store tap: yardscout.io/app from Android is a Google Play tap', ev(APP, 'cars', 'android') === 'store-click/play-cars', ev(APP, 'cars', 'android'));
+  check('store tap: yardscout.io/app with no platform (desktop) is not counted', ev(APP, 'cars', null) === null && ev(APP, 'cars') === null);
+  check('store tap: bare yardscout.io/app and /get-like lookalikes', ev('https://yardscout.io/app', 'other', 'ios') === 'store-click/appstore-other'
+    && ev('https://yardscout.io/apps', 'other', 'ios') === null && ev('https://yardscout.io/app/x', 'other', 'ios') === null && ev('https://evil.example/https://yardscout.io/app', 'other', 'ios') === null);
+  check('store tap: a direct store link ignores the platform', ev('https://play.google.com/store/apps/details?id=io.yardscout.app', 'toast', 'ios') === 'store-click/play-toast');
+  const c = boot();
+  c.api.track(ev(APP, 'cars', 'android'));
+  check('the Cars app card tap sends store-click and store-click/play-cars', JSON.stringify(c.events()) === JSON.stringify(['store-click', 'store-click/play-cars']), JSON.stringify(c.events()));
+  check('the place "cars" is the app card (storeClickPlace)', /\['#app-card', 'cars'\]/.test(src));
   check('store taps are wired once for every link on the page, web only',
-    /if \(!IS_NATIVE\) document\.addEventListener\('click', \(e\) => \{\n  const a = e\.target && e\.target\.closest && e\.target\.closest\('a\[href\]'\);\n  const ev = a && storeClickEvent\(a\.href, storeClickPlace\(a\)\);\n  if \(ev\) track\(ev\);\n\}, true\);/.test(src));
+    /if \(!IS_NATIVE\) document\.addEventListener\('click', \(e\) => \{\n  const a = e\.target && e\.target\.closest && e\.target\.closest\('a\[href\]'\);\n  const ev = a && storeClickEvent\(a\.href, storeClickPlace\(a\), WEB_STORE\);\n  if \(ev\) track\(ev\);\n\}, true\);/.test(src));
 }
 
 /* ---------- 4. the store a web visitor is sent to (one builder) ---------- */

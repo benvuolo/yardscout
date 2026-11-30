@@ -710,8 +710,11 @@ export function funnelNotes(u) {
   return notes;
 }
 const STORE_NAMES = { appstore: 'App Store', play: 'Google Play' };
-const PLACE_NAMES = { sheet: 'Pro sheet', toast: 'watch toast', banner: 'app banner', header: 'header badges', footer: 'footer badges', alerts: 'Alerts tab' };
-function storeTapsLine(u) {
+// cars (2026-11-30): the app card in the Cars list on a phone browser; its
+// button goes through yardscout.io/app, counted by the visitor's platform.
+const PLACE_NAMES = { sheet: 'Pro sheet', toast: 'watch toast', banner: 'app banner', header: 'header badges', footer: 'footer badges', alerts: 'Alerts tab',
+  cars: 'Cars app card' };
+export function storeTapsLine(u) {
   const t = u.storeTaps;
   if (!t || !t.total) return '';
   return `Store link taps (7 d, web): ${t.byStore.map((x) => `${STORE_NAMES[x.store] || x.store} ${fmtInt(x.n)}`).join(', ')}`

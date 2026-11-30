@@ -57,6 +57,10 @@ const FUNNEL_EVENTS = {
   // The confirmation click and the first email sent are counted by the API
   // (backend/src/free_email_alert.js), not here.
   'free-alert-shown': 'free-alert-shown', 'free-alert-asked': 'free-alert-asked',
+  // The app card in the Cars list on a phone browser (2026-11-30, GET THE
+  // APP AFTER THE FIRST CARS): came into view (once a visit), dismissed. Its
+  // button is a store-link tap, store-click/<store>-cars, like every other.
+  'app-card-shown': 'app-card-shown', 'app-card-x': 'app-card-x',
 };
 /* Our own search pages tag their buttons utm_source=page (2026-11-16,
  * backend/site-proxy/src/share.js). That is an internal hop, not a channel:
@@ -701,6 +705,7 @@ const ICON = {
   chevR: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
   back: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
   share: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
+  phone: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>',
 };
 
 // Masks rendered under the blur for locked rows. Deliberately NOT plausible
@@ -5540,6 +5545,7 @@ function renderLive() {
   feedPlaceNote();
   feedPlaceStrip();   // after the note, so the strip ends up ahead of it
   feedPlaceAlertCard();
+  feedPlaceAppCard(); // phone browsers: the app, after the second row
   feedPlaceSide();    // wide screens: the strip beside the list
   stripAskCount();
   stripForecastMount();
@@ -5663,6 +5669,117 @@ document.getElementById('live-grid').addEventListener('click', (e) => {
     mk.scrollIntoView({ block: 'center' });
     try { mk.focus({ preventScroll: true }); } catch (err) { /* older engines */ }
   }
+});
+
+/* ---- GET THE APP AFTER THE FIRST CARS (2026-11-30) ----
+ * Daily report, Nov 23-29: of 110 first visits on the website, 24 entered a
+ * zip and 4 set a watch; the iPhone app 45 / 21 / 18, Android 20 / 12 / 9;
+ * one store-link tap from the website all week. A watch is what brings
+ * people back, and watches happen in the apps. So on a PHONE BROWSER, once
+ * the visitor's own place is set (a zip or "Use my location"; the /geo guess
+ * or a link's place alone does not count) and the list has cars, one card after the
+ * second row of tiles: "Get a ping on your phone when a car you want
+ * lands", one button to yardscout.io/app (the site proxy sends an iPhone to
+ * the App Store and an Android phone to Google Play), tagged
+ * utm_source=web&utm_medium=cars&utm_campaign=app-card.
+ * Never: inside the app shells (IS_NATIVE), in an installed web app, on a
+ * desktop or tablet, for Pro, in a shared car's view, with no cars. It never
+ * covers a car: it is a row in the list.
+ * One "not now" clock, kept in this browser (ys_app_card_x, the time in ms,
+ * never sent): the card's ✕, its button, and the app banner's ✕ each start
+ * it; for 14 days neither the card nor the banner asks again. Storage that
+ * throws: the ✕ still holds for this visit (memory). One app ask on screen:
+ * once the card has been in view, the banner stands down for the visit.
+ * Counted: 'app-card-shown' (half of it in view, once a visit), 'app-card-x'
+ * (✕), and the button as a store-link tap, store-click/<store>-cars, so the
+ * daily email's "Store link taps ... from:" line names it ("Cars app card"). */
+const APP_CARD_KEY = 'ys_app_card_x';
+const APP_CARD_QUIET_MS = 14 * 86400000;
+const APP_CARD_HREF = 'https://yardscout.io/app?utm_source=web&utm_medium=cars&utm_campaign=app-card';
+/** 'ios' for an iPhone, 'android' for an Android phone, else null (a
+ * desktop, an iPad or an Android tablet: /app would not reach a phone
+ * store for every one of those). Pure (tested). */
+function appCardPlatform(ua) {
+  ua = String(ua || '');
+  if (/iPhone|iPod/.test(ua)) return 'ios';
+  if (/Android/i.test(ua) && /Mobile/.test(ua)) return 'android';
+  return null;
+}
+/** True while a "not now" (stored as its time in ms) is under 14 days old.
+ * Anything unreadable, or a time far in the future, is no "not now". Pure (tested). */
+function appCardQuiet(stored, now) {
+  const t = Number(stored);
+  if (!stored || !Number.isFinite(t) || t <= 0) return false;
+  return now - t < APP_CARD_QUIET_MS && t - now < 86400000;
+}
+// let, not const: ui_no_truncation sets it to draw the card at every width.
+let _appCardPlatform = IS_NATIVE ? null : appCardPlatform(navigator.userAgent);
+let _appCardGone = false, _appCardIO = null;
+function appCardQuietNow() {
+  if (_appCardGone) return true;
+  try { return appCardQuiet(localStorage.getItem(APP_CARD_KEY), Date.now()); } catch (e) { return false; }
+}
+function appCardNotNow() {
+  _appCardGone = true;
+  try { localStorage.setItem(APP_CARD_KEY, String(Date.now())); } catch (e) { /* private mode: this visit only */ }
+}
+function appCardWanted() {
+  if (!_appCardPlatform || IS_NATIVE || focusedCarKey || appCardQuietNow()) return false;
+  try {
+    if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) return false;
+    if (isPro()) return false;
+  } catch (e) { return false; }
+  return !!ownCenter() && !locationIsGuess();
+}
+function appCardHtml() {
+  const store = _appCardPlatform === 'android' ? 'Google Play' : 'the App Store';
+  return `<div class="app-card" id="app-card" style="grid-column:1/-1;" role="region" aria-label="Get the app">
+      ${ICON.phone}
+      <p><strong>Get a ping on your phone when a car you want lands.</strong> Watch it in the free app and we’ll send a push when one is set out near you.</p>
+      <a class="btn btn-primary app-card-go" href="${APP_CARD_HREF}" target="_blank" rel="noopener" aria-label="Get the app on ${store}">Get the app</a>
+      <button type="button" class="app-card-x" aria-label="Dismiss">&times;</button>
+    </div>`;
+}
+function feedPlaceAppCard() {
+  if (!appCardWanted()) return;
+  const grid = document.getElementById('live-grid');
+  const tiles = grid.querySelectorAll(':scope > .car-tile');
+  if (!tiles.length) return;
+  const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
+  // After the second row; a shorter list: after its last car, and after the
+  // note or the watch strip when they follow that car (first row only).
+  let at = tiles[Math.min(2 * cols, tiles.length) - 1];
+  while (at.nextElementSibling && at.nextElementSibling.matches('#first-run-note, .watch-strip')) at = at.nextElementSibling;
+  at.insertAdjacentHTML('afterend', appCardHtml());
+  if (!('IntersectionObserver' in window)) return;
+  if (_appCardIO) _appCardIO.disconnect();
+  _appCardIO = new IntersectionObserver((entries) => {
+    if (!entries.some(e => e.isIntersecting)) return;
+    _appCardIO.disconnect();
+    appPromoHold();   // one app ask on screen: the banner stands down for the visit
+    if (onceThisVisit('ys_app_card_seen')) track('app-card-shown');
+  }, { threshold: 0.5 });
+  _appCardIO.observe(document.getElementById('app-card'));
+}
+document.getElementById('live-grid').addEventListener('click', (e) => {
+  const go = e.target.closest('.app-card-go'), x = e.target.closest('.app-card-x');
+  if (!go && !x) return;
+  // The button is a plain link (the store-link listener counts it): the
+  // store opens in a new tab, the card stays where it is until the list is
+  // next drawn, and the 14 days start, as with the ✕.
+  appCardNotNow();
+  appPromoHold();
+  if (go) return;
+  e.preventDefault();
+  track('app-card-x');
+  const card = document.getElementById('app-card');
+  if (!card) return;
+  if (_appCardIO) _appCardIO.disconnect();
+  // A keyboard user carries on at the next car, not at the top of the page.
+  const next = card.contains(document.activeElement) && card.nextElementSibling;
+  card.remove();
+  const to = next && next.querySelector('button, a[href]');
+  if (to) { try { to.focus({ preventScroll: true }); } catch (err) { /* older engines */ } }
 });
 
 /* ---- First visit (CARS FEED item 9) ----
@@ -11814,22 +11931,27 @@ function applyStoreLinks(platform, billing) {
 /* Store-link taps are a funnel step (2026-11-12): "Get the app" is the next
  * step a web watcher is offered, and nothing counted it. One listener covers
  * every store link on the page: store-click/<store>-<place>. Web only (the
- * apps' own store links are update prompts, not installs). */
-function storeClickEvent(href, place) {
+ * apps' own store links are update prompts, not installs).
+ * yardscout.io/app (2026-11-30, the Cars app card) is a store link too: the
+ * site proxy sends an iPhone to the App Store and Android to Google Play, so
+ * the store is the visitor's platform (WEB_STORE); with none, not counted. */
+function storeClickEvent(href, place, platform) {
   const h = String(href || '');
-  const store = /^https:\/\/apps\.apple\.com\//.test(h) ? 'appstore' : /^https:\/\/play\.google\.com\//.test(h) ? 'play' : null;
+  const viaApp = /^https:\/\/yardscout\.io\/app\/?(\?|#|$)/.test(h);
+  const store = /^https:\/\/apps\.apple\.com\//.test(h) ? 'appstore' : /^https:\/\/play\.google\.com\//.test(h) ? 'play'
+    : viaApp && platform === 'ios' ? 'appstore' : viaApp && platform === 'android' ? 'play' : null;
   return store ? 'store-click/' + store + '-' + place : null;
 }
 function storeClickPlace(a) {
   for (const [sel, place] of [['#upgrade-sheet', 'sheet'], ['#watch-toast', 'toast'], ['#app-promo', 'banner'],
-    ['#header-badges', 'header'], ['#footer-get-app', 'footer'], ['#tab-alerts', 'alerts']]) {
+    ['#header-badges', 'header'], ['#footer-get-app', 'footer'], ['#tab-alerts', 'alerts'], ['#app-card', 'cars']]) {
     if (a.closest(sel)) return place;
   }
   return 'other';
 }
 if (!IS_NATIVE) document.addEventListener('click', (e) => {
   const a = e.target && e.target.closest && e.target.closest('a[href]');
-  const ev = a && storeClickEvent(a.href, storeClickPlace(a));
+  const ev = a && storeClickEvent(a.href, storeClickPlace(a), WEB_STORE);
   if (ev) track(ev);
 }, true);
 
@@ -13784,9 +13906,13 @@ if (!IS_NATIVE && 'serviceWorker' in navigator) {
  * day it does not show on the zip card or over the first screen of cars: it
  * appears once they have scrolled past the third row of tiles, or 30 s after
  * the list first rendered, whichever is first. Later days: at once, as
- * before. Dismissed stays dismissed; it still steps aside for the watch
- * toast. The first day is kept in this browser (ys_first_day). */
+ * before, except where the Cars app card will be in the list (2026-11-30: a
+ * phone with a saved place, not Pro): then it waits as on the first day, so
+ * it does not show while the cars load and vanish when the card is seen
+ * (appPromoHold). Dismissed stays dismissed; it still steps aside for the
+ * watch toast. The first day is kept in this browser (ys_first_day). */
 let _promoWait = null;   // { platform, timer, onScroll } while waiting
+let _promoForced = false;   // ?appbanner= (QA): the banner as is, the app card does not hold it
 const PROMO_WAIT_MS = 30000;
 function promoFirstDay() {
   try {
@@ -13800,17 +13926,26 @@ function promoFirstDay() {
   if (IS_NATIVE) return; // already inside the native app — never promote
   const qs = new URLSearchParams(location.search).get('appbanner');
   const forced = (qs === 'ios' || qs === 'android') ? qs : null;
+  _promoForced = !!forced;
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const platform = forced || WEB_STORE;
   if (!platform) return; // desktop: unchanged
   if (!forced && (standalone || localStorage.getItem('ys_app_promo') === '1')) return;
+  // A "not now" to the Cars app card in the last 14 days holds the banner too
+  // (GET THE APP AFTER THE FIRST CARS): one clock for both asks.
+  if (!forced && appCardQuietNow()) return;
   // Shown from the FIRST visit (2026-10-28): Apple's Smart App Banner is
   // hidden for good once swiped away and never appears outside Safari, so
   // this is the one pointer a phone visitor reliably sees. Dismiss sticks.
   try { localStorage.setItem('jh_visits', String(parseInt(localStorage.getItem('jh_visits') || '0', 10) + 1)); } catch (e) { /* private mode */ }
-  if (promoFirstDay()) { _promoWait = { platform, timer: null, onScroll: null }; return; }
+  if (promoFirstDay() || (!forced && appCardExpected())) { _promoWait = { platform, timer: null, onScroll: null }; return; }
   showAppPromo(platform);
 })();
+/* The Cars app card will be in this visit's list (appCardWanted, as far as
+ * it can be known before the place and the cars are in). */
+function appCardExpected() {
+  try { return !!_appCardPlatform && hasSavedPlace() && !isPro(); } catch (e) { return false; }
+}
 /* renderLive calls this once tiles are on screen: the 30 s clock and the
  * scroll watch start with the list, not with the zip card. */
 function appPromoListRendered() {
@@ -13854,8 +13989,26 @@ function showAppPromo(platform) {
     x.addEventListener('click', () => {
       localStorage.setItem('ys_app_promo', '1');
       el.style.display = 'none';
+      appCardNotNow();   // and no Cars app card for 14 days
+      const card = document.getElementById('app-card');
+      if (card) { if (_appCardIO) _appCardIO.disconnect(); card.remove(); }
     });
   }
+}
+/* The Cars app card took this visit's ask (in view, used or dismissed): a
+ * banner waiting for the third row stands down, and a banner on screen goes,
+ * for this visit only (its own ✕ is what keeps it away for good). */
+function appPromoHold() {
+  if (_promoForced) return;
+  const w = _promoWait;
+  if (w) {
+    _promoWait = null;
+    clearTimeout(w.timer);
+    if (w.onScroll) window.removeEventListener('scroll', w.onScroll);
+  }
+  _promoStepAside = false;   // a watch toast closing must not bring it back
+  const promo = document.getElementById('app-promo');
+  if (promo) promo.style.display = 'none';
 }
 
 /* ===== STORE BADGES (header + footer) =====

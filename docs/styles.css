@@ -3776,6 +3776,19 @@ select { white-space: normal; height: auto; }
 .alert-card p { flex: 1 1 14em; min-width: 0; margin: 0; font-size: var(--t-sm); line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
 .alert-card .btn { flex: 0 1 auto; min-height: var(--tap); }
 .alert-card-x { flex: none; min-width: var(--tap); min-height: var(--tap); border: 0; background: none; color: var(--text); font-size: 1.375rem; line-height: 1; cursor: pointer; border-radius: var(--r-sm); }
+/* The app card (2026-11-30): phone browsers, after the second row of tiles.
+   The alert card's family, petrol all round so it reads as the next step;
+   the ✕ in the top-right corner, the button on its own line when narrow. */
+.app-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ico text x" ". btn btn";
+  align-items: start; gap: var(--s2) var(--s3);
+  padding: var(--s3) var(--s1) var(--s3) var(--s4); border: 1px solid var(--accent); border-radius: var(--r-sm); background: var(--accent-soft);
+}
+.app-card > .ico { grid-area: ico; color: var(--accent); margin-top: 0.15em; }
+.app-card p { grid-area: text; min-width: 0; margin: 0; font-size: var(--t-sm); line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
+.app-card p strong { display: block; margin-bottom: 0.15em; }
+.app-card .btn { grid-area: btn; justify-self: start; min-height: var(--tap); text-decoration: none; }
+.app-card-x { grid-area: x; margin-top: calc(-1 * var(--s2)); min-width: var(--tap); min-height: var(--tap); border: 0; background: none; color: var(--text); font-size: 1.375rem; line-height: 1; cursor: pointer; border-radius: var(--r-sm); }
 .feed-divider { display: flex; align-items: center; gap: var(--s3); margin: var(--s2) 0; font: 700 var(--t-xs)/1.35 var(--font-ui); letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-dim); }
 .feed-divider::before, .feed-divider::after { content: ''; flex: 1 1 var(--s4); height: 1px; background: var(--border-dark); }
 .feed-divider span { flex: 0 1 auto; min-width: 0; text-align: center; overflow-wrap: anywhere; }
