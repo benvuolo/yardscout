@@ -990,9 +990,9 @@
         "auth": "none",
         "format": "html card deck (Stock, Year, Make/Model, Vin, Location, Row; no Set Date)",
         "requests_per_scan": 3,
-        "notes": "ADAPTER BUILT 2026-11-29 (data/new-yards-1129). Read 2026-11-29 with the YardScout User-Agent, 2.5 s apart: 3 pages (500 + 500 + 130 cards; the reader follows the deck's own pager), 1,128 distinct stock numbers, all Location 'Ewe Pullet', 1,078 (96%) with a 17-character VIN. The yard hides the Set Date line (its CSS: 'Hide Set Date (last line on the vehicle cards)') and the cards carry none, so dateAdded stays '' (go2upullit precedent). Freshness basis: the deck is newest-first and its first 114 cards carry the plugin's green FRESH ribbon ('Fresh Set'). Photos are on nordstromsauto.com, not URG's CloudFront, so none are taken. Ids ewepullet-garretson-{stock}. Price list is still a PDF (not wired). Test: scraper/test_ewepullet.py, fixtures scraper/fixtures/ewepullet/. History: 2026-10-27..11-17 every deck page rendered 'No Results Found' and admin-ajax getMakesIISupull answered 'api error'."
+        "notes": "2026-11-30: scan 46399587115 read 114 cars (STALE-KEEP carried 1,128). Not a reader fault: the site's own deck now lists 114 cards on one page with no pager (read 11-30 under the scanner's name; the CHEVROLET filter shows the same 30 Chevrolets that the full deck shows, against 229 on 11-29), 81 with the FRESH ribbon. Either the yard now publishes only recent arrivals or its URG feed is partly down again (it was empty 10-27..11-17). Nothing changed in the reader; STALE-KEEP keeps the 11-29 list for its 30-scan cap, then the yard shows what its site shows. || ADAPTER BUILT 2026-11-29 (data/new-yards-1129). Read 2026-11-29 with the YardScout User-Agent, 2.5 s apart: 3 pages (500 + 500 + 130 cards; the reader follows the deck's own pager), 1,128 distinct stock numbers, all Location 'Ewe Pullet', 1,078 (96%) with a 17-character VIN. The yard hides the Set Date line (its CSS: 'Hide Set Date (last line on the vehicle cards)') and the cards carry none, so dateAdded stays '' (go2upullit precedent). Freshness basis: the deck is newest-first and its first 114 cards carry the plugin's green FRESH ribbon ('Fresh Set'). Photos are on nordstromsauto.com, not URG's CloudFront, so none are taken. Ids ewepullet-garretson-{stock}. Price list is still a PDF (not wired). Test: scraper/test_ewepullet.py, fixtures scraper/fixtures/ewepullet/. History: 2026-10-27..11-17 every deck page rendered 'No Results Found' and admin-ajax getMakesIISupull answered 'api error'."
       },
-      "update_freshness": "live: 114 cards carry the FRESH ribbon on 2026-11-29 (no set dates published)",
+      "update_freshness": "live but shrunk: 114 cards on 2026-11-30 (1,128 on 11-29); no set dates published",
       "robots": "allow all; /wp-admin/admin-ajax.php explicitly allowed (read 2026-11-29)",
       "tos_flags": "no terms page (privacy, cookie and do-not-sell pages only), checked 2026-11-29",
       "locations": [
@@ -3748,6 +3748,35 @@
           "city": "Lithonia",
           "state": "GA",
           "address": "1826 Lithonia Industrial Blvd, Lithonia, GA 30058"
+        }
+      ]
+    },
+    {
+      "name": "Wangelin's Auto",
+      "status": "adapter-built",
+      "platform": "yardconnect-pro WordPress plugin (YardSmart backend), ajax mode, single lot - config-driven adapter YARDCONNECT_SITES['wangelins'] (fetch_wangelins_inventory, 2026-11-30); first tenant on the new per-tenant 'headers': 'yardscout' option",
+      "website": "https://wangelinsparts.com",
+      "inventory_url": "https://wangelinsparts.com/inventory-search/",
+      "api": {
+        "endpoint": "https://wangelinsparts.com/wp-admin/admin-ajax.php (action=yardconnect_search_vehicles, make=all, model=all, view=table)",
+        "method": "GET (nonce page) + POST",
+        "auth": "nonce from the page",
+        "format": "html table (Image, Make, Model, Year, Color, Body Style, Engine, Yard Row, Date Set MM/DD/YY)",
+        "requests_per_scan": 2,
+        "notes": "ADAPTER BUILT 2026-11-30 (state-by-state search, Iowa). 'an old-school, self-serve salvage yard' (home page). One table-view POST read 2026-11-30: 135 cars, Date Set 2026-05-13..11-25 (59 in November, 21 since 11-16), stock numbers on every thumbnail (ids wangelins-{stock}). Read under the scanner's own name; no photos (no YARDSMART_SITE_IDS entry). /resale-vehicles/ (cars for sale) not read. Test: scraper/test_wangelins.py, fixtures scraper/fixtures/wangelins/."
+      },
+      "update_freshness": "newest Date Set 2026-11-25 (read 2026-11-30)",
+      "robots": "Disallow /wp-admin/, Allow /wp-admin/admin-ajax.php (read 2026-11-30)",
+      "tos_flags": "no terms page, checked 2026-11-30",
+      "locations": [
+        {
+          "name": "Wangelin's Auto - Davenport",
+          "city": "Davenport",
+          "state": "IA",
+          "lat": 41.5087,
+          "lng": -90.6081,
+          "address": "2272 W River Dr, Davenport, IA 52802",
+          "pin_basis": "Census geocoder exact address match (address from the yard's footer)"
         }
       ]
     }
