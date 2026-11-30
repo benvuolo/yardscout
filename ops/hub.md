@@ -4162,3 +4162,21 @@ file; shell change, sw bump).
   the data's newest set-out is 11-27 and the test runs on 11-30 (holiday
   weekend). Pre-existing, date-dependent; for the web workstream (the test
   should not need set-outs in the last two days).
+
+## 2026-11-30 03:07 UTC Ario probe: no fresh self-service Ario yard; a question about the four live Paul's yards
+
+Builder probed 138 legacy Ario orgs and Paul's other locations through the
+reader's own search functions (no `/yard/` pages): none qualifies (JDM 8 cars
+dated 2026; Southside, Harold's, Santa Maria, TAS stale; A-1 Metals not
+self-service; Paul's Fort Wayne, Gary, Logansport, Elkhart South, Kokomo,
+Terre Haute not on the live backend; Carolina Salvage and Nicklin are not
+Ario). Paul's Knox (472) and Elkhart North (990) are live but carry no set
+dates (freshness only inferred from Ario item ids) and their rows come from
+each location's Hollander parts store, not necessarily the Pick-A-Part lot.
+Hub's call: not added.
+**Open accuracy question put to the owner:** the four live Paul's yards
+(Westville 1,640, Lake Station 1,399, Merrillville 1,356, DeMotte 769; 5,164
+cars) have no rows and no dates in the feed, the same source. If those rows
+are full-service stock, they are not cars a visitor can pull. Recommendation:
+ask Paul's which it is; take them out if it is not the lot.
+Records merged (registry, INDEPENDENT_YARDS.md 2026-11-30 section).
