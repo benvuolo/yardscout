@@ -368,3 +368,12 @@ Console permission to manage the app's products).
   shows your matching cars first, and alerts show as a banner while the app
   is open."
 - The owner requests the expedited review with Apple.
+- 2026-12-01 ~19:50 UTC: **web trial ON.** Owner: "stripe settings are
+  done, turn on the web trial" (trial-ending reminder email and portal
+  cancelling, both dashboard-only; not verifiable from here).
+  `STRIPE_TRIAL_DAYS = "7"` in backend/site-proxy/wrangler.toml (ccc37622);
+  deploy-workers success; one read of /api/ent/config: {"billing":true,
+  "trialDays":7}. Tests before the switch: trial_sheet unit+e2e,
+  trial_entitlements_unit, pro_sheet_fold_e2e, test_store_trial_offers 5/0.
+  backend/wrangler.toml stays "0" (that Worker's Stripe checkout is not the
+  live one; STRIPE_PRICE_PRO is empty there).
