@@ -377,3 +377,10 @@ Console permission to manage the app's products).
   trial_entitlements_unit, pro_sheet_fold_e2e, test_store_trial_offers 5/0.
   backend/wrangler.toml stays "0" (that Worker's Stripe checkout is not the
   live one; STRIPE_PRICE_PRO is empty there).
+- 2026-12-01 23:31 UTC check: iOS 1.13.5 build 46 still WAITING_FOR_REVIEW
+  (submitted 17:28); 1.13.3 live. Play: production 1.13.5 (47) status
+  completed, rollout 1 (Google's own review state is not readable by our
+  tools). First scan with the Pages wait (run 46714227814, sha 96ad0772):
+  "GitHub Pages deployed 96ad0772 after 77s; waiting 35s", then the API push
+  committed 660 shards (scrapedAt 19:42:32Z). Works as designed: alerts went
+  out ~2 min after the scan commit, with the data already on the site.
