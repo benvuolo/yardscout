@@ -59,7 +59,10 @@ env:
 
 jobs:
   archive-upload:
-    runs-on: macos-latest
+    # A submit of an already-uploaded build needs no Mac (App Store Connect
+    # API + fastlane deliver): it runs on Linux, which GitHub always has room
+    # for (2026-12-01: two macOS runs were cancelled, "not acquired by Runner").
+    runs-on: ${{ github.event.inputs.submit_only == 'true' && 'ubuntu-latest' || 'macos-latest' }}
     env:
       TEAM_ID: G23Z9MSBUG
       BUNDLE_ID: com.benvuolo.yardscout
@@ -96,8 +99,9 @@ jobs:
           mv="${{ github.event.inputs.marketing_version }}"
           bn="${{ github.event.inputs.build_number }}"
           if [ -z "$bn" ]; then bn="${{ github.run_number }}"; fi
-          sed -i '' -E "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = $mv;/" ios/App/App.xcodeproj/project.pbxproj
-          sed -i '' -E "s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = $bn;/" ios/App/App.xcodeproj/project.pbxproj
+          # perl, not sed -i '': the same on macOS and Linux (submit_only runs on Linux).
+          perl -pi -e "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = $mv;/" ios/App/App.xcodeproj/project.pbxproj
+          perl -pi -e "s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = $bn;/" ios/App/App.xcodeproj/project.pbxproj
           echo "mv=$mv" >> "$GITHUB_OUTPUT"
           echo "bn=$bn" >> "$GITHUB_OUTPUT"
           grep -E 'MARKETING_VERSION|CURRENT_PROJECT_VERSION' ios/App/App.xcodeproj/project.pbxproj | sort -u
@@ -311,7 +315,10 @@ jobs:
           set -euo pipefail
           test -n "$BUILD_NUMBER" || { echo "::error::submit_only needs build_number"; exit 1; }
           # Homebrew's python is externally managed; use a throwaway venv.
-          python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install -q pyjwt cryptography requests
+          python3 -m venv "$RUNNER_TEMP/venv" || { sudo apt-get install -y -q python3-venv && python3 -m venv "$RUNNER_TEMP/venv"; }
+          "$RUNNER_TEMP/venv/bin/pip" install -q pyjwt cryptography requests
+          # macOS runners ship fastlane; on Linux (submit_only) install it.
+          command -v fastlane >/dev/null || sudo gem install fastlane --no-document -q
           "$RUNNER_TEMP/venv/bin/python" - <<'PY'
           import json, os, time, jwt, requests
           key = os.environ["ASC_P8"].strip().replace("\\n", "\n")
