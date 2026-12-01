@@ -682,3 +682,123 @@ forecast half (`docs/forecast.js`, `YSForecast`) is another builder's.
 - Next if wanted: the three rows of model chips (148 px) are the largest
   block left above the list on wide screens; a "more models" fold would
   bring the first row up another ~100 px.
+
+## 2026-12-01 Alerts: a tapped alert shows its car; cars first in Alerts (branch `app/alerts-fix-1201`, sw `jh-v227`)
+
+Owner on iPhone 1.13.3: "I got a notification that a 4Runner hit the lot in
+Orem but I don't see one" and "a bit confusing that I had to scroll so far
+down to see cars within alerts". Not merged (the hub reviews and merges).
+
+**Root cause (1).** From the runs: scan 46654831911 pushed 5208e9c6 at
+14:36:18 and ran "Push inventory to API backend" 14:36:18 to 14:36:39 (the
+commit dispatches the pushes as it answers); Pages run 46669297812 deployed
+5208e9c6 at 14:37:18. The push leads the data by about 40 s. yardscout.io
+serves /data/ through the site Worker with an edge copy kept 300 s
+(`cf.cacheTtl`) and `max-age=14400` to the browser (read on the live
+manifest). In the app, a tap first brings the app to the foreground:
+'resume' / visibilitychange runs the resume self-heal (data 5 h old, so a
+plain `no-cache` revalidation of inv/manifest.json), and the tap's
+`loadLiveInventory({fresh:true})` arrives while that load is in flight. The
+in-flight guard (2026-10-21) handed the tap the running plain load, so the
+fetch past the caches never ran; the plain request was answered from the
+edge copy (old until about 14:42), the app found "nothing new" and stayed on
+09:37 ("SCANNED 5H AGO"), its #car= focus showing the car absent. Had the
+plain request seen the new manifest, it starts a background refresh that
+swaps in only once all 40 regions are in (minutes on a phone). A cold start
+is the same: the boot load is in flight when the plugin delivers the tap.
+Reproduced in `alerts_arrival_e2e` with `BASELINE_REF=5208e9c6`: resume
+then tap, edge still old: 8 s later the old shell shows the old scan without
+the car, after one plain manifest request and no fetch past the caches.
+
+**What changed**
+- Backend (live for every app on merge, via deploy-workers): arrival pushes
+  carry `scan` (the commit's scrapedAt) and `cars` (up to 3: id, year, make,
+  model, yard, row, setOut; `alertCars` in alerts.js) beside the unchanged
+  `url`: APNs top-level keys, FCM data strings (cars as JSON text), web push
+  payload. Weekly recap and first-watch check-in carry `cars` only. Old
+  builds ignore the keys.
+- `docs/app.js` loading: a load that asks for more than the one in flight
+  (past the caches, or shown now) runs right after it, once
+  (`invLoadCovers`, `invMergeLoadOpts`); the fetch past the caches is
+  `manifest.json?scan=<scan>&t=<now>`, cache 'reload' (`invBustQuery`); a
+  background refresh of the same scan is promoted to show now instead of
+  restarted; the alerted cars' regions (by yard name) come with the first
+  screen (`invAlertShards`).
+- ALERT ARRIVAL: opening from a push lands on the Alerts tab (no longer the
+  Cars #car= focus) with "From your alert" on top: the car from the list
+  when the list has it (pull sheet, Details), else from the push (row plate,
+  year make model, yard, set-out) with a line: loading; "Your alert came from
+  the 7:35 AM scan, which hasn't reached the app yet..." + Check again;
+  loading the rest; no longer in the yard's list. When the push's scan is
+  newer than the data: one fetch past the caches per tap or return to the
+  app; the scan is remembered (`ys_alert_pending`, this phone, until the data
+  has it or 24 h); no timer. A push received while the app is open (native
+  `pushNotificationReceived`; no banner shows then) waits on top of Alerts
+  and the data catches up once, without moving the person. Pushes from
+  before carry only the url: same landing, car from the list. sw.js passes
+  the push's scan and cars to the page (postMessage, or the new window's hash
+  `#alert=..&scan=..&ac=..`, read once and cleared).
+- Alerts tab order (`alertsArrange`, the same elements moved): with watches,
+  the matching cars first ("Cars matching your watches", one summary line in
+  place of the three tiles, newest first, 10 then "Show all N cars"), then
+  "Your watches (N)" with "+ Add a vehicle" unfolding the form (Edit and a
+  link's prefill open it; Cancel and a saved Add fold it), the web's free
+  alert card under the list, then the explainer. Forecasts folded in a
+  `<details>` labelled with their own headline. Without watches: explainer
+  and open form first, as before.
+- Site Worker: data/inv/manifest.json and inventory_meta.json kept 30 s at
+  the edge (was 300); a separate commit, droppable. Helps the versions
+  already on phones, whose tap rides on that plain revalidation.
+- Counters: `watch-forecast/shown` unchanged (once a visit when a forecast
+  renders, now inside its fold); new `watch-forecast/open` (first unfold a
+  visit; the ops email does not read it yet). No other counter changed.
+
+**Reaches users:** the website at once on merge (sw jh-v227). The apps
+bundle the shell, so the new landing, the load fix and the cars-first tab
+reach app users only with the next store release (1.13.5, needs the owner's
+"ship"). 1.13.3 / 1.13.4 meanwhile: the new push keys are ignored; with the
+30 s edge copy their resume revalidation sees a new scan within half a
+minute of the deploy (their swap still waits for the whole scan).
+
+**Tests (branch head; Chromium only, WebKit not installed here, no device)**
+- New: `backend/test/alerts_arrival_e2e.mjs` 67/0 (the race, behind + Check
+  again with no polling, resume, boot with a remembered alert, the alerted
+  car's region with the first screen, web cold open, Alerts order with and
+  without watches incl. Edit/Cancel/Remove/free limit/Pro fields/focus kept,
+  folded forecast, rule 6); with `BASELINE_REF=5208e9c6` the old shell stays
+  on the old scan without the car. `alert_arrival_unit` 41/0;
+  `site-proxy/test/edge_ttl_unit` 11/0; `e2e-devices.sh` 78/0 (push carries
+  scan + cars; mock FCM now rejects non-string data like the real API).
+- `tools/regress.sh --quick`: 98 passed, 0 failed, 0 skipped.
+- Browser: share_watch 33, free_instant 30, recap_ask 35, funnel_events 128,
+  watch_forecast 32 (opens the fold now), free_email_alert_ui 118 (the card
+  is under the list, now after the matches), alert_freshness (python, new
+  landing) 15, cars_feed 144/0 (the 3 date-dependent failures did not show
+  today), no_gate 78, strip_guess 20, app_card 48, app_promo 198,
+  notable_trims 40, model_years 18, no_pick_models 11, car_search 49,
+  card_share 27, interchange (python) 43, all 0 failed. tab_retap 14/1:
+  "back to Cars ... scroll number within one row" 2320 vs 2250, identical on
+  origin/main (the same-car-same-place check passes).
+- ui_no_truncation on 34 screens (30 Alerts / Cars / first-view screens + 4
+  new: alerts-cars-first, alerts-add-open, alerts-from-alert-push,
+  alerts-from-alert-list; alerts-forecast now opens its folds) at 6 widths,
+  light/dark, 100/200%: 816 checks, 0 failures; origin/main on the same 30:
+  720, 0. The full run (where main has its 18 known failures) was not run.
+
+**Screens** (390 px, real 09:37 and 14:35 scans, Pro, 3 watches near Ogden):
+`ops/screens/alerts-fix-1201-{with-watches,watch-rows,forecast-open,add-open,from-alert,from-alert-behind}.png`;
+before (5208e9c6): `alerts-fix-1201-before-{from-alert,alerts-tab}.png` (the
+tap lands on "That car isn't in the current inventory", updated 5h ago).
+
+**Suggestions**
+- Scan workflow (hub; not touched here): run "Push inventory to API
+  backend" after GitHub Pages has deployed the pushed commit (wait for the
+  pages build of that SHA, about a minute). Then no app version, old or new,
+  gets an alert before its data is on the site.
+- `capacitor.config.json` PushNotifications `presentationOptions` ["badge",
+  "sound", "alert"]: today a push that arrives while the app is open shows no
+  banner on either platform (the app now puts the car on top of Alerts
+  quietly). Native, so with a release.
+- Ops email: read `watch-forecast/open` beside `/shown`.
+- Ship this shell in 1.13.5 (owner's "ship"); until then app users keep the
+  old landing.
