@@ -4276,3 +4276,27 @@ returning phone visitors with a place; phones only). Read in the ops email:
 - Android run 46498870752 stopped at "Set version" (versionCode 44 equal to
   the file); rerun 46500631983 with a blank code: versionCode 45 on the
   internal track, success; the workflow pushed the bump to main.
+
+## 2026-12-01 07:24 UTC owner: "1. Yes 2. Ship 3. Do whatever else you think": store trial LIVE, 1.13.4 shipped
+
+- **Store trial live.** Run 46596978865 (apply): Apple FREE_TRIAL ONE_WEEK
+  created in CAN and USA (read back). Google refused the offer over Ethiopia
+  ("Region code ET is not billable") at regions versions 2022/02 and 2025/03;
+  the workflow now takes `regions_version` and the script leaves out a region
+  Play cannot bill; run 46597372410: offer `free-trial-7d` created and ACTIVE
+  in 173 regions (ET left out). 1.13.3 already words it ("Try free for a week"
+  / "Then $8.99/mo. Cancel anytime.").
+- **1.13.4 shipped on the owner's "ship":** iOS run 46597474207 submitted
+  build 45 for review ("Successfully submitted the app for review"); Android
+  run 46597477490 committed versionCode 46 to production (status completed).
+  Notes: "New subscribers can try Pro free for 7 days. The Pro screen now
+  shows exactly what you'll pay and when, and once a trial starts, the date
+  it ends. Smaller fixes."
+- **Terms** now describe the Pro subscription and the free trial (the old
+  "Pro waitlist" paragraph was out of date); sw `jh-v226` (terms.html is in
+  the shell).
+- **Website trial stays off** (`STRIPE_TRIAL_DAYS = "0"`) until the owner
+  turns on Stripe's trial-ending reminder email and confirms the customer
+  portal allows cancelling; both are dashboard settings the hub cannot reach.
+- Next checks: App Review state (asc-status), first trial starts in the ops
+  email ("Free trials started"), and the Cars app card taps.
