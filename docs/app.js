@@ -14981,9 +14981,11 @@ function maybeAskForReview(reason) {
     const info = alertInfoFrom(data);
     openFromAlert(info.id, info);
   });
-  // A push that arrives while the app is open: the system shows no banner
-  // then, so the car waits on top of the Alerts tab and the list catches up
-  // once (alertReceivedInApp). The person is not moved.
+  // A push that arrives while the app is open: from 1.13.5 the phone shows
+  // it as a banner too (capacitor.config.json presentationOptions; before,
+  // none showed). Either way the car waits on top of the Alerts tab and the
+  // list catches up once (alertReceivedInApp). The person is not moved; a tap
+  // on the banner opens it like any alert (pushNotificationActionPerformed).
   PN.addListener('pushNotificationReceived', (n) => {
     try { alertReceivedInApp(alertInfoFrom((n && n.data) || {})); } catch (e) { /* never break the app */ }
   });

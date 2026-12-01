@@ -7,5 +7,10 @@
   },
   "server": {
     "allowNavigation": []
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "banner", "list"]
+    }
   }
 }
