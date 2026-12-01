@@ -112,5 +112,8 @@ eq('note: the scan is in, its region not yet', T.alertArrivalNote({ missing: 1, 
 eq('note: the whole scan is in, the car is not', T.alertArrivalNote({ missing: 1, scan: S, loaded: S, complete: true }), 'gone');
 eq('note: an old push (no scan), everything loaded, car gone', T.alertArrivalNote({ missing: 1, scan: null, loaded: S, complete: true }), 'gone');
 
+eq('a scan from the future (hand-made link) is dropped', T.alertInfoFromHash('#alert=x&scan=' + encodeURIComponent('2099-01-01T00:00:00Z')).scan, null);
+eq('a scan a few minutes ahead (phone clock) is kept', !!T.alertInfoFromHash('#alert=x&scan=' + encodeURIComponent(new Date(Date.now() + 600000).toISOString())).scan, true);
+
 console.log(failures ? `${failures} FAILURE(S), ${passes} passed` : `ALL PASS (${passes})`);
 process.exit(failures ? 1 : 0);

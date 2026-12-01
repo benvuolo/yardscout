@@ -4516,9 +4516,15 @@ function alertCleanCars(raw) {
     setOut: /^\d{4}-\d{2}-\d{2}$/.test(String(c.setOut || '')) ? String(c.setOut) : null,
   }));
 }
+/* A scan stamp, or null. One more than 6 h ahead of the phone's clock is
+ * dropped: a scan can't be from the future, and a hand-made #alert= link
+ * naming one would otherwise keep "hasn't reached the app yet" on screen
+ * (and a fetch past the caches on every open) for the 24 h a pending alert
+ * is kept. 6 h leaves room for a phone clock that is off. */
 function alertCleanScan(s) {
   s = String(s || '');
-  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s) && isFinite(Date.parse(s)) ? s : null;
+  const t = Date.parse(s);
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s) && isFinite(t) && t <= Date.now() + 6 * 3600 * 1000 ? s : null;
 }
 /* A push's data (native notification.data, the web push payload) as
  * {id, scan, cars}. Pure (tested). */
