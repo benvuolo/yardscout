@@ -1368,3 +1368,18 @@ North gained items in November by Ario's id sequence: held for a hub call
   17/0; tried against the real run list (found the covering deploy in 0-1 s).
   Cost: the API push (and alerts) now go out about 1.5-2 min after the scan
   commit instead of at once.
+
+## 2026-12-01 19:30 UTC (hub) Ewe Pullet - Garretson: the site now shows one page of ~114 cards
+
+- Since the 11-30 04:40 scan the reader gets 114 cars (was 1,128); STALE-KEEP
+  carries the 1,128 (open issue "1 yard not read for 12+ hours"). One look
+  from here: `?k=1&pagenum=1/2/3` all return the same page (same length, ~114
+  cards, the deck's only page link is pagenum=1). So it is the site, not a
+  page-size change on our side: either the yard trimmed its list to the
+  fresh set, or the deck is half-broken again (it showed "No Results" from
+  10-27 to 11-17, then came back on 11-29).
+- The carry stops after 30 scans from the 11-30 list change (about 12-05).
+  If the site still shows ~114 then, those are its real list. Ask for the
+  data workstream: decide before then whether to accept the 114 (and say so
+  in the yard note) or hold the yard as "waiting on the yard"; do not keep
+  serving 1,128 cars the yard no longer lists.
