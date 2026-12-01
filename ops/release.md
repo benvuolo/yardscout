@@ -325,3 +325,24 @@ Console permission to manage the app's products).
   no failure is on the Pro sheet.
 - Not run: the iOS build (no Xcode), the Android build (no SDK), any
   workflow.
+
+## 1.13.5 — dispatched 2026-12-01 16:40 UTC (owner, 2026-12-01: "ship")
+
+- What's in it: the Alerts fix (an alert opens Alerts with its car on top,
+  fetched past the caches; the car from the push until the list has it;
+  matching cars first, watches folded, "+ Add a vehicle"); a push that lands
+  while the app is open shows as a banner (capacitor.config.json
+  PushNotifications presentationOptions badge/sound/banner/list). Shell
+  sw `jh-v227`. Details: ops/design.md, ops/hub.md 2026-12-01.
+- Notes (both stores): "Tapping an alert now opens the car it found, even
+  right after a scan. The Alerts tab shows your matching cars first, and
+  alerts show as a banner while the app is open."
+- Android: run 46694047222, version_name 1.13.5, versionCode blank (47),
+  track production.
+- iOS: 1.13.4 (build 45) is IN_REVIEW (asc-status run 46694015986), and App
+  Store Connect takes one version in review at a time; submitting now would
+  pull 1.13.4. So: run 46694409963 builds 1.13.5 build 46 to TestFlight
+  (submit=false); once 1.13.4 is approved, submit build 46 with
+  `submit_only=true` (the owner's "ship" covers it). Scheduled check does it.
+- release-ios "Commit version bump" no longer fails when the version is
+  already in the file (3e82ffb1).
