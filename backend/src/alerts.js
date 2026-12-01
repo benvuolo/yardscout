@@ -660,6 +660,37 @@ export async function loadArrivals(env, since = null) {
   });
 }
 
+/* What an arrivals push carries besides its words (2026-12-01, the Orem
+ * 4Runner): the scan the cars are from and the first few cars themselves.
+ * The push can reach a phone before that scan's files reach it through the
+ * site's caches (the scan workflow pushes to the API about a minute before
+ * GitHub Pages has deployed the same data, and the site's edge keeps a file
+ * up to 5 minutes). With these the app fetches past the caches for exactly
+ * that scan, and shows the alerted car from the push until the list has it.
+ * Plain keys beside `url`; builds that do not know them ignore them, and
+ * `url` is unchanged. */
+export const ALERT_CARS_MAX = 3;
+const clip = (v, n) => (v == null || v === '' ? null : String(v).slice(0, n));
+/** Up to ALERT_CARS_MAX cars as the app shows them: {id, year, make, model,
+ * yard, row, setOut} (null where the arrival has nothing). Pure. */
+export function alertCars(list) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, ALERT_CARS_MAX).filter((v) => v && v.id != null).map((v) => ({
+    id: String(v.id).slice(0, 80),
+    year: Number.isFinite(+v.year) && +v.year > 1900 ? Math.floor(+v.year) : null,
+    make: clip(v.make, 40),
+    model: clip(v.model, 60),
+    yard: clip(v.location, 80),
+    row: clip(v.row, 20),
+    setOut: /^\d{4}-\d{2}-\d{2}$/.test(String(v.dateAdded || '')) ? String(v.dateAdded) : null,
+  }));
+}
+/** The commit's scan stamp when it is one (ISO time), else null. Pure. */
+export function alertScan(scan) {
+  const s = String(scan || '');
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/.test(s) && Number.isFinite(Date.parse(s)) ? s : null;
+}
+
 export function digestText(matches) {
   const lines = matches.slice(0, MAX_VEHICLES_PER_DIGEST).map((v) =>
     `${v.year || ''} ${v.make} ${v.model} — ${v.location}${v.row ? ` (row ${v.row})` : ''}`.trim());
@@ -949,7 +980,7 @@ async function emailDigest(env, email, matches, { weekly = false, sales = [], no
  * commit_budget.js); nothing is marked sent for them, so the next scan, which
  * carries the same 3 days of arrivals, finds the same cars. Users are taken
  * longest-unalerted first so a carried user leads the next scan. */
-export async function dispatchAlerts(env, arrivals) {
+export async function dispatchAlerts(env, arrivals, { scan = null } = {}) {
   const none = { users: 0, sends: 0, carried: 0, unchecked: 0 };
   if (!Array.isArray(arrivals) || !arrivals.length) return none;
 
@@ -1006,6 +1037,10 @@ export async function dispatchAlerts(env, arrivals) {
       // Deep link to the (first) alerted car — the app/PWA bypasses its
       // inventory cache on #alert= entry and focuses the card.
       url: '/#alert=' + encodeURIComponent(String(fresh[0].id)),
+      // The scan and the cars, as the app pushes carry them (devices.js
+      // alertCars); docs/sw.js hands them to the page.
+      ...(alertScan(scan) ? { scan: alertScan(scan) } : {}),
+      cars: alertCars(fresh),
     };
 
     const subs = (await env.DB.prepare(

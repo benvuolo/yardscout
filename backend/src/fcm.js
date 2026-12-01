@@ -96,16 +96,21 @@ async function accessToken(env) {
   return data.access_token;
 }
 
-/** Send one notification push. payload: {title, body, url?}. Returns
- * {ok, gone} — gone=true means FCM says the token is dead (UNREGISTERED /
- * app uninstalled) and the caller should clear it, mirroring sendApns. */
+/** Send one notification push. payload: {title, body, url?, scan?, cars?}.
+ * Returns {ok, gone} — gone=true means FCM says the token is dead
+ * (UNREGISTERED / app uninstalled) and the caller should clear it, mirroring
+ * sendApns. FCM data values are strings: `cars` goes as JSON text. */
 export async function sendFcm(env, deviceToken, payload) {
   try {
     const body = JSON.stringify({
       message: {
         token: deviceToken,
         notification: { title: payload.title, body: payload.body },
-        data: { url: payload.url || '/' },
+        data: {
+          url: payload.url || '/',
+          ...(payload.scan ? { scan: String(payload.scan) } : {}),
+          ...(Array.isArray(payload.cars) && payload.cars.length ? { cars: JSON.stringify(payload.cars) } : {}),
+        },
         android: {
           priority: 'HIGH',
           notification: { sound: 'default', default_sound: true },

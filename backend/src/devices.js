@@ -34,6 +34,7 @@ import { sendFcm, fcmConfigured, fcmSendCost } from './fcm.js';
 import { hasRoom, ownCap } from './commit_budget.js';
 import {
   watchMatches, digestText, digestUpsell, salesForWatches, fmtSaleRange, loadArrivals, sanitizeVpicFilters,
+  alertCars, alertScan,
 } from './alerts.js';
 import { sanitizeSaved } from './saved_alerts.js';
 import { countOk, FREE_INSTANT_METRIC } from './ops.js';
@@ -268,7 +269,7 @@ function parseInstant(row) {
  * finds the same cars) or 'unchecked' (no room even to look). Shared by Pro
  * and free instant so both use the same payload, dedupe table and token
  * pruning. */
-async function pushArrivals(env, d, watches, arrivals, { dry = false } = {}) {
+async function pushArrivals(env, d, watches, arrivals, { dry = false, scan = null } = {}) {
   const matched = arrivals.filter((v) => watches.some((w) => watchMatches(w, v)));
   if (!matched.length) return 'skip';
   if (!hasRoom(env, { svc: unseenCost(matched.length) })) return 'unchecked';
@@ -282,6 +283,9 @@ async function pushArrivals(env, d, watches, arrivals, { dry = false } = {}) {
     // cache on alert entry and opens the car's card (#alert= routes there).
     // Backward-compatible — shipped app versions ignore the url key.
     url: '/#alert=' + encodeURIComponent(String(fresh[0].id)),
+    // The scan these cars are from, and the cars (see alertCars).
+    ...(alertScan(scan) ? { scan: alertScan(scan) } : {}),
+    cars: alertCars(fresh),
   });
   if (res.deferred) return 'carry';
   if (!res.ok) return 'fail';
@@ -303,7 +307,7 @@ async function pushArrivals(env, d, watches, arrivals, { dry = false } = {}) {
  * `sendsBefore`); the admin test route runs both at once ('all').
  * Returns {devices, sends, freeInstant, carried, unchecked}: `carried`
  * devices had a new car and were not served, `unchecked` were not looked at. */
-export async function dispatchDeviceAlerts(env, arrivals, { phase = 'all', sendsBefore = 0 } = {}) {
+export async function dispatchDeviceAlerts(env, arrivals, { phase = 'all', sendsBefore = 0, scan = null } = {}) {
   const out = { devices: 0, sends: 0, freeInstant: 0, carried: 0, unchecked: 0 };
   if (!devicePushConfigured(env) || !Array.isArray(arrivals) || !arrivals.length) return out;
   const maxSends = ownCap(env, MAX_SENDS_PER_COMMIT);
@@ -315,7 +319,7 @@ export async function dispatchDeviceAlerts(env, arrivals, { phase = 'all', sends
       const watches = watchesOf(d);
       if (!watches) continue;
       const capHit = sends >= maxSends;
-      const r = await pushArrivals(env, d, watches, arrivals, { dry: cut || capHit });
+      const r = await pushArrivals(env, d, watches, arrivals, { dry: cut || capHit, scan });
       if (r === 'skip') continue;
       if (r === 'unchecked') { out.unchecked += list.length - i; break; }
       if (r === 'carry') {
@@ -453,7 +457,7 @@ export async function sendWeeklyDevicePushes(env) {
         ? digestText(fresh) + '\n' + (instantScopeLine(fresh, instant) || digestUpsell(fresh, { short: true }))
         : '') + salesLine,
       // Same deep-link contract as the instant path when there are arrivals.
-      ...(fresh.length ? { url: '/#alert=' + encodeURIComponent(String(fresh[0].id)) } : {}),
+      ...(fresh.length ? { url: '/#alert=' + encodeURIComponent(String(fresh[0].id)), cars: alertCars(fresh) } : {}),
     });
     if (res.ok) {
       devices++;
@@ -527,6 +531,7 @@ export async function dispatchFirstWatchCheckins(env, { now = Date.now() } = {})
       body: `${n} landed${within}: ${digestText(fresh.slice(0, 2)).replace(/\n/g, '; ')}${n > 2 ? ` and ${n - 2} more` : ''}. `
         + tierLine,
       url: '/#alert=' + encodeURIComponent(String(fresh[0].id)),
+      cars: alertCars(fresh),
     });
     if (res.deferred) { carried++; unchecked += rows.length - i - 1; break; }
     if (res.ok) {
@@ -548,7 +553,7 @@ export async function dispatchFirstWatchCheckins(env, { now = Date.now() } = {})
 export async function handleDeviceAlertsDispatchRun(req, env) {
   let body;
   try { body = await req.json(); } catch { return err(400, 'bad_json', 'Body must be JSON.'); }
-  const r = await dispatchDeviceAlerts(env, Array.isArray(body.arrivals) ? body.arrivals : []);
+  const r = await dispatchDeviceAlerts(env, Array.isArray(body.arrivals) ? body.arrivals : [], { scan: body.scan || null });
   return json(r);
 }
 

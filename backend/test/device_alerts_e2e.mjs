@@ -39,8 +39,10 @@ const arrival = (id, overrides = {}) => ({
   id, year: 1998, make: 'Toyota', model: '4Runner', row: '42',
   dateAdded: '2026-10-20', ...OGDEN, ...overrides,
 });
+let lastScan = null;   // the scan stamp of the latest commit (rides in the push as data.scan)
 const commit = (newArrivals) => api('/v1/admin/inventory/commit',
-  J(UPLOAD, { directory: { yards: [], scrapedAt: new Date().toISOString() }, manifest: {} , newArrivals }));
+  J(UPLOAD, { directory: { yards: [], scrapedAt: (lastScan = new Date().toISOString()) }, manifest: {} , newArrivals }));
+const carsOf = (s) => { try { return JSON.parse(s?.data?.cars || 'null'); } catch { return 'bad json'; } };
 const waitDispatch = () => new Promise((res) => setTimeout(res, 2500));
 
 /* ---- 1. register: a Pro Android device with one watch ---- */
@@ -85,6 +87,14 @@ if (proSends.length) {
   check('push carries a deep-link url in data', typeof proSends[0].data.url === 'string');
   check('deep link is the alert form with the vehicle id (#alert=<id>)',
     /^\/#alert=9001$/.test(proSends[0].data.url), proSends[0].data.url);
+  // 2026-12-01: the scan the car is from, and the car itself, so the app can
+  // fetch that scan past the caches and show the car while the list catches up.
+  check('push carries the commit\'s scan stamp (data.scan)', proSends[0].data.scan === lastScan, `${proSends[0].data.scan} vs ${lastScan}`);
+  const cars = carsOf(proSends[0]);
+  check('push carries the alerted car as JSON text (data.cars)',
+    Array.isArray(cars) && cars.length === 1 && cars[0].id === '9001' && cars[0].year === 1998 && cars[0].make === 'Toyota'
+      && cars[0].model === '4Runner' && cars[0].yard === OGDEN.location && cars[0].row === '42' && cars[0].setOut === '2026-10-20',
+    JSON.stringify(cars));
 }
 
 /* ---- 3. dedupe: same commit again → no second push ---- */
@@ -102,6 +112,9 @@ check('free device got the weekly recap', freeWeekly.length === 1, `got ${freeWe
 check('weekly recap is a digest, not an instant alert', /week/i.test(freeWeekly[0]?.title || ''), freeWeekly[0]?.title);
 check('weekly recap deep-links to the first arrival (#alert=<id>)',
   /^\/#alert=9001$/.test(freeWeekly[0]?.data?.url || ''), freeWeekly[0]?.data?.url);
+check('weekly recap carries its cars but no scan (its cars are not from one new scan)',
+  Array.isArray(carsOf(freeWeekly[0])) && carsOf(freeWeekly[0])[0]?.id === '9001' && freeWeekly[0]?.data?.scan === undefined,
+  JSON.stringify(freeWeekly[0]?.data));
 check('pro device skipped by weekly digest', sent.filter((s) => s.token === proToken).length === 1);
 
 r = await api('/v1/admin/device-digest/run', { method: 'POST', headers: ADMIN });

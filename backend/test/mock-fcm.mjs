@@ -107,6 +107,10 @@ createServer((req, res) => {
       try { msg = JSON.parse(body).message || {}; } catch { msg = {}; }
       const tok = String(msg.token || '');
       if (!tok) return ferr(res, 400, 'INVALID_ARGUMENT', 'message.token required', 'INVALID_ARGUMENT');
+      // Like the real API: every message.data value must be a string.
+      if (msg.data && Object.values(msg.data).some((v) => typeof v !== 'string')) {
+        return ferr(res, 400, 'INVALID_ARGUMENT', "Invalid value at 'message.data' (not a string)", 'INVALID_ARGUMENT');
+      }
       if (tok.includes('dead-token')) {
         return ferr(res, 404, 'NOT_FOUND', 'Requested entity was not found.', 'UNREGISTERED');
       }

@@ -53,8 +53,11 @@ export function apnsConfigured(env) {
   return !!(env.APNS_TEAM_ID && env.APNS_KEY_ID && env.APNS_BUNDLE_ID && env.APNS_P8);
 }
 
-/** Send one alert push. payload: {title, body, url?}. Returns {ok, gone} —
- * gone=true means the token is dead (app deleted) and should be cleared. */
+/** Send one alert push. payload: {title, body, url?, scan?, cars?}. Returns
+ * {ok, gone} — gone=true means the token is dead (app deleted) and should be
+ * cleared. `scan` (the scan's ISO time) and `cars` (devices.js alertCars) ride
+ * as top-level keys beside `url`; the app reads them from the notification's
+ * data, and builds that predate them ignore them. */
 export async function sendApns(env, deviceToken, payload) {
   try {
     const host = (env.APNS_ENV || 'production') === 'sandbox'
@@ -72,6 +75,8 @@ export async function sendApns(env, deviceToken, payload) {
       body: JSON.stringify({
         aps: { alert: { title: payload.title, body: payload.body }, sound: 'default' },
         url: payload.url || '/',
+        ...(payload.scan ? { scan: String(payload.scan) } : {}),
+        ...(Array.isArray(payload.cars) && payload.cars.length ? { cars: payload.cars } : {}),
       }),
     });
     if (r.ok) { await countOk(env, 'apns'); return { ok: true, gone: false }; }

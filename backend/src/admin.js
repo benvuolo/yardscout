@@ -102,7 +102,9 @@ export async function handleCommit(req, env, ctx) {
   }
   // Alert dispatch runs after the response goes out: the scan workflow
   // shouldn't wait on (or fail because of) notification sends.
-  if (ctx) ctx.waitUntil(runCommitDispatch(env, benv, budget, { newArrivals, saleEvents }));
+  // scan: this commit's scan stamp, carried in the arrival pushes so the app
+  // can fetch exactly that scan past the caches (devices.js alertCars).
+  if (ctx) ctx.waitUntil(runCommitDispatch(env, benv, budget, { newArrivals, saleEvents, scan: directory.scrapedAt }));
 
   return json({
     ok: true, shards: keep.size, pruned: orphans.length,
@@ -121,7 +123,7 @@ export async function handleCommit(req, env, ctx) {
  * push last. Never throws. Ends with ONE batched write of the send counters.
  *
  * Step names are the keys of ops.js COMMIT_STEPS. */
-export async function runCommitDispatch(env, benv, budget, { newArrivals, saleEvents } = {}) {
+export async function runCommitDispatch(env, benv, budget, { newArrivals, saleEvents, scan = null } = {}) {
   const arrivals = Array.isArray(newArrivals) ? newArrivals : [];
   const step = async (name, failLabel, fn, line) => {
     budget.step = name;
@@ -154,10 +156,10 @@ export async function runCommitDispatch(env, benv, budget, { newArrivals, saleEv
     let proDeviceSends = 0;
     if (arrivals.length) {
       // 1. Pro accounts on the web: push, or the email fallback.
-      await step('pro-webpush', 'alert dispatch', () => dispatchAlerts(benv, arrivals),
+      await step('pro-webpush', 'alert dispatch', () => dispatchAlerts(benv, arrivals, { scan }),
         (r) => `alerts: ${r.users} users notified, ${r.sends} sends`);
       // 2. Pro app devices.
-      const d = await step('pro-device', 'device alert dispatch', () => dispatchDeviceAlerts(benv, arrivals, { phase: 'pro' }),
+      const d = await step('pro-device', 'device alert dispatch', () => dispatchDeviceAlerts(benv, arrivals, { phase: 'pro', scan }),
         (r) => `device alerts: ${r.devices} devices pushed, ${r.sends} sends`);
       proDeviceSends = (d && d.sends) || 0;
       // 3. Web Pro members with email alerts on: one digest email per user.
@@ -194,7 +196,7 @@ export async function runCommitDispatch(env, benv, budget, { newArrivals, saleEv
     // ---- the free tier, from what Pro left ----
     if (arrivals.length) {
       // 8. Free app devices' one instant watch.
-      await step('free-instant', 'free instant dispatch', () => dispatchDeviceAlerts(benv, arrivals, { phase: 'free', sendsBefore: proDeviceSends }),
+      await step('free-instant', 'free instant dispatch', () => dispatchDeviceAlerts(benv, arrivals, { phase: 'free', sendsBefore: proDeviceSends, scan }),
         (r) => `free instant alerts: ${r.freeInstant} devices pushed, ${r.sends} sends`);
     }
     // 9. One-time first-watch check-in for new free app users (after
