@@ -287,6 +287,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add ios/App/App.xcodeproj/project.pbxproj
+          # The file may already carry this version (set by hand before the
+          # run): nothing to commit is not a failure (2026-11-30 run 46498865366).
+          if git diff --cached --quiet; then echo "version already in the file; nothing to commit"; exit 0; fi
           git commit -m "chore(release): iOS ${{ steps.ver.outputs.mv }} build ${{ steps.ver.outputs.bn }}${{ github.event.inputs.submit == 'true' && ' (submitted)' || ' (TestFlight)' }}"
           for attempt in 1 2 3 4; do
             git -c rebase.autoStash=true pull --rebase origin "$SOURCE_REF" && git push origin "HEAD:$SOURCE_REF" && exit 0
