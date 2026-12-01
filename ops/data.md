@@ -1357,3 +1357,14 @@ North gained items in November by Ario's id sequence: held for a hub call
   the sha is success), then about 30 s more for the edge copy; then push. On
   timeout, push anyway and say so in the run log. Ask GitHub, not
   yardscout.io: no polling of our own site (standing rule).
+- **Done by the hub 2026-12-01 (owner: "do what you think for the
+  suggestion"):** `tools/wait_pages_deployed.py` + a scan.yml step "Wait for
+  GitHub Pages to deploy this scan" between the commit and the API push.
+  Reads the Actions run list (job token, `actions: read`); done when a
+  successful "pages build and deployment" run is for the scan's commit or a
+  later one on main; then 35 s for the edge copy; up to 6 min, then pushes
+  anyway with a warning; `continue-on-error`, never fails the scan. Only runs
+  when the scan pushed a commit. Tests: `tools/test_wait_pages_deployed.py`
+  17/0; tried against the real run list (found the covering deploy in 0-1 s).
+  Cost: the API push (and alerts) now go out about 1.5-2 min after the scan
+  commit instead of at once.

@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: write
+  actions: read   # tools/wait_pages_deployed.py reads the Pages run list
 
 concurrency:
   group: junkyard-scan
@@ -72,6 +73,7 @@ jobs:
         run: python scraper/junkyard_scraper.py --save --all --national --independents --decode-vins-incremental
 
       - name: Commit and push inventory
+        id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -143,7 +145,21 @@ jobs:
               echo "::error::could not push scan results after 6 attempts"
               exit 1
             fi
+            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           fi
+
+      # Alerts go out from the API push below. Wait for GitHub Pages to deploy
+      # this scan first (and 35 s for the site's edge copy), so a phone that
+      # taps an alert at once finds the car (2026-12-01, the Orem 4Runner: the
+      # alert reached the phone 40 s before Pages had the data). Asks GitHub,
+      # not yardscout.io. Up to 6 min; never fails the scan.
+      - name: Wait for GitHub Pages to deploy this scan
+        if: steps.commit.outputs.sha != ''
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/wait_pages_deployed.py --sha "${{ steps.commit.outputs.sha }}"
 
       # Push the same build to the API backend (Cloudflare Worker + D1) so the
       # tier-aware API serves identical data. No-op until the owner configures
