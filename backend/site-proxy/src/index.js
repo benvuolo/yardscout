@@ -84,6 +84,20 @@ function wellKnown(body) {
   return new Response(body, { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=3600' } });
 }
 
+/* How long this Worker's edge keeps an upstream file (seconds). 300 for
+ * everything, except the two small files that say which scan is current
+ * (2026-12-01, the Orem 4Runner alert): an alert can reach a phone while the
+ * edge still holds the previous scan's manifest, and the app's plain
+ * revalidation of it ('no-cache') is answered from that copy. 30 s keeps the
+ * origin shielded (at most two ~130 KB fetches a minute per edge location;
+ * no extra Worker requests) and lets
+ * a new scan show within half a minute of GitHub Pages deploying it, also in
+ * the app versions already on phones. The shards themselves are fetched by
+ * their scan (?v=<scrapedAt>) and keep 300. Pure (tested). */
+export function edgeCacheTtl(pathname) {
+  return /^\/data\/(inv\/manifest\.json|inventory_meta\.json)$/.test(String(pathname || '')) ? 30 : 300;
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -158,7 +172,7 @@ export default {
     const r = await fetch(upstream, {
       method: req.method,
       headers: { accept: req.headers.get('accept') || '*/*' },
-      cf: { cacheTtl: 300, cacheEverything: true },
+      cf: { cacheTtl: edgeCacheTtl(url.pathname), cacheEverything: true },
     });
     const h = new Headers(r.headers);
     h.set('access-control-allow-origin', '*');

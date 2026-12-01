@@ -1561,13 +1561,51 @@ const SCREENS = [
     });
     await page.waitForFunction(() => document.querySelectorAll('#alert-watchlist .ysf-compact').length >= 1, null, { timeout: 15000 })
       .catch(() => { throw new Error('no compact forecast under the watch rows (arrivals data missing?)'); });
+    // Folded since 2026-12-01: checked folded and unfolded (the folds open here).
+    await page.evaluate(() => document.querySelectorAll('#alert-watchlist .wf-fold:not([hidden])').forEach(d => { d.open = true; }));
     await settle(page, 300);
     await page.evaluate(() => { const g = document.getElementById('alert-watchlist'); g.scrollIntoView(); window.scrollBy(0, -90); });
   }, async (page) => { await page.evaluate(() => {
     if (window.__wlWas2 != null) localStorage.setItem('yardscout_watchlist', window.__wlWas2); else localStorage.removeItem('yardscout_watchlist');
     window.__wlWas2 = undefined;
+    _wfOpen.clear();
     renderAlerts();
   }); }],
+  // Alerts tab, cars first (2026-12-01): with watches, the matches lead, the
+  // watch rows follow with "+ Add a vehicle" (and the form it opens), and an
+  // alert's car leads the matches: from the push (scan not here yet: the
+  // line and "Check again") or from the list. Long names on purpose.
+  ...[['alerts-cars-first', 'none'], ['alerts-add-open', 'add'], ['alerts-from-alert-push', 'push'], ['alerts-from-alert-list', 'list']].map(([name, kind]) => [name, async (page) => {
+    await page.evaluate((kind) => {
+      window.__wlWas3 = localStorage.getItem('yardscout_watchlist');
+      const c = { lat: 37.35, lng: -121.89 };
+      const w = (make, model, i) => ({ make, model, yrMin: null, yrMax: null, matchOnly: false, radiusMi: 100, ...c, driveFilter: '', trimFilter: '', addedAt: `2026-11-0${i}T10:00:00.000Z~cf0${i}` });
+      localStorage.setItem('yardscout_watchlist', JSON.stringify([w('Toyota', 'Camry', 1), w('Mercedes-Benz', 'Sprinter 2500', 2)]));
+      const hit = liveInventory.find(v => watchlistMatches(loadWatchlist()[0], v));
+      if (kind === 'push') {
+        alertArrivalSet({ id: 'zz-layout-1', scan: new Date(Date.now() + 3600e3).toISOString(),
+          cars: [{ id: 'zz-layout-1', year: 2007, make: 'Mercedes-Benz', model: 'Sprinter 2500 Cargo Van High Roof', yard: 'Pick-n-Pull - Rancho Cordova (Premium)', row: '1042', setOut: new Date().toISOString().slice(0, 10) }] });
+      } else if (kind === 'list') {
+        if (!hit) throw new Error('no Camry near the test place to alert on');
+        alertArrivalSet({ id: String(hit.id), scan: null, cars: [] });
+      }
+      document.querySelector('.tab[data-tab="alerts"]').click();
+      renderAlerts();
+      if (kind === 'add') alertsAddOpen(true);
+      const want = kind === 'push' ? '#alert-arrival .alert-push-card' : kind === 'list' ? '#alert-arrival .car-card[data-vkey]' : '#alert-matches-grid .car-card';
+      if (!document.querySelector(want)) throw new Error('not rendered: ' + want);
+      if (kind === 'push' && !document.querySelector('#alert-arrival [data-act="aa-check"]')) throw new Error('no Check again');
+      if (kind === 'add') { const s = document.getElementById('alert-watches-sec'); window.scrollTo(0, s.getBoundingClientRect().top + window.scrollY - 90); } else window.scrollTo(0, 0);
+    }, kind);
+    await settle(page, 400);
+  }, async (page) => { await page.evaluate(() => {
+    if (window.__wlWas3 != null) localStorage.setItem('yardscout_watchlist', window.__wlWas3); else localStorage.removeItem('yardscout_watchlist');
+    window.__wlWas3 = undefined;
+    alertArrival = null;
+    localStorage.removeItem('ys_alert_pending');
+    _alertAddOpen = false;
+    renderAlerts();
+  }); }]),
   // Free instant alert (apps, 2026-11-16): the marked watch and the one-tap
   // move on the others. The app-shell state is forced (freeInstantOn) because
   // this guard runs the web build; the markup is the apps' own.
