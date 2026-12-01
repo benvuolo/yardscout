@@ -447,6 +447,8 @@ try {
       drive: document.getElementById('alert-drive').disabled, trim: document.getElementById('alert-trim').disabled }));
     check('7 + Add a vehicle: the form opens under "Your watches", Make focused', op.panel && op.focus && op.exp === 'true' && op.label === 'Close' && op.under, JSON.stringify(op));
     check('7 free: drivetrain and trim stay Pro (disabled)', op.drive && op.trim, JSON.stringify(op));
+    check('7 a re-render (a background load landing) keeps the open form and its focus',
+      await v.page.evaluate(() => { renderAlerts(); return document.activeElement === document.getElementById('alert-make') && !document.getElementById('alert-add-panel').hidden; }));
     await v.shot('alerts-fix-1201-add-open');
     await v.page.click('#alert-add-open');
     check('7 Close folds it again', await v.page.evaluate(() => document.getElementById('alert-add-panel').hidden));

@@ -12102,18 +12102,25 @@ function alertsArrange(has) {
   whead.hidden = !has;
   addBtn.setAttribute('aria-expanded', String(has && open));
   addBtn.textContent = has && open ? 'Close' : '+ Add a vehicle';
+  addBtn.classList.toggle('btn-primary', !(has && open));   // "Close" is the quiet button
   const mh = $('alert-matches-h');
   if (mh) mh.textContent = has ? 'Cars matching your watches' : 'Current matches in yard';
+  // Nodes move only when out of place: moving one blurs a field being typed
+  // in inside it, and the tab re-renders when a background load lands.
+  const inOrder = (parent, nodes) => nodes.every((n, i) => n.parentNode === parent
+    && (!i || !!(nodes[i - 1].compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING)));
   if (has) {
     if (arrival.parentNode !== msec || arrival.nextElementSibling !== grid) msec.insertBefore(arrival, grid);
     if (panel.parentNode !== wsec || panel.nextElementSibling !== wl) wsec.insertBefore(panel, wl);
     // matches, watches (head, form, list, free alert), explainer, then "How alerts reach you"
-    for (const n of [msec, wsec, intro]) tab.insertBefore(n, how);
+    if (!inOrder(tab, [msec, wsec, intro, how])) for (const n of [msec, wsec, intro]) tab.insertBefore(n, how);
   } else {
-    const first = document.getElementById('watch-intent');
-    tab.insertBefore(arrival, first && first.parentNode === tab ? first.nextSibling : tab.firstChild);
+    if (!inOrder(tab, [arrival, intro])) {
+      const first = document.getElementById('watch-intent');
+      tab.insertBefore(arrival, first && first.parentNode === tab ? first.nextSibling : tab.firstChild);
+    }
     // explainer, open form, (empty) list, matches, then "How alerts reach you"
-    for (const n of [intro, panel, wsec, msec]) tab.insertBefore(n, how);
+    if (!inOrder(tab, [intro, panel, wsec, msec, how])) for (const n of [intro, panel, wsec, msec]) tab.insertBefore(n, how);
   }
 }
 function alertsAddOpen(open, { focus = false } = {}) {
