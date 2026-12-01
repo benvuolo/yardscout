@@ -353,3 +353,18 @@ Console permission to manage the app's products).
   TestFlight, bump 9626583f (the new commit-step guard was not needed).
   Submission waits for 1.13.4 to leave review (checks 23:30 UTC today and
   12-02 15:00 UTC).
+- 2026-12-01 17:28 UTC owner: "remove 1.13.4, just do 1.13.5 and ill
+  expadite it". Submit run 46699831810 never got a macOS runner (twice);
+  release-ios now runs submit_only on ubuntu-latest (23d3f485: conditional
+  runs-on, perl version bump, fastlane installed when missing). Run
+  46703061694: withdrew the IN_REVIEW 1.13.4 submission (HTTP 200), deliver
+  renamed the editable version to 1.13.5, attached build 46, notes below,
+  "Successfully submitted the app for review". asc-status: 1.13.5
+  WAITING_FOR_REVIEW build 46; 1.13.3 stays live until 1.13.5 is approved
+  (automatic release). iOS never ships 1.13.4.
+- iOS notes (covers 1.13.4 too): "New subscribers can try Pro free for 7
+  days, and the Pro screen shows exactly what you'll pay and when. Tapping an
+  alert now opens the car it found, even right after a scan. The Alerts tab
+  shows your matching cars first, and alerts show as a banner while the app
+  is open."
+- The owner requests the expedited review with Apple.
