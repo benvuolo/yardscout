@@ -4316,3 +4316,28 @@ returning phone visitors with a place; phones only). Read in the ops email:
   Alerts shows matching cars first for people with watches, forecasts
   folded, add form behind "+ Add a vehicle". Reaches app users with the next
   release (1.13.5, needs the owner's "ship"); the website gets it on merge.
+- 2026-12-01 ~16:00 UTC: merged (c335953a + 6ca4a319, sw jh-v227). Review:
+  push data is length-capped and type-checked in the backend (alertCars) and
+  again in the app (alertCleanCars); every field is escaped where drawn. Hub
+  added one guard: a scan stamp more than 6 h ahead is dropped, so a
+  hand-made `#alert=..&scan=2099..` link can't hold "hasn't reached the app
+  yet" (and a fetch past the caches per open) for the 24 h a pending alert
+  is kept. A hand-made link can still show a fake "From your alert" card
+  (plain text, capped lengths, no links); accepted.
+- Tests on the merge: regress --quick 98/0/0; alerts_arrival, watch_forecast,
+  free_email_alert_ui, app_card (unit+e2e), free_instant, share_watch (unit+
+  e2e), funnel_events, edge_ttl_unit, e2e-devices all pass; alert_arrival_unit
+  43/0. tab_retap 1 fail (scroll 2320 vs 2250), same on origin/main.
+  cars_feed failed once ("the token rides along", free alert signup), passed
+  144/0 on rerun and 144/0 on origin/main: a timing flake, not this change.
+  alert_freshness_e2e.py skipped (no python Playwright here; the builder ran
+  it 15/0 in a scratch env).
+- Reaches: website, backend push fields and the 30 s edge copy at once.
+  Apps: 1.13.5 (needs the owner's "ship"); 1.13.4 is in App Review.
+- Builder suggestions, hub's take:
+  1. Scan workflow sends the API push only after Pages has deployed that
+     commit: recommended (fixes it for every app version already on phones).
+     It's the scan workflow (data workstream); noted in ops/data.md.
+  2. capacitor `presentationOptions` so a push shows a banner while the app
+     is open: recommended for 1.13.5 (native; ships with the release).
+  3. Ops email reads `watch-forecast/open`: small; later.

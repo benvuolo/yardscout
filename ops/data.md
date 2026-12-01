@@ -1343,3 +1343,17 @@ North gained items in November by Ario's id sequence: held for a hub call
 - Search leads are thin now: a state-by-state and platform-wording pass
   found one fresh, allowed yard. Leads that failed are listed in
   `scraper/INDEPENDENT_YARDS.md` "2026-11-30 (later)".
+
+## 2026-12-01 (hub) asked of the scan workflow: push to the API only after Pages has deployed the commit
+
+- The owner's Orem 4Runner alert (ops/hub.md, 2026-12-01): `scan.yml` pushes
+  the commit and then "Push inventory to API backend" right away; the alert
+  pushes go out ~14:36:40, Pages deployed the same data 14:37:18, and the
+  site's edge kept the old manifest up to 5 min more (now 30 s). Apps already
+  on phones (1.13.3 / 1.13.4) open the old list when tapped that early.
+- Ask: before the API push step, wait (bounded, e.g. up to 5 min, checking
+  every 15 s) until `https://yardscout.io/data/inv/manifest.json?t=<now>`
+  names this scan's `scrapedAt`; then push. On timeout, push anyway and say
+  so in the run log. One request per 15 s to our own site inside the scan
+  job is not a polling loop against yardscout.io in the forbidden sense, but
+  keep it bounded and once per scan.
