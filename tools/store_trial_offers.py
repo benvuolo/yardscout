@@ -148,6 +148,16 @@ def play_offer_body(base_plan: dict, product_id: str, duration: str) -> dict:
     return body
 
 
+def drop_region(body: dict, code: str) -> bool:
+    """Remove one region from a Play offer body (its availability and every
+    phase's prices); pure. True when something was removed."""
+    before = len(body.get("regionalConfigs") or [])
+    body["regionalConfigs"] = [c for c in body.get("regionalConfigs") or [] if c.get("regionCode") != code]
+    for ph in body.get("phases") or []:
+        ph["regionalConfigs"] = [c for c in ph.get("regionalConfigs") or [] if c.get("regionCode") != code]
+    return len(body["regionalConfigs"]) < before
+
+
 def latest_regions_version(error_text: str) -> str | None:
     """Play names the latest regions version in some 400s ("versionId=2025/03")."""
     m = re.search(r"versionId=(\d{4}/\d{2})", error_text or "")
@@ -318,12 +328,26 @@ def google(apply: bool, duration: str, regions_version: str, base_plan_id: str |
         return True
     if plan["action"] == "create":
         version = regions_version
-        for attempt in (1, 2):
+        dropped: list = []
+        attempt = 0
+        while True:
+            attempt += 1
             r = requests.post(f"{base}/basePlans/{bid}/offers", headers=H, timeout=60, data=json.dumps(body),
                               params={"offerId": OFFER_ID, "regionsVersion.version": version})
             if r.status_code == 200:
-                print(f"GOOGLE: created {OFFER_ID} (state {r.json().get('state')}), regions version {version}")
+                print(f"GOOGLE: created {OFFER_ID} (state {r.json().get('state')}), regions version {version}"
+                      + (f"; left out (Play does not bill them at this version): {','.join(dropped)}" if dropped else ""))
                 break
+            # 2026-12-01: Play refused the whole offer over one region ("Region
+            # code ET is not billable at the specified regions version"). An
+            # offer may cover fewer regions than its base plan, so leave such a
+            # region out and try again (at most 20 times).
+            m = re.search(r"Region code ([A-Z]{2}) is not billable", r.text or "")
+            if r.status_code == 400 and m and len(dropped) < 20 and drop_region(body, m.group(1)):
+                dropped.append(m.group(1))
+                print(f"GOOGLE: Play does not bill {m.group(1)} at regions version {version}; leaving it out of the offer")
+                attempt -= 1
+                continue
             newer = latest_regions_version(r.text)
             if not newer and r.status_code == 400 and "not billable at the specified regions version" in r.text:
                 print(f"GOOGLE: regions version {version} is older than the base plan's regions; "
