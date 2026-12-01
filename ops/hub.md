@@ -4300,3 +4300,19 @@ returning phone visitors with a place; phones only). Read in the ops email:
   portal allows cancelling; both are dashboard settings the hub cannot reach.
 - Next checks: App Review state (asc-status), first trial starts in the ops
   email ("Free trials started"), and the Cars app card taps.
+
+## 2026-12-01 14:46 UTC owner's screen recording: 4Runner alert in Orem not in the app; Alerts tab buries the cars
+
+- The car is real: utpap-orem-K032214, 1997 Toyota 4Runner, Utah Pic-A-Part
+  Orem, row 404, set out 11-30. First in the scan published 14:36 UTC (Pages
+  deployed 14:37); not in the 09:37 data. The owner opened the app about
+  14:42 UTC from the push and the header said "SCANNED 5H AGO": the app still
+  had the 09:37 data. Cause: the push goes out before the new data is
+  reachable through the caches, and tapping it opens the old list.
+- Alerts tab: the watchlist explainer and full add form come first, then
+  each watch with its forecast chart, and the matching cars only after that.
+- App builder started on `app/alerts-fix-1201`: open-from-alert refetches
+  past the caches once and shows the alerted car from the push at the top;
+  Alerts shows matching cars first for people with watches, forecasts
+  folded, add form behind "+ Add a vehicle". Reaches app users with the next
+  release (1.13.5, needs the owner's "ship"); the website gets it on merge.
