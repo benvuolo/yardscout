@@ -25,6 +25,9 @@ on:
       play_duration:
         description: "Play free phase length (P1W reads as '1 week' in 1.13.3; P7D if Play refuses P1W)"
         default: "P1W"
+      regions_version:
+        description: "Play regions version for the offer (2026-12-01: 2022/02 refused, the base plan bills regions added later)"
+        default: "2025/03"
 
 permissions:
   contents: read
@@ -48,9 +51,11 @@ jobs:
           STORE: ${{ github.event.inputs.store }}
           APPLY: ${{ github.event.inputs.apply }}
           PLAY_DURATION: ${{ github.event.inputs.play_duration }}
+          REGIONS_VERSION: ${{ github.event.inputs.regions_version }}
         run: |
           case "$STORE" in both|apple|google) ;; *) echo "store must be both, apple or google"; exit 1 ;; esac
           case "$PLAY_DURATION" in P1W|P7D) ;; *) echo "play_duration must be P1W or P7D"; exit 1 ;; esac
-          ARGS=(--store "$STORE" --play-duration "$PLAY_DURATION")
+          case "$REGIONS_VERSION" in [0-9][0-9][0-9][0-9]/[0-9][0-9]) ;; *) echo "regions_version must look like 2025/03"; exit 1 ;; esac
+          ARGS=(--store "$STORE" --play-duration "$PLAY_DURATION" --regions-version "$REGIONS_VERSION")
           if [ "$APPLY" = "true" ]; then ARGS+=(--apply); fi
           python3 tools/store_trial_offers.py "${ARGS[@]}"

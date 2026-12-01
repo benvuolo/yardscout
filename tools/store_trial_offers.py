@@ -325,6 +325,9 @@ def google(apply: bool, duration: str, regions_version: str, base_plan_id: str |
                 print(f"GOOGLE: created {OFFER_ID} (state {r.json().get('state')}), regions version {version}")
                 break
             newer = latest_regions_version(r.text)
+            if not newer and r.status_code == 400 and "not billable at the specified regions version" in r.text:
+                print(f"GOOGLE: regions version {version} is older than the base plan's regions; "
+                      f"rerun with a newer --regions-version")
             if attempt == 1 and r.status_code == 400 and newer and newer != version:
                 print(f"GOOGLE: Play asks for regions version {newer} (sent {version}); retrying once")
                 version = newer
