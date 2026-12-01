@@ -42,7 +42,9 @@ STRIPE_PRICE_PRO = "price_1UShwjITsj7pDGFWNBNeEXR8"
 # (today's "Get Pro" checkout). Before "7": Stripe dashboard → Settings →
 # Billing → Subscriptions and emails → trial-ending reminder email ON (card
 # network rule for trials), and the customer portal allows cancelling.
-STRIPE_TRIAL_DAYS = "0"
+# ON since 2026-12-01 (owner: "stripe settings are done, turn on the web
+# trial"; both dashboard settings done by the owner).
+STRIPE_TRIAL_DAYS = "7"
 # iOS StoreKit expectations for /api/ent/verify-ios.
 IOS_BUNDLE_ID = "com.benvuolo.yardscout"
 IOS_PRODUCT_ID = "yardscout_pro_monthly"
