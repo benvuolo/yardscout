@@ -6,10 +6,14 @@
      scrapedAt does NOT refetch (threshold respected).
   2. alert entry, warm — openFromAlert(id) (what the native notification-tap
      listener and the SW 'open-alert' message call) bypasses the cache,
-     refetches, and focuses the alerted car's card even when that car is
-     missing from the stale in-memory copy (the 19:44 4Runner incident).
-  3. alert entry, cold — launching on #alert=<id> normalizes to #car=<id>,
-     fetches past the cache, and lands on the card.
+     refetches, and shows the alerted car on top of the Alerts tab even when
+     that car is missing from the stale in-memory copy (the 19:44 4Runner
+     incident; since 2026-12-01 the landing is the Alerts tab, not the
+     Cars tab's #car= focus).
+  3. alert entry, cold — launching on #alert=<id> clears the hash, fetches
+     past the cache, and lands on the Alerts tab with the car on top.
+  (The race with a resume revalidation, the push's scan and cars, and the
+  edge cache are in alerts_arrival_e2e.mjs.)
 
 The static server serves docs/ as-is but owns the inventory: the full
 inventory_live.json AND the radius-first shards under /data/inv/ (built from
@@ -205,11 +209,11 @@ def main():
               wait_for(page, "liveInventory.some(v => String(v.id) === '777')"),
               f"hits {boot_hits}→{len(Handler.hits)}")
         check("alert entry hit the network", len(Handler.hits) > boot_hits)
-        check("hash normalized to the #car= focus form",
-              page.evaluate("location.hash") == "#car=777", page.evaluate("location.hash"))
-        check("focused view shows exactly the alerted car",
-              wait_for(page, "document.querySelectorAll('#live-grid .car-card').length === 1"
-                             " && !!document.querySelector('#live-grid .car-card[data-eid=\"777\"]')"))
+        check("alert entry opens the Alerts tab, no #car= focus left behind",
+              page.evaluate("document.getElementById('tab-alerts').classList.contains('active') && !location.hash"),
+              page.evaluate("location.hash"))
+        check("the alerted car is on top of the Alerts tab (from the list)",
+              wait_for(page, "!!document.querySelector('#alert-arrival .car-card[data-vkey=\"777\"]')"))
         ctx.close()
 
         # ── 3. cold alert entry: launch on #alert=<id> ───────────────────────
@@ -219,10 +223,11 @@ def main():
         page.goto(WEB + "/#alert=777")
         check("cold #alert= launch loads inventory",
               wait_for(page, "typeof liveLoaded !== 'undefined' && liveLoaded"))
-        check("cold launch normalized hash to #car=",
-              page.evaluate("location.hash") == "#car=777", page.evaluate("location.hash"))
-        check("cold launch lands on the alerted car's card",
-              wait_for(page, "!!document.querySelector('#live-grid .car-card[data-eid=\"777\"]')"))
+        check("cold launch clears the #alert= hash",
+              page.evaluate("location.hash") == "", page.evaluate("location.hash"))
+        check("cold launch lands on the Alerts tab with the alerted car on top",
+              wait_for(page, "document.getElementById('tab-alerts').classList.contains('active')"
+                             " && !!document.querySelector('#alert-arrival .car-card[data-vkey=\"777\"]')"))
         check("cold launch fetched from the network", len(Handler.hits) >= 1)
         ctx.close()
 

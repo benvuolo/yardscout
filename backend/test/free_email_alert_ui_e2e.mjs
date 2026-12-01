@@ -174,9 +174,11 @@ try {
       return !!intro && intro.nextElementSibling && intro.nextElementSibling.id === 'alerts-free-email-copy' && !intro.querySelector('#alerts-free-email-copy') && !/emailed/.test(intro.innerText);
     }));
     let c = await v.card();
-    check('the card is under the watchlist, before the matches', c.shown && await v.page.evaluate(() => {
+    // 2026-12-01: with watches the matching cars come first in the tab, so
+    // the card (still right under the watch list) now follows the matches.
+    check('the card is under the watchlist (after the matches, which lead the tab for someone with watches)', c.shown && await v.page.evaluate(() => {
       const el = document.getElementById('free-alert');
-      return el.previousElementSibling.id === 'alert-watchlist' && !!(el.compareDocumentPosition(document.getElementById('alert-matches-grid')) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return el.previousElementSibling.id === 'alert-watchlist' && !!(el.compareDocumentPosition(document.getElementById('alert-matches-grid')) & Node.DOCUMENT_POSITION_PRECEDING);
     }));
     check('it says what it is: one car, one address, no account, usually the same day', /Free email alert/.test(c.text)
       && /Pick one car and we email you when one is set out within 50\smi, usually the same day\. One car, one address, no account\./.test(c.text), c.text);

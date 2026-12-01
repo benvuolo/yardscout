@@ -4,7 +4,8 @@
  * blocked, docs/data/arrivals/ answered from a fixture (made-up yards and
  * counts), everything outside aborted.
  *
- *   shows        a plain one-model watch with a centre and a radius
+ *   shows        a plain one-model watch with a centre and a radius (folded
+ *                behind one tap since 2026-12-01, labelled with its headline)
  *   not shown    a trim watch, a drive watch, a make-only watch, a watch with
  *                no centre, an "anywhere" watch, a "Parts only" watch
  *   missing file a make whose file is missing: the mount point stays empty, 0 px
@@ -111,17 +112,29 @@ try {
     // several re-renders (a scan, a sync): the files load once
     await page.evaluate(() => { renderAlerts(); renderAlerts(); renderAlerts(); });
     await page.waitForTimeout(600);
+    // Folded since 2026-12-01: behind one tap, labelled with its own headline.
+    const folded = await page.evaluate(() => {
+      const d = document.querySelector('#alert-watchlist .watchlist-item .wf-fold');
+      const h = d && d.querySelector('.ysf-headline');
+      return { fold: !!d && !d.hidden && !d.open, label: d ? d.querySelector('.wf-h').textContent : '', headline: h ? h.textContent : '',
+        hiddenChart: !!d && !d.querySelector('.ysf').checkVisibility() };
+    });
+    await page.evaluate(() => document.querySelectorAll('#alert-watchlist .wf-fold:not([hidden])').forEach(d => { d.open = true; }));
+    await page.waitForTimeout(200);
     const r = await page.evaluate(() => {
       const rows = [...document.querySelectorAll('#alert-watchlist .watchlist-item')];
       return rows.map((row) => {
         const m = row.querySelector('.watch-forecast');
-        return { name: row.querySelector('.wl-name').textContent, mount: !!m, html: m ? m.innerHTML : '', h: m ? m.getBoundingClientRect().height : 0,
+        return { name: row.querySelector('.wl-name').textContent, mount: !!m, html: m ? m.innerHTML : '', h: m && m.checkVisibility() ? m.getBoundingClientRect().height : 0,
+          foldHidden: !!m && m.closest('.wf-fold').hidden,
           text: m ? m.textContent.replace(/\s+/g, ' ').trim() : '' };
       });
     });
     const after = await page.evaluate(() => localStorage.getItem('yardscout_watchlist'));
     const tag = `${width}px`;
     check(`${tag}: eight watch rows rendered`, r.length === 8, JSON.stringify(r.map(x => x.name)));
+    check(`${tag}: the forecast is folded behind one tap, labelled with its own headline`,
+      folded.fold && folded.hiddenChart && folded.label && folded.label === folded.headline, JSON.stringify(folded));
     check(`${tag}: plain 4Runner watch shows the compact forecast`, r[0] && r[0].mount && /class="ysf ysf-compact"/.test(r[0].html) && r[0].h > 0, JSON.stringify(r[0]));
     // Fixture within 100 mi of 95112: San Jose and Oakland (Reno is ~190 mi);
     // 2003-2009 4Runners there: 6 + 4 = 10 in 8 weeks at 2 yards.
@@ -131,11 +144,11 @@ try {
     for (const [i, why] of [[1, 'trim'], [2, 'drive'], [3, 'make only'], [4, 'no centre'], [5, 'anywhere'], [6, 'Parts only']]) {
       check(`${tag}: ${why} watch shows nothing (no mount point)`, r[i] && !r[i].mount, JSON.stringify(r[i]));
     }
-    check(`${tag}: a make with no file renders nothing, takes no space`, r[7] && r[7].mount && r[7].html === '' && r[7].h === 0, JSON.stringify(r[7]));
+    check(`${tag}: a make with no file renders nothing, takes no space (its fold stays hidden)`, r[7] && r[7].mount && r[7].html === '' && r[7].h === 0 && r[7].foldHidden, JSON.stringify(r[7]));
     check(`${tag}: index and toyota.json fetched once over four renders`, arrivals.filter(a => a === 'index.json').length === 1 && arrivals.filter(a => a === 'toyota.json').length === 1, JSON.stringify(arrivals));
     check(`${tag}: rule 6, the stored watch list is byte-for-byte unchanged`, before === STORED && after === STORED, `${before === STORED} ${after === STORED}`);
     const ev = await page.evaluate(() => window.__ev.filter(e => e.startsWith('watch-forecast/')));
-    check(`${tag}: watch-forecast/shown counted once`, JSON.stringify(ev) === '["watch-forecast/shown"]', JSON.stringify(ev));
+    check(`${tag}: watch-forecast/shown counted once (and /open once, the unfold)`, JSON.stringify(ev.slice().sort()) === '["watch-forecast/open","watch-forecast/shown"]', JSON.stringify(ev));
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(`${tag}: no horizontal overflow`, wide <= 0, String(wide));
     check(`${tag}: no page error`, !errors.length, errors.join(' | '));
