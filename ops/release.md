@@ -346,3 +346,10 @@ Console permission to manage the app's products).
   `submit_only=true` (the owner's "ship" covers it). Scheduled check does it.
 - release-ios "Commit version bump" no longer fails when the version is
   already in the file (3e82ffb1).
+- 2026-12-01 17:07 UTC: Android run 46694047222 success (versionCode 47 /
+  1.13.5 uploaded to production, bump 61ddf617). iOS run 46694409963 attempt
+  1 never started ("not acquired by Runner of type hosted": GitHub macOS
+  capacity), rerun as attempt 2: archive + upload succeeded, build 46 in
+  TestFlight, bump 9626583f (the new commit-step guard was not needed).
+  Submission waits for 1.13.4 to leave review (checks 23:30 UTC today and
+  12-02 15:00 UTC).
