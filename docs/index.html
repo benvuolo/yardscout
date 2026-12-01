@@ -473,7 +473,13 @@
 
   <!-- ALERTS TAB -->
   <div id="tab-alerts" class="tab-content">
-    <div class="info-box" style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+    <!-- 2026-12-01: app.js alertsArrange puts these in order on every render.
+         With watches: the matching cars first (an alert's car on top, in
+         #alert-arrival), then "Your watches" with "+ Add a vehicle" (the form
+         folded), the free email alert card, then the explainer. With no
+         watches: the explainer and the open form first, as here. -->
+    <div id="alert-arrival" class="alert-arrival" role="region" aria-label="From your alert" hidden></div>
+    <div class="info-box" id="alerts-intro" style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
       <div style="flex:1 1 15em;min-width:0;">
         <h3 style="margin:0 0 0.25rem;">Vehicle watchlist</h3>
         <!-- Free instant alert wording: live since 1.13.0 reached both stores (2026-11-17). -->
@@ -484,7 +490,7 @@
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel" id="alert-add-panel">
       <h4>Add to watchlist</h4>
       <p style="font-size:0.75rem;color:var(--text-dim);margin:0.3rem 0 0.7rem;">
         Pick from vehicles that actually cycle through yards nationwide, or type a model that isn&rsquo;t
@@ -557,22 +563,29 @@
       <button type="button" id="alert-vpic-lock" class="pro-box" onclick="openUpgradeSheet('watch-trim')"><span class="pro-badge">Pro</span><span class="pro-box-line">Filter watches by trim and drivetrain</span><span class="pro-box-chev" aria-hidden="true">&rsaquo;</span></button>
     </div>
 
-    <div id="alert-watchlist" style="margin-top:1rem;"></div>
+    <section id="alert-watches-sec" class="alert-sec" aria-labelledby="alert-watches-h">
+      <div class="alert-sec-head" id="alert-watches-head" hidden>
+        <h3 class="alert-sec-h" id="alert-watches-h">Your watches</h3>
+        <button type="button" id="alert-add-open" class="btn btn-primary" aria-expanded="false" aria-controls="alert-add-panel">+ Add a vehicle</button>
+      </div>
+      <div id="alert-watchlist"></div>
 
-    <!-- Free emailed alert (web only, free visitors only; filled by app.js
-         renderFreeAlert, empty and hidden for Pro and in the app shells): one
-         watch, one email address, cars within 50 mi, no account. -->
-    <div id="free-alert" class="free-alert" role="region" aria-label="Free email alert" style="display:none;"></div>
+      <!-- Free emailed alert (web only, free visitors only; filled by app.js
+           renderFreeAlert, empty and hidden for Pro and in the app shells): one
+           watch, one email address, cars within 50 mi, no account. -->
+      <div id="free-alert" class="free-alert" role="region" aria-label="Free email alert" style="display:none;"></div>
+    </section>
 
-    <div style="margin-top:1.5rem;">
-      <h4 style="margin:0 0 0.75rem;font-size: 0.875rem;font-weight:800;">Current matches in yard</h4>
-      <div id="alert-matches-bar" class="stats-bar" style="margin-bottom:1rem;"></div>
+    <section id="alert-matches-sec" class="alert-sec alert-matches-sec" aria-labelledby="alert-matches-h">
+      <h3 id="alert-matches-h" class="alert-sec-h">Current matches in yard</h3>
+      <div id="alert-matches-bar" class="stats-bar"></div>
       <div id="alert-matches-grid" class="car-grid"></div>
-    </div>
+      <button type="button" id="alert-matches-more" class="btn am-more" hidden></button>
+    </section>
 
     <!-- How alerts reach you (2026-10-29: moved below the watchlist — a new
          visitor used to scroll past three panels to add a watch). -->
-    <h4 style="margin:1.5rem 0 0.5rem;font-size: 0.875rem;font-weight:800;">How alerts reach you</h4>
+    <h4 id="alerts-how-head" style="margin:1.5rem 0 0.5rem;font-size: 0.875rem;font-weight:800;">How alerts reach you</h4>
     <!-- Cloud alerts (API mode): real Web Push from the account backend.
          Shown instead of the ntfy panel once an API base is configured. -->
     <div class="panel" id="cloud-alerts-panel" style="display:none;">

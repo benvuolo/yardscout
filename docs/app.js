@@ -1004,6 +1004,12 @@ function afterInventoryChange({ quiet = false } = {}) {
   } else if (window.scrollY < 400 && !document.querySelector('#live-grid details[open]')) {
     renderLive();
   }
+  // An alert's car waiting for the list (ALERT ARRIVAL): redraw the Alerts
+  // tab as its region lands, until the car is there.
+  if (alertArrival) {
+    alertArrivalSync();
+    if (alertsTabActive() && alertArrivalUnresolved()) renderAlerts();
+  }
 }
 
 /* ===== FEED CATEGORY MAKES → MAKE + MODEL (client-side safety net) =====
@@ -1693,12 +1699,60 @@ const INVENTORY_META_URL = DATA_BASE + 'data/inventory_meta.json';
 
 /* In-flight guard: the boot load, the resume self-heal, an alert-tap entry,
  * and the manual refresh button can all ask at once — piggyback on the
- * running fetch instead of stacking multi-MB downloads. */
+ * running fetch instead of stacking multi-MB downloads.
+ * Except when the load in flight does less than the new one asks
+ * (invLoadCovers): then the new one runs right after it, once (asks that
+ * pile up meanwhile are merged into it). The 2026-12-01 Orem 4Runner: the
+ * alert tap reached the app a moment after a plain resume revalidation had
+ * started, rode on it, and got its answer: the site's edge cache, still the
+ * 09:37 scan, while the 14:35 scan the push came from was already live. */
 let _invInFlight = null;
+let _invInFlightOpts = null;
+let _invQueued = null;   // { opts, p }: the one load waiting for the one in flight
+/* Does load a (in flight) do all that load b asks? b.fresh needs a fetch
+ * past the caches; b.quiet === false needs the new scan put on screen as
+ * soon as the view's part is in (not a background swap). Pure (tested). */
+function invLoadCovers(a, b) {
+  a = a || {}; b = b || {};
+  if (b.fresh && !a.fresh) return false;
+  if (b.quiet === false && a.quiet !== false) return false;
+  return true;
+}
+/* Two waiting asks as one: past the caches if either is, shown now if
+ * either is, and the later of their scans. Pure (tested). */
+function invMergeLoadOpts(a, b) {
+  a = a || {}; b = b || {};
+  const sa = Date.parse(a.scan || ''), sb = Date.parse(b.scan || '');
+  return {
+    fresh: !!(a.fresh || b.fresh),
+    quiet: a.quiet === false || b.quiet === false ? false : (a.quiet === true || b.quiet === true ? true : null),
+    scan: isFinite(sa) || isFinite(sb) ? (!isFinite(sb) || (isFinite(sa) && sa >= sb) ? a.scan : b.scan) : null,
+  };
+}
 function loadLiveInventory(opts = {}) {
-  if (_invInFlight) return _invInFlight;
-  _invInFlight = _loadLiveInventory(opts).finally(() => { _invInFlight = null; });
+  if (_invInFlight) {
+    if (invLoadCovers(_invInFlightOpts, opts)) return _invInFlight;
+    if (_invQueued) { _invQueued.opts = invMergeLoadOpts(_invQueued.opts, opts); return _invQueued.p; }
+    const q = { opts };
+    q.p = _invInFlight.catch(() => {}).then(() => {
+      if (_invQueued === q) _invQueued = null;
+      return loadLiveInventory(q.opts);
+    });
+    _invQueued = q;
+    return q.p;
+  }
+  _invInFlightOpts = opts;
+  _invInFlight = _loadLiveInventory(opts).finally(() => { _invInFlight = null; _invInFlightOpts = null; });
   return _invInFlight;
+}
+/* The query that takes a fetch past every cache between the app and GitHub
+ * Pages (the phone's HTTP cache, the site Worker's edge copy, Pages' own
+ * CDN): unique per request, and naming the scan an alert came from, when
+ * there is one, so the request says what it is for. One request per call;
+ * nothing here repeats it. Pure (tested). */
+function invBustQuery(scan, now) {
+  const t = 't=' + (now || Date.now());
+  return scan ? '?scan=' + encodeURIComponent(String(scan)) + '&' + t : '?' + t;
 }
 
 /* opts.fresh — bypass the HTTP cache outright (cache:'reload'); used when we
@@ -1708,7 +1762,7 @@ function loadLiveInventory(opts = {}) {
  *   entry must show the alerted car), true keeps a background refresh
  *   unobtrusive (resume self-heal). Default: quiet iff data was already on
  *   screen (the original behavior). */
-async function _loadLiveInventory({ fresh = false, quiet = null } = {}) {
+async function _loadLiveInventory({ fresh = false, quiet = null, scan = null } = {}) {
   // Price lists no longer gate first paint: each loads when a yard in view
   // first needs it, and the cards fill their price lines in when it lands
   // (see LAZY YARD PRICE LISTS).
@@ -1730,7 +1784,7 @@ async function _loadLiveInventory({ fresh = false, quiet = null } = {}) {
   // background (see RADIUS-FIRST INVENTORY below). Falls through to the
   // full file exactly as before when no shard manifest is published.
   try {
-    if (await loadShardedInventory({ fresh, quiet })) return;
+    if (await loadShardedInventory({ fresh, quiet, scan })) return;
   } catch (e) { /* any shard-path surprise: the full file still works */ }
   loadVehicleExtrasFile();
 
@@ -1774,7 +1828,7 @@ async function _loadLiveInventory({ fresh = false, quiet = null } = {}) {
         }
       } catch (e) { /* meta missing/offline — fall through to the real check */ }
     }
-    const resp = await fetch(INVENTORY_URL,
+    const resp = await fetch(INVENTORY_URL + (fresh ? invBustQuery(scan) : ''),
       fresh ? { cache: 'reload' } : (shownScrapedAt ? { cache: 'no-cache' } : {}));
     if (!resp.ok) throw new Error('not found');
     // Write-through and parse concurrently; the cache write used to block
@@ -1973,7 +2027,23 @@ function _invWanted(s, radiusOnly = false) {
     // Pro without a location browses nationwide: any one region to start.
     want.add(s.parsed.size ? s.parsed.keys().next().value : 0);
   }
+  // The car(s) an alert was opened for: their yards' regions come with the
+  // first screen (ALERT ARRIVAL), wherever the watch reaches.
+  if (!radiusOnly) for (const i of invAlertShards(m)) want.add(i);
   return want;
+}
+/* The regions holding the yards an alert's cars are at, by the yard names
+ * the push carries (a name not in this scan's yards table adds nothing). */
+function invAlertShards(m) {
+  const a = alertArrival, out = [];
+  if (!a || !Array.isArray(a.cars) || !a.cars.length || !m || !Array.isArray(m.yards) || !Array.isArray(m.yardShard)) return out;
+  const li = Math.max(0, (Array.isArray(m.yardFields) ? m.yardFields : []).indexOf('location'));
+  for (const c of a.cars) {
+    if (!c || !c.yard) continue;
+    const yi = m.yards.findIndex(y => Array.isArray(y) && y[li] === c.yard);
+    if (yi >= 0 && Number.isInteger(m.yardShard[yi])) out.push(m.yardShard[yi]);
+  }
+  return out;
 }
 
 /* Next background shard: nearest to the user first (a widened radius then
@@ -2052,7 +2122,7 @@ function _invIdle() {
  * zip entered mid-load is served next. */
 const INV_BACKGROUND_PARALLEL = 2;
 function _invNoView() {
-  return !activeZipCoords && !isPro() && !focusedCarKey && !loadWatchlist().length;
+  return !activeZipCoords && !isPro() && !focusedCarKey && !alertArrival && !loadWatchlist().length;
 }
 async function _invPump(s) {
   if (s.pumping) return;
@@ -2261,7 +2331,7 @@ function invUpdateProgress() {
 /* Returns true when the shard path handled this load (rendered, or nothing
  * new), false when the caller should use the full file (no manifest
  * published, or the shards couldn't be loaded and nothing is on screen). */
-async function loadShardedInventory({ fresh = false, quiet = null } = {}) {
+async function loadShardedInventory({ fresh = false, quiet = null, scan = null } = {}) {
   let cache = null;
   try { if ('caches' in window) cache = await caches.open(DATA_CACHE); } catch (e) { cache = null; }
   let shownAt = liveLoaded ? (liveScrapedAt || 'unknown') : null;
@@ -2278,10 +2348,12 @@ async function loadShardedInventory({ fresh = false, quiet = null } = {}) {
 
   let m = null;
   try {
-    // 'no-cache' revalidates (a 304 when nothing changed). fresh: a push
-    // alert proves a newer scan exists — skip every cache layer, the CDN
-    // edge included (unique URL).
-    const r = await fetch(INV_MANIFEST_URL + (fresh ? '?t=' + Date.now() : ''),
+    // 'no-cache' revalidates (a 304 when nothing changed), but the site
+    // Worker answers it from its edge copy (up to 5 minutes old) and the
+    // browser keeps /data/ files 4 hours. fresh: a push alert proves a newer
+    // scan exists — skip every cache layer, the edge included (unique URL,
+    // naming the alert's scan: invBustQuery).
+    const r = await fetch(INV_MANIFEST_URL + (fresh ? invBustQuery(scan) : ''),
       { cache: fresh ? 'reload' : 'no-cache' });
     if (r.ok) m = await r.json();
   } catch (e) { m = null; }
@@ -2300,6 +2372,20 @@ async function loadShardedInventory({ fresh = false, quiet = null } = {}) {
     return true;
   }
 
+  // This very scan is already loading as a background refresh (a resume
+  // found it a moment earlier; it would go on screen only once the whole
+  // country is in, minutes on a phone). An alert entry needs it now: let
+  // that load show the view as soon as the view's part is in, rather than
+  // start it over.
+  const bg = _invNext;
+  if (bg && bg.m.scrapedAt === m.scrapedAt && bg.swap === 'complete' && !bg.stopped && !bg.failed
+      && (fresh || quiet === false)) {
+    bg.swap = 'partial';
+    if (quiet === false) bg.quiet = false;
+    invKick();
+    try { await bg.shownP; return true; } catch (e) { return !!shownAt; }
+  }
+
   const s = _invStart(m, { source: 'net', cache, quiet: quiet != null ? quiet : !!shownAt, fresh });
   if (s.swap === 'complete') return true;   // background refresh: swaps in when complete
   try {
@@ -2308,7 +2394,7 @@ async function loadShardedInventory({ fresh = false, quiet = null } = {}) {
   } catch (e) {
     // The CDN handed out a stale manifest next to newer shards: once more,
     // straight from the origin.
-    if (e && e.stale && !fresh) return loadShardedInventory({ fresh: true, quiet });
+    if (e && e.stale && !fresh) return loadShardedInventory({ fresh: true, quiet, scan });
     return !!shownAt;
   }
 }
@@ -2325,8 +2411,25 @@ const RESUME_STALE_MS = 60 * 60 * 1000;          // scans publish every ~4-6h
 const RESUME_THROTTLE_MS = 5 * 60 * 1000;        // visibility flaps; don't hammer
 let _lastResumeRefresh = 0;
 
+const ALERT_RESUME_THROTTLE_MS = 60 * 1000;     // one fetch per return to the app, not per visibility flap
+let _lastAlertResume = 0;
 function refreshIfStale() {
+  // "From your alert" is about that visit: after half a day it goes.
+  if (alertArrival && Date.now() - alertArrival.at > ALERT_ARRIVAL_MAX_MS) {
+    alertArrival = null;
+    if (alertsTabActive()) renderAlerts();
+  }
   if (!liveLoaded || !liveScrapedAt) return;     // boot path owns the first load
+  // An alert this phone opened (or received while open) came from a scan
+  // the data on screen does not have yet: fetch that scan past the caches,
+  // once per return to the app (ALERT ARRIVAL). No timer repeats it.
+  const pend = alertPendingLoad();
+  if (pend && alertScanNewer(pend.scan, liveScrapedAt)) {
+    if (Date.now() - _lastAlertResume < ALERT_RESUME_THROTTLE_MS) return;
+    _lastAlertResume = Date.now();
+    alertArrivalLoad(pend, { quiet: true });
+    return;
+  }
   const age = Date.now() - new Date(liveScrapedAt).getTime();
   if (!isFinite(age) || age < RESUME_STALE_MS) return;
   if (Date.now() - _lastResumeRefresh < RESUME_THROTTLE_MS) return;
@@ -4313,16 +4416,20 @@ function safeDecode(s) {
   try { return decodeURIComponent(s); } catch (e) { return s; }
 }
 function applyShareHash() {
-  // #car= is the share-link form; #alert= is the push-payload form (same key,
-  // but it additionally signals "bypass caches" — see openFromAlert).
-  const m = location.hash.match(/#(?:car|alert)=([^&]+)/);
+  // #car= is the share-link form. (#alert=, the push form, opens the Alerts
+  // tab with the car on top instead: see ALERT ARRIVAL.)
+  const m = location.hash.match(/#car=([^&]+)/);
   focusedCarKey = m ? safeDecode(m[1]) : null;
 }
 window.addEventListener('hashchange', () => {
   if (handleRecapHash()) return;
   if (handleFalertHash()) return;
-  const alertId = (location.hash.match(/#alert=([^&]+)/) || [])[1];
-  if (alertId) { openFromAlert(safeDecode(alertId)); return; }
+  const al = alertInfoFromHash(location.hash);
+  if (al.id) {
+    history.replaceState(null, '', location.pathname + location.search);
+    openFromAlert(al.id, al);
+    return;
+  }
   const watch = parseWatchHash(location.hash);
   if (watch) {
     history.replaceState(null, '', location.pathname + location.search);
@@ -4360,34 +4467,249 @@ window.addEventListener('hashchange', () => {
  * loaded — the alert fired from that scan's commit. The 19:44 incident:
  * push arrives, owner opens the app, and the watched 4Runner isn't there
  * because the app is still showing pre-scan cache. So entering from a
- * notification always bypasses the inventory caches, then lands on the
- * alerted car's card. Reached from: the native notification-tap listener
- * (iOS + Android), the service worker's web-push tap message, and any
- * #alert=<id> url (cold launches route through the boot loader instead). */
-function openFromAlert(vehicleId) {
-  track('alert-open' + (vehicleId ? '/car' : ''));
-  if (vehicleId) {
-    try { document.querySelector('.tab[data-tab="live"]').click(); } catch (e) { /* boot race */ }
-    history.replaceState(null, '',
-      location.pathname + location.search + '#car=' + encodeURIComponent(vehicleId));
-    applyShareHash();
-    if (liveLoaded) { renderLive(); window.scrollTo({ top: 0 }); }
-  } else {
-    // Payload without a vehicle id (sale-day alerts, pre-update payloads):
-    // the Alerts tab is where the matches are — the old behavior.
-    try { document.querySelector('.tab[data-tab="alerts"]').click(); } catch (e) { /* boot race */ }
-  }
-  loadLiveInventory({ fresh: true, quiet: false })
-    .then(() => {
-      // "Nothing new" returns without rendering — but the focused view may be
-      // showing the honest "isn't in the current inventory" state from before
-      // the fetch settled. One final render pins the true outcome.
-      if (liveLoaded && focusedCarKey) renderLive();
-      // A watched car that actually arrived is the app's best moment.
-      if (vehicleId && focusedCarKey) maybeAskForReview('alert-car');
-    })
-    .catch(() => { /* load error path already rendered its message */ });
+ * notification always bypasses the inventory caches. Reached from: the
+ * native notification-tap listener (iOS + Android), the service worker's
+ * web-push tap message, any #alert=<id> url, and a cold launch on one.
+ *
+ * ===== ALERT ARRIVAL (2026-12-01) =====
+ * It happened again with the Orem 4Runner: push at 14:36:40 UTC, GitHub
+ * Pages had the 14:35 scan from 14:37:18, the owner tapped at about 14:42
+ * and saw "SCANNED 5H AGO" without the car. The tap's fresh fetch had
+ * ridden on a plain resume revalidation (fixed in loadLiveInventory), and a
+ * plain revalidation of manifest.json is answered by the site Worker's edge
+ * copy (up to 5 minutes) — and the push itself goes out about a minute
+ * before Pages has deployed the scan. So now:
+ *   - the push names its scan and its cars (backend alertCars: id, year,
+ *     make, model, yard, row, setOut; `scan`), beside the unchanged url;
+ *   - opening from it goes to the Alerts tab, the alerted car(s) on top
+ *     ("From your alert"), shown from the list when the list has them and
+ *     from the push itself until then, with a line saying which;
+ *   - when the push's scan is newer than the data on screen, the app fetches
+ *     that scan once past every cache (manifest.json?scan=<scan>&t=<now>,
+ *     cache 'reload'), the alerted cars' regions with the first screen;
+ *   - if the scan has not reached the site yet (a tap within a minute or so
+ *     of the push), it says so with a "Check again" button: one fetch per
+ *     tap, and one per return to the app while the scan is remembered
+ *     (ys_alert_pending, this phone only, until the data has it or a day
+ *     passes). No timer polls yardscout.io.
+ * Pushes from before this carry only the url: the same landing, the car from
+ * the list (no copy from the push), the fetch past the caches as before. */
+const ALERT_PENDING_KEY = 'ys_alert_pending';
+const ALERT_PENDING_MAX_MS = 24 * 3600 * 1000;
+const ALERT_ARRIVAL_MAX_MS = 12 * 3600 * 1000;
+const ALERT_CARS_MAX = 3;          // backend/src/alerts.js ALERT_CARS_MAX
+/* The alert this session was opened for (or that arrived while open):
+ * { id, ids, cars, scan, at, loading, checks }, or null. */
+let alertArrival = null;
+
+/* A push's cars as the app shows them (array, or the JSON text FCM carries);
+ * anything malformed is dropped. Pure (tested). */
+function alertCleanCars(raw) {
+  let list = raw;
+  if (typeof list === 'string') { try { list = JSON.parse(list); } catch (e) { list = null; } }
+  if (!Array.isArray(list)) return [];
+  const str = (v, n) => (v == null || v === '' ? null : String(v).slice(0, n));
+  return list.slice(0, ALERT_CARS_MAX).filter(c => c && typeof c === 'object' && c.id != null && String(c.id) !== '').map(c => ({
+    id: String(c.id).slice(0, 80),
+    year: Number.isFinite(+c.year) && +c.year > 1900 && +c.year < 2100 ? Math.floor(+c.year) : null,
+    make: str(c.make, 40), model: str(c.model, 60), yard: str(c.yard, 80), row: str(c.row, 20),
+    setOut: /^\d{4}-\d{2}-\d{2}$/.test(String(c.setOut || '')) ? String(c.setOut) : null,
+  }));
 }
+function alertCleanScan(s) {
+  s = String(s || '');
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s) && isFinite(Date.parse(s)) ? s : null;
+}
+/* A push's data (native notification.data, the web push payload) as
+ * {id, scan, cars}. Pure (tested). */
+function alertInfoFrom(data) {
+  const d = data && typeof data === 'object' ? data : {};
+  const m = String(d.url || '').match(/#(?:alert|car)=([^&]+)/);
+  const cars = alertCleanCars(d.cars);
+  const id = m ? safeDecode(m[1]) : (cars[0] ? cars[0].id : null);
+  return { id: id || null, scan: alertCleanScan(d.scan), cars };
+}
+/* #alert=<id>[&scan=<iso>][&ac=<cars as JSON>] (docs/sw.js opens a new
+ * window on that when no app window is open). Pure (tested). */
+function alertInfoFromHash(hash) {
+  const h = String(hash || '');
+  const m = h.match(/^#alert=([^&]+)/);
+  if (!m) return { id: null, scan: null, cars: [] };
+  const p = (k) => { const x = h.match(new RegExp('&' + k + '=([^&]*)')); return x ? safeDecode(x[1]) : null; };
+  return { id: safeDecode(m[1]), scan: alertCleanScan(p('scan')), cars: alertCleanCars(p('ac')) };
+}
+/* Is the alert's scan newer than the data loaded? No scan named: false
+ * (nothing to compare); no data loaded: true. Pure (tested). */
+function alertScanNewer(scan, loaded) {
+  const a = Date.parse(scan || '');
+  if (!isFinite(a)) return false;
+  const b = Date.parse(loaded || '');
+  return !isFinite(b) || a > b;
+}
+/* What the "From your alert" block says. Pure (tested).
+ *   'ok'       every alerted car is in the list
+ *   'loading'  the fetch for it is running
+ *   'behind'   the push's scan is newer than the data on screen
+ *   'partial'  the data has that scan but not yet the region with the car
+ *   'gone'     the whole scan is in and the car is not in it */
+function alertArrivalNote({ loading = false, scan = null, loaded = null, complete = false, missing = 0 } = {}) {
+  if (!missing) return 'ok';
+  if (loading) return 'loading';
+  if (alertScanNewer(scan, loaded)) return 'behind';
+  if (!complete) return 'partial';
+  return 'gone';
+}
+function alertPendingLoad() {
+  try {
+    const p = JSON.parse(localStorage.getItem(ALERT_PENDING_KEY) || 'null');
+    if (!p || !alertCleanScan(p.scan) || !(Date.now() - (+p.at || 0) < ALERT_PENDING_MAX_MS)) return null;
+    return { id: p.id ? String(p.id) : null, scan: alertCleanScan(p.scan), cars: alertCleanCars(p.cars), at: +p.at };
+  } catch (e) { return null; }
+}
+function alertPendingSave(a) {
+  try {
+    if (a && a.scan) localStorage.setItem(ALERT_PENDING_KEY, JSON.stringify({ id: a.id, scan: a.scan, cars: a.cars, at: a.at || Date.now() }));
+    else localStorage.removeItem(ALERT_PENDING_KEY);
+  } catch (e) { /* private mode: remembered for this visit only */ }
+}
+/* The data has caught up with the remembered scan: forget it. */
+function alertArrivalSync() {
+  const p = alertPendingLoad();
+  if (p && liveLoaded && liveScrapedAt && !alertScanNewer(p.scan, liveScrapedAt)) alertPendingSave(null);
+}
+function alertArrivalSet(info) {
+  if (!info || !info.id) return null;
+  const cars = Array.isArray(info.cars) ? info.cars : [];
+  const ids = [String(info.id)];
+  for (const c of cars) if (!ids.includes(c.id)) ids.push(c.id);
+  alertArrival = { id: String(info.id), ids: ids.slice(0, ALERT_CARS_MAX), cars, scan: info.scan || null,
+    at: info.at || Date.now(), loading: false, checks: 0 };
+  if (alertArrival.scan && (!liveLoaded || alertScanNewer(alertArrival.scan, liveScrapedAt))) alertPendingSave(alertArrival);
+  return alertArrival;
+}
+function alertFindVehicle(id) {
+  if (!id || !liveLoaded) return null;
+  return liveInventory.find(v => String(v.id) === id) || null;
+}
+function alertArrivalUnresolved() {
+  const a = alertArrival;
+  return !!a && (a.loading || a.ids.some(id => !alertFindVehicle(id)));
+}
+function alertsTabActive() {
+  const t = document.getElementById('tab-alerts');
+  return !!t && t.classList.contains('active');
+}
+/* Fetch the alert's scan past the caches, once, and redraw the block before
+ * and after. a: the alert (null: a push without a car, e.g. a sale day). */
+function alertArrivalLoad(a, { quiet = false, review = false } = {}) {
+  if (a && a !== alertArrival && (!alertArrival || alertScanNewer(a.scan, alertArrival.scan))) alertArrivalSet(a);
+  const cur = a ? alertArrival : null;
+  if (cur) { cur.loading = true; if (alertsTabActive()) renderAlertArrival(); }
+  return loadLiveInventory({ fresh: true, quiet, scan: cur ? cur.scan : null })
+    .catch(() => { /* the load's own error path has said so */ })
+    .then(() => {
+      if (cur) { cur.loading = false; cur.checks = (cur.checks || 0) + 1; }
+      alertArrivalSync();
+      if (alertsTabActive()) renderAlerts();
+      // A watched car that actually arrived is the app's best moment.
+      if (review && cur && cur === alertArrival && alertFindVehicle(cur.id)) maybeAskForReview('alert-car');
+    });
+}
+function openFromAlert(vehicleId, info) {
+  track('alert-open' + (vehicleId ? '/car' : ''));
+  if (carDetailKey) { try { closeCarDetail(); } catch (e) { /* not open after all */ } }
+  const a = vehicleId ? alertArrivalSet(Object.assign({}, info || {}, { id: vehicleId })) : null;
+  // The Alerts tab: the alerted car on top. A push without a car (sale
+  // days, old payloads) lands there too, as before.
+  jhOpenAlertsTab();
+  window.scrollTo({ top: 0 });
+  // The data on screen already has the alert's scan: nothing to fetch.
+  if (a && a.scan && liveLoaded && !alertScanNewer(a.scan, liveScrapedAt)) {
+    if (alertFindVehicle(a.id)) maybeAskForReview('alert-car');
+    return;
+  }
+  alertArrivalLoad(a, { quiet: false, review: !!vehicleId });
+}
+/* A push that lands while the app is open (native pushNotificationReceived;
+ * the phone shows no banner then). The person stays where they are: the car
+ * waits on top of the Alerts tab, and the data catches up once. */
+function alertReceivedInApp(info) {
+  if (!info || !info.id) return;
+  const a = alertArrivalSet(info);
+  if (a.scan && liveLoaded && !alertScanNewer(a.scan, liveScrapedAt)) { if (alertsTabActive()) renderAlerts(); return; }
+  alertArrivalLoad(a, { quiet: true });
+}
+
+/* ---- the block on the Alerts tab ---- */
+function alertScanTimeText(scan) {
+  const d = new Date(scan || '');
+  if (!isFinite(d.getTime())) return '';
+  const t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? t
+    : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + t;
+}
+/* The car as the push carried it, until the list has it: no part list, no
+ * pull sheet button (those need the list's own record). */
+function alertPushCardHtml(c) {
+  const name = [c.year, c.make, c.model].filter(Boolean).join(' ') || 'The car from your alert';
+  const d = c.setOut ? parseYardDate(c.setOut) : null;
+  const dateStr = d ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+  return `
+      <article class="car-card match-card is-alerted alert-push-card" data-alert-id="${escapeHtml(c.id)}">
+        <div class="cc-head">
+          ${rowPlateHtml(c.row)}
+          <div class="cc-id">
+            <h3 class="car-name">${escapeHtml(name)}</h3>
+            ${c.yard ? `<div class="live-card-location">${ICON.pin} <span class="loc-name">${escapeHtml(c.yard)}</span></div>` : ''}
+            <div class="car-meta"><span class="car-meta-text">${dateStr ? `<span title="Set-out date published by the yard">Set out ${escapeHtml(dateStr)}</span>` : 'Set-out date unknown'}</span></div>
+          </div>
+          <div class="car-badges"><span class="badge badge-alert">From your alert</span></div>
+        </div>
+      </article>`;
+}
+function renderAlertArrival() {
+  const el = document.getElementById('alert-arrival');
+  if (!el) return;
+  const a = alertArrival;
+  if (!a) { el.hidden = true; el.innerHTML = ''; return; }
+  const watchlist = loadWatchlist();
+  const byId = new Map(a.cars.map(c => [c.id, c]));
+  let missing = 0;
+  const cards = a.ids.map(id => {
+    const v = alertFindVehicle(id);
+    if (v) return alertMatchCardHtml(v, watchlist, true);
+    missing++;
+    const c = byId.get(id);
+    return c ? alertPushCardHtml(c) : '';
+  }).join('');
+  const state = alertArrivalNote({ loading: a.loading, scan: a.scan, loaded: liveLoaded ? liveScrapedAt : null, complete: liveComplete, missing });
+  const at = alertScanTimeText(a.scan);
+  const one = a.ids.length === 1;
+  const note = {
+    ok: '',
+    loading: at ? `Loading the ${escapeHtml(at)} scan this alert came from&hellip;` : 'Loading the newest yard lists&hellip;',
+    behind: `Your alert came from the ${escapeHtml(at)} scan, which hasn&rsquo;t reached the app yet. It usually does within a few minutes of the alert.`,
+    partial: 'Loading the rest of the yards&hellip;',
+    gone: one ? 'This car isn&rsquo;t in the yard&rsquo;s list any more. Yards sell and crush cars every day.'
+      : 'Not in the yards&rsquo; lists any more. Yards sell and crush cars every day.',
+  }[state];
+  el.dataset.state = state;
+  el.innerHTML = `<p class="aa-head">From your alert</p>`
+    + (note ? `<div class="aa-note" role="status"><p>${note}</p>${state === 'behind' ? '<button type="button" class="btn aa-check" data-act="aa-check">Check again</button>' : ''}</div>` : '')
+    + (cards ? `<div class="car-grid aa-grid">${cards}</div>` : '');
+  el.hidden = false;
+}
+document.getElementById('alert-arrival').addEventListener('click', e => {
+  if (e.target.closest('[data-act="aa-check"]')) {
+    e.preventDefault();
+    if (alertArrival && !alertArrival.loading) alertArrivalLoad(alertArrival, { quiet: false });
+    return;
+  }
+  const btn = e.target.closest('.heart-btn');
+  if (btn) { e.preventDefault(); toggleSaved(btn.dataset.vkey); return; }
+  const open = e.target.closest('.car-open') || (!e.target.closest('a, button') && e.target.closest('.car-card[data-vkey]'));
+  if (open) { e.preventDefault(); openCarDetail(open.dataset.vkey, open); }
+});
 
 /* ===== APP LINKS (universal links / Android app links) =====
  * A yardscout.io/car/<key> link tapped anywhere on a phone with the app
@@ -5678,6 +6000,7 @@ document.getElementById('live-grid').addEventListener('click', (e) => {
   }
   track('alert-card');
   jhOpenAlertsTab();
+  alertsAddOpen(true);   // folded for someone with watches (ALERTS TAB ORDER)
   const mk = document.getElementById('alert-make');
   if (mk) {
     mk.scrollIntoView({ block: 'center' });
@@ -11719,27 +12042,145 @@ function watchForecastCtx(e) {
   const yr = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) && n > 0 ? n : null; };
   return { make, model, year: null, yrMin: yr(e.yrMin), yrMax: yr(e.yrMax), lat, lng, radiusMi: r, where: 'alerts', compact: true };
 }
-let _watchForecastCounted = false;
+/* Folded (2026-12-01, owner: "I had to scroll so far down to see cars
+ * within alerts"): the forecast sits behind one tap, a <details> whose label
+ * is the forecast's own headline ("About 2 a week land within 100 mi"). It
+ * still loads with the row, so the fold appears only when there is a
+ * forecast to show. Counters: watch-forecast/shown as before (once a visit,
+ * when one renders under a row, now inside its fold), and
+ * watch-forecast/open the first time one is unfolded in a visit. */
+let _watchForecastCounted = false, _watchForecastOpenCounted = false;
+const _wfOpen = new Set();   // unfolded forecasts this visit, by the watch's addedAt
+const WF_CHEV = '<svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 function watchForecastMountAll(entries) {
   document.querySelectorAll('#alert-watchlist .watch-forecast[data-wf]').forEach(el => {
     const ctx = watchForecastCtx(entries[+el.dataset.wf]);
     if (!ctx) return;
+    const fold = el.closest('.wf-fold');
     try {
       if (!(window.YSForecast && typeof window.YSForecast.mount === 'function')) return;
       Promise.resolve(window.YSForecast.mount(el, ctx)).then(st => {
-        if (st && !_watchForecastCounted) { _watchForecastCounted = true; try { sendEvent('watch-forecast/shown'); } catch (e) { /* never break */ } }
+        if (!st || !el.isConnected) return;
+        if (fold) {
+          const h = el.querySelector('.ysf-headline'), lab = fold.querySelector('.wf-h');
+          if (lab) lab.textContent = h ? h.textContent : '';
+          fold.hidden = false;
+        }
+        if (!_watchForecastCounted) { _watchForecastCounted = true; try { sendEvent('watch-forecast/shown'); } catch (e) { /* never break */ } }
       }, () => {});
     } catch (e) { /* the forecast must never break the watch list */ }
   });
+}
+document.getElementById('alert-watchlist').addEventListener('toggle', (e) => {
+  const d = e.target;
+  if (!d || !d.classList || !d.classList.contains('wf-fold')) return;
+  if (d.open) {
+    _wfOpen.add(d.dataset.wfk);
+    if (!_watchForecastOpenCounted) { _watchForecastOpenCounted = true; try { sendEvent('watch-forecast/open'); } catch (err) { /* never break */ } }
+  } else _wfOpen.delete(d.dataset.wfk);
+}, true);   // 'toggle' does not bubble: listen in the capture phase
+
+/* ===== ALERTS TAB ORDER (2026-12-01) =====
+ * Someone with watches came for the cars: the matching cars first (newest
+ * first, an alert's car on top), then "Your watches" with a "+ Add a
+ * vehicle" button that unfolds the form, then the free email alert card
+ * (web) and the explainer. Someone with no watches still meets the
+ * explainer and the open form first, as before. The same elements move;
+ * nothing is rebuilt, so every id, handler and Pro gate stays as it was. */
+let _alertAddOpen = false;      // the form unfolded by "+ Add a vehicle" (or Edit, or a link's prefill)
+let _alertMatchesAll = false;   // "Show all N cars" tapped this visit
+const ALERT_MATCHES_FIRST = 10;
+function alertsArrange(has) {
+  const $ = (id) => document.getElementById(id);
+  const tab = $('tab-alerts'), how = $('alerts-how-head'), arrival = $('alert-arrival'), intro = $('alerts-intro'),
+    panel = $('alert-add-panel'), wsec = $('alert-watches-sec'), whead = $('alert-watches-head'), wl = $('alert-watchlist'),
+    msec = $('alert-matches-sec'), grid = $('alert-matches-grid'), addBtn = $('alert-add-open');
+  if (!tab || !how || !arrival || !intro || !panel || !wsec || !whead || !wl || !msec || !grid || !addBtn) return;
+  tab.classList.toggle('alerts-has-watches', has);
+  const open = !has || _alertAddOpen || !!editingWatchAddedAt;
+  panel.hidden = !open;
+  whead.hidden = !has;
+  addBtn.setAttribute('aria-expanded', String(has && open));
+  addBtn.textContent = has && open ? 'Close' : '+ Add a vehicle';
+  const mh = $('alert-matches-h');
+  if (mh) mh.textContent = has ? 'Cars matching your watches' : 'Current matches in yard';
+  if (has) {
+    if (arrival.parentNode !== msec || arrival.nextElementSibling !== grid) msec.insertBefore(arrival, grid);
+    if (panel.parentNode !== wsec || panel.nextElementSibling !== wl) wsec.insertBefore(panel, wl);
+    // matches, watches (head, form, list, free alert), explainer, then "How alerts reach you"
+    for (const n of [msec, wsec, intro]) tab.insertBefore(n, how);
+  } else {
+    const first = document.getElementById('watch-intent');
+    tab.insertBefore(arrival, first && first.parentNode === tab ? first.nextSibling : tab.firstChild);
+    // explainer, open form, (empty) list, matches, then "How alerts reach you"
+    for (const n of [intro, panel, wsec, msec]) tab.insertBefore(n, how);
+  }
+}
+function alertsAddOpen(open, { focus = false } = {}) {
+  _alertAddOpen = !!open;
+  alertsArrange(loadWatchlist().length > 0);
+  if (open && focus) {
+    const mk = document.getElementById('alert-make');
+    if (mk) {
+      mk.scrollIntoView({ block: 'center' });
+      try { mk.focus({ preventScroll: true }); } catch (e) { /* older engines */ }
+    }
+  }
+}
+document.getElementById('alert-add-open').addEventListener('click', () => {
+  const open = !(_alertAddOpen || editingWatchAddedAt);
+  if (!open && editingWatchAddedAt) { cancelWatchEdit(); return; }
+  alertsAddOpen(open, { focus: open });
+});
+document.getElementById('alert-matches-more').addEventListener('click', (e) => {
+  _alertMatchesAll = true;
+  document.querySelectorAll('#alert-matches-grid > .car-card[hidden]').forEach(c => { c.hidden = false; });
+  e.currentTarget.hidden = true;
+});
+/* One car in the Alerts lists: the pull-sheet row the Cars list uses (row
+ * plate, one primary action, the car screen a tap away). Part names are
+ * free; prices stay Pro. alerted: the car an alert was opened for. */
+function alertMatchCardHtml(v, watchlist, alerted) {
+  const isMatch = v.hasMatch;
+  const setOutDate = parseYardDate(v.dateAdded);
+  const dateStr = setOutDate ? setOutDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+  const matchedEntries = watchlist.filter(e => watchlistMatches(e, v));
+  const matchedRules = matchedEntries.map(e =>
+    [e.make, e.model].filter(Boolean).join(' ') || 'Any'
+  );
+  const key = vehicleKey(v);
+  const d = vehicleDistanceMi(v);
+  return `
+      <article class="car-card match-card${alerted ? ' is-alerted' : ''}" data-vkey="${escapeHtml(key)}">
+        <div class="cc-head">
+          ${rowPlateHtml(v.row)}
+          <div class="cc-id">
+            <h3 class="car-name"><button type="button" class="car-open" data-vkey="${escapeHtml(key)}">${escapeHtml(`${v.year} ${v.make} ${v.model}`)}</button></h3>
+            <div class="live-card-location">${ICON.pin} <span class="loc-name">${escapeHtml(v.location)}</span>${d != null ? ' <span class="dist">&middot; ' + Math.round(d) + ' mi</span>' : ''}${saleBadgeHtml(v.location)}</div>
+            <div class="car-meta"><span class="car-meta-text">${dateStr ? `<span title="Set-out date published by the yard">Set out ${dateStr}</span>` : 'Set-out date unknown'}${vinMetaHtml(v).warn}${matchedRules.length ? ` &middot; matched: ${escapeHtml(matchedRules.join(', '))}` : ''}</span></div>
+          </div>
+          <div class="car-badges">${notableTrimBadgeHtml(v)}${alerted ? '<span class="badge badge-alert">From your alert</span>' : '<span class="badge badge-new">Watch hit</span>'}</div>
+        </div>
+        ${recapLineHtml(v, matchedEntries)}
+        ${isMatch && v.topParts && v.topParts.length ? `<button type="button" class="parts-summary car-open" data-vkey="${escapeHtml(key)}"><span>${v.topParts.length} part${v.topParts.length > 1 ? 's' : ''} to check: ${escapeHtml(partsByValue(v.topParts, v.location).slice(0, 3).map(p => p.name).join(', '))}${v.topParts.length > 3 ? ' and more' : ''}</span>${ICON.chev}</button>` : ''}
+        <div class="cc-actions">
+          ${pullBtnHtml(key)}
+          ${cardEndActionsHtml(key)}
+        </div>
+      </article>`;
 }
 function renderAlerts() {
   // The form's names (when the whole scan is not in yet) and the zip / car card.
   if (document.getElementById('tab-alerts').classList.contains('active')) loadWatchNames();
   renderWatchIntent();
   const watchlist = loadWatchlist();
+  const has = watchlist.length > 0;
+  alertsArrange(has);
   const results = getWatchlistHits();
   // Email-alerts panel state (web only; defined in the EMAIL ALERTS section).
   if (typeof refreshEmailAlertsUi === 'function') refreshEmailAlertsUi();
+  const wh = document.getElementById('alert-watches-h');
+  if (wh) wh.textContent = has ? `Your watches (${watchlist.length})` : 'Your watches';
 
   const wlContainer = document.getElementById('alert-watchlist');
   if (!watchlist.length) {
@@ -11750,6 +12191,9 @@ function renderAlerts() {
     // Free web visitors: which watch the free email alert stands for, if it is on.
     const fa = falertOffered(IS_NATIVE, isPro()) ? falertState() : null;
     const faKey = fa && fa.state === 'on' && fa.key ? fa.key : null;
+    // Which forecasts are unfolded, read from the rows about to be replaced
+    // (a 'toggle' event is dispatched later, too late when a render follows a tap).
+    wlContainer.querySelectorAll('.wf-fold').forEach(d => { if (d.open) _wfOpen.add(d.dataset.wfk); else if (!d.hidden) _wfOpen.delete(d.dataset.wfk); });
     wlContainer.innerHTML = results.map((r, i) => {
       const e = r.entry;
       const label = [e.make, e.model].filter(Boolean).join(' ') || 'Any Vehicle';
@@ -11808,11 +12252,16 @@ function renderAlerts() {
           ${instLine}${faLine}
           ${missLine}
         </div>
-        <div style="display:flex;gap:0.5rem;align-items:center;">
+        <div class="wl-actions">
           <button class="wl-remove wl-edit" onclick="editWatchItem(${i})">Edit</button>
           <button class="wl-remove" onclick="removeWatchItem(${i})">Remove</button>
         </div>
-        ${watchForecastCtx(e) ? `<div class="watch-forecast" data-wf="${i}"></div>` : ''}
+        ${watchForecastCtx(e) ? (() => {
+          const k = String(e.addedAt || 'i' + i);
+          return `<details class="wf-fold" data-wfk="${escapeHtml(k)}" hidden${_wfOpen.has(k) ? ' open' : ''}>`
+            + `<summary><span class="wf-k">Forecast</span><span class="wf-h"></span>${WF_CHEV}</summary>`
+            + `<div class="watch-forecast" data-wf="${i}"></div></details>`;
+        })() : ''}
       </div>`;
     }).join('');
     watchForecastMountAll(results.map(r => r.entry));
@@ -11820,15 +12269,27 @@ function renderAlerts() {
   // The free email alert card under the list (web, free; FREE EMAILED ALERT).
   renderFreeAlert();
 
+  // The car(s) an alert was opened for, on top (ALERT ARRIVAL).
+  renderAlertArrival();
+
   const totalHits = results.reduce((s, r) => s + r.hits.length, 0);
   const uniqueHits = new Set();
   results.forEach(r => r.hits.forEach(v => uniqueHits.add(v.id || v.vin || `${v.year}${v.make}${v.model}`)));
 
-  document.getElementById('alert-matches-bar').innerHTML = `
+  const bar = document.getElementById('alert-matches-bar');
+  if (has) {
+    // One line where the three tiles were: the cars come first now.
+    const n = uniqueHits.size;
+    bar.className = 'am-summary';
+    bar.innerHTML = n ? `${n} car${n === 1 ? '' : 's'} in yards now, newest first` : '';
+  } else {
+    bar.className = 'stats-bar';
+    bar.innerHTML = `
     <div class="stat-card"><div class="label">Watchlist items</div><div class="value">${watchlist.length}</div></div>
     <div class="stat-card"><div class="label">Vehicles found</div><div class="value accent">${uniqueHits.size}</div></div>
     <div class="stat-card"><div class="label">Total hits</div><div class="value">${totalHits}</div></div>
   `;
+  }
 
   const allHitVehicles = [];
   const seenIds = new Set();
@@ -11842,42 +12303,28 @@ function renderAlerts() {
   allHitVehicles.sort((a, b) => yardDateMs(b.dateAdded) - yardDateMs(a.dateAdded));
 
   const grid = document.getElementById('alert-matches-grid');
-  if (!allHitVehicles.length) {
-    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><h3>No matches yet</h3><p>None of your watchlist vehicles are in the yard right now. Every yard is re-scanned about every 4 hours &mdash; matches show up here.</p></div>';
+  const more = document.getElementById('alert-matches-more');
+  // An alert's cars already lead in the block above the grid: not twice.
+  const onTop = new Set(alertArrival ? alertArrival.ids : []);
+  const listed = allHitVehicles.filter(v => !onTop.has(String(v.id))).slice(0, 100);
+  if (!listed.length) {
+    grid.innerHTML = allHitVehicles.length ? '' : '<div class="empty-state" style="grid-column:1/-1;"><h3>No matches yet</h3><p>None of your watchlist vehicles are in the yard right now. Every yard is re-scanned about every 4 hours &mdash; matches show up here.</p></div>';
+    if (more) more.hidden = true;
     return;
   }
 
-  grid.innerHTML = allHitVehicles.slice(0, 100).map(v => {
-    const isMatch = v.hasMatch;
-    const setOutDate = parseYardDate(v.dateAdded);
-    const dateStr = setOutDate ? setOutDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
-    const matchedEntries = watchlist.filter(e => watchlistMatches(e, v));
-    const matchedRules = matchedEntries.map(e =>
-      [e.make, e.model].filter(Boolean).join(' ') || 'Any'
-    );
-    const key = vehicleKey(v);
-    const d = vehicleDistanceMi(v);
-    // Same pull-sheet row as the Cars list: row plate, one primary action,
-    // the car screen a tap away. Part names are free; prices stay Pro.
-    return `
-      <article class="car-card match-card" data-vkey="${escapeHtml(key)}">
-        <div class="cc-head">
-          ${rowPlateHtml(v.row)}
-          <div class="cc-id">
-            <h3 class="car-name"><button type="button" class="car-open" data-vkey="${escapeHtml(key)}">${escapeHtml(`${v.year} ${v.make} ${v.model}`)}</button></h3>
-            <div class="live-card-location">${ICON.pin} <span class="loc-name">${escapeHtml(v.location)}</span>${d != null ? ' <span class="dist">&middot; ' + Math.round(d) + '\u00a0mi</span>' : ''}${saleBadgeHtml(v.location)}</div>
-            <div class="car-meta"><span class="car-meta-text">${dateStr ? `<span title="Set-out date published by the yard">Set out ${dateStr}</span>` : 'Set-out date unknown'}${vinMetaHtml(v).warn} &middot; matched: ${escapeHtml(matchedRules.join(', '))}</span></div>
-          </div>
-          <div class="car-badges">${notableTrimBadgeHtml(v)}<span class="badge badge-new">Watch hit</span></div>
-        </div>
-        ${recapLineHtml(v, matchedEntries)}
-        ${isMatch && v.topParts && v.topParts.length ? `<button type="button" class="parts-summary car-open" data-vkey="${escapeHtml(key)}"><span>${v.topParts.length} part${v.topParts.length > 1 ? 's' : ''} to check: ${escapeHtml(partsByValue(v.topParts, v.location).slice(0, 3).map(p => p.name).join(', '))}${v.topParts.length > 3 ? ' and more' : ''}</span>${ICON.chev}</button>` : ''}
-        <div class="cc-actions">
-          ${pullBtnHtml(key)}
-          ${cardEndActionsHtml(key)}
-        </div>
-      </article>`;
+  // Same pull-sheet row as the Cars list (alertMatchCardHtml). With
+  // watches, the first ALERT_MATCHES_FIRST show and "Show all" opens the
+  // rest, so the watches stay a short scroll away.
+  const fold = has && !_alertMatchesAll && listed.length > ALERT_MATCHES_FIRST;
+  grid.innerHTML = listed.map((v, i) => {
+    const html = alertMatchCardHtml(v, watchlist, false);
+    return fold && i >= ALERT_MATCHES_FIRST ? html.replace('<article ', '<article hidden ') : html;
   }).join('');
+  if (more) {
+    more.hidden = !fold;
+    more.textContent = fold ? `Show all ${listed.length} cars` : '';
+  }
 }
 
 /* True when an existing watch already covers this make+model (an "any model"
@@ -13254,6 +13701,8 @@ function prefillWatchForm(w) {
   if (!w || !w.make || editingWatchAddedAt) return;
   const makeSel = document.getElementById('alert-make');
   if (!makeSel) return;
+  // Someone with watches has the form folded: a link that fills it opens it.
+  alertsAddOpen(true);
   if (![...makeSel.options].some(o => o.value === w.make)) {
     const opt = document.createElement('option'); opt.value = w.make; opt.textContent = w.make; makeSel.appendChild(opt);
   }
@@ -13509,6 +13958,7 @@ let editingWatchAddedAt = null;
 function editWatchItem(idx) {
   const e = loadWatchlist()[idx];
   if (!e) return;
+  _alertAddOpen = true;   // the form unfolds under "Your watches" (ALERTS TAB ORDER)
   const makeSel = document.getElementById('alert-make');
   if (![...makeSel.options].some(o => o.value === e.make)) {
     // A make with no car in the scan right now still needs to be editable.
@@ -13532,6 +13982,7 @@ function editWatchItem(idx) {
 }
 function cancelWatchEdit() {
   editingWatchAddedAt = null;
+  _alertAddOpen = false;   // folds the form again for someone with watches (setWatchFormMode)
   document.getElementById('alert-make').value = '';
   populateWatchModelOptions();
   document.getElementById('alert-yr-min').value = '';
@@ -13548,6 +13999,7 @@ function setWatchFormMode() {
   const editing = !!editingWatchAddedAt;
   btn.textContent = editing ? 'Save changes' : 'Add';
   if (note) note.style.display = editing ? '' : 'none';
+  alertsArrange(loadWatchlist().length > 0);
   document.querySelectorAll('.watchlist-item.editing').forEach(el => el.classList.remove('editing'));
   if (editing) {
     const i = loadWatchlist().findIndex(e => e.addedAt === editingWatchAddedAt);
@@ -13851,13 +14303,16 @@ document.getElementById('alert-model-done').addEventListener('click', () => {
 // shared-find suppression) immediately instead of after the ~37MB fetch.
 applyShareHash();
 updateZipBanner();
-// Launched via an alert deep link (#alert=<id> in web-push / FCM / APNs
-// payload urls): normalize to the #car= focus form and make the first fetch
-// bypass the HTTP cache — the alert exists because a newer scan published.
-const _bootAlertId = (location.hash.match(/#alert=([^&]+)/) || [])[1] || null;
-if (_bootAlertId) {
-  history.replaceState(null, '', location.pathname + location.search + '#car=' + _bootAlertId);
-}
+// Launched via an alert deep link (#alert=<id>[&scan=..&ac=..], what a web
+// push opens): the Alerts tab with the car on top, and the first fetch past
+// the caches (ALERT ARRIVAL). The hash goes once read.
+const _bootAlert = alertInfoFromHash(location.hash);
+if (_bootAlert.id) history.replaceState(null, '', location.pathname + location.search);
+// An alert's scan this phone has not loaded yet (the app was closed before
+// the list caught up): the first fetch goes past the caches for it, and the
+// car waits on top of the Alerts tab.
+const _bootPending = _bootAlert.id ? null : alertPendingLoad();
+if (_bootPending && _bootPending.id) alertArrivalSet(_bootPending);
 // A place for this visit (see A PLACE FOR THIS VISIT): #yard= or #near= from
 // one of our pages; else, with no saved place, one /geo guess. Before the
 // manifest loads, so a #yard= link finds its yard in the first yards table.
@@ -13870,7 +14325,9 @@ if (_bootAlertId) {
     askGeoOnce();
   }
 }
-loadLiveInventory({ fresh: !!_bootAlertId });
+if (_bootAlert.id) openFromAlert(_bootAlert.id, _bootAlert);
+else if (_bootPending) loadLiveInventory({ fresh: true, scan: _bootPending.scan });
+else loadLiveInventory({});
 // #cars=<make>|<model>|<years> opens the Cars tab with those filters (see
 // CAR SEARCH); they apply once a location and its inventory are in.
 {
@@ -13899,10 +14356,11 @@ if (!IS_NATIVE && 'serviceWorker' in navigator) {
   // Web-push tap while the app is already open: sw.js focuses this window
   // and posts the alert url (navigating would reload the whole app).
   navigator.serviceWorker.addEventListener('message', (e) => {
-    const url = e.data && e.data.type === 'open-alert' && e.data.url;
-    if (!url) return;
-    const m = String(url).match(/#(?:alert|car)=([^&]+)/);
-    openFromAlert(m ? safeDecode(m[1]) : null);
+    const d = e.data;
+    if (!d || d.type !== 'open-alert' || !d.url) return;
+    // The worker passes the push's scan and cars on too (since jh-v227).
+    const info = alertInfoFrom({ url: d.url, scan: d.scan, cars: d.cars });
+    openFromAlert(info.id, info);
   });
 }
 
@@ -14501,11 +14959,20 @@ function maybeAskForReview(reason) {
     // top-level key in the APNs JSON, data.url in FCM; the plugin surfaces
     // both as notification.data.url (iOS: full userInfo; Android: intent
     // extras, warm AND cold start — BridgeActivity replays the launch
-    // intent). openFromAlert refetches fresh inventory and lands on the
-    // car's card. Old payloads without a url fall back to the Alerts tab.
+    // intent). Since 2026-12-01 they also carry scan + cars (APNs: top-level
+    // keys; FCM: data strings, cars as JSON text): openFromAlert lands on the
+    // Alerts tab with the car on top, fetches that scan past the caches, and
+    // shows the car from the push until the list has it (ALERT ARRIVAL).
+    // Old payloads without a url land on the Alerts tab as before.
     const data = (action && action.notification && action.notification.data) || {};
-    const m = String(data.url || '').match(/#(?:alert|car)=([^&]+)/);
-    openFromAlert(m ? safeDecode(m[1]) : null);
+    const info = alertInfoFrom(data);
+    openFromAlert(info.id, info);
+  });
+  // A push that arrives while the app is open: the system shows no banner
+  // then, so the car waits on top of the Alerts tab and the list catches up
+  // once (alertReceivedInApp). The person is not moved.
+  PN.addListener('pushNotificationReceived', (n) => {
+    try { alertReceivedInApp(alertInfoFrom((n && n.data) || {})); } catch (e) { /* never break the app */ }
   });
 
   // Permission is requested HERE, on the user's explicit "enable alerts" tap —

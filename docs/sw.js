@@ -3,7 +3,7 @@
    app is always fresh when online but still opens (with the last-seen inventory)
    when cell signal dies between the rows of cars. */
 
-const CACHE = 'jh-v226';
+const CACHE = 'jh-v227';
 const SHELL = [
   './',
   './index.html',
@@ -65,8 +65,11 @@ self.addEventListener('fetch', (e) => {
 });
 
 /* ===== Web Push (watchlist alerts) =====
- * Payloads are JSON {title, body, url} encrypted end-to-end by the backend
- * (backend/src/push.js) — the push service in the middle can't read them. */
+ * Payloads are JSON {title, body, url, scan?, cars?} encrypted end-to-end by
+ * the backend (backend/src/push.js) — the push service in the middle can't
+ * read them. scan + cars (2026-12-01): the scan the alerted cars are from and
+ * the cars themselves; the page fetches that scan past the caches and shows
+ * the car from the push until its list has it (app.js ALERT ARRIVAL). */
 self.addEventListener('push', (e) => {
   let data = {};
   try { data = e.data ? e.data.json() : {}; } catch (err) { data = { body: e.data && e.data.text() }; }
@@ -75,23 +78,35 @@ self.addEventListener('push', (e) => {
     icon: './icon-192.png',
     badge: './icon-192.png',
     tag: 'yardscout-alert',      // collapse repeats into one banner
-    data: { url: data.url || './' },
+    data: { url: data.url || './', scan: data.scan || null, cars: Array.isArray(data.cars) ? data.cars : null },
   }));
 });
 
+/* A new window can only be given a url: the scan and the cars ride in its
+ * hash after #alert=<id> (&scan=, &ac= as JSON), which app.js reads once
+ * and clears. Pages from before jh-v227 read only the #alert= part. */
+function alertUrl(target, d) {
+  if (!/#alert=[^&]+/.test(target)) return target;
+  let u = target;
+  if (d.scan) u += '&scan=' + encodeURIComponent(String(d.scan));
+  if (Array.isArray(d.cars) && d.cars.length) u += '&ac=' + encodeURIComponent(JSON.stringify(d.cars));
+  return u;
+}
+
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const target = new URL(e.notification.data && e.notification.data.url || './', self.location.href).href;
+  const d = e.notification.data || {};
+  const target = new URL(d.url || './', self.location.href).href;
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
     for (const w of wins) {
       if (w.url.startsWith(self.registration.scope) && 'focus' in w) {
         // Tell the already-open app which car the alert was about — it
         // refetches fresh inventory and focuses the card (app.js
         // 'open-alert' handler). Navigating instead would reload the app.
-        w.postMessage({ type: 'open-alert', url: target });
+        w.postMessage({ type: 'open-alert', url: target, scan: d.scan || null, cars: d.cars || null });
         return w.focus();
       }
     }
-    return clients.openWindow(target);
+    return clients.openWindow(alertUrl(target, d));
   }));
 });

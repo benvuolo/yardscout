@@ -3883,3 +3883,44 @@ select { white-space: normal; height: auto; }
 .ysf .ysf-caveat { margin-top: var(--s2); font-size: var(--t-sm); line-height: 1.4; color: var(--text-dim); overflow-wrap: anywhere; }
 .ysf .ysf-lot { margin-top: var(--s1); font-size: var(--t-sm); line-height: 1.4; color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 .ysf-yrs { white-space: nowrap; }
+
+/* ===== ALERTS TAB ORDER + ALERT ARRIVAL (2026-12-01) =====
+   app.js alertsArrange: with watches, the matching cars first, then "Your
+   watches" (+ Add a vehicle unfolds the form), the free email alert card and
+   the explainer; with none, the explainer and the open form first. The car
+   an alert was opened for leads, in #alert-arrival. */
+#alert-arrival[hidden], #alert-watches-head[hidden], #alert-add-panel[hidden], #alert-matches-more[hidden],
+#alert-matches-grid > .car-card[hidden], .wf-fold[hidden] { display: none !important; }
+.alert-sec-h { margin: 0 0 var(--s3); font-size: var(--t-sm); font-weight: 800; letter-spacing: -0.01em; line-height: 1.3; overflow-wrap: anywhere; }
+.alerts-has-watches .alert-sec-h { font-size: var(--t-md); }
+.alert-matches-sec { margin-top: 1.5rem; }
+.alerts-has-watches .alert-matches-sec { margin-top: 0; }
+#alert-matches-bar.stats-bar { margin-bottom: 1rem; }
+.am-summary { margin: calc(-1 * var(--s2)) 0 var(--s3); font-size: var(--t-sm); line-height: 1.4; color: var(--text-dim); }
+.am-summary:empty { display: none; }
+.am-more { display: block; width: 100%; min-height: var(--tap); margin-top: var(--s3); }
+#alert-watchlist { margin-top: 1rem; }
+.alerts-has-watches #alert-watchlist { margin-top: 0; }
+.alerts-has-watches #alert-watches-sec { margin-top: var(--s6); }
+.alert-sec-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2) var(--s3); margin-bottom: var(--s3); }
+.alert-sec-head .alert-sec-h { margin: 0; flex: 1 1 8em; min-width: 0; }
+.alert-sec-head .btn { flex: 0 0 auto; min-height: var(--tap); max-width: 100%; white-space: normal; }
+.alerts-has-watches #alert-add-panel { margin: 0 0 var(--s3); }
+.alerts-has-watches #alerts-intro { margin-top: var(--s6); }
+.alert-arrival { margin: 0 0 var(--s4); }
+.aa-head { margin: 0 0 var(--s2); font-size: var(--t-xs); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.aa-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); margin: 0 0 var(--s3); padding: var(--s3) var(--s4); border-radius: var(--r); background: var(--accent-soft); border-left: 3px solid var(--accent); }
+.aa-note p { margin: 0; flex: 1 1 14em; min-width: 0; font-size: var(--t-sm); line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
+.aa-check { flex: 0 0 auto; min-height: var(--tap); }
+.aa-grid { margin: 0; }
+.match-card.is-alerted { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow-card); }
+.badge.badge-alert { background: var(--accent); color: var(--on-accent); white-space: normal; overflow-wrap: anywhere; }
+.wl-actions { display: flex; gap: 0.5rem; align-items: center; }
+.wf-fold { flex: 1 1 100%; min-width: 0; }
+.wf-fold > summary { display: flex; align-items: center; gap: var(--s2); min-height: var(--tap); cursor: pointer; list-style: none; font-size: var(--t-sm); line-height: 1.35; color: var(--text); }
+.wf-fold > summary::-webkit-details-marker { display: none; }
+.wf-fold > summary:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--r-sm); }
+.wf-k { flex: 0 0 auto; font-size: var(--t-xs); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
+.wf-h { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; color: var(--text-dim); }
+.wf-fold > summary .chev { flex: 0 0 auto; color: var(--text-dim); transition: transform 0.15s; }
+.wf-fold[open] > summary .chev { transform: rotate(180deg); }
