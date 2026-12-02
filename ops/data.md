@@ -1409,7 +1409,8 @@ North gained items in November by Ario's id sequence: held for a hub call
   M". If Ario refuses at under ~5 yards a scan, the 36 h window will not
   cover all 44: then lower the page count (ask the feed for fewer pages) or
   ask Ario (autorecycler.io) for a feed or a rate we can live with.
-- Smith Auto Self Serve - Pawnee City is not Ario (check its own reader).
+- Smith Auto Self Serve - Pawnee City IS an Ario yard (`ARIO_CHAINS["smithauto"]`;
+  corrected 12-02 21:25, the earlier "not Ario" was wrong). All 6 missing are Ario.
 - 2026-12-02 18:13 UTC, first scan on the change (run 46932362768, hub
   dispatched it; GitHub's 16:00 schedule had not fired): Ario answered 8
   yards (Ryan's, EZ Pull N Pay x7: 8,547 cars, ~215 requests at 40 a page)

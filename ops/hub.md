@@ -4367,3 +4367,10 @@ returning phone visitors with a place; phones only). Read in the ops email:
   rate). Cost: about 1.5x today's load on every yard and on Ario, which
   already limits us. Asked the owner; not changed. Backend workstream file,
   a one-line change plus `backend/test/scan_watchdog_unit.mjs`.
+- 21:17 UTC, owner: "do what you think". Done in 94f1725f4: Cloudflare
+  backup trigger `MAX_AGE_MS` 5 h -> 3 h 45 (not 4 h: it checks at :23 and a
+  scan it starts begins at :23:47, so 4 h later the scan is 3 h 59 old and a
+  4 h limit would wait a fifth hour). GitHub-side `scan-watchdog.yml` uses
+  the same rule in minutes (225). `scan_watchdog_unit.mjs` all pass (two
+  new checks). Deploy Workers succeeded 21:19, before the 21:23 check. The
+  site's text ("re-scanned about every 4 hours") is true again.
