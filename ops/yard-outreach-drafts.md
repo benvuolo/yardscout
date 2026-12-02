@@ -595,3 +595,32 @@ email before we list them; nothing is read for the app until one says yes.
   the same address and phone; directory-sourced), asking them to pass it on.
 - 11-30: Littleton auto-reply (Rigo has left; mail forwarded to Rich Brookman,
   rich@upullits.com, named by the business). Sent Rich the same ask directly.
+
+### H. Follow-ups sent by the hub, 2026-12-02 ~21:25 UTC (owner: "do what you think, however if we have access already dont ask for access. Follow up where needed")
+
+Rule applied: only yards we cannot read get an ask; nothing to yards that
+read fine (Budget, Route 34, C&C, Rupert's, Parts Galore, Chuck & Eddie's,
+Sunshine, the Ario yards). Plain text, no links, replies in the old thread.
+
+| To | About | Address source | Last contact before |
+|---|---|---|---|
+| mvanoverpnp@gmail.com | Carolina Pick N Pull (3 yards): bump of the 11-18 permission ask | their terms page (Marc) | 11-18, no reply |
+| info@expresspullnsave.com, cc tspelta@ergtn.com | Express Pull-N-Save (3 yards): bump of the 11-18 ask | their site (cc is the address it gives for terms questions) | 11-18, no reply |
+| glennw@aaaparts.com | U-Pull-R (3 yards): check-in on the API, reader still off | Glenn's own mail | Glenn 11-18 ("may be a little bit"), owner 11-19 ("no rush") |
+| parker@texnrewards.com | VinPlus (23 yards, 429 since 11-22): second person at TexN, after info@ 11-24 and 11-29 got no reply | printed on texnrewards.com (pricing contact); the page also gives (972) 944-7489 | info@ 11-24, 11-29 |
+
+Not sent, and why:
+- Kenny U-Pull (info@kennyupull.com): two emails (10-27, 11-18), no reply.
+  A third is too many; a call is the next step if the owner wants Canada.
+- Pull-N-Save: 5 of the 6 blank stores came back by themselves; Glendale is
+  still blank on pullnsave.com's own search since 11-22. Told them 11-02 and
+  11-29; not writing a third time.
+- The 11-29/11-30 batch (195, San Antonio PnP, Joliet, Prestige, Go Pull-It,
+  Littleton/Rich, Central Florida Pick & Pay, Blue & Gold): 3 days old over
+  the holiday weekend. One bump each on Monday 12-07 if still no reply
+  (scheduled hub check). Note: Central Florida Pick & Pay appears on
+  texnrewards.com as a TexN customer.
+- Budget draft in Gmail (`r8580941303621082697`, 11-20, unsent): it follows
+  up "my email from Nov 2", but no Nov 2 email to Budget is in the sent
+  mail. Budget reads fine (both readers send our name). Left as is; owner
+  to delete or send.
