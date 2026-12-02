@@ -23566,7 +23566,7 @@ def fetch_ario_legacy_inventory() -> list[dict]:
 # The function rate-limits anonymous use ("Too many searches") — 429s back
 # off 30s and a yard whose paging doesn't complete is skipped for the scan.
 # VINs: fetched once per stock via get-inventory-item, newest cars first,
-# ARIO_VIN_MAX_PER_RUN per scan (600 ≈ 20 min at 2 s), persisted in the history DB (ario_vins),
+# ARIO_VIN_MAX_PER_RUN per scan (300 since 2026-12-02, was 600 ≈ 20 min at 2 s), persisted in the history DB (ario_vins),
 # seeded from the legacy Bubble feed when the table is empty. Photos
 # (image_url): since 2026-11-09 the FIRST URL is captured as a photo code
 # when it is the yard's own Ario/YMS storage or Paul's photo CDN
@@ -23597,6 +23597,23 @@ ARIO_LIVE_KEY = "sb_publishable_njLlN9YEWSrEvkZ4ZS2fdQ_l7vkJI-C"
 ARIO_LIVE_PAGE = int(os.environ.get("ARIO_LIVE_PAGE", "40"))  # the page itself asks for 25/40
 ARIO_LIVE_DELAY_SEC = 2.0
 ARIO_LIVE_RATE_LIMIT_SLEEP = 30
+# Asking Ario less (2026-12-02). From about 11-26 the feed answers "too many
+# requests" (HTTP 429) after the first eight or so yards of a scan; the reader
+# then spent three 30 s retries on each of the ~30 yards left, every scan, and
+# the same ~30 yards (always last in the list) went unread for days. Now:
+#   - yards are asked oldest full read first, so each scan reads different
+#     ones and every yard comes round;
+#   - after ARIO_STOP_AFTER yards are refused in a scan, the rest are not
+#     asked at all that scan (no more hammering a feed that said stop);
+#   - a yard not asked reuses its last full read (kept in db.reader_rows)
+#     while it is under ARIO_KEEP_MAX_HOURS old, else its last published copy
+#     stands (STALE-KEEP) as before;
+#   - the VIN look-ups are skipped in a scan that was refused, and capped
+#     lower (ARIO_VIN_MAX_PER_RUN 300, was 600).
+# Asking less, never a workaround (CLAUDE.md rule 2).
+ARIO_STOP_AFTER = 2
+ARIO_KEEP_MAX_HOURS = 36
+_ARIO_RATE = {"last_429": False, "seen_429": False}
 # Some Ario yards never hide departed cars (A & A's oldest row: 2017; Santa
 # Maria: 2024). No u-pull keeps a car a year, so dated rows older than this
 # are ghosts and are dropped; undated rows are kept.
@@ -23615,10 +23632,12 @@ def _ario_live_post(session: "requests.Session", fn: str, body: dict) -> dict | 
                                       "Origin": "https://ario.autorecycler.io",
                                       "Referer": "https://ario.autorecycler.io/"})
             if r.status_code == 429:
+                _ARIO_RATE["last_429"] = _ARIO_RATE["seen_429"] = True
                 print(f"  [Ario live] {fn}: rate limited (attempt {attempt}) — "
                       f"sleeping {ARIO_LIVE_RATE_LIMIT_SLEEP}s", file=sys.stderr)
                 time.sleep(ARIO_LIVE_RATE_LIMIT_SLEEP)
                 continue
+            _ARIO_RATE["last_429"] = False
             if r.status_code >= 400:
                 # Surface the function's own error text — a 400 is usually a
                 # body-shape complaint and the message says which field.
@@ -23866,12 +23885,41 @@ def _ario_vin_backfill(session: "requests.Session", vehicles: list[dict],
     return got, misses
 
 
-def fetch_ario_inventory() -> list[dict]:
-    """Every configured Ario yard from the LIVE Supabase feed (see block above)."""
+def _ario_plan(keys: list, kept: dict, now) -> list:
+    """The order to ask Ario's yards in this scan: never-read first, then the
+    oldest full read first. kept: {key: (saved_at ISO, items)}. Pure."""
+    def age(k):
+        try:
+            at = datetime.fromisoformat(str(kept[k][0]).replace("Z", "+00:00"))
+            return (now - at).total_seconds() / 3600.0
+        except (KeyError, ValueError, TypeError):
+            return float("inf")
+    return sorted(keys, key=lambda k: -age(k))
+
+
+def _ario_kept_usable(kept: dict, key: str, now) -> list | None:
+    """The kept items for `key` when under ARIO_KEEP_MAX_HOURS old, else None. Pure."""
+    try:
+        saved_at, items = kept[key]
+        at = datetime.fromisoformat(str(saved_at).replace("Z", "+00:00"))
+    except (KeyError, ValueError, TypeError):
+        return None
+    if (now - at).total_seconds() / 3600.0 >= ARIO_KEEP_MAX_HOURS:
+        return None
+    return items if isinstance(items, list) else None
+
+
+def fetch_ario_inventory(now=None) -> list[dict]:
+    """Every configured Ario yard from the LIVE Supabase feed (see block above).
+    Asks the yards oldest-read first and stops asking once the feed refuses
+    ARIO_STOP_AFTER yards; a yard not asked reuses a recent full read."""
     try:
         import db as _db
     except ImportError:
         from scraper import db as _db  # pragma: no cover
+    now = now or datetime.now(timezone.utc)
+    now_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    _ARIO_RATE["last_429"] = _ARIO_RATE["seen_429"] = False
     session = requests.Session()
     vin_map = _db.load_ario_vins()
     if not vin_map:
@@ -23884,36 +23932,76 @@ def fetch_ario_inventory() -> list[dict]:
               file=sys.stderr)
         vin_map = _db.load_ario_vins()
 
-    vehicles: list[dict] = []
-    n_yards = 0
+    by_key: dict[str, tuple] = {}
     for source, chain in ARIO_CHAINS.items():
         for yard in chain["yards"]:
-            trunc: list[str] = []
-            items = _ario_live_yard_items(session, yard["slug"], truncated=trunc)
-            if trunc:
-                print(f"  [Ario live] {yard['name']}: paging incomplete ({trunc[0]}) — "
-                      f"skipping this scan rather than publishing a partial lot",
-                      file=sys.stderr)
-                continue
             code = yard.get("code") or re.sub(r"[^a-z0-9]+", "", yard["name"].lower())
-            _indep_cache_raw(f"ario_live_{source}_{code}.json", json.dumps(items).encode())
-            id_prefix = chain.get("id_prefix") or f"{source}-{code}-"
-            got = _ario_live_items_to_vehicles(items, yard=yard, source=source,
-                                               id_prefix=id_prefix, vin_map=vin_map)
-            print(f"  [Ario live] {yard['name']}: {len(got)} vehicles", file=sys.stderr)
-            vehicles.extend(got)
-            n_yards += 1
+            by_key[f"ario:{source}/{code}"] = (source, chain, yard, code)
+    try:
+        kept = _db.load_reader_rows("ario:")
+    except Exception as e:  # noqa: BLE001 — nothing kept: every yard is asked
+        print(f"  [Ario live] kept reads not loaded ({e})", file=sys.stderr)
+        kept = {}
 
-    cap = max(0, int(os.environ.get("ARIO_VIN_MAX_PER_RUN", "600")))
-    since = (datetime.now(timezone.utc) - timedelta(days=ARIO_VIN_MISS_RETRY_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    fresh, misses = _ario_vin_backfill(session, vehicles, cap, _db.load_ario_vin_misses(since))
-    if fresh or misses:
-        _db.store_ario_vins({**{m: "" for m in misses}, **fresh}, _iso_utc_z())
+    vehicles: list[dict] = []
+    n_yards = asked = reused = refused = 0
+    stopped = False
+    left_out: list[str] = []
+    for key in _ario_plan(list(by_key), kept, now):
+        source, chain, yard, code = by_key[key]
+        items = None
+        if not stopped:
+            trunc: list[str] = []
+            _ARIO_RATE["last_429"] = False
+            got_items = _ario_live_yard_items(session, yard["slug"], truncated=trunc)
+            if trunc:
+                limited = _ARIO_RATE["last_429"]
+                refused += 1 if limited else 0
+                print(f"  [Ario live] {yard['name']}: paging incomplete ({trunc[0]}) — "
+                      f"not publishing a partial lot", file=sys.stderr)
+                if refused >= ARIO_STOP_AFTER:
+                    stopped = True
+                    print(f"  [Ario live] the feed refused {refused} yards (rate limited) — "
+                          f"not asking the rest this scan", file=sys.stderr)
+            else:
+                items = got_items
+                asked += 1
+                _indep_cache_raw(f"ario_live_{source}_{code}.json", json.dumps(items).encode())
+                try:
+                    _db.store_reader_rows(key, items, now_iso)
+                except Exception as e:  # noqa: BLE001 — not kept: no reuse for this yard
+                    print(f"  [Ario live] {yard['name']}: read not kept ({e})", file=sys.stderr)
+        if items is None:
+            items = _ario_kept_usable(kept, key, now)
+            if items is None:
+                # Nothing recent kept: its last published copy stands (STALE-KEEP).
+                left_out.append(yard["name"])
+                continue
+            reused += 1
+        id_prefix = chain.get("id_prefix") or f"{source}-{code}-"
+        got = _ario_live_items_to_vehicles(items, yard=yard, source=source,
+                                           id_prefix=id_prefix, vin_map=vin_map)
+        print(f"  [Ario live] {yard['name']}: {len(got)} vehicles", file=sys.stderr)
+        vehicles.extend(got)
+        n_yards += 1
+
+    cap = max(0, int(os.environ.get("ARIO_VIN_MAX_PER_RUN", "300")))
+    if _ARIO_RATE["seen_429"]:
+        print("  [Ario live] VIN look-ups skipped this scan (the feed rate-limited us)",
+              file=sys.stderr)
+    else:
+        since = (now - timedelta(days=ARIO_VIN_MISS_RETRY_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        fresh, misses = _ario_vin_backfill(session, vehicles, cap, _db.load_ario_vin_misses(since))
+        if fresh or misses:
+            _db.store_ario_vins({**{m: "" for m in misses}, **fresh}, _iso_utc_z())
     for v in vehicles:
         v.pop("_ario_item_id", None)
         v.pop("_ario_slug", None)
     print(f"  [Ario live] {len(vehicles)} vehicles across {n_yards} yards "
-          f"({sum(1 for v in vehicles if v['vin'])} with VIN)", file=sys.stderr)
+          f"({sum(1 for v in vehicles if v['vin'])} with VIN); asked {asked}, reused the last "
+          f"read of {reused} (under {ARIO_KEEP_MAX_HOURS} h old)"
+          + (f", {len(left_out)} keep their last published copy" if left_out else ""),
+          file=sys.stderr)
     return vehicles
 
 
