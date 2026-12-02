@@ -4374,3 +4374,6 @@ returning phone visitors with a place; phones only). Read in the ops email:
   the same rule in minutes (225). `scan_watchdog_unit.mjs` all pass (two
   new checks). Deploy Workers succeeded 21:19, before the 21:23 check. The
   site's text ("re-scanned about every 4 hours") is true again.
+- Verified: scan 46973861542 started 21:23:48 UTC by dispatch, 4 h 11 after
+  the 17:12 one (under the old 5 h rule nothing would have started until
+  22:23). Its Ario line is read at the 02:00 UTC check.
