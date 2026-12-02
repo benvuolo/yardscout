@@ -1426,3 +1426,9 @@ North gained items in November by Ario's id sequence: held for a hub call
   asked 12-02: contact Ario (no address found yet, ops/yard-outreach-drafts.md
   section 10) and/or the yards (EZ Pull N Pay, Foss, UAPI, Paul's) for a
   direct feed.
+- 2026-12-02 21:05 UTC check: no scan since 17:12 (GitHub skipped its
+  20:00 slot again; it has started 2 of the last 9 slots on time or late).
+  The Cloudflare watchdog (`backend/src/scan_watchdog.js`) starts one at
+  22:23 UTC (5 h after 17:12) unless GitHub does first; a scan takes about
+  1.5 h. The hub reads that scan's Ario line at 02:00 UTC 12-03 (scheduled
+  check). Nothing new for the owner until then.
