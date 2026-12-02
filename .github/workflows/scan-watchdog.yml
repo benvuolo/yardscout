@@ -2,7 +2,9 @@
 # load (2026-10-27/28: two gaps of 6+ hours left the live data stale).
 #
 # Every hour, at an off-peak minute: if no scan is queued or running and the
-# last SUCCESSFUL scan started more than 5 hours ago, dispatch one. Scans
+# last SUCCESSFUL scan started 3 h 45 min or more ago, dispatch one (5 h
+# until 2026-12-02; same rule and reason as backend/src/scan_watchdog.js:
+# checks at :23 see a scan started at :23:47 as 3 h 59 old 4 h later). Scans
 # normally start every 4 hours, so this only fires after a skipped or failed
 # run. scan.yml's concurrency group still serializes everything, so a
 # dispatch can never overlap a scan.
@@ -30,7 +32,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          MAX_AGE_HOURS: "5"
+          MAX_AGE_MIN: "225"
         run: |
           set -euo pipefail
           active=$(gh api "repos/$REPO/actions/workflows/scan.yml/runs?per_page=20" \
@@ -43,15 +45,15 @@ jobs:
             --jq '.workflow_runs[0].run_started_at // .workflow_runs[0].created_at // empty')
           now=$(date -u +%s)
           if [ -z "$last" ]; then
-            age_h=999
+            age_m=99999
           else
-            age_h=$(( (now - $(date -u -d "$last" +%s)) / 3600 ))
+            age_m=$(( (now - $(date -u -d "$last" +%s)) / 60 ))
           fi
-          echo "Last successful scan started: ${last:-never} (${age_h}h ago)"
-          if [ "$age_h" -ge "$MAX_AGE_HOURS" ]; then
-            echo "Older than ${MAX_AGE_HOURS}h — dispatching scan.yml"
+          echo "Last successful scan started: ${last:-never} (${age_m} min ago)"
+          if [ "$age_m" -ge "$MAX_AGE_MIN" ]; then
+            echo "Older than ${MAX_AGE_MIN} min — dispatching scan.yml"
             gh workflow run scan.yml --repo "$REPO" --ref "${{ github.event.repository.default_branch }}"
-            echo "::notice::Watchdog started a scan (last success ${age_h}h ago)"
+            echo "::notice::Watchdog started a scan (last success ${age_m} min ago)"
           else
             echo "Fresh enough — nothing to do."
           fi

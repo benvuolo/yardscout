@@ -3,12 +3,17 @@
  * of the GitHub-side watchdog — so the backup lives here, on Cloudflare's
  * cron, which has been reliable for the Monday digest.
  *
- * If no scan is queued/running and the last SUCCESSFUL scan started >= 5 h
- * ago, dispatch scan.yml. Needs SCAN_DISPATCH_TOKEN: a fine-grained GitHub
+ * If no scan is queued/running and the last SUCCESSFUL scan started >= 3 h
+ * 45 min ago, dispatch scan.yml. Was 5 h until 2026-12-02 (owner: "do what
+ * you think"): GitHub's 4-hour cron had started 2 of 12 slots since 12-01,
+ * so this trigger set the pace and lists refreshed every ~6 h. 3 h 45, not
+ * 4 h: this runs at :23 and a scan it started begins at about :23:47, so at
+ * the next check 4 h later that scan is 3 h 59 old; a 4 h limit would wait
+ * a fifth hour. Now scans start every 4 h, the designed rate. Needs SCAN_DISPATCH_TOKEN: a fine-grained GitHub
  * token for benvuolo/yardscout with "Actions: Read and write". Without it
  * this is a silent no-op. */
 const REPO = 'benvuolo/yardscout';
-const MAX_AGE_MS = 5 * 3600_000;
+const MAX_AGE_MS = 3.75 * 3600_000;
 
 export async function runScanWatchdog(env, { now = Date.now() } = {}) {
   const token = env.SCAN_DISPATCH_TOKEN;

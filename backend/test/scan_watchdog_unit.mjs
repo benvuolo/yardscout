@@ -1,7 +1,7 @@
 /* Unit: the hourly backup scan trigger (src/scan_watchdog.js). It dispatches
  * a scan only when none is active and the newest successful scan, in EITHER
- * of GitHub's two answers, started 5 h or more ago (2026-11-24: a scan was
- * dispatched two hours after a successful one).
+ * of GitHub's two answers, started 3 h 45 min or more ago (5 h until
+ * 2026-12-02; 2026-11-24: a scan was dispatched two hours after a successful one).
  * Run: node backend/test/scan_watchdog_unit.mjs */
 import { runScanWatchdog } from '../src/scan_watchdog.js';
 
@@ -40,10 +40,15 @@ check('plain list behind, filtered list has a success 2 h ago: fresh, no dispatc
 x = await watch({ plain: [run('2026-11-24T16:23:48Z', 'failure'), run('2026-11-24T10:23:48Z')], filtered: [run('2026-11-24T10:23:48Z')] });
 check('newest success 8 h ago in both (a later run failed): dispatched once', x.r.action === 'dispatched' && x.r.ageHours === 8 && posted(x.calls) === 1, JSON.stringify(x.r));
 
-x = await watch({ plain: [run('2026-11-24T13:23:46Z')], filtered: [run('2026-11-24T13:23:46Z')] });
-check('exactly 5 h: dispatched', x.r.action === 'dispatched' && posted(x.calls) === 1, JSON.stringify(x.r));
-x = await watch({ plain: [run('2026-11-24T13:24:47Z')], filtered: [run('2026-11-24T13:24:47Z')] });
-check('one minute short of 5 h: fresh', x.r.action === 'none' && x.r.reason === 'fresh' && posted(x.calls) === 0, JSON.stringify(x.r));
+x = await watch({ plain: [run('2026-11-24T14:38:46Z')], filtered: [run('2026-11-24T14:38:46Z')] });
+check('exactly 3 h 45: dispatched', x.r.action === 'dispatched' && posted(x.calls) === 1, JSON.stringify(x.r));
+x = await watch({ plain: [run('2026-11-24T14:39:47Z')], filtered: [run('2026-11-24T14:39:47Z')] });
+check('one minute short of 3 h 45: fresh', x.r.action === 'none' && x.r.reason === 'fresh' && posted(x.calls) === 0, JSON.stringify(x.r));
+// The case that set the limit: a scan this trigger started at 14:23:48 is checked again at 18:23:46.
+x = await watch({ plain: [run('2026-11-24T14:23:48Z')], filtered: [run('2026-11-24T14:23:48Z')] });
+check('a scan started at :23:47 four checks ago (3 h 59 old): dispatched, not left for a fifth hour', x.r.action === 'dispatched' && posted(x.calls) === 1, JSON.stringify(x.r));
+x = await watch({ plain: [run('2026-11-24T15:23:48Z')], filtered: [run('2026-11-24T15:23:48Z')] });
+check('3 h old: fresh', x.r.action === 'none' && x.r.reason === 'fresh' && posted(x.calls) === 0, JSON.stringify(x.r));
 
 x = await watch({ plain: [], filtered: [] });
 check('no successful scan on record: dispatched', x.r.action === 'dispatched' && posted(x.calls) === 1, JSON.stringify(x.r));
