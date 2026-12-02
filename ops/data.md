@@ -1410,3 +1410,19 @@ North gained items in November by Ario's id sequence: held for a hub call
   cover all 44: then lower the page count (ask the feed for fewer pages) or
   ask Ario (autorecycler.io) for a feed or a rate we can live with.
 - Smith Auto Self Serve - Pawnee City is not Ario (check its own reader).
+- 2026-12-02 18:13 UTC, first scan on the change (run 46932362768, hub
+  dispatched it; GitHub's 16:00 schedule had not fired): Ario answered 8
+  yards (Ryan's, EZ Pull N Pay x7: 8,547 cars, ~215 requests at 40 a page)
+  and refused the 9th and 10th; the reader stopped there ("asked 8, reused
+  0, 36 keep their last published copy"), VIN look-ups skipped. Nothing was
+  kept before this scan, so the order was the config order; from the next
+  scan the never-read yards go first (Foss, UAPI, ...). At ~8 yards a scan,
+  each of the 44 Ario yards is read about every 5-6 scans (1-1.5 days);
+  between reads it shows its last read (reuse under 36 h, then STALE-KEEP).
+- Ario allows us about 8 yards per scan. With its robots.txt note ("Paid
+  Website Search / embed product — not for organic indexing") and its own
+  consumer site (upullyards.com), this may be deliberate. Not raising the
+  page size or anything else to get more out of it (rule 2). Owner decision
+  asked 12-02: contact Ario (no address found yet, ops/yard-outreach-drafts.md
+  section 10) and/or the yards (EZ Pull N Pay, Foss, UAPI, Paul's) for a
+  direct feed.
