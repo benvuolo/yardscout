@@ -4356,3 +4356,14 @@ returning phone visitors with a place; phones only). Read in the ops email:
   (ops/data.md, b954f020).
 - Yard emails: no replies (Gmail since 11-29: only Littleton's auto-reply
   and one old bounce already handled).
+
+## 2026-12-02 21:10 UTC (hub) suggestion to the owner: scans run every ~6 h, not 4
+
+- GitHub's `scan.yml` cron started 2 of 12 slots since 12-01 00:00, both
+  over an hour late. Scans now come from the Cloudflare backup
+  (`backend/src/scan_watchdog.js`, `MAX_AGE_MS` 5 h, checks at :23), so
+  lists refresh about every 6 h.
+- Suggested: lower `MAX_AGE_MS` to 4 h (scans every ~4-5 h, the designed
+  rate). Cost: about 1.5x today's load on every yard and on Ario, which
+  already limits us. Asked the owner; not changed. Backend workstream file,
+  a one-line change plus `backend/test/scan_watchdog_unit.mjs`.
