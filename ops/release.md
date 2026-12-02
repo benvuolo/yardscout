@@ -384,3 +384,8 @@ Console permission to manage the app's products).
   "GitHub Pages deployed 96ad0772 after 77s; waiting 35s", then the API push
   committed 660 shards (scrapedAt 19:42:32Z). Works as designed: alerts went
   out ~2 min after the scan commit, with the data already on the site.
+- 2026-12-02 15:02 UTC: **iOS 1.13.5 READY_FOR_SALE** (review submission
+  COMPLETE; the owner had asked for an expedited review). app-store-version
+  run recorded ios.latest 1.13.5 (liveAt 15:02:58Z), so the in-app "Update
+  available" card now points 1.13.3 users at it. Play: production 1.13.5
+  (47) completed, rollout 1.

@@ -4341,3 +4341,18 @@ returning phone visitors with a place; phones only). Read in the ops email:
   2. capacitor `presentationOptions` so a push shows a banner while the app
      is open: recommended for 1.13.5 (native; ships with the release).
   3. Ops email reads `watch-forecast/open`: small; later.
+
+## 2026-12-02 15:00 UTC scheduled check
+
+- iOS 1.13.5 live (READY_FOR_SALE 15:02); Play 1.13.5 production complete.
+- Pages wait in scan.yml: 3 scans since, waited 59 s / 74 s / 71 s + 35 s;
+  the API push committed each time.
+- Daily email 12-02: 291 yards, 9 paying, free trials started 0 (store
+  trial live since 12-01 07:30, web since 12-01 19:50). Android Pro sheet:
+  store price not loaded on 7 opens (network 4, billing not available 2,
+  store error 1), 2 checkouts failed (network); iPhone 2 checkouts
+  cancelled. Watch; not yet a pattern of one cause.
+- Ario 429s: 24 carried + 6 missing; reader changed to ask less
+  (ops/data.md, b954f020).
+- Yard emails: no replies (Gmail since 11-29: only Littleton's auto-reply
+  and one old bounce already handled).

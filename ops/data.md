@@ -1383,3 +1383,30 @@ North gained items in November by Ario's id sequence: held for a hub call
   data workstream: decide before then whether to accept the 114 (and say so
   in the yard note) or hold the yard as "waiting on the yard"; do not keep
   serving 1,128 cars the yard no longer lists.
+
+## 2026-12-02 (hub) Ario rate-limits us: reader now asks less (b954f020)
+
+- Seen in the 12-02 ops email: 24 yards carried 12+ h and 6 dropped as
+  missing. The 12:23 scan log: Ario live read 13 yards (Ryan's, EZ Pull N
+  Pay x7, ...), then `search-inventory` answered 429 for every yard after
+  (31 skipped, 94 rate-limit lines, 3 x 30 s retries per yard for 45 min).
+  The list order was fixed, so the same ~30 yards (Foss, UAPI, Auto Parts U
+  Pull, A & A, L and L, Samson, RG, Youngstown, Roberts, Baughman's, A-1,
+  Eichelberger's, Pocatello, H and H, Cash-N-Carry, Milliron, Grandpa
+  John's, ...) were never read; their carries ran out (Foss Chesapeake /
+  Havelock / La Grange, UAPI Alexandria, Youngstown, Smith Pawnee City
+  missing).
+- Change (hub, same pattern as VinPlus aa9d2de8): yards asked oldest full
+  read first; after 2 refused yards in a scan, no more asking; a yard not
+  asked reuses its last full read from `db.reader_rows` ("ario:<source>/
+  <code>") while under 36 h old, else its last published copy stands
+  (STALE-KEEP); VIN look-ups skipped in a refused scan, cap 300 (was 600).
+  Rule 2: asking less, nothing else. Test `scraper/test_ario_stop.py` 13/0;
+  regress --quick 100/0/0.
+- Expect: first scan on b954f020 reads the never-kept yards first; within
+  ~3-4 scans every Ario yard has a kept read and the 6 missing come back.
+  Watch the scan log line "[Ario live] ... asked N, reused the last read of
+  M". If Ario refuses at under ~5 yards a scan, the 36 h window will not
+  cover all 44: then lower the page count (ask the feed for fewer pages) or
+  ask Ario (autorecycler.io) for a feed or a rate we can live with.
+- Smith Auto Self Serve - Pawnee City is not Ario (check its own reader).
