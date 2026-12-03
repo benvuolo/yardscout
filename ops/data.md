@@ -1460,3 +1460,24 @@ North gained items in November by Ario's id sequence: held for a hub call
   22:33). Scans now 4 h apart: 21:23, 01:23 (in progress).
 - Owner answered 12-02 on direct Ario feeds ("if we have access already
   dont ask for access"): we can read every Ario yard, so no emails to them.
+- 2026-12-03 07:10 UTC check, scans 3 and 4 on the change:
+  - 01:23 (47011191076): "25192 vehicles across 26 yards; asked 7, reused
+    19, 18 keep their last published copy". Read UAPI Texarkana, Auto Parts
+    U Pull Shelby + Lincolnton, L and L, A & A, Samson, RG Anthony; refused
+    at Youngstown (offset 320) and Roberts Moffett.
+  - 05:23 (47042267653): "33268 vehicles across 35 yards; asked 9, reused
+    26, 9 keep their last published copy". Read Youngstown, Roberts,
+    Baughman's, A-1 Crashed Cars, Eichelberger's, U Pull Pocatello, H and H,
+    Cash-N-Carry, Milliron; refused at Smith Pawnee City (offset 480) and
+    Grandpa John's.
+  - Ario allows 7-11 yards a scan. Not read yet under the rotation (asked
+    first at 09:23): Smith Pawnee City, Grandpa John's, Parts YoU Pull
+    Amite, Colorado Auto Englewood, Aero Shreveport, Paul's x4. Of these,
+    Smith, Amite, Colorado and Paul's Lake Station are missing (no carry,
+    lists frozen); the others are carried.
+  - First reuse expiry: Ryan's + EZ x7 (read 12-02 17:12) pass 36 h at
+    12-04 05:12. At ~8 yards a scan the round is ~5.5 scans (22 h), so
+    they are re-read before then.
+- Live 293 (323 in yard_health, 30 missing), 321,751 cars (scraped 06:24).
+  Missing: 23 VinPlus, 3 U-Pull-R, Pull-N-Save Glendale, and the 4 Ario
+  above (Youngstown back at 05:23; Foss x3 and UAPI Alexandria back at 21:23).

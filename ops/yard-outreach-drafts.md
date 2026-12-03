@@ -624,3 +624,4 @@ Not sent, and why:
   up "my email from Nov 2", but no Nov 2 email to Budget is in the sent
   mail. Budget reads fine (both readers send our name). Left as is; owner
   to delete or send.
+- 12-03 07:10 UTC: no replies yet to the four 12-02 sends, no bounces.
