@@ -1481,3 +1481,15 @@ North gained items in November by Ario's id sequence: held for a hub call
 - Live 293 (323 in yard_health, 30 missing), 321,751 cars (scraped 06:24).
   Missing: 23 VinPlus, 3 U-Pull-R, Pull-N-Save Glendale, and the 4 Ario
   above (Youngstown back at 05:23; Foss x3 and UAPI Alexandria back at 21:23).
+- 2026-12-03 11:05 UTC check, 09:23 scan (47075594083): "40308 vehicles
+  across 44 yards; asked 10, reused the last read of 34" and nothing left on
+  a last copy. First round done: every Ario yard has a kept read. Smith
+  Pawnee City, Parts YoU Pull Amite, Colorado Auto Englewood, Paul's Lake
+  Station all back (Colorado and Lake Station lists still frozen since 10-28
+  / 11-10; Ario serves the same list).
+- Live 297 (323 in yard_health, 26 missing), 321,174 cars (scraped 10:36).
+  Missing: 22 VinPlus (earlier hub notes said 23; it is 22), 3 U-Pull-R,
+  Pull-N-Save Glendale. No reply yet to the 12-02 follow-ups.
+- Coverage request (Parts tab digest 10:40): "Shelton Auto Parts, Temple
+  Georgia", the requester left an email. For the coverage workstream to
+  verify (self-service or not, inventory online or not).
