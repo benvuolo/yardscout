@@ -1434,3 +1434,29 @@ North gained items in November by Ario's id sequence: held for a hub call
   22:23 UTC (5 h after 17:12) unless GitHub does first; a scan takes about
   1.5 h. The hub reads that scan's Ario line at 02:00 UTC 12-03 (scheduled
   check). Nothing new for the owner until then.
+- 2026-12-03 02:05 UTC check, second scan on the change (run 46973861542,
+  started 21:23 by the Cloudflare backup trigger at its new 3 h 45 limit):
+  "[Ario live] 17352 vehicles across 19 yards; asked 11, reused the last
+  read of 8 (under 36 h old), 25 keep their last published copy". Read this
+  time: Foss x6 (Winston-Salem, Jacksonville, La Grange, Chesapeake, Wilson,
+  Havelock), UAPI x5 (North/South Shreveport, Bossier City, Monroe,
+  Alexandria); refused at UAPI Texarkana (offset 440) and Auto Parts U Pull
+  Shelby, then stopped. Reused: Ryan's + EZ Pull N Pay x7. Rotation works.
+- Of the 6 missing: Foss Chesapeake, Havelock, La Grange and UAPI Alexandria
+  are back. Youngstown and Smith Pawnee City not yet (not asked).
+- Three other Ario yards dropped instead: Colorado Auto & Parts - Englewood
+  (list unchanged since 10-28), Paul's Auto Yard - Lake Station (since
+  11-10), Parts YoU Pull - Amite (since 11-25, 30 scans). Not asked in the
+  last two scans, and STALE-KEEP does not carry a list unchanged for 30+
+  scans, so they go missing until read. They have no kept read yet, so the
+  planner asks them among the first ~25 "never kept" yards (01:23 or 05:23
+  scan). At ~11 yards a scan every yard has a kept read within ~3 scans,
+  and then 44/11 = 4 scans (16 h) between reads, inside the 36 h reuse
+  window: all 44 published every scan from then on. Possible refinement for
+  the data workstream (likely moot after the first round): among never-kept
+  yards, ask first those with no carry. Log noise: the reader still prints
+  "independent chain ... returned 0 vehicles" for a yard simply not asked.
+- Live: 292 yards (323 in yard_health, 31 missing), 319,759 cars (scraped
+  22:33). Scans now 4 h apart: 21:23, 01:23 (in progress).
+- Owner answered 12-02 on direct Ario feeds ("if we have access already
+  dont ask for access"): we can read every Ario yard, so no emails to them.
