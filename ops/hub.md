@@ -4377,3 +4377,28 @@ returning phone visitors with a place; phones only). Read in the ops email:
 - Verified: scan 46973861542 started 21:23:48 UTC by dispatch, 4 h 11 after
   the 17:12 one (under the old 5 h rule nothing would have started until
   22:23). Its Ario line is read at the 02:00 UTC check.
+
+## 2026-12-05 04:10 UTC owner asked "Update?"
+
+- Live 297 (26 missing: 22 VinPlus, 3 U-Pull-R, Pull-N-Save Glendale),
+  322,498 cars. All 44 Ario yards published every scan since 12-03 09:23
+  (each scan: Ario answers ~8, reuses ~36). Scans every 4 h at :23 plus
+  GitHub's occasional late cron run. LKQ fine (71,959 cars, 00:23 scan).
+- No replies or bounces to the 12-02 follow-ups (Carolina, Express, Glenn,
+  parker@texnrewards.com). Monday 12-07 15:40 UTC nudge check scheduled.
+- Ewe Pullet resolved itself: the site shows its full list again (1,114,
+  changed 12-04 15:26), no carry.
+- Pick-n-Pull: daily flagged 40 of 48 unchanged 12-03 10:36 to 12-04; 42
+  changed at 12-04 15:26, so the feed moved again after ~29 h.
+- Store listings still say "300+" (App Store description + promo text, Play
+  full description); 12-04 was the agreed point to put it to the owner
+  (11-29 entry). Asked: change to "290+" now or wait for the yard replies.
+  A Play listing push goes through Play review, so it waits for the owner.
+- Android checkout: week to 12-03, 5 checkout taps, 0 bought (4 failed:
+  network 2, store error 2; 1 incomplete), price not loaded 7 times.
+  Suggested to the owner that the release workstream look at it now.
+- Play email "Location Permission policy reminder" is about READ_CONTACTS
+  (from 01-27-2027, SDK 37+). The app does not request it (manifest has
+  coarse/fine location only). Nothing to do.
+- Daily 12-04: App Store subscriber report HTTP 500, so "at least 5
+  paying" there is a missing count, not a drop.
