@@ -70,6 +70,12 @@ jobs:
           ./native/stage.sh
           npx cap sync android
 
+      # The purchase plugin against a scripted Google Play (real Play Billing
+      # classes, 19 checkout cases; added 2026-12-06 with the checkout fix).
+      # A failure stops the release before anything is built or uploaded.
+      - name: Android checkout simulation
+        run: python3 tools/test_android_billing_sim.py
+
       - name: Set version
         id: ver
         run: |
