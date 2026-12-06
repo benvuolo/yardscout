@@ -110,6 +110,10 @@ const REASON_EVENTS = {
   // checkout-end/<outcome>: how a checkout attempt ended; iap-product-failed/
   // <class>: the store product did not load as the Pro sheet opened (apps).
   'checkout-end': 'checkout-end', 'iap-product-failed': 'iap-product-failed',
+  // iap-billing-code/<purchase|product>-<n> (2026-12-06): Google Play's
+  // response number behind an Android failure (billingCodeTag below), so the
+  // daily numbers can tell a phone offline (12) from Play unavailable (2, 3).
+  'iap-billing-code': 'iap-billing-code',
 };
 // Local copies and automated browsers never count: the e2e tests run this
 // exact bundle from 127.0.0.1 and were posting real-looking first visits and
@@ -263,12 +267,15 @@ document.addEventListener('visibilitychange', () => {
  * more; the email shows taps minus ends as "no result recorded". The web
  * attempt spans the Stripe redirect, so its open state rides in this tab's
  * sessionStorage (ys_co_try, a "1"; nothing else). */
-const CHECKOUT_OUTCOMES = ['bought', 'trial', 'cancelled', 'pending', 'incomplete', 'unconfirmed'];
+// owned (2026-12-06): Play said this Google account already has Pro (a
+// reinstall, a second phone) and the purchase was found: Pro on, nothing sold.
+const CHECKOUT_OUTCOMES = ['bought', 'trial', 'owned', 'cancelled', 'pending', 'incomplete', 'unconfirmed'];
 const CHECKOUT_FAIL_CLASSES = ['product-unavailable', 'network', 'store-unavailable', 'unverified', 'store', 'not-configured', 'server', 'unknown'];
 let _coOpen = false;
 /* A rejected Purchases call -> its class, from the exact texts the native
  * plugins reject with (ios/App/App/PurchasesPlugin.swift,
- * android/.../PurchasesPlugin.java). They reject with a message only, no code. */
+ * android/.../PurchasesPlugin.java). They reject with a message, no code
+ * (Android adds Play's number as data.billingCode: billingCodeTag). */
 function checkoutFailClass(e) {
   const m = String((e && e.message) || (typeof e === 'string' ? e : '') || '').trim();
   if (e && e.code) return 'unknown';   // Capacitor's own errors (e.g. UNIMPLEMENTED), not the plugin's
@@ -284,11 +291,21 @@ function checkoutFailClass(e) {
 }
 /* What Purchases.purchase() resolved with -> the outcome. */
 function checkoutOutcomeOf(r) {
+  if (r && r.entitled && r.alreadyOwned) return 'owned';
   if (r && r.entitled && r.trial) return 'trial';
   if (r && r.entitled) return 'bought';
   if (r && r.pending) return 'pending';
   if (r && r.cancelled) return 'cancelled';
   return 'incomplete';
+}
+/* Google Play's response number behind an Android failure (the plugin puts it
+ * in the rejection's data.billingCode, or billingCode on a product that did
+ * not load) -> 'm3', '-1' as 'm1', '12'; null when there is none. A small
+ * integer only: never the store's text. */
+function billingCodeTag(src) {
+  const c = src && (src.data && src.data.billingCode !== undefined ? src.data.billingCode : src.billingCode);
+  if (!Number.isInteger(c) || c < -9 || c > 99) return null;
+  return c < 0 ? 'm' + (-c) : String(c);
 }
 /* The web checkout could not start: 503 = not configured, any other answer
  * without a checkout link = server, no answer at all = network. */
@@ -15128,7 +15145,14 @@ function revokeNativePro() {
     try {
       const r = await P.purchase({ productId: IAP_PRODUCT_ID });
       checkoutEnd(checkoutOutcomeOf(r));
-      if (r && r.entitled && r.trial) {
+      if (r && r.entitled && r.alreadyOwned) {
+        // Play: this Google account already has Pro (a reinstall, a second
+        // phone), and the plugin found the purchase. Pro now; not a sale, so
+        // no purchase counter.
+        grantNativePro();
+        if (status) status.textContent = 'You already have Pro on this ' + STORE_ACCOUNT + '. It’s on now.';
+        closeUpgradeSheet();
+      } else if (r && r.entitled && r.trial) {
         // A free trial started: Pro now, nothing charged today. Counted as a
         // trial, never as a purchase (the store's report says later whether
         // it turned into a payment).
@@ -15149,6 +15173,8 @@ function revokeNativePro() {
       }
     } catch (e) {
       checkoutEnd('failed-' + checkoutFailClass(e));
+      const bc = billingCodeTag(e);
+      if (bc) track('iap-billing-code/purchase-' + bc);
       if (status) status.textContent = e.message || 'Purchase failed.';
     } finally {
       subBtn.disabled = false;
@@ -15286,9 +15312,18 @@ async function refreshNativeIapUi() {
   // coarse class (productLoadFailClass), never the store's own text.
   try {
     let p;
-    try { p = await P.getProduct({ productId: IAP_PRODUCT_ID }); } catch (e) { track('iap-product-failed/' + productLoadFailClass(null, e)); throw e; }
+    try {
+      p = await P.getProduct({ productId: IAP_PRODUCT_ID });
+    } catch (e) {
+      track('iap-product-failed/' + productLoadFailClass(null, e));
+      const bc = billingCodeTag(e);
+      if (bc) track('iap-billing-code/product-' + bc);
+      throw e;
+    }
     const loadFail = productLoadFailClass(p);
     if (loadFail) track('iap-product-failed/' + loadFail);
+    const pbc = loadFail ? billingCodeTag(p) : null;
+    if (pbc) track('iap-billing-code/product-' + pbc);
     if (p && p.available) {
       const sub = document.getElementById('iap-subscribe');
       // Intro offer (2026-10-30): the store only reports it to people who are

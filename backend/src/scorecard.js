@@ -80,9 +80,16 @@ export const CHECKOUT_END_PREFIX = 'checkout-end/';
 export const PRODUCT_FAIL_PREFIX = 'iap-product-failed/';
 // 'trial' (billing/free-trial-1130): the tap started a free trial; nothing
 // was paid, so it is not 'bought'.
-export const CHECKOUT_OUTCOMES = ['bought', 'trial', 'cancelled', 'pending', 'incomplete', 'unconfirmed', 'failed'];
-const OUTCOME_LABELS = { bought: 'bought', trial: 'started a free trial', cancelled: 'cancelled', pending: 'waiting for approval', incomplete: 'did not complete',
-  unconfirmed: 'back from payment, not confirmed', failed: 'failed' };
+// 'owned' (Android checkout fix, 2026-12-06): Play said the Google account
+// already has Pro and the purchase was found; Pro was turned on, nothing sold.
+export const CHECKOUT_OUTCOMES = ['bought', 'trial', 'owned', 'cancelled', 'pending', 'incomplete', 'unconfirmed', 'failed'];
+const OUTCOME_LABELS = { bought: 'bought', trial: 'started a free trial', owned: 'already had Pro (turned back on)', cancelled: 'cancelled',
+  pending: 'waiting for approval', incomplete: 'did not complete', unconfirmed: 'back from payment, not confirmed', failed: 'failed' };
+// Google Play's response number behind an Android failure (docs/app.js
+// billingCodeTag): 'iap-billing-code/<purchase|product>-<n>', 'm' = minus.
+export const PLAY_CODE_PREFIX = 'iap-billing-code/';
+const PLAY_CODE_LABELS = { m3: 'timed out', m1: 'service disconnected', 2: 'service unavailable', 3: 'billing unavailable',
+  4: 'item unavailable', 5: 'developer error', 6: 'error', 7: 'already owned', 8: 'not owned', 12: 'network' };
 // docs/app.js CHECKOUT_FAIL_CLASSES, in plain words.
 export const FAIL_CLASS_LABELS = {
   'product-unavailable': 'store product not available', network: 'network', 'store-unavailable': 'store billing not available on the device',
@@ -303,7 +310,8 @@ export function computeNarrowing({ today, rows = [], v3 = {}, v3Presence = [], e
 }
 
 /* How checkout taps ended, last 7 full days.
- *   rows:       events_daily rows ('checkout-try', 'checkout-end/*', 'iap-product-failed/*' are used)
+ *   rows:       events_daily rows ('checkout-try', 'checkout-end/*', 'iap-product-failed/*',
+ *               'iap-billing-code/*' are used)
  *   v4:         {platform: first day of a v4 client (all time)}
  *   v4Presence: [{day, platform}] days with a 'funnel-v4' marker
  * A platform is null (no data) unless it reported on v4 in the window; a
@@ -318,7 +326,7 @@ export function computeCheckoutOutcomes({ today, rows = [], v4 = {}, v4Presence 
   const since = starts[0] || null;
   const daysCounted = since && since <= win.to
     ? Math.round((Date.parse(win.to) - Date.parse(since > win.from ? since : win.from)) / DAY_MS) + 1 : 0;
-  const empty = () => ({ taps: 0, ...Object.fromEntries(CHECKOUT_OUTCOMES.map((o) => [o, 0])), failedBy: {}, productFailed: 0, productFailedBy: {} });
+  const empty = () => ({ taps: 0, ...Object.fromEntries(CHECKOUT_OUTCOMES.map((o) => [o, 0])), failedBy: {}, productFailed: 0, productFailedBy: {}, playCodes: {} });
   const by = {};
   for (const [p] of SC_PLATFORMS) by[p] = empty();
   for (const r of rows) {
@@ -331,6 +339,9 @@ export function computeCheckoutOutcomes({ today, rows = [], v4 = {}, v4Presence 
       else if (CHECKOUT_OUTCOMES.includes(o)) c[o] += n;
     } else if (e.startsWith(PRODUCT_FAIL_PREFIX)) {
       c.productFailed += n; const k = e.slice(PRODUCT_FAIL_PREFIX.length) || 'unknown'; c.productFailedBy[k] = (c.productFailedBy[k] || 0) + n;
+    } else if (e.startsWith(PLAY_CODE_PREFIX)) {
+      const k = e.slice(PLAY_CODE_PREFIX.length);
+      if (/^(purchase|product)-m?\d{1,2}$/.test(k)) c.playCodes[k] = (c.playCodes[k] || 0) + n;
     }
   }
   const finish = (c) => {
@@ -349,6 +360,7 @@ export function computeCheckoutOutcomes({ today, rows = [], v4 = {}, v4Presence 
       for (const o of CHECKOUT_OUTCOMES) t[o] += c[o];
       for (const [k, n] of Object.entries(c.failedBy)) t.failedBy[k] = (t.failedBy[k] || 0) + n;
       for (const [k, n] of Object.entries(c.productFailedBy)) t.productFailedBy[k] = (t.productFailedBy[k] || 0) + n;
+      for (const [k, n] of Object.entries(c.playCodes)) t.playCodes[k] = (t.playCodes[k] || 0) + n;
     }
     total = finish(t);
   }
@@ -390,6 +402,20 @@ export function productFailText(c) {
     + ` (${cls.map(([k, n]) => `${failLabel(k)} ${fmt(n)}`).join(', ')})`;
 }
 
+/** "Google Play's codes behind the failures: checkout network (12) 2 ·
+ * price network (12) 3, service unavailable (2) 1", or null when none. */
+export function playCodeText(c) {
+  if (!c || !c.playCodes) return null;
+  const part = (where) => Object.entries(c.playCodes).filter(([k]) => k.startsWith(where + '-'))
+    .map(([k, n]) => [k.slice(where.length + 1), n]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([code, n]) => `${PLAY_CODE_LABELS[code] || 'code'} (${code.replace(/^m/, '-')}) ${fmt(n)}`).join(', ');
+  const bits = [];
+  const buy = part('purchase'), price = part('product');
+  if (buy) bits.push(`checkout ${buy}`);
+  if (price) bits.push(`price ${price}`);
+  return bits.length ? `Google Play's codes behind the failures: ${bits.join(' · ')}` : null;
+}
+
 /** The lines item 4 gains: how the taps ended, per platform when more than one reports. */
 export function outcomeLines(oc) {
   if (!oc || oc.eventsError) return [];
@@ -407,6 +433,10 @@ export function outcomeLines(oc) {
     for (const [p, name] of SC_PLATFORMS) L.push(`${name}: ${oc.platforms[p] ? outcomeText(oc.platforms[p]) : 'no data'}`);
   }
   for (const [p, name] of SC_PLATFORMS) if (p !== 'web' && oc.platforms[p]) L.push(`${name}: ${productFailText(oc.platforms[p])}`);
+  for (const [p, name] of SC_PLATFORMS) {
+    const pc = p !== 'web' && oc.platforms[p] ? playCodeText(oc.platforms[p]) : null;
+    if (pc) L.push(`${name}: ${pc}`);
+  }
   if (!oc.full) L.push(`checkout outcomes: counting starts ${start}: ${oc.daysCounted} of 7 days so far`);
   if (!oc.appsReporting.length) L.push('checkout outcomes: website only until the next app update');
   else {

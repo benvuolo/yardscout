@@ -383,6 +383,23 @@ check('text: counting note names Android as not yet fixed', /not yet for the iPh
   check('outcomes: a trial start is "started a free trial", not bought',
     scorecardItems(tr).items[3].lines.some((l) => l.includes('of 3 checkout taps: 0 bought · 2 started a free trial · 1 cancelled · 0 no result recorded')),
     JSON.stringify(scorecardItems(tr).items[3].lines));
+  // Android checkout fix (2026-12-06): "already owned" is its own outcome, and
+  // Google Play's response numbers behind the failures are listed.
+  const an = computeScorecard({ today: T, rows: [R('2026-11-24', 'checkout-try', 5, { p: 'android' }), R('2026-11-24', 'checkout-end/owned', 1, { p: 'android' }),
+    R('2026-11-24', 'checkout-end/failed-network', 2, { p: 'android' }), R('2026-11-24', 'checkout-end/failed-store-unavailable', 1, { p: 'android' }),
+    R('2026-11-24', 'iap-billing-code/purchase-12', 2, { p: 'android' }), R('2026-11-24', 'iap-billing-code/purchase-m3', 1, { p: 'android' }),
+    R('2026-11-25', 'iap-product-failed/network', 3, { p: 'android' }), R('2026-11-25', 'iap-billing-code/product-12', 3, { p: 'android' }),
+    R('2026-11-25', 'iap-billing-code/product-2', 1, { p: 'android' }),
+    R('2026-11-25', 'iap-billing-code/purchase-Hello there', 4, { p: 'android' }), R('2026-11-25', 'iap-billing-code/other-12', 4, { p: 'android' })],
+  presence: presenceA, v2: { web: '2026-11-12' }, v4: { android: '2026-11-19' }, v4Presence: mark('android', '2026-11-19'), subs: subsA });
+  const Ln = scorecardItems(an).items[3].lines;
+  check('outcomes: "already owned" is "already had Pro (turned back on)", not bought',
+    Ln.some((l) => l.includes('of 5 checkout taps: 0 bought · 1 already had Pro (turned back on) · 3 failed (network 2, store billing not available on the device 1) · 1 no result recorded')),
+    JSON.stringify(Ln));
+  check('outcomes: Play\'s codes per place, most first, unknown shapes ignored',
+    Ln.includes('Android app: Google Play\'s codes behind the failures: checkout network (12) 2, timed out (-3) 1 · price network (12) 3, service unavailable (2) 1'),
+    JSON.stringify(Ln));
+  check('outcomes: no Play code line when there are none', !La.some((l) => /Google Play's codes/.test(l)) && !scorecardItems(tr).items[3].lines.some((l) => /Google Play's codes/.test(l)));
 }
 
 /* ---------- integration: SQLite with every migration (D1 shim) ---------- */

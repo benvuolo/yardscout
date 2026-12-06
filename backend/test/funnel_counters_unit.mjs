@@ -53,7 +53,7 @@ function konst(name) {
 
 const FNS = ['analyticsOff', 'sendEvent', 'track', 'zipEntryIsNew', 'pfSearchIsNew', 'paywallIsProspect',
   'pfSearchSignal', 'pfCountSearch', 'normalizePostal', 'setZipCenter', 'storeClickEvent', 'narrowDayIsNew', 'trackNarrow',
-  'checkoutFailClass', 'checkoutOutcomeOf', 'webCheckoutFailClass', 'productLoadFailClass', 'checkoutBegin', 'checkoutResume', 'checkoutEnd'];
+  'checkoutFailClass', 'checkoutOutcomeOf', 'webCheckoutFailClass', 'productLoadFailClass', 'checkoutBegin', 'checkoutResume', 'checkoutEnd', 'billingCodeTag'];
 const CONSTS = ['FUNNEL_EVENTS', 'REASON_EVENTS', 'ANALYTICS_OFF', 'EVENTS_V', '_pfCounted', 'PAYWALL_NOT_PROSPECT', 'NARROW_KINDS', '_narrowMem',
   'CHECKOUT_OUTCOMES', 'CHECKOUT_FAIL_CLASSES'];
 const parts = {};
@@ -95,7 +95,7 @@ function boot({ hostname = 'yardscout.io', webdriver = false, native = false, an
   `;
   new vm.Script(prelude + [...CONSTS.slice(0, 2), 'analyticsOff', ...CONSTS.slice(2), ...FNS.filter(n => n !== 'analyticsOff')].map(n => parts[n]).join('\n')
     + '\nglobalThis.__api = { analyticsOff, sendEvent, track, zipEntryIsNew, pfSearchIsNew, paywallIsProspect, pfCountSearch, setZipCenter, storeClickEvent, narrowDayIsNew, trackNarrow, ANALYTICS_OFF, EVENTS_V,'
-    + ' checkoutFailClass, checkoutOutcomeOf, webCheckoutFailClass, productLoadFailClass, checkoutBegin, checkoutResume, checkoutEnd, CHECKOUT_OUTCOMES, CHECKOUT_FAIL_CLASSES };',
+    + ' checkoutFailClass, checkoutOutcomeOf, webCheckoutFailClass, productLoadFailClass, checkoutBegin, checkoutResume, checkoutEnd, billingCodeTag, CHECKOUT_OUTCOMES, CHECKOUT_FAIL_CLASSES };',
   { filename: 'app.js (extract)' }).runInContext(ctx);
   return { api: ctx.__api, beacons, store, sess, set: ctx.__set, events: () => beacons.map(b => b.e) };
 }
@@ -312,7 +312,9 @@ function boot({ hostname = 'yardscout.io', webdriver = false, native = false, an
   check('fail class: every class it can return is in CHECKOUT_FAIL_CLASSES', [...Object.values(IOS_REJECTS), ...Object.values(ANDROID_REJECTS), 'unknown'].every(c => api.CHECKOUT_FAIL_CLASSES.includes(c)));
   // purchase() resolves
   const R = [[{ entitled: true }, 'bought'], [{ entitled: false, cancelled: true }, 'cancelled'], [{ cancelled: true }, 'cancelled'],
-    [{ entitled: false, pending: true }, 'pending'], [{ entitled: false }, 'incomplete'], [{}, 'incomplete'], [null, 'incomplete'], [undefined, 'incomplete']];
+    [{ entitled: false, pending: true }, 'pending'], [{ entitled: false }, 'incomplete'], [{}, 'incomplete'], [null, 'incomplete'], [undefined, 'incomplete'],
+    // Android 2026-12-06: Play said "already owned" and the plugin found the purchase.
+    [{ entitled: true, alreadyOwned: true }, 'owned'], [{ entitled: true, alreadyOwned: true, trial: true }, 'owned'], [{ entitled: false, alreadyOwned: true }, 'incomplete']];
   for (const [r, o] of R) check(`outcome: purchase() resolved ${JSON.stringify(r)} -> ${o}`, api.checkoutOutcomeOf(r) === o, api.checkoutOutcomeOf(r));
   check('outcome: every outcome name is in CHECKOUT_OUTCOMES', R.every(([, o]) => api.CHECKOUT_OUTCOMES.includes(o)));
   check('web fail class: 503 not configured, other answers server, no answer network', api.webCheckoutFailClass(503, false) === 'not-configured'
@@ -323,6 +325,22 @@ function boot({ hostname = 'yardscout.io', webdriver = false, native = false, an
   check('product load: not available with the store\'s error = its class', api.productLoadFailClass({ available: false, error: 'Can’t reach Google Play — check your connection and try again.' }) === 'network'
     && api.productLoadFailClass({ available: false, error: 'Google Play billing error.' }) === 'store' && api.productLoadFailClass({ available: false, error: 'NSURLErrorDomain -1009' }) === 'store');
   check('product load: getProduct threw (Android billing setup failed) = its class', api.productLoadFailClass(null, new Error('Google Play billing isn’t available on this device right now.')) === 'store-unavailable');
+  // Play's response number (Android, 2026-12-06): a small integer only, minus as 'm'.
+  const rej = (code) => Object.assign(new Error('x'), { data: { billingCode: code } });
+  const BC = [[rej(12), '12'], [rej(2), '2'], [rej(-3), 'm3'], [rej(-1), 'm1'], [rej(0), '0'], [{ available: false, billingCode: 6 }, '6'],
+    [new Error('Product not available.'), null], [{ available: false }, null], [null, null], [undefined, null], [rej('12'), null], [rej(120), null],
+    [rej(1.5), null], [rej(-12), null], [Object.assign(new Error('x'), { code: 'UNIMPLEMENTED' }), null]];
+  for (const [x, want] of BC) check(`billing code: ${JSON.stringify(x && (x.data || x))} -> ${want}`, api.billingCodeTag(x) === want, api.billingCodeTag(x));
+}
+{
+  const b = boot({ hostname: 'localhost', native: true });
+  for (const t of ['purchase-12', 'purchase-m3', 'product-2']) b.api.track('iap-billing-code/' + t);
+  const EVENT_RE = /^[a-z0-9][a-z0-9/_-]{0,47}$/;   // backend/src/attribution.js
+  check('billing code: sent as iap-billing-code/<where>-<n>, names the API accepts',
+    JSON.stringify(b.events()) === JSON.stringify(['iap-billing-code/purchase-12', 'iap-billing-code/purchase-m3', 'iap-billing-code/product-2'])
+    && b.events().every((e) => EVENT_RE.test(e)), JSON.stringify(b.events()));
+  b.api.checkoutBegin(false); b.api.checkoutEnd('owned');
+  check('attempt: owned is a known end', b.events().slice(-1)[0] === 'checkout-end/owned', JSON.stringify(b.events()));
 }
 {
   // One attempt, exactly one end; the second attempt counts again.
@@ -363,6 +381,10 @@ function boot({ hostname = 'yardscout.io', webdriver = false, native = false, an
   check('wiring: web cancel, bought and unconfirmed each end it', /if \(checkoutResume\(\)\) checkoutEnd\('cancelled'\);/.test(src) && /checkoutEnd\('bought'\);/.test(src) && /checkoutEnd\('unconfirmed'\);/.test(src)
     && (src.match(/checkoutEnd\('failed-' \+ webCheckoutFailClass\(/g) || []).length === 2);
   check('wiring: the sheet counts a product that did not load, from both failure paths', (src.match(/track\('iap-product-failed\/' \+ /g) || []).length === 2);
+  check('wiring: a failed purchase counts Play\'s code once, a failed price load from both paths',
+    (src.match(/track\('iap-billing-code\/purchase-' \+ bc\)/g) || []).length === 1 && (src.match(/track\('iap-billing-code\/product-' \+ p?bc\)/g) || []).length === 2);
+  const owned = (src.match(/if \(r && r\.entitled && r\.alreadyOwned\) \{[\s\S]*?\} else if \(r && r\.entitled && r\.trial\)/) || [''])[0];
+  check('wiring: "already owned" turns Pro on and counts no purchase or trial', /grantNativePro\(\);/.test(owned) && !/iap-purchased|trial-started|setTrialEnd/.test(owned), owned.slice(0, 120));
   check('wiring: no error text is ever put into an event name', !/track\([^)]*e\.message/.test(src) && !/track\([^)]*p\.error/.test(src));
 }
 

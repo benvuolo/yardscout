@@ -400,7 +400,7 @@ try {
     /* How each attempt ends: the plugin's real answers (resolve / reject texts). */
     const setStore = (k, spec) => n.page.evaluate(([k, spec]) => {
       window[k] = spec == null ? null : async () => {
-        if (spec.reject != null) throw Object.assign(new Error(spec.reject), spec.code ? { code: spec.code } : {});
+        if (spec.reject != null) throw Object.assign(new Error(spec.reject), spec.code ? { code: spec.code } : {}, spec.data ? { data: spec.data } : {});
         return spec.resolve;
       };
     }, [k, spec]);
@@ -422,11 +422,17 @@ try {
       ['pending approval', { resolve: { entitled: false, pending: true } }, 'pending'],
       ['did not complete', { resolve: { entitled: false } }, 'incomplete'],
       ...ERR.map(([m, c]) => [`rejected "${(typeof m === 'string' ? m : m.reject).slice(0, 40)}"`, typeof m === 'string' ? { reject: m } : m, 'failed-' + c]),
+      // Android 2026-12-06: the plugin adds Play's response number as data.billingCode.
+      ...(plat === 'android' ? [['rejected with Play code 12', { reject: 'Can’t reach Google Play — check your connection and try again.', data: { billingCode: 12 } }, 'failed-network', 'purchase-12'],
+        ['rejected with Play code -3', { reject: 'Can’t reach Google Play — check your connection and try again.', data: { billingCode: -3 } }, 'failed-network', 'purchase-m3']] : []),
     ];
     const secrets = [];
-    for (const [name, spec, want] of CASES) {
+    for (const [name, spec, want, code] of CASES) {
       const all = await attempt(spec);
       const e = all.map(b => b.e);
+      const codes = e.filter(x => /^iap-billing-code\//.test(x));
+      check(`${plat} outcome: ${name} -> ${code ? 'one iap-billing-code/' + code : 'no Play code counter'}`,
+        JSON.stringify(codes) === JSON.stringify(code ? [`iap-billing-code/${code}`] : []), JSON.stringify(e));
       check(`${plat} outcome: ${name} -> exactly checkout-try + checkout-end/${want}`, JSON.stringify(ends(e)) === JSON.stringify(['checkout-try', `checkout-end/${want}`]), JSON.stringify(e));
       check(`${plat} outcome: ${name} also keeps the existing tap counters, no purchase`, count(e, 'checkout-start') === 1 && count(e, 'pro-converted') === 0, JSON.stringify(e));
       if (spec.reject) secrets.push(spec.reject);
@@ -439,8 +445,10 @@ try {
     const PF = plat === 'ios'
       ? [[{ resolve: { available: false } }, 'product-unavailable'], [{ resolve: { available: false, error: 'Cannot connect to iTunes Store' } }, 'store'], [{ reject: 'The network connection was lost.' }, 'store']]
       : [[{ resolve: { available: false, error: 'Google Play billing error.' } }, 'store'], [{ reject: 'Can’t reach Google Play — check your connection and try again.' }, 'network'],
-        [{ reject: 'Google Play billing isn’t available on this device right now.' }, 'store-unavailable'], [{ resolve: { available: false } }, 'product-unavailable']];
-    for (const [spec, want] of PF) {
+        [{ reject: 'Google Play billing isn’t available on this device right now.' }, 'store-unavailable'], [{ resolve: { available: false } }, 'product-unavailable'],
+        [{ resolve: { available: false, error: 'Can’t reach Google Play — check your connection and try again.', billingCode: 12 } }, 'network', 'product-12'],
+        [{ reject: 'Google Play billing isn’t available on this device right now.', data: { billingCode: 2 } }, 'store-unavailable', 'product-2']];
+    for (const [spec, want, code] of PF) {
       await n.clear();
       await setStore('__productImpl', spec);
       await n.page.evaluate(() => { closeUpgradeSheet(); openUpgradeSheet('header-pill'); });
@@ -448,6 +456,8 @@ try {
       const e = await n.events();
       check(`${plat} product load: ${JSON.stringify(spec).slice(0, 70)} -> one iap-product-failed/${want}`, JSON.stringify(e.filter(x => /^iap-product-failed/.test(x))) === JSON.stringify([`iap-product-failed/${want}`])
         && ends(e).length === 0, JSON.stringify(e));
+      check(`${plat} product load: ${JSON.stringify(spec).slice(0, 50)} -> ${code ? 'one iap-billing-code/' + code : 'no Play code counter'}`,
+        JSON.stringify(e.filter(x => /^iap-billing-code\//.test(x))) === JSON.stringify(code ? [`iap-billing-code/${code}`] : []), JSON.stringify(e));
       if (spec.reject) secrets.push(spec.reject);
       if (spec.resolve && spec.resolve.error) secrets.push(spec.resolve.error);
     }
@@ -463,6 +473,13 @@ try {
     const bought = (await attempt({ resolve: { entitled: true } })).map(b => b.e);
     check(`${plat} outcome: bought -> checkout-try + checkout-end/bought, alongside the existing purchase counters`,
       JSON.stringify(ends(bought)) === JSON.stringify(['checkout-try', 'checkout-end/bought']) && count(bought, 'pro-converted') === 1 && count(bought, 'purchase/header-pill') === 1, JSON.stringify(bought));
+    // Already owned (Android, 2026-12-06): Pro on, its own end, no purchase counted.
+    await n.page.evaluate(() => openUpgradeSheet('header-pill'));
+    const owned = (await attempt({ resolve: { entitled: true, alreadyOwned: true } })).map(b => b.e);
+    check(`${plat} outcome: already owned -> checkout-try + checkout-end/owned, no purchase or trial counter`,
+      JSON.stringify(ends(owned)) === JSON.stringify(['checkout-try', 'checkout-end/owned']) && count(owned, 'pro-converted') === 0
+        && !owned.some(x => /^(purchase|trial-started)\//.test(x)), JSON.stringify(owned));
+    check(`${plat} outcome: already owned closes the sheet`, await n.page.evaluate(() => !document.getElementById('upgrade-sheet').classList.contains('open')));
     const sent = JSON.stringify(n.tabBeacons);
     check(`${plat}: no store error text ever left the page`, secrets.every(s => !sent.includes(s.slice(0, 20))), secrets.find(s => sent.includes(s.slice(0, 20))));
     check(`${plat}: no page errors`, n.errors.length === 0, JSON.stringify(n.errors));
