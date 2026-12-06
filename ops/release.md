@@ -426,6 +426,10 @@ does nothing there).
   answer, the price and the Subscribe button try again on their own, and if
   your Google account already has Pro it turns on right away."
 - Dispatched 2026-12-06 ~17:22 UTC, run 47678645714, track internal.
+- Result: run 47678645714 success (simulation step passed on the runner,
+  bundleRelease built, uploaded, version bump 48 committed to main).
+  play-status run 47678992326: internal 1.13.6 (48) completed, production
+  1.13.5 (47) completed. Owner asked for "ship" 2026-12-06.
 - To ship (after the owner's "ship" only): dispatch release-android.yml
   with version_name 1.13.6, version_code blank (it becomes 49: this run
   commits 48 back to main and Play takes each code once), track production,
