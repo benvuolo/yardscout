@@ -4402,3 +4402,21 @@ returning phone visitors with a place; phones only). Read in the ops email:
   coarse/fine location only). Nothing to do.
 - Daily 12-04: App Store subscriber report HTTP 500, so "at least 5
   paying" there is a missing count, not a drop.
+
+## 2026-12-06 owner: "Go fix android checkout"
+
+- Done here (the hub took it on at the owner's word; release details and
+  counts in ops/release.md "Android 1.13.6").
+- Cause: the Android purchase plugin started a Play connection per call,
+  so two at once (price load + entitlement check or a Subscribe tap) got
+  Play's DEVELOPER_ERROR "already connecting" (counted "store error"); no
+  retries for Play's transient answers; "already owned" and lost payment
+  answers reported as failures.
+- Fix 302feca6a, app/scorecard eddfc5414 (checkout-end/owned, Play codes in
+  the daily email), usage-stats query fix 218ed8210. Simulation 19/19 (the
+  shipped plugin fails 15), now run before every Android build.
+- Android 1.13.6 (48) dispatched to the INTERNAL track, run 47678645714.
+  Production waits for the owner's "ship".
+- Usage-stats 30 d, Android: 11 taps, 3 bought, 1 trial, 6 failed, 1
+  incomplete; price not loaded 27 times. (The 12-05 update's week figures
+  stand; my 12-06 chat figure "7 failed, network 4" was wrong: 6 and 3.)

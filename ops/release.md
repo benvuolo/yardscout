@@ -389,3 +389,44 @@ Console permission to manage the app's products).
   run recorded ios.latest 1.13.5 (liveAt 15:02:58Z), so the in-app "Update
   available" card now points 1.13.3 users at it. Play: production 1.13.5
   (47) completed, rollout 1.
+
+## Android 1.13.6 (48) — checkout fix, INTERNAL track only (2026-12-06)
+
+Owner 2026-12-06: "Go fix android checkout". Production waits for the
+owner's "ship" (standing rule 1). iOS is not part of this release (its
+plugin is unchanged; the app.js counting reaches iOS with its next build and
+does nothing there).
+
+- Why: Android, 30 days to 12-06 (usage-stats run 47676571886): 11 taps,
+  3 bought, 1 trial (12-04), 6 failed (network 3, store 2 both on 12-02,
+  store-unavailable 1), 1 incomplete; the price did not load on 27 sheet
+  opens (network 14, store-unavailable 10, store 3). Intermittent, as with
+  Play connection trouble.
+- Causes in the plugin (302feca6a): a connection started per call (two at
+  once: Play refuses the second with DEVELOPER_ERROR "Client is already in
+  the process of connecting", counted "store"); every Play call tried once;
+  the product re-read at the tap; ITEM_ALREADY_OWNED and a payment whose
+  answer was lost reported as failures; a connection Play never answers
+  would wedge billing until restart.
+- Fix: ConnectionGate (one shared attempt, 15 s per waiter, abandoned with
+  its client when nobody waits), BillingRetry (codes -3, -1, 2, 6, 12 tried
+  twice more, 0.7 s and 2 s), product reuse under 15 min, purchase records
+  read after "already owned" or a transient sheet error, data.billingCode on
+  rejections.
+- App/scorecard (eddfc5414): checkout-end/owned ("already had Pro (turned
+  back on)"), iap-billing-code/<purchase|product>-<n> counters and a
+  "Google Play's codes behind the failures" line in the daily email.
+- Tests: tools/test_android_billing_sim.py, the real plugin against a
+  scripted Play with the real Billing 8.0.0 classes: 19/19 (the plugin as
+  shipped in 1.13.5: 15 of 19 fail). Now a step in release-android.yml
+  before the build. JUnit 25/25 (OfferChoice 10, BillingRetry 7,
+  ConnectionGate 8). scorecard_unit 175, funnel_counters_unit all pass,
+  funnel_events_e2e 166 pass, trial_sheet_unit 48.
+- Notes (en-US): "Pro checkout is more reliable: when Google Play is slow to
+  answer, the price and the Subscribe button try again on their own, and if
+  your Google account already has Pro it turns on right away."
+- Dispatched 2026-12-06 ~17:22 UTC, run 47678645714, track internal.
+- To ship (after the owner's "ship" only): dispatch release-android.yml
+  with version_name 1.13.6, version_code blank (it becomes 49: this run
+  commits 48 back to main and Play takes each code once), track production,
+  the same notes; then play-status.yml.
