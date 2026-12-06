@@ -430,6 +430,15 @@ does nothing there).
   bundleRelease built, uploaded, version bump 48 committed to main).
   play-status run 47678992326: internal 1.13.6 (48) completed, production
   1.13.5 (47) completed. Owner asked for "ship" 2026-12-06.
+- 2026-12-06 owner: "Ship". Run 47684599995 (track production, versionCode
+  49, same notes): every step success incl. the simulation; bump commit
+  2d0ec66ae; docs/app-version.json android.latest 1.13.6 (releasedAt
+  18:23:01Z), so older Android installs get the "Update available" card.
+  play-status run 47684968563: production 1.13.6 (49) completed, rollout 1.
+  Google's own review state is not readable by our tools.
+- Watch: the daily email's Android checkout lines for the week to 12-13
+  (outcomes + "Google Play's codes behind the failures"). min.android left
+  "" (a forced update would block free users too; not proposed).
 - To ship (after the owner's "ship" only): dispatch release-android.yml
   with version_name 1.13.6, version_code blank (it becomes 49: this run
   commits 48 back to main and Play takes each code once), track production,

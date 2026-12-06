@@ -4420,3 +4420,13 @@ returning phone visitors with a place; phones only). Read in the ops email:
 - Usage-stats 30 d, Android: 11 taps, 3 bought, 1 trial, 6 failed, 1
   incomplete; price not loaded 27 times. (The 12-05 update's week figures
   stand; my 12-06 chat figure "7 failed, network 4" was wrong: 6 and 3.)
+- 2026-12-06 owner: "Ship, wait for the yard replies." Android 1.13.6 (49)
+  is on Play production, rollout 100% (ops/release.md). Store listings stay
+  "300+" until the yards answer; revisit with the 12-07 nudge results.
+- Owner asked if we missed subscriptions: yes, likely ~4-5 people on
+  Android in 30 days (failed taps on 5 different days; 4 got through), about
+  $45/month at $8.99 if they had all subscribed, plus unknown people who
+  saw the price fail (27 sheet opens) and left; counting began mid-November
+  and the bug is older. Anonymous counts: nobody to contact. iPhone: 17 taps,
+  0 failed, 1 bought, 16 backed out at Apple's sheet (10 on 11-14): suggested
+  the growth workstream look at why.
