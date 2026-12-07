@@ -625,3 +625,28 @@ Not sent, and why:
   mail. Budget reads fine (both readers send our name). Left as is; owner
   to delete or send.
 - 12-03 07:10 UTC: no replies yet to the four 12-02 sends, no bounces.
+
+#### H2. Bumps of the 11-29/11-30 batch, 2026-12-07 ~15:45 UTC (scheduled hub check)
+
+Gmail checked first (inbox, all folders, trash): no reply from any of the
+11-29/11-30 sends or the four 12-02 sends (Carolina, Express, Glenn,
+parker@texnrewards.com), no new bounces. yard_health (scan 12-07 14:22):
+all VinPlus yards in the batch still missing ("too many requests" since
+11-22); Littleton, Central Florida Pick & Pay, Blue & Gold are not listed
+(waiting for a yes). One bump each, in the original thread, same addresses
+(copied from the sent messages), plain text, no links:
+
+| Thread | To | Bump |
+|---|---|---|
+| 195 Used Auto Parts | hwy195usedautoparts@gmail.com | still off, a note from you to VinPlus would sort it, or say no |
+| San Antonio Pick-N-Pull | info@picknpullsa.com, cc customerservice@ | same |
+| Joliet U-Pull-It | jolietupullit@gmail.com | same |
+| Prestige (via sister business) | info@prestigescrapmetal.com | please forward or point me to the right address |
+| Go Pull-It (4 yards) | info@gopullit.com | same as 195 |
+| Littleton U-Pull-It | rich@upullits.com | one-line yes or no; left off until then |
+| Central Florida Pick & Pay | hello@, cc sales@centralfloridapickandpay.com | same |
+| Blue & Gold | cheryl@blueandgoldauto.com | same |
+
+This is the last email to each of them; no third. The four 12-02 sends get
+no second bump either. If VinPlus stays shut, the remaining lever is a call
+to TexN ((972) 944-7489, printed on texnrewards.com): owner's call.
