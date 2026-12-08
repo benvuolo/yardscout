@@ -1,43 +1,16 @@
 {
- "at": "2026-12-04T07:52:53Z",
+ "at": "2026-12-08T01:26:47Z",
  "skipped": {
-  "tracked": 80,
-  "retired": 3
+  "tracked": 126,
+  "retired": 4,
+  "blocked": 2,
+  "directory-only": 2
  },
  "notes": [
-  "OpenStreetMap: not queried: CO, CT, DE, FL, GA, HI, ID, IL, IN, IA, KS, KY, LA, ME, MD, MA, MI, MN, MS, MO, MT, NE, NV, NH, NJ, NM, NY, NC, ND, OH, OK, OR, PA, RI, SC, SD, TN, TX, UT, VT, VA, WA, WV, WI, WY."
+  "OSM-only pass 2026-12-08T01:26:47Z: 30 pending state(s) covered, 15 still pending.",
+  "OpenStreetMap: not queried: OK, OR, PA, RI, SC, SD, TN, TX, UT, VT, VA, WA, WV, WI, WY."
  ],
  "osm_pending": [
-  "CO",
-  "CT",
-  "DE",
-  "FL",
-  "GA",
-  "HI",
-  "ID",
-  "IL",
-  "IN",
-  "IA",
-  "KS",
-  "KY",
-  "LA",
-  "ME",
-  "MD",
-  "MA",
-  "MI",
-  "MN",
-  "MS",
-  "MO",
-  "MT",
-  "NE",
-  "NV",
-  "NH",
-  "NJ",
-  "NM",
-  "NY",
-  "NC",
-  "ND",
-  "OH",
   "OK",
   "OR",
   "PA",
@@ -997,6 +970,70 @@
    "known_status": "",
    "extra": {
     "osm": "way/1231759286"
+   }
+  },
+  {
+   "name": "Grand Junction Pick-A-Part",
+   "city": "Grand Junction",
+   "state": "CO",
+   "lat": 39.0621,
+   "lng": -108.562353,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "way/1412363776"
+   }
+  },
+  {
+   "name": "U-Pull-It Salvage Yard",
+   "city": "",
+   "state": "IL",
+   "lat": 41.508978,
+   "lng": -87.60761,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "way/438887579"
+   }
+  },
+  {
+   "name": "Pick-A-Part Salvage Yard",
+   "city": "Detroit",
+   "state": "MI",
+   "lat": 42.319191,
+   "lng": -83.132817,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "way/555498231"
+   }
+  },
+  {
+   "name": "Barrys U Pull It",
+   "city": "",
+   "state": "MS",
+   "lat": 30.404788,
+   "lng": -89.245345,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "way/1163043571"
    }
   }
  ]
