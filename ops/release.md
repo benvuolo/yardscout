@@ -443,3 +443,14 @@ does nothing there).
   with version_name 1.13.6, version_code blank (it becomes 49: this run
   commits 48 back to main and Play takes each code once), track production,
   the same notes; then play-status.yml.
+
+## Next app release: do not count store test devices (hub, 2026-12-08)
+
+Not started; rides along with the next release (owner's "ship" as usual).
+Play's pre-launch report (Firebase Test Lab) runs every Android upload and
+was counted as customers: 12-06 had 17 first visits, 15 Pro sheet opens and
+14 Play failure codes from 1.13.6 within hours of upload (ops/hub.md
+2026-12-08). Proposal: Android native reads Settings.System
+"firebase.test.lab" and the web shell turns analytics off when it is "true"
+(docs/app.js analyticsOff); iPhone: skip counting in App Review/TestFlight
+sandbox builds. Needs a test in tools/test_android_* and funnel_counters_unit.

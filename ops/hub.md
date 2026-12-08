@@ -4430,3 +4430,57 @@ returning phone visitors with a place; phones only). Read in the ops email:
   and the bug is older. Anonymous counts: nobody to contact. iPhone: 17 taps,
   0 failed, 1 bought, 16 backed out at Apple's sheet (10 on 11-14): suggested
   the growth workstream look at why.
+
+## 2026-12-08 owner: "update?"
+
+- Yards: 297 live, 319,391 cars. 26 missing (VinPlus 22, U-Pull-R 3,
+  Glendale 1). No yard or vendor has replied to anything, including the 8
+  bumps of 12-07 (ops/yard-outreach-drafts.md H2). Store listings stay
+  "300+" (owner 12-06).
+- Daily "frozen feed" warnings: Jalopy Jungle recovered 12-08 14:25. EZ
+  Pull N Pay and Foss readers work (each yard read every ~16-20 h); the
+  unchanged lists are the yards' own (Decatur, Montgomery since 12-02, La
+  Grange since 11-25). No action.
+- "Volkswagen Rabbit Pickup stopped matching": not a rename. Both trucks
+  (1981, 1982) were at Pick-n-Pull Kelowna since 09-18/09-22 and left the
+  list in the 12-08 10:09 scan (VINs gone; Rabbit count unchanged). The
+  watch is untouched and will match the next one.
+- **Android numbers are inflated by Google's test phones.** Usage-stats run
+  48153329749, Android per day since 11-28 (first visits / Pro sheet /
+  checkout taps): 11-30 6/4/1, 12-01 17/6/1, 12-06 17/15/2; other days 0-4
+  first visits. Builds went to Play on 11-30, 12-01 (x2) and 12-06 (x2), and
+  Play's pre-launch report runs every upload on Firebase Test Lab phones.
+  - 34 of last week's 44 Android first visits came on 12-01 and 12-06; the
+    other five days had 10. The scorecard's "Android +110%" is mostly them;
+    without those two days, new visitors were about 10% down on the week,
+    not 8% up (estimate).
+  - 12-06: every Play code came from 1.13.6 within hours of its upload,
+    before customers could have it: price not loaded 12 (billing
+    unavailable (3) x10, network 1, -2 x1), checkout failed 2 (billing
+    unavailable). That is the test phones.
+  - Checkout failures since 11-28: 11-30 network 1, 12-01 network 1 (both
+    upload days), 12-02 store error 2 then 1 incomplete (one visit, one Pro
+    sheet open: one person, three tries, the "already connecting" bug fixed
+    in 1.13.6), 12-06 billing unavailable 2 (test phones). November's
+    failures were on upload days too (11-12 to 11-19).
+  - **Correction to 12-06 "~4-5 missed subscribers, ~$45/month":** most of
+    those failures fell on upload days, so they were most likely Google's
+    test phones (or the owner testing), not customers. The clear customer
+    case is 12-02. Better estimate: 1, at most 2-3; about $9-27/month.
+  - After 1.13.6: 12-07 5 Pro sheet opens, prices loaded every time, no
+    checkout taps; 12-08 so far 6 first visits. Too few to call; the
+    12-13 check (trig_013ptBEMo3Ee6DWdDNMUP2kT) looks again.
+- Fix a2af53036: the daily email's "Google Play's codes" line could never
+  appear (the scorecard query did not load iap-billing-code rows; the
+  12-06 tests fed rows directly). D1 test added; scorecard 177/177, all
+  backend unit files pass. Worker deploys on push.
+- Suggested to the owner: stop counting Google's test phones (Android:
+  Settings.System "firebase.test.lab" = "true" -> analytics off; iPhone:
+  App Review/TestFlight sandbox, the 11-16 idea). Needs an app release, so
+  it rides along with the next one; noted in ops/release.md.
+- Google Play: "declare your trader status by Feb 1, 2027" (email 12-07).
+  Owner-only, in Play Console (Account details > About you > Trader
+  status, then App content for the app). Missing it means no updates and
+  the apps removed from Play. Recommended: declare as a trader (the app
+  sells subscriptions); Play then shows a phone and address publicly, so
+  use the company's business phone and address, not a home one.
