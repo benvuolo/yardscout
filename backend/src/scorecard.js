@@ -88,7 +88,7 @@ const OUTCOME_LABELS = { bought: 'bought', trial: 'started a free trial', owned:
 // Google Play's response number behind an Android failure (docs/app.js
 // billingCodeTag): 'iap-billing-code/<purchase|product>-<n>', 'm' = minus.
 export const PLAY_CODE_PREFIX = 'iap-billing-code/';
-const PLAY_CODE_LABELS = { m3: 'timed out', m1: 'service disconnected', 2: 'service unavailable', 3: 'billing unavailable',
+const PLAY_CODE_LABELS = { m3: 'timed out', m2: 'feature not supported', m1: 'service disconnected', 2: 'service unavailable', 3: 'billing unavailable',
   4: 'item unavailable', 5: 'developer error', 6: 'error', 7: 'already owned', 8: 'not owned', 12: 'network' };
 // docs/app.js CHECKOUT_FAIL_CLASSES, in plain words.
 export const FAIL_CLASS_LABELS = {
@@ -494,7 +494,7 @@ export async function loadScorecardEvents(env, today) {
     env.DB.prepare(
       `SELECT day, event, source, campaign, medium, platform, SUM(n) AS n FROM events_daily
         WHERE day >= ?1 AND day <= ?2 AND (event IN (${[...EVENTS, ...NARROW_EVENTS, CHECKOUT_TRY].map((e) => `'${e}'`).join(', ')})
-          OR event LIKE '${CHECKOUT_END_PREFIX}%' OR event LIKE '${PRODUCT_FAIL_PREFIX}%')
+          OR event LIKE '${CHECKOUT_END_PREFIX}%' OR event LIKE '${PRODUCT_FAIL_PREFIX}%' OR event LIKE '${PLAY_CODE_PREFIX}%')
         GROUP BY day, event, source, campaign, medium, platform`
     ).bind(w.prior.from, w.current.to),
     env.DB.prepare(

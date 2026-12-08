@@ -505,6 +505,21 @@ check('D1: v3 start and marker days read back', ev.v3.web === '2026-11-22' && ev
 check('D1: narrowing summed across sources and days (search 12 + 2 trim rows, Filters 6 + 3, link 22, trim 3)',
   eq(I.narrowing.total, { search: 14, searchTrim: 2, filters: 9, filtersModel: 6, filtersMake: 3, link: 22, trim: 3, chip: 0 }), JSON.stringify(I.narrowing.total));
 check('D1: the markers are not counted as narrowing or as funnel events', I.visitors.byPlatform.web.current === 70);
+// Android 1.13.6+ reports Google Play's code behind a failure (2026-12-08: the
+// query left these rows out, so the daily email never showed the codes line).
+{
+  const dbP = new DatabaseSync(':memory:');
+  for (const f of readdirSync(mdir).filter((x) => x.endsWith('.sql')).sort()) dbP.exec(readFileSync(new URL(f, mdir), 'utf8'));
+  const insP = dbP.prepare('INSERT INTO events_daily (day, event, source, campaign, medium, platform, n) VALUES (?, ?, ?, ?, ?, ?, ?)');
+  for (const [d, e, n] of [['2026-11-25', 'funnel-v2', 1], ['2026-11-25', 'funnel-v4', 1], ['2026-11-25', 'checkout-try', 2],
+    ['2026-11-25', 'checkout-end/failed-store-unavailable', 2], ['2026-11-25', 'iap-billing-code/purchase-3', 2],
+    ['2026-11-25', 'iap-product-failed/store-unavailable', 3], ['2026-11-25', 'iap-billing-code/product-3', 3]]) insP.run(d, e, '', '', '', 'android', n);
+  const evP = await loadScorecardEvents({ DB: d1(dbP) }, '2026-11-26');
+  check('D1: Google Play code rows are loaded', evP.rows.filter((r) => /^iap-billing-code\//.test(r.event)).length === 2, JSON.stringify(evP.rows));
+  const lines = scorecardTextLines(computeScorecard({ today: '2026-11-26', ...evP, subs: null }));
+  const pc = lines.find((l) => /Google Play's codes/.test(l)) || '';
+  check('D1: the daily email names the Play codes (checkout and price)', /Android app: .*checkout billing unavailable \(3\) 2/.test(pc) && /price billing unavailable \(3\) 3/.test(pc), pc || lines.filter((l) => /Android/.test(l)).join(' | '));
+}
 
 // The whole daily email: stores, entitlements and public files as fixtures.
 kv2.set('ent:a@users.test', JSON.stringify({ pro: true, source: 'stripe', expiresAt: '2099-01-01T00:00:00Z' }));
