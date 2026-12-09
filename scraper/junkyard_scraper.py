@@ -16723,6 +16723,87 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
     return matches
 
 
+# Pick-n-Pull's own model names changed between the 2026-12-08 18:25 and 22:26
+# UTC scans (same car ids before and after): its catalog now uses
+# salvage-industry descriptions ("S TRUCK", "3.2TL", "NEW SIERRA", "C",
+# "CAMRY NEW GENERATION"). 3,983 of 42,480 cars present in both scans changed
+# name. This table maps back ONLY the pure relabels: a name no other chain
+# uses, whose cars (same ids) all carried one name the day before, which is the
+# name used here and by the other chains. Keyed by (make lowercased, PnP model
+# uppercased). Basis per row: ops/data.md "2026-12-09 Pick-n-Pull renames"
+# (counts are cars renamed / now listed). Left out on purpose, for a VIN-based
+# fix: names that merged several of ours (NEW SIERRA = Sierra 1500, Sierra
+# Classic 1500 and a few 2500s; SPEED; SC; XG) and merges into a name others
+# use (Outback -> Legacy, hybrids and wagons -> the base model, Montero Sport ->
+# Montero, Countryman/Clubman -> Cooper, G coupe/convertible -> G37).
+# A value may be a function of the year where the maker's own name changed.
+PNP_MODEL_RENAMES: dict[tuple[str, str], object] = {
+    ("mercedes-benz", "C"): "C-Class",                    # 162 + 2 wagons / 201
+    ("mercedes-benz", "C GENERATION 2006"): "C-Class",    # 18 / 21
+    ("mercedes-benz", "E"): "E-Class",                    # 115 + 6 wagons / 153
+    ("mercedes-benz", "S"): "S-Class",                    # 51 / 57
+    ("mercedes-benz", "ML"): "M-Class",                   # 95 / 95
+    ("mercedes-benz", "GL"): "GL-Class",                  # 17 / 23
+    ("mercedes-benz", "R"): "R-Class",                    # 9 / 11
+    ("mercedes-benz", "CL"): "CL-Class",                  # 7 / 8
+    ("mercedes-benz", "CLK"): "CLK-Class",                # 23 / 23
+    ("mercedes-benz", "SL"): "SL-Class",                  # 3 / 3
+    ("chevrolet", "S TRUCK"): "S-10",                     # 156 / 180
+    ("chevrolet", "EXPRESS G1500"): "Express 1500",       # 47 (+2 "Express") / 55
+    ("chevrolet", "EXPRESS G2500"): "Express 2500",       # 80 (+2 "Express") / 96
+    ("chevrolet", "EXPRESS G3500"): "Express 3500",       # 43 / 49
+    ("chevrolet", "CAPTIVA"): "Captiva Sport",            # 28 / 35 (2012-2015, the US fleet model)
+    ("chevrolet", "GEO SPRINT"): "Sprint",                # 3 / 3
+    ("chevrolet", "GEO SPECTRUM"): "Spectrum",            # 1 / 1
+    # GMC called its compact pickup S-15 through 1990 and Sonoma from 1991.
+    ("gmc", "S TRUCK"): lambda year: "S-15" if year and year <= 1990 else "Sonoma",  # 3 S-15 / 7
+    ("toyota", "CAMRY NEW GENERATION"): "Camry",          # 120 + 26 hybrids (all 2007) / 179
+    ("acura", "3.2TL"): "TL",                             # 116 / 136
+    ("acura", "2.5TL"): "TL",                             # 2 / 2
+    ("acura", "3.5RL"): "RL",                             # 14 / 18
+    ("acura", "3.2CL"): "CL",                             # 6 / 10
+    ("acura", "3.0CL"): "CL",                             # 8 / 8
+    ("acura", "2.2CL"): "CL",                             # 1 / 2
+    ("acura", "2.3CL"): "CL",                             # 1 / 1
+    ("acura", "1.7EL"): "EL",                             # 10 / 10
+    ("acura", "1.6EL"): "EL",                             # 2 / 3
+    ("scion", "SCION XB"): "xB",                          # 81 / 95
+    ("nissan", "TRUCK"): "Pickup",                        # 27 / 30
+    ("nissan", "720"): "Pickup",                          # 2 / 4
+    ("isuzu", "CONVENTIONAL"): "Pickup",                  # 7 / 7
+    ("isuzu", "PUP"): "Pickup",                           # 2 / 2
+    ("kia", "NEW SPECTRA"): "Spectra",                    # 26 / 27
+    ("kia", "NEW SPORTAGE"): "Sportage",                  # 9 / 12
+    ("volkswagen", "NEW JETTA"): "Jetta",                 # 10 / 12
+    ("volkswagen", "CITY JETTA"): "Jetta",                # 3 / 4
+    ("volkswagen", "NEW GTI"): "GTI",                     # 7 / 8
+    ("volkswagen", "TOUAREG 2"): "Touareg",               # 3 / 4
+    ("lexus", "GS GENERATION 2006"): "GS",                # 8 / 9
+    ("lexus", "CT"): "CT 200h",                           # 2 / 2 (the only CT sold here)
+    ("saab", "9-2"): "9-2X",                              # 3 / 4
+    ("audi", "NEW S4"): "S4",                             # 1 / 2
+    ("renault", "LECAR"): "Le Car",                       # 1 / 1
+    ("subaru", "GL-10"): "GL10",                          # 1 / 1
+    ("mitsubishi", "MIGHTY MAX / S"): "Mighty Max",       # 1 / 1
+    ("gmc", "RALLY WAGON"): "Rally",                      # 1 / 1
+}
+
+
+def _pnp_model_name(make: str, model: str, year=None) -> str:
+    """PnP's model name, mapped back through PNP_MODEL_RENAMES when it is one
+    of the 2026-12-08 relabels; anything else is returned unchanged."""
+    fix = PNP_MODEL_RENAMES.get(((make or "").strip().lower(), (model or "").strip().upper()))
+    if fix is None:
+        return model
+    if callable(fix):
+        try:
+            y = int(year) if year not in (None, "") else 0
+        except (TypeError, ValueError):
+            y = 0
+        return fix(y)
+    return fix
+
+
 def _pnp_ingest_group(loc_data: dict, out: list[dict]) -> None:
     """Enrich and append one search-response location group's vehicles."""
     loc = loc_data.get("location") or {}
@@ -16732,6 +16813,8 @@ def _pnp_ingest_group(loc_data: dict, out: list[dict]) -> None:
     if not loc.get("name"):
         return
     for v in loc_data.get("vehicles", []):
+        if isinstance(v.get("model"), str):
+            v["model"] = _pnp_model_name(v.get("make") or "", v["model"], v.get("year"))
         # Photo: the API's own imageName URL (Row52 CDN, watermark) as
         # an "n" code — owner exception 2026-11-06, see PHOTO POLICY at
         # EXTRAS_FILE. Published only while photo_sources.json "pnp" is on.

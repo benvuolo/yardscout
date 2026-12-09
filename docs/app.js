@@ -2714,10 +2714,17 @@ const MODEL_ALIASES = {
  * Generated from the full pre-merge inventory audit (2026-10-22); keep in
  * sync with scraper/test_model_normalization.py. */
 const MODEL_RENAMES_2026_10 = {
+  "acura": {
+    // 2026-12-09 Pick-n-Pull relabels (hub; scraper PNP_MODEL_RENAMES), both ways
+    "32tl": "TL", "25tl": "TL", "35rl": "RL", "32cl": "CL", "30cl": "CL", "22cl": "CL",
+    "23cl": "CL", "17el": "EL", "16el": "EL",
+  },
   "alfaromeo": {
     "alfaromeogtv6": "Gtv-6",
   },
   "audi": {
+    // 2026-12-09 Pick-n-Pull relabels (hub; scraper PNP_MODEL_RENAMES), both ways
+    "news4": "S4",
     "audi4000": "4000", "audia3": "A3", "audia4": "A4", "audia5": "A5", "audia6": "A6",
     "audia8": "A8", "audiallroad": "Allroad", "audicabriolet": "Cabriolet", "audiq3": "Q3",
     "audiq5": "Q5", "audiq7": "Q7", "audis3": "S3", "audis5": "S5", "auditt": "TT",
@@ -2743,6 +2750,10 @@ const MODEL_RENAMES_2026_10 = {
     "eldorado": "Eldorado",
   },
   "chevrolet": {
+    // 2026-12-09 Pick-n-Pull relabels (hub; scraper PNP_MODEL_RENAMES), both ways
+    "struck": "S-10", "expressg1500": "Express 1500", "expressg2500": "Express 2500",
+    "expressg3500": "Express 3500", "captiva": "Captiva Sport", "geosprint": "Sprint",
+    "geospectrum": "Spectrum",
     // 2026-11-04 collision audit (data-quality workstream)
     "trailblazer": "Trailblazer", "blazers10": "Blazer S10", "ck10": "C/K 10",
     "astrovan": "Astro", "belair": "Bel Air", "blazers10jimmys15": "Blazer S10/Jimmy S15",
@@ -2812,6 +2823,8 @@ const MODEL_RENAMES_2026_10 = {
     "transit350": "Transit-350",
   },
   "gmc": {
+    // 2026-12-09 Pick-n-Pull relabels (hub; scraper PNP_MODEL_RENAMES), both ways
+    "struck": "Sonoma", "rallywagon": "Rally",
     "c15c1500pickup": "C1500", "ck1500series": "C/K 1500", "ck2500series": "C/K 2500",
     "gmc1500pickup": "1500 Pickup", "gmc1500van": "1500 Van", "gmc2500pickup": "2500 Pickup",
     "gmc2500van": "2500 Van", "gmc3500pickup": "3500 Pickup", "gmcenvoy": "Envoy",
@@ -2840,6 +2853,8 @@ const MODEL_RENAMES_2026_10 = {
     "infinitiqx80": "QX80", "qx41999": "QX4",
   },
   "isuzu": {
+    // 2026-12-09 Pick-n-Pull relabels (hub; scraper PNP_MODEL_RENAMES), both ways
+    "conventional": "Pickup", "pup": "Pickup",
     // 2026-11-04 collision audit (data-quality workstream)
     "i290": "i-290",
     "isuzuascender": "Ascender", "isuzui280": "I-280", "isuzupuppickup": "Pup (Pickup)",
@@ -2856,6 +2871,8 @@ const MODEL_RENAMES_2026_10 = {
     "wranglerjk": "Wrangler",
   },
   "kia": {
+    // 2026-12-09 Pick-n-Pull relabels (hub; scraper PNP_MODEL_RENAMES), both ways
+    "newspectra": "Spectra", "newsportage": "Sportage",
     // 2026-11-04 collision audit (data-quality workstream)
     "spectra5": "Spectra5",
     "forte5door": "Forte5", "rio5door": "Rio5", "riocinco": "Rio5",
@@ -2867,6 +2884,8 @@ const MODEL_RENAMES_2026_10 = {
     "landroverrangesport": "Range Rover Sport",
   },
   "lexus": {
+    // 2026-12-09 Pick-n-Pull relabels (hub; scraper PNP_MODEL_RENAMES), both ways
+    "gsgeneration2006": "GS", "ct": "CT 200h",
     // 2026-11-04 collision audit (data-quality workstream)
     "es250": "ES 250", "es300": "ES 300", "es330": "ES 330", "es350": "ES 350", "gs300": "GS 300", "gs350": "GS 350", "gs400": "GS 400", "gs430": "GS 430", "gs450h": "GS 450h", "is250": "IS 250", "is300": "IS 300", "is350": "IS 350", "ls400": "LS 400", "ls430": "LS 430", "ls460": "LS 460", "rx300": "RX 300", "rx330": "RX 330", "rx350": "RX 350", "rx400h": "RX 400h", "rx450h": "RX 450h", "sc300": "SC 300", "sc400": "SC 400", "sc430": "SC 430", "gx460": "GX 460", "gx470": "GX 470", "lx450": "LX 450", "lx470": "LX 470", "lx570": "LX 570", "ct200h": "CT 200h", "hs250h": "HS 250h", "nx200t": "NX 200t", "nx300h": "NX 300h",
     "es300h": "ES 300h", "is200t": "IS 200t", "lexusct200h": "CT 200h", "lexuses300": "ES 300",
@@ -2894,6 +2913,9 @@ const MODEL_RENAMES_2026_10 = {
     "tributees": "Tribute", "tributelx": "Tribute",
   },
   "mercedesbenz": {
+    // 2026-12-09 Pick-n-Pull relabels (hub; scraper PNP_MODEL_RENAMES), both ways
+    "c": "C-Class", "cgeneration2006": "C-Class", "e": "E-Class", "s": "S-Class", "ml": "M-Class",
+    "gl": "GL-Class", "r": "R-Class", "cl": "CL-Class", "sl": "SL-Class",
     "mercedes190": "190", "mercedes2304": "230-4", "mercedes280": "280", "mercedes300d": "300D",
     "mercedes300e": "300E", "mercedes380": "380", "mercedes560": "560",
     "mercedescclass": "C-Class", "mercedesclaclass": "CLA-Class", "mercedesclclass": "CL-Class",
@@ -2910,9 +2932,13 @@ const MODEL_RENAMES_2026_10 = {
     "miniminicooper": "Cooper",
   },
   "mitsubishi": {
+    // 2026-12-09 Pick-n-Pull relabels (hub; scraper PNP_MODEL_RENAMES), both ways
+    "mightymaxs": "Mighty Max",
     "mitsubishipickup": "Pickup", "mitsubishiraider": "Raider", "raidernm": "Raider",
   },
   "nissan": {
+    // 2026-12-09 Pick-n-Pull relabels (hub; scraper PNP_MODEL_RENAMES), both ways
+    "truck": "Pickup", "720": "Pickup",
     // 2026-11-04 collision audit (data-quality workstream)
     "xterra": "Xterra",
     "nissanpickup": "Pickup", "nv1500": "NV1500", "nv2500hd": "NV2500 HD", "nv3500": "NV3500",
@@ -2943,7 +2969,13 @@ const MODEL_RENAMES_2026_10 = {
     "dodge1500pickup": "1500", "dodge2500pickup": "2500", "promaster1500van": "ProMaster 1500",
     "promaster2500van": "ProMaster 2500", "promaster3500van": "ProMaster 3500",
   },
+  "renault": {
+    // 2026-12-09 Pick-n-Pull relabels (hub; scraper PNP_MODEL_RENAMES), both ways
+    "lecar": "Le Car",
+  },
   "saab": {
+    // 2026-12-09 Pick-n-Pull relabels (hub; scraper PNP_MODEL_RENAMES), both ways
+    "92": "9-2X",
     "saab93": "9-3", "saab95": "9-5", "saab97x": "9-7X",
   },
   "saturn": {
@@ -2962,10 +2994,14 @@ const MODEL_RENAMES_2026_10 = {
     "grandvitaraxl7": "XL-7", "sx4sedan": "SX4 Sport",
   },
   "toyota": {
+    // 2026-12-09 Pick-n-Pull relabels (hub; scraper PNP_MODEL_RENAMES), both ways
+    "camrynewgeneration": "Camry",
     "corollamatrix": "Matrix", "pickup": "Pickup", "pickupdlx": "Pickup", "pickupstd": "Pickup",
     "solara": "Camry Solara", "toyotapickup": "Pickup", "vanwagon": "Van",
   },
   "volkswagen": {
+    // 2026-12-09 Pick-n-Pull relabels (hub; scraper PNP_MODEL_RENAMES), both ways
+    "newjetta": "Jetta", "cityjetta": "Jetta", "newgti": "GTI", "touareg2": "Touareg",
     "cabrioletconvertible": "Cabriolet", "gli": "Jetta GLI", "golfgti": "GTI",
   },
   "volvo": {
@@ -2977,6 +3013,8 @@ const MODEL_RENAMES_2026_10 = {
     "volvo80series": "80 Series", "volvos60": "S60", "volvoxc60": "XC60", "volvoxc90": "XC90",
   },
   "subaru": {
+    // 2026-12-09 Pick-n-Pull relabels (hub; scraper PNP_MODEL_RENAMES), both ways
+    "gl10": "GL10",
     // 2026-11-04 collision audit (data-quality workstream)
     "legacyoutback": "Legacy Outback",
   },
