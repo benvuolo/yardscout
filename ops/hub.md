@@ -4484,3 +4484,58 @@ returning phone visitors with a place; phones only). Read in the ops email:
   the apps removed from Play. Recommended: declare as a trader (the app
   sells subscriptions); Play then shows a phone and address publicly, so
   use the company's business phone and address, not a home one.
+
+## 2026-12-09 owner: "update? Where can we improve?"
+
+Fixed and pushed today:
+- Jack's Used Auto Parts (Cincinnati): its old list page answers 404 since
+  12-08 (site moved). New reader for the new site's public JSON list,
+  1,052 cars with stock ids and VINs (`cc21fe323`). Back at the next scan;
+  the flush hold keeps the returning cars out of "new" and alerts. Check
+  pending (task: next scan).
+- Pick-n-Pull renamed 3,983 cars' models on 12-08 evening. The 47 pure
+  relabels (1,361 cars) map back (`8a0230f37`), both watch matchers take
+  either name. Details and the open 2,622 merges: ops/data.md 2026-12-09.
+  VIN check of the merges (published inventory + vin_decodes): 96-100%
+  of those PnP cars have a cached decode; the decode names Outback,
+  Montero Sport, Civic Hybrid (trim), Escape HEV, ES 300/330/350, RX
+  300/330, LS 400/430, Sierra 1500/2500/3500, Clubman/Hardtop. For SL2,
+  FX35, M35, G37, 300C and Santa Fe Sport the decode agrees with PnP's
+  new name, so the fix is "name from the VIN", not "undo PnP". Next.
+- Free email alerts "5 confirmed, 0 emails": not a fault. New usage-stats
+  row (`ops: usage stats show each confirmed free email alert`, no
+  address or location printed): all 5 have 0 matching arrivals inside
+  their 50 mi box since set (arrivals keep 10 days); matching cars arrived
+  elsewhere: RAV4 2016-18 2, RSX 2002-06 11, 4Runner 60, Toyota 1998-2000
+  145, Volvo S60 14. One watch was seeded with 4 cars listed at set time.
+- usage-stats "first-visit per day" query had no space between title and
+  SQL and failed every run; fixed.
+- Confirmed: the 12-09 daily email carries the Play-codes line (a2af53036).
+- Fenix U-Pull (4 yards) recovered on its own at the 13:57 scan.
+
+Numbers (usage stats 16:22, 14 days): first visits web 206, iOS 86,
+Android 74 (366, ~26/day; Android includes store test phones on upload
+days). chatgpt.com 47 first visits, 9 zips. Free alert offer shown 107
+(web), email asked 57; alert card shown 119 (iOS 57, web 36, Android
+26). Pro sheet: iOS 55, Android 51; checkout taps 12. Last purchase
+11-23; trials 12-04 (Android) and 12-07 (iOS). Alerts sent: device 254,
+web push 0, email 1.
+
+Recommended to the owner, in order:
+1. VIN-based naming for the PnP merges (hub, starting now).
+2. Daily email: flag a yard running on its last saved list and a chain
+   that renamed more than 2% of its cars overnight (both were found a day
+   late, through watch symptoms). Hub can build.
+3. Free alerts: show "about N a month near you" at sign-up from arrival
+   history; one note after 14 quiet days with the nearest matches. Needs
+   the owner's yes (new email).
+4. Alert card and email offers: shown 119 / 107 times, almost no takers.
+   Move the offer to the moment of intent (a search that finds nothing
+   near). Growth workstream.
+5. Traffic: ChatGPT is the top tagged source; pages that answer "which
+   yard near X has a <car>" with a watch button. SEO workstream.
+6. Revenue: wait for the 12-13 Android checkout check before any paywall
+   change.
+7. Owner-only: Play trader status by 2027-02-01; the TexN call for the 22
+   VinPlus yards ((972) 944-7489); "ship" for the next app release (stops
+   counting store test phones).
