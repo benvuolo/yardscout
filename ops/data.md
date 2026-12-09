@@ -1595,7 +1595,21 @@ Still open (no rename made, PnP's name stays):
   the scan's mixed-case spelling of the same name (121 rows, 24 names: ROGUE
   SELECT, SANTA FE SPORT, ECOSPORT, CADENZA ...). Acronyms stay (MDX, RAV4,
   GMT-400). NEW SIERRA has no other spelling; the VIN rule names it.
-- Dodge "Ram 1500" for 2011+ (36 cars): make Ram since 2011.
+- ~~Dodge "Ram 1500" for 2011+ (36 cars): make Ram since 2011.~~ Checked
+  2026-12-09 (owner: "Fix the Ram trucks too if the VINs support it"): the
+  VINs do not support it. All 38 pickups (2011-12, WMIs 1D7/3D7/1C6/3C6)
+  decode as make DODGE, model "Ram"; vPIC names make RAM only from 2013, and
+  PnP lists no 2013+ truck under Dodge. Other yards list 2011-12 trucks both
+  ways (2011 1D7: 51 Dodge "Ram 1500", 35 Ram "1500"). Left as Dodge. Their
+  parts rows are the same under either name (32 of 32 unchanged since 12-08).
+  Watches: a Dodge "Ram 1500" watch already matches Ram "1500" cars, but a
+  make-Ram "1500" watch does not match Dodge "Ram 1500"; asked the owner
+  whether Ram watches should see 2011-12 Dodge Ram trucks (hub).
+  The VINs did support two PnP van names (PARTS_GAPS §23.7): the 2012 Dodge
+  "Ram Van" (4, VIN: DODGE "Ram" Cargo Van) is now Dodge "Ram C/V", and Ram
+  "TRADESMAN" (4, VIN: RAM "Cargo Van") is now "C/V" (`PNP_MERGE_LABELS`
+  rule `ram_cv`). Both reach the C/V parts entry.
+- Lucky's "Ram15New" (1 car, VIN: RAM 1500 Classic): no rename yet.
 - Body-only names (Legacy/Impreza Wagon, Rio5, Forte Koup, Passat Wagon),
   Silverado/Sierra 2500 vs 2500HD, Yukon Denali, S-10 Blazer: the decode
   does not separate them, or parts already gate on bodyClass.

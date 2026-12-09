@@ -6656,3 +6656,19 @@ Checked groups at fb5a1a61 against raw only (oem-raw dca9cd84 for gm/ford/mopar/
 - RISK, toyota 81551-33530 / 81561-33530 (tail lamps, note silent): besides lamp-assembly and lens-and-body wording, other_names has "Tail Light Lens" (a lens alone).
 - How my reading differs from round11_names_2026-11-20.json (read only after my verdicts were pushed): (1) the curation counts only list pages as own pages for the toyota without-motor basis; I also count each record's list_url page, which is missing, so I have RISK, not RIGHT; (2) the hub ruling on the two Camry lamps does not count the "Tail Light Lens" alias; (3) 5073002AC: the curation accepts the sport-package beam as the separate reinforcement.
 - Suggestions: say "regulator with motor" for mopar 68079286AA/87AA (other_names "Power Window Motor and Regulator Assembly") only if the owner accepts an alias as a basis; gm 15041706 values say W/O MOTOR but its note says nothing; the toyota 85710/85720 motor records list "Door Lock Actuator Motor" in other_names (a seller alias for another part; it does not change the verdict).
+
+## 2026-12-09 (hub) ENGINE_FAMILIES "Ram*" apps catch vans (not changed by the hub)
+
+The apps `('Dodge|Ram', 'Ram*', ...)` in mopar-37 (2002-12), mopar-47
+(2002-13) and mopar-hemi57 (2003-24) match every Dodge/Ram model starting
+with "Ram", vans included. On the 12-09 18:24 scan 40 cars sit in pickup
+engine families they do not have:
+- 33 Dodge "Ram Van" / "Ram Wagon" / "Ram Van 1500/2500/3500" from 2002-03:
+  B-vans with Magnum engines, PARTS_GAPS §23.6;
+- 4 Pick-n-Pull 2012 C/Vs (Pentastar, like the Grand Caravan), named
+  Dodge "Ram C/V" from the next scan on (PARTS_GAPS §23.7);
+- 3 Dodge "Ram Promaster City" (2016-17).
+
+Fix for the interchange workstream: exclude "Ram Van*", "Ram Wagon*",
+"Ram C/V", "Ram Promaster*" from those apps, or list the pickup names, and
+re-check the families' verified donors.

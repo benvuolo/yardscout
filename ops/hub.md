@@ -4563,3 +4563,25 @@ Done after the answer (12-09, owner: "Yes, add the 14-day note, do what you thin
   names; the pickers no longer list both. Acronyms stay.
 - Free-alert "about N a month": the watch rows already show the forecast
   ("About 2 a week land within 100 mi"); the rest is noted for Growth.
+
+12-09 late, owner: "Fix the Ram trucks too if the VINs support it":
+- Pickups not moved. PnP's 38 2011-12 Dodge "Ram 1500/2500" decode as make
+  DODGE (vPIC says RAM only from 2013); other yards list those years both
+  ways. Their parts are the same either way (32 of 32 unchanged). Watch gap:
+  a make-Ram "1500" watch does not see Dodge "Ram 1500" cars (the reverse
+  already works). Asked the owner whether Ram watches should see 2011-12
+  Dodge Ram trucks; not built.
+- Found while checking, fixed (PARTS_GAPS §23.7; ops/parts.md, ops/data.md):
+  - 111 ProMaster / ProMaster City vans showed the Ram pickup's parts
+    (tailgate, tow mirrors, Uconnect); they now get generic rows only;
+  - 9 Ram Dakotas also took the 1500's rows; they now get the Dakota's;
+  - 13 1500 Classics took the new truck's 12" screen; they now get the
+    4th gen rows;
+  - PnP's 8 C/V vans are named from the VIN (2012 Dodge "Ram C/V", later
+    "C/V"), so they reach the C/V rows instead of none or the pickup's.
+- Noted for other workstreams, not changed:
+  - ops/parts.md: Uconnect rows not "if equipped"; C/Vs taking Stow-N-Go
+    seat rows;
+  - ops/interchange.md: the engine families' "Ram*" apps put 40 vans in
+    pickup engine families.
+- regress --quick 103/103. Live with the first scan after the push.

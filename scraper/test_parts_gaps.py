@@ -710,6 +710,55 @@ _ld = {(2004, "Chevrolet", "Silverado 1500"): "Chevy Silverado (GMT800)", (2010,
 check("§23.6 1500s keep their own entry",
       all(_cards(*k) == [v] for k, v in _ld.items()) and "Power-Fold Tow Mirrors (pair)" in parts(2010, "Chevrolet", "Silverado 1500"),
       str({k: _cards(*k) for k in _ld}))
+
+# §23.7 (2026-12-09, hub): Ram-make listings the bare "ram" keyword still sent
+# to the pickup. ProMaster / ProMaster City get the generic rows only (power
+# windows "if equipped"), Ram Dakota only its own entry, 1500 Classic the 4th
+# gen rows; the C/V names PnP's VINs give reach the C/V entry.
+_EVER = {p["name"] for p, _t in js._EVERGREEN_PARTS}
+_VWIN = {"Window Regulator + Motor (front)", "Power Window Master Switch"}
+_bad = []
+for _mo, (_lo, _hi), _disp in (("ProMaster 1500", (2014, 2021), "Ram ProMaster (van)"),
+                               ("ProMaster 2500", (2014, 2021), "Ram ProMaster (van)"),
+                               ("ProMaster 3500", (2014, 2021), "Ram ProMaster (van)"),
+                               ("ProMaster", (2014, 2021), "Ram ProMaster (van)"),
+                               ("ProMaster City", (2015, 2022), "Ram ProMaster City (compact van)")):
+    for _y in range(2009, 2027):
+        for _dec in (None, _VAN):
+            _c = _cards(_y, "Ram", _mo, _dec)
+            _p = parts(_y, "Ram", _mo, _dec)
+            if any("Ram Truck" in c for c in _c) or set(_p) & _PICKUP_ONLY:
+                _bad.append((_y, _mo, "pickup", _c))
+            elif _lo <= _y <= _hi and (_c != [_disp] or set(_p) != _EVER
+                                       or any(_p[n].get("trim_status") != "unconfirmed" for n in _VWIN)
+                                       or any(_p[n].get("fits") != f"{_lo}–{_hi}" for n in _p)):
+                _bad.append((_y, _mo, "rows", _c, sorted(_p)))
+            elif not _lo <= _y <= _hi and _p:
+                _bad.append((_y, _mo, "suppressor", sorted(_p)))
+check("§23.7 Ram ProMaster / ProMaster City: generic rows in their cited years (windows 'if equipped'), nothing outside, never pickup rows",
+      not _bad, str(_bad[:4]))
+_dk = parts(2011, "Ram", "Dakota", _PICKUP4)
+check("§23.7 Ram Dakota (2011) takes only the Dakota entry; Dodge Dakota unchanged",
+      _cards(2011, "Ram", "Dakota") == ["Dodge Dakota"] and not set(_dk) & _PICKUP_ONLY and "Tailgate (straight)" in _dk
+      and set(parts(2011, "Dodge", "Dakota", _PICKUP4)) == set(_dk) and _cards(2005, "Dodge", "Dakota") == ["Dodge Dakota"],
+      str((_cards(2011, "Ram", "Dakota"), sorted(_dk))))
+_bad = []
+for _y in range(2019, 2025):
+    for _mk, _mo in (("Ram", "1500 Classic"), ("Ram", "1500 CLASSIC"), ("Ram", "Classic"), ("Dodge", "Ram 1500 Classic")):
+        _p = parts(_y, _mk, _mo, _PICKUP4)
+        if (_cards(_y, _mk, _mo) != ["Ram 1500 Classic (4th gen carry-over)"] or "12\" Uconnect Touchscreen" in _p
+                or "Tailgate (clean)" not in _p or _p["Uconnect 8.4 Touchscreen"].get("trim_status") != "unconfirmed"):
+            _bad.append((_y, _mo, _cards(_y, _mk, _mo), sorted(_p)))
+check("§23.7 Ram 1500 Classic 2019-24 gets the 4th gen rows (Uconnect 8.4 'if equipped'), never the 5th gen's 12\" screen",
+      not _bad, str(_bad[:3]))
+check("§23.7 Ram 1500 (5th gen) and 4th gen 1500 keep their entries",
+      "12\" Uconnect Touchscreen" in parts(2020, "Ram", "1500", _PICKUP4) and _cards(2020, "Ram", "1500") == ["Ram / Dodge Ram Truck (5th gen)"]
+      and _cards(2015, "Ram", "1500") == ["Ram / Dodge Ram Truck (4th gen)"] and _cards(2011, "Dodge", "Ram 1500") == ["Ram / Dodge Ram Truck (4th gen)"],
+      str((_cards(2020, "Ram", "1500"), _cards(2015, "Ram", "1500"), _cards(2011, "Dodge", "Ram 1500"))))
+check("§23.7 PnP C/V names reach the C/V entry (Dodge 'Ram C/V' 2012, Ram 'C/V' 2013), not the pickup",
+      _cards(2012, "Dodge", "Ram C/V") == ["Ram C/V (cargo Grand Caravan)"] and _cards(2013, "Ram", "C/V") == ["Ram C/V (cargo Grand Caravan)"]
+      and not set(parts(2012, "Dodge", "Ram C/V")) & _PICKUP_ONLY,
+      str((_cards(2012, "Dodge", "Ram C/V"), _cards(2013, "Ram", "C/V"))))
 o94, o99 = parts(1994, "Ford", "Escort", FWD), parts(1999, "Ford", "Escort", SEDAN)
 check("§22 Escort: rows per generation (new 1997 break); A/C 'if equipped'; sunroof gen 2 only; tails cut at the 1999 update",
       MECH3 <= set(o94) and MECH3 <= set(o99) and o94["Fuel Pump Module (in-tank, test before listing)"]["fits"] == "1991–1996"

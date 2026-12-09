@@ -512,3 +512,28 @@ Clubmans other chains list. 53 cars, none with a parts entry. A Clubman row
 needs its own stated basis (R55 2008-14, F54 2016-24); whether any R50/R53
 or R56 parts carry over has to be sourced, not assumed. Same fix also named
 188 Outbacks (2000+) and 21 Countrymen, which now match their own rows.
+
+## 2026-12-09 (hub) Ram routing: ProMaster, Ram Dakota, 1500 Classic (PARTS_GAPS §23.7)
+
+Done by the hub while checking the owner's Ram question (owner: "Fix the
+Ram trucks too if the VINs support it"); no parts branch touched these
+entries. The Ram pickup's bare "ram" keyword still caught 111 ProMaster /
+ProMaster City vans, 9 Ram Dakotas and 13 1500 Classics (tailgates, tow
+mirrors, the 5th gen's 12" Uconnect on vans and Classics). Now:
+- vans: generic rows only (§23.6 C/V treatment), windows "if equipped";
+- Ram Dakota: the Dakota entry only;
+- Classic: the 4th gen rows (Silverado Classic precedent), Uconnect 8.4
+  "if equipped".
+
+Bases are cited in §23.7. Nothing new is claimed. Tests:
+`test_parts_gaps.py` §23.7.
+
+For the parts session (not changed):
+1. Uconnect rows are not option-flagged: the 4th gen's 8.4 and the 5th gen's
+   12" ($400-800, Epic). Both screens were trim content; rule 3 says option.
+2. Some C/Vs still take the Grand Caravan's two Stow-N-Go seat rows; the C/V
+   has no rear seats. They are 16 2008-11 Grand Caravan C/V listings and 3
+   2012-14 C/Vs listed as Dodge "Caravan". A VIN gate on body "Cargo Van" or
+   trim "C/V" would fix it.
+3. ProMaster rows stop at 2021: a 2022 interior change is reported, not
+   confirmed. Van-specific rows (lamps, mirrors, sliding door) need a source.

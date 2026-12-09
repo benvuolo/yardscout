@@ -8604,6 +8604,52 @@ for _b in ("silverado hd", "sierra hd"):
 GENERATION_BREAKS["ram van"] = [1998]
 
 
+# ---------------------------------------------------------------------------
+# 2026-12-09 (hub, owner: "Fix the Ram trucks too"; PARTS_GAPS §23.7): the
+# same routing fix for the Ram-make listings the bare "ram" keyword still sent
+# to the PICKUP entries. On the 12-09 18:24 scan 107 ProMaster vans, 9 Ram
+# Dakotas and 13 "1500 Classic" trucks showed pickup rows (tailgates, tow
+# mirrors, the 5th gen's 12" Uconnect). Nothing new is claimed: the vans get
+# the generic rows the C/V and the B-vans got, the Dakota keeps only its own
+# entry, the Classic gets the 4th gen rows (it is the 4th gen truck).
+#
+# Ram ProMaster (Fiat Ducato): "It entered the North American market as the
+# Ram ProMaster in May 2014 as a 2014 model"; 2019 brought a new front fascia
+# and a standard 5-inch radio; "For the 2023 model year, the Ram ProMaster
+# received a second facelift" (en.wikipedia.org/wiki/Fiat_Ducato). Rows end
+# at 2021: an interior change for 2022 is reported but was not confirmed.
+# Ram ProMaster City: "A rebadged version of the Fiat Doblò produced between
+# 2015 and 2022" (en.wikipedia.org/wiki/Ram_ProMaster_City). Power windows are
+# option-flagged as on the B-vans: not confirmed standard on cargo vans.
+_VAN_WINDOW_OPTION = ("Window Regulator + Motor (front)", "Power Window Master Switch")
+for _kw, _disp, (_lo, _hi) in (("ram promaster", "Ram ProMaster (van)", (2014, 2021)),
+                               ("ram promaster city", "Ram ProMaster City (compact van)", (2015, 2022))):
+    _routing_entry(f"{_kw} {_lo}-{_hi}", _disp, "Ram", "", [_kw], (_lo, _hi),
+                   _evergreen_rows(_VAN_WINDOW_OPTION))
+    _routing_entry(f"{_kw} suppress early", _disp, "Ram", "", [_kw], (1900, _lo - 1), [])
+    _routing_entry(f"{_kw} suppress late", _disp, "Ram", "", [_kw], (_hi + 1, 2100), [])
+# Ram Dakota: "marketed as the Ram Dakota for the final two years of
+# production" (en.wikipedia.org/wiki/Dodge_Dakota, model years 1987-2011).
+# Listed under make Ram, the 2011 truck hit the Dakota entry AND the Ram
+# pickup's; the longer keyword makes the specificity guard drop the pickup.
+UNOBTANIUM_DB["dakota"]["match"] = ["ram dakota"] + list(UNOBTANIUM_DB["dakota"].get("match") or ["dakota"])
+# Ram 1500 Classic: "For 2019, the fourth-generation 1500 remained in
+# production alongside the new fifth-generation 1500", renamed the Ram 1500
+# Classic, which "remained in production through the 2024 model year"
+# (en.wikipedia.org/wiki/Ram_pickup). By year it took the 5th gen rows,
+# including the 12" Uconnect "introduced in 2019" with the new truck. As with
+# the 2007 Silverado Classic (§23.6) it gets the 4th gen rows; the Uconnect
+# 8.4 row is option-flagged here (not confirmed standard on the Classic's trims).
+_ram_cl_rows = []
+for _p in UNOBTANIUM_DB["ram 2009-2018"]["top_parts"]:
+    _q = dict(_p)
+    if _q["name"].startswith("Uconnect"):
+        _q["option"] = True
+    _ram_cl_rows.append(_q)
+_routing_entry("ram 1500 classic 2019-2024", "Ram 1500 Classic", "Ram", "4th gen carry-over",
+               ["ram 1500 classic", "ram classic"], (2019, 2024), _ram_cl_rows)
+
+
 # ===========================================================================
 # TRIM PLATFORM GROUPS — performance trims share BODY parts with their
 # platform siblings even when the engine is trim-unique. An E46 M3's window
@@ -16832,6 +16878,10 @@ PNP_MERGE_LABELS: dict[tuple[str, str], str] = {
     # By enrich time normalize_make has already filed Toyota "SCION" under
     # make Scion (the model names it), so the label is looked up there too.
     ("scion", "SCION"): "scion",
+    # The Ram C/V (cargo Grand Caravan, 2012-15): PnP files the 2012 van as
+    # Dodge "Ram Van" (the 1994-2003 B-van's name, so no parts) and later ones
+    # as Ram "TRADESMAN" (the pickup's rows). The VIN says Cargo Van.
+    ("dodge", "RAM VAN"): "ram_cv", ("ram", "TRADESMAN"): "ram_cv",
 }
 # Hybrid model codes in the decode's `series` (Toyota platform codes): the
 # row is a hybrid only when EVERY code listed is one.
@@ -16919,6 +16969,19 @@ def resolve_pnp_merge(make: str, model: str, label: str, year, vin_dec: dict | N
         return "Montero Sport" if dm.lower() == "montero sport" else model
     if rule == "mini_body":
         return dm.title() if dm.lower() in ("clubman", "countryman") else model
+    if rule == "ram_cv":
+        # vPIC: 2012 = DODGE "Ram", trim/body "Cargo Van"; 2013-15 = RAM
+        # "Cargo Van". The make stays the VIN's (Dodge for 2012), and the name
+        # reaches the C/V parts entry ("ram c/v", PARTS_GAPS §23.6). B-vans
+        # (1994-2003) and anything else stay as PnP names them.
+        body = (vin_dec.get("bodyClass") or "").strip().lower()
+        if not 2012 <= y <= 2015 or body != "cargo van":
+            return model
+        if _make_key(make) == "ram" and dm.lower() == "cargo van":
+            return "C/V"
+        if _make_key(make) == "dodge" and dm.lower() == "ram":
+            return "Ram C/V"
+        return model
     return model
 
 

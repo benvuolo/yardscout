@@ -2332,6 +2332,88 @@ electric A/C compressor. Where a family is unconfirmed, the row is removed
     the same part as the gas car's;
   - the Aura/Malibu Hybrid starter, which is inferred rather than stated.
 
+### 23.7 Routing fixes: Ram ProMaster / ProMaster City, Ram Dakota, Ram 1500 Classic, Pick-n-Pull's C/V names (2026-12-09, hub)
+
+Found while checking Pick-n-Pull's 2011–12 Ram trucks (owner: "Fix the Ram
+trucks too if the VINs support it"). The Ram pickup entries' bare "ram"
+keyword (`ram 2009-2018`, `ram 2019-2024`) still caught Ram-make listings
+that are not that truck. §23.6 fixed the B-vans and the C/V the same way.
+
+| Group | Cars (12-09 18:24 scan) | Before | After |
+|---|---|---|---|
+| Ram ProMaster 1500/2500/3500, ProMaster City | 111 | Ram pickup 4th/5th gen: tailgate, power-fold tow mirrors, Uconnect 8.4 or 12", ABS, evergreens | evergreens only, power-window rows "if equipped"; no rows outside the cited years |
+| Ram Dakota (2011) | 9 | Dakota entry AND the 4th gen pickup's (a second tailgate, power-fold mirrors, Uconnect 8.4) | Dakota entry only, the same as a Dodge Dakota |
+| Ram 1500 Classic (2019–24) | 13 | 5th gen pickup by year: 12" Uconnect, 5th gen tailgate and mirrors, backup camera | 4th gen rows, Uconnect 8.4 "if equipped" |
+| PnP 2012 Dodge "Ram Van" (VIN: DODGE "Ram", Cargo Van) | 4 | the B-van suppressor: no rows | named Dodge "Ram C/V" from the VIN: C/V entry |
+| PnP Ram "TRADESMAN" (VIN: RAM "Cargo Van") | 4 | 4th gen pickup | named "C/V" from the VIN: C/V entry |
+
+Average listed value per car, measured without decodes: ProMaster $354 →
+$106, Classic $590 → $305, Ram Dakota $305 → $165.
+
+**Basis.**
+- **Ram ProMaster.** "It entered the North American market as the Ram
+  ProMaster in May 2014 as a 2014 model". For 2019 it "received a new front
+  fascia" and the five-inch radio became standard. "For the 2023 model year,
+  the Ram ProMaster received a second facelift" (en.wikipedia.org/wiki/
+  Fiat_Ducato). Rows cover 2014–2021. A 2022 interior change is reported
+  in summaries but is not in the page text, so 2022+ vans get a suppressor
+  (no rows), not an unconfirmed window.
+- **Ram ProMaster City.** "A rebadged version of the Fiat Doblò produced
+  between 2015 and 2022" (en.wikipedia.org/wiki/Ram_ProMaster_City). Rows
+  cover 2015–2022.
+- **Both vans.** `_evergreen_rows()` only, the §23.6 C/V treatment. The two
+  power-window rows are option-flagged, the §23.6 B-van treatment (power
+  windows are not confirmed standard on cargo vans). No van rows (lamps,
+  mirrors, sliding door) were added: none has a cited basis yet.
+- **Ram Dakota.** "marketed as the Ram Dakota for the final two years of
+  production" (en.wikipedia.org/wiki/Dodge_Dakota, model years 1987–2011).
+  The Dakota entry gains the keyword "ram dakota"; its rows are unchanged.
+- **Ram 1500 Classic.** "For 2019, the fourth-generation 1500 remained in
+  production alongside the new fifth-generation 1500". It was renamed the
+  Ram 1500 Classic, which "remained in production through the 2024 model
+  year" (en.wikipedia.org/wiki/Ram_pickup). The 12" screen was "introduced
+  in 2019" with the new truck. The 2007 Silverado Classic took the GMT800
+  rows (§23.6); the same way, this Classic takes the 4th gen rows, window
+  2019–2024. The Uconnect 8.4 row is option-flagged there: the screen is not
+  confirmed standard on the Classic's trims.
+- **Pick-n-Pull C/V names.** The VIN decode (vPIC) says:
+  - 2012: make DODGE, model "Ram", body "Cargo Van";
+  - 2013–15: make RAM, model "Cargo Van".
+
+  The 2012 van keeps the VIN's make (Dodge). So do the 2011–12 Ram pickups:
+  vPIC decodes them as DODGE "Ram" and names make RAM only from 2013.
+
+**Not changed.**
+- Pick-n-Pull's 2011–12 pickups (38) stay Dodge "Ram 1500" / "Ram 2500"
+  (vPIC: DODGE; other yards list those years both ways). Their rows are the
+  same under either name: 32 of 32 unchanged between the 12-08 and 12-09
+  scans.
+- Two screen rows are not option-flagged although both screens were trim
+  content (rule 3): the 4th gen's Uconnect 8.4 and the 5th gen's 12"
+  Uconnect ($400–800, Epic). Parts session to decide (`ops/parts.md`).
+- Some C/Vs still take the full Grand Caravan rows, including both
+  Stow-N-Go seat rows, although the C/V has no rear seats (§23.6). They are
+  16 2008–11 Dodge Grand Caravan C/V listings (VIN trim "C/V", body "Cargo
+  Van") and 3 2012–14 C/Vs listed as Dodge "Caravan". A VIN body gate would
+  fix this.
+- Lucky's "Ram15New" (1 car; VIN: RAM 1500 Classic) still takes the 5th gen
+  rows.
+
+**Tests.**
+- `test_parts_gaps.py` §23.7:
+  - ProMaster and City get exactly the generic rows in the cited windows
+    (windows "if equipped"), nothing outside them, and never pickup rows,
+    under any decode;
+  - Ram Dakota matches like a Dodge Dakota;
+  - the Classic gets the 4th gen rows, with no 12" screen and the Uconnect
+    "if equipped";
+  - the 1500 cards are unchanged;
+  - the C/V names reach the C/V entry.
+- `test_pnp_model_names.py`:
+  - both labels;
+  - B-van and no-decode rows unchanged;
+  - end to end through ingest and enrich, the C/V rows included.
+
 ## 24. Sensors (2026-11-06, owner via hub: "have we paid attention to sensors?")
 
 Owner asked whether sensors were covered ("I know those can get expensive").

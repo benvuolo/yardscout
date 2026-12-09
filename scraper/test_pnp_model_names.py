@@ -205,6 +205,16 @@ merge_cases = [
     ("Scion", "Scion xB", "SCION", 2006, dec("TOYOTA", "Scion xB", 2006, "", "NCP31L", SUV), "xB"),
     ("Toyota", "Scion xB", "SCION", 2006, dec("TOYOTA", "Scion xB", 2006, "", "NCP31L", SUV), "xB"),
     ("Scion", "Scion", "SCION", 2006, None, "Scion"),
+    # Ram C/V (cargo Grand Caravan, 2012-15): PnP's 2012 Dodge "Ram Van" and its
+    # later Ram "TRADESMAN". The 2012 keeps the VIN's make (Dodge).
+    ("Dodge", "Ram Van", "RAM VAN", 2012, dec("DODGE", "Ram", 2012, "Cargo Van", body="Cargo Van"), "Ram C/V"),
+    ("Ram", "TRADESMAN", "TRADESMAN", 2013, dec("RAM", "Cargo Van", 2013, body="Cargo Van"), "C/V"),
+    ("Ram", "TRADESMAN", "TRADESMAN", 2015, dec("RAM", "Cargo Van", 2015, "Tradesman", body="Cargo Van"), "C/V"),
+    # a B-van keeps PnP's name (real 1999 decode); so would a Tradesman pickup
+    # (hypothetical decode: none is listed today) and a row with no decode
+    ("Dodge", "Ram Van", "RAM VAN", 1999, dec("DODGE", "Ram Van", 1999, "", "3500", "Cargo Van"), "Ram Van"),
+    ("Ram", "TRADESMAN", "TRADESMAN", 2014, dec("RAM", "1500", 2014, "Tradesman", body=PICKUP), "TRADESMAN"),
+    ("Ram", "TRADESMAN", "TRADESMAN", 2013, None, "TRADESMAN"),
     # the decode is another make's: PnP's name stays
     ("Honda", "Civic", "CIVIC", 2005, dec("ACURA", "EL", 2005, "Hybrid"), "Civic"),
     # no decode: PnP's name stays
@@ -243,13 +253,17 @@ E2E = [  # (vin, PnP make, PnP model as PnP sends it, year, decode, expected mak
     ("WMWZC3C58BW000007", "MINI", "Cooper", 2011,
      dec("MINI", "Countryman", 2011, "", "Cooper", "Crossover Utility Vehicle [CUV]"), "MINI", "Countryman"),
     ("2T2HA31U26C000008", "Lexus", "RX", 2006, None, "Lexus", "RX"),
+    ("2C4RDGAG5CR000009", "Dodge", "RAM VAN", 2012, dec("DODGE", "Ram", 2012, "Cargo Van", body="Cargo Van"),
+     "Dodge", "Ram C/V"),
+    ("2C7WRAAG1DR000010", "Ram", "TRADESMAN", 2013, dec("RAM", "Cargo Van", 2013, body="Cargo Van"), "Ram", "C/V"),
 ]
 DEC = {v: d for v, _mk, _md, _y, d, _wm, _w in E2E if d}
 rows = []
 js._pnp_ingest_group({"location": LOC, "vehicles": [dict(car(f"e{n}", mk, md, y), vin=v)
                                                      for n, (v, mk, md, y, _d, _wm, _w) in enumerate(E2E)]}, rows)
 check("ingest stamps the merged label on every merged row",
-      [r.get("_pnpLabel") for r in rows] == ["LEGACY", "LEGACY", "ES", "CIVIC", "NEW SIERRA", "SCION", "COOPER", "RX"],
+      [r.get("_pnpLabel") for r in rows] == ["LEGACY", "LEGACY", "ES", "CIVIC", "NEW SIERRA", "SCION", "COOPER", "RX",
+                                             "RAM VAN", "TRADESMAN"],
       [r.get("_pnpLabel") for r in rows])
 saved = (js._decode_vpic_unique_parallel, js.fetch_vpic_decode)
 js._decode_vpic_unique_parallel = lambda vins: [DEC.get(x) for x in vins]
@@ -267,6 +281,10 @@ outback = rows[0]
 check("enrich: the Outback is matched as an Outback (its own parts rows)",
       any("Outback" in m.get("display", "") for m in (outback.get("_matches") or [])),
       [m.get("display") for m in (outback.get("_matches") or [])])
+for r in rows[-2:]:
+    check(f"enrich: the {r['year']} C/V ({r['make']} {r['model']}) gets the C/V rows, not the pickup's or none",
+          [m.get("display") for m in (r.get("_matches") or [])] == ["Ram C/V (cargo Grand Caravan)"],
+          [m.get("display") for m in (r.get("_matches") or [])])
 
 # Saved watches on PnP's merged label keep matching the renamed car, and a
 # watch on our name keeps matching arrivals stored under the label (rule 6).
