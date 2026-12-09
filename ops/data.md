@@ -1493,3 +1493,67 @@ North gained items in November by Ario's id sequence: held for a hub call
 - Coverage request (Parts tab digest 10:40): "Shelton Auto Parts, Temple
   Georgia", the requester left an email. For the coverage workstream to
   verify (self-service or not, inventory online or not).
+
+## 2026-12-09 (hub) Pick-n-Pull renames: relabels mapped back (`8a0230f37`); merges still open
+
+What happened: between the 2026-12-08 18:25 and 22:26 UTC scans Pick-n-Pull's
+own API changed its model names (its catalog now uses salvage-industry
+descriptions). Same car ids before and after: 42,682 cars before, 48,606
+after, 42,480 in both, 3,983 of those renamed, 55 also changed make. 890 PnP
+cars lost their parts value (no parts row under the new name). Found from
+two owner-side symptoms: watches on Honda "Civic Wagon" and Infiniti
+"G Coupe" stopped matching.
+
+Fixed (1,361 of the 3,983 cars): `PNP_MODEL_RENAMES` in the scraper maps the
+47 pure relabels back when the cars are read. A pure relabel is a name no
+other chain uses whose cars all had one name the day before, the name we and
+the other chains use: Mercedes C/E/S/ML/GL/R/CL/CLK/SL (and "C GENERATION
+2006") to the -Class names, Chevrolet S TRUCK to S-10, EXPRESS G1500-G3500 to
+Express 1500-3500, CAPTIVA to Captiva Sport, Acura 3.2TL/3.5RL/3.2CL/1.7EL
+and their kin to TL/RL/CL/EL, CAMRY NEW GENERATION to Camry, SCION XB to xB,
+Nissan TRUCK/720 and Isuzu CONVENTIONAL/PUP to Pickup, Kia NEW SPECTRA/NEW
+SPORTAGE, VW NEW JETTA/CITY JETTA/NEW GTI/TOUAREG 2, Lexus GS GENERATION
+2006 and CT, and seven one-to-three-car names. GMC S TRUCK goes by year:
+S-15 through 1990, Sonoma from 1991. Per-row counts are in the code comment.
+
+Rule 6: the same labels went into both watch-matcher mirrors (app
+`MODEL_RENAMES_2026_10`, Worker `MODEL_RENAMES`), both ways. A watch saved
+on PnP's label during the window keeps matching the car under our name, and
+a watch on our name matches the arrivals the Worker already stored under
+PnP's label (arrivals keep the first sighting). One exception, tested:
+Mercedes "CLK" is not remapped because other chains publish CLK; a
+CLK-Class watch misses only the CLK arrivals stored during the window.
+Tests: `scraper/test_pnp_model_names.py` (new: ingest cases, table shape,
+canonical targets, no merge mapped, both directions in both mirrors, mirrors
+agree), `test_model_normalization.py`; `tools/regress.sh --quick` 102/102.
+sw cache jh-v229.
+
+Still open (2,622 cars), for a VIN-based fix: names that merged several
+of ours, or moved a car into a name others use. These cannot be mapped by
+name; the VIN decode (vPIC model, series, trim, bodyClass) has to choose.
+Largest groups (cars):
+- Subaru Outback to Legacy 169 (and 23 Outbacks to Impreza); Legacy Wagon
+  to Legacy 80; Impreza Wagon to Impreza 34
+- Ford F-250 Super Duty to F-250 118, F-350 Super Duty to F-350 51;
+  Chevrolet Silverado 2500HD to Silverado 2500 43; GMC Sierra 2500HD 21
+- GMC Sierra 1500 to NEW SIERRA 94 (NEW SIERRA also holds Sierra Classic
+  1500 and a few 2500s)
+- hybrids to the base model: Civic 90, Escape 53, Camry 36 (+26 into
+  CAMRY NEW GENERATION, now Camry), Altima 30, Fusion 26, Highlander 21,
+  Accord 20
+- Lexus generations merged: ES 300/330/350 to ES (154), RX 300/330 to RX
+  (90), LS 400/430 to LS (46), GS 300 to GS 20
+- GMC Yukon Denali to Yukon XL 39 and to Yukon 34 (check: a Yukon Denali
+  is not a Yukon XL)
+- Infiniti FX to FX35 47, G Sedan to G37 40, M to M35 21; Chrysler 300 to
+  300C 46 (not every 300 is a 300C); Saturn SL to SL2 27
+- Ram 1500 (make Ram) to Dodge Ram 1500 45 (make changed)
+- Kia Rio5 to Rio 29, Forte Koup to Forte 21; VW Passat Wagon to Passat
+  25; Mitsubishi Montero Sport to Montero 24; Chevrolet S-10 Blazer to
+  Blazer 24; MINI Countryman/Clubman to Cooper (19 + 17)
+- Hyundai Santa Fe to SANTA FE SPORT 23; new upper-case names (ROGUE
+  SELECT, ECOSPORT, CASCADA, ENVISION and others) also need title case.
+Parts: the body gate reads vPIC bodyClass, so wagon/coupe parts still gate
+right; hybrid-only and Super Duty/HD parts are the fitment risk. Watches on
+the specific names (Outback, Civic Hybrid, ES 300, F-250 Super Duty, Sierra
+1500, Yukon Denali) miss these PnP cars until the VIN-based fix lands.
