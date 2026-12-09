@@ -4548,3 +4548,13 @@ Done after the answer (12-09, owner: "Yes, add the 14-day note, do what you thin
   tonnage 124, xB 95, Clubman/Countryman 44, Montero Sport 28). 1995-99
   Outbacks stay Legacy like other yards. Details and what stays open in
   `ops/data.md`; Clubman parts gap in `ops/parts.md`.
+- Daily email: a chain renaming many cars between two scans is now an open
+  issue (`39431a73b`). The scan counts, per chain, cars whose make/model
+  changed under the same id; 100+ cars and 1%+ of the chain is flagged, with
+  the biggest renames (background drift was at most 44 cars / 0.52%; PnP's
+  12-08 change 9.38%). A rename in a scan whose naming code changed is ours:
+  listed under YARD HEALTH, not an issue. Correction to the 12-09 answer: the
+  "yard on its last saved list" warning already existed (the 12-09 email had
+  Jack's as an open issue, "not read for 12+ hours"), so only the rename
+  half was new. Not built: an hourly alert for renames (would add a fetch of
+  yard_health.json to every hourly check and an "all clear" mail per event).
