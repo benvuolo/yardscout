@@ -4558,3 +4558,8 @@ Done after the answer (12-09, owner: "Yes, add the 14-day note, do what you thin
   Jack's as an open issue, "not read for 12+ hours"), so only the rename
   half was new. Not built: an hourly alert for renames (would add a fetch of
   yard_health.json to every hourly check and an "all clear" mail per event).
+- One spelling per model name (`87f7da44c`): PnP's capitals (ROGUE SELECT,
+  SANTA FE SPORT ...) take the scan's mixed-case spelling; 121 cars, 24
+  names; the pickers no longer list both. Acronyms stay.
+- Free-alert "about N a month": the watch rows already show the forecast
+  ("About 2 a week land within 100 mi"); the rest is noted for Growth.
