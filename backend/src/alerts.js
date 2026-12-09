@@ -337,6 +337,8 @@ const MODEL_RENAMES = {
   "gmc": {
     // 2026-12-09 Pick-n-Pull relabels (hub; scraper PNP_MODEL_RENAMES), both ways
     "struck": "sonoma", "rallywagon": "rally",
+    // PnP's merged NEW SIERRA, named from the VIN since (scraper resolve_pnp_merge); 111 of 124 were 1500s
+    "newsierra": "sierra 1500",
     "c15c1500pickup": "c1500", "ck1500series": "c/k 1500", "ck2500series": "c/k 2500",
     "gmc1500pickup": "1500 pickup", "gmc1500van": "1500 van", "gmc2500pickup": "2500 pickup",
     "gmc2500van": "2500 van", "gmc3500pickup": "3500 pickup", "gmcenvoy": "envoy",

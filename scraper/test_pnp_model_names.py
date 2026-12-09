@@ -140,6 +140,148 @@ diff = sorted((m, k) for (m, k) in pnp_keys
               if (APP.get(m, {}).get(k) or "").lower() != (SRV.get(m, {}).get(k) or "").lower())
 check("app and worker mirrors agree on every PnP row", not diff, diff)
 
+# ---- merged names: the VIN decode names the car (resolve_pnp_merge) --------
+# Decodes below are real entries of docs/data/vin_decodes.json.gz for Pick-n-
+# Pull cars listed under a merged name on 12-09 (VINs left out).
+print("merged names from the VIN:")
+
+
+def dec(make, model, year, trim="", series="", body="Sedan/Saloon"):
+    return {"make": make, "model": model, "trim": trim, "series": series, "bodyClass": body,
+            "modelYear": str(year), "driveType": "", "trimQuality": "", "engine": "", "transmission": ""}
+
+
+SUV, WAGON, PICKUP = ("Sport Utility Vehicle [SUV]/Multipurpose Vehicle [MPV]", "Wagon", "Pickup")
+merge_cases = [
+    # (make, row model, PnP label, year, decode, expected)
+    ("Subaru", "Legacy", "LEGACY", 2007, dec("SUBARU", "Outback", 2007, "i", body=SUV), "Outback"),
+    ("Subaru", "Legacy", "LEGACY", 2004, dec("SUBARU", "Legacy", 2004, "OUTBACK H6 L.L Bean", body=WAGON), "Outback"),
+    ("Subaru", "Legacy", "LEGACY", 2003, dec("SUBARU", "Legacy", 2003, "OUTBACK -CW", body=WAGON), "Outback"),
+    ("Subaru", "Legacy", "LEGACY", 2003, dec("SUBARU", "Legacy", 2003, "GT", body=WAGON), "Legacy"),
+    ("Subaru", "Legacy", "LEGACY", 2008, dec("SUBARU", "Legacy", 2008, "2.5GT LTD"), "Legacy"),
+    # 1995-99: other yards and the parts rows keep these as Legacy (PARTS_GAPS 18.6)
+    ("Subaru", "Legacy", "LEGACY", 1998, dec("SUBARU", "Legacy", 1998, "Outback Limited", body=WAGON), "Legacy"),
+    ("Subaru", "Legacy", "LEGACY", 1997, dec("SUBARU", "Legacy", 1997, "SUS (sedan)/OUTBACK (wagon)", body=WAGON), "Legacy"),
+    ("Lexus", "ES", "ES", 1999, dec("LEXUS", "ES", 1999, "300", "MCV20L"), "ES 300"),
+    ("Lexus", "ES", "ES", 2006, dec("LEXUS", "ES", 2006, "330", "UCF30L"), "ES 330"),
+    ("Lexus", "ES", "ES", 2013, dec("LEXUS", "ES", 2013, "350", "GSV40L/AVV60L"), "ES 350"),
+    ("Lexus", "RX", "RX", 2005, dec("LEXUS", "RX", 2005, "RX330", "MCU33L/MCU38L", SUV), "RX 330"),
+    ("Lexus", "RX", "RX", 2006, dec("LEXUS", "RX", 2006, "400h", "MHU33L/MHU38L", SUV), "RX 400h"),
+    ("Lexus", "LS", "LS", 2007, dec("LEXUS", "LS", 2007, "460", "USF40L/USF41L"), "LS 460"),
+    ("Lexus", "LS", "LS", 2006, dec("LEXUS", "LS", 2006, "", "UCF30L"), "LS"),
+    ("Lexus", "GS", "GS", 2004, dec("LEXUS", "GS", 2004, "300/430", "JZS160L"), "GS 300"),
+    ("Lexus", "GS", "GS", 2000, dec("LEXUS", "GS", 2000, "400", "UZS160L"), "GS 400"),
+    ("Lexus", "GS", "GS", 2007, dec("LEXUS", "GS", 2007, "450h", "GWS191L"), "GS 450h"),
+    ("Honda", "Civic", "CIVIC", 2005, dec("HONDA", "Civic", 2005, "Hybrid"), "Civic Hybrid"),
+    ("Honda", "Civic", "CIVIC", 2005, dec("HONDA", "Civic", 2005, "DX-VP"), "Civic"),
+    ("Honda", "Accord", "ACCORD", 2006, dec("HONDA", "Accord", 2006, "HYBRID NAVI"), "Accord Hybrid"),
+    ("Ford", "Fusion", "FUSION", 2010, dec("FORD", "Fusion", 2010, "Hybrid"), "Fusion Hybrid"),
+    ("Ford", "Fusion", "FUSION", 2011, dec("FORD", "Fusion", 2011, "SEL FWD"), "Fusion"),
+    # a decode listing several trims is a hybrid only when every one is
+    ("Ford", "Fusion", "FUSION", 2017, dec("FORD", "Fusion", 2017, "Titanium/Platinum HEV"), "Fusion"),
+    ("Toyota", "Highlander", "HIGHLANDER", 2011,
+     dec("TOYOTA", "Highlander", 2011, "Base/Hybrid Base/SE", "GSU40L/GSU45L/ASU40L/GVU48L", SUV), "Highlander"),
+    ("Toyota", "Highlander", "HIGHLANDER", 2007,
+     dec("TOYOTA", "Highlander", 2007, "STD/Base", "MHU23L/MHU28L", SUV), "Highlander Hybrid"),
+    ("Toyota", "Highlander", "HIGHLANDER", 2006,
+     dec("TOYOTA", "Highlander", 2006, "STD", "MCU23L/MCU28L/ACU20L/ACU25L", SUV), "Highlander"),
+    ("Toyota", "Camry", "CAMRY", 2008, dec("TOYOTA", "Camry", 2008, "", "ACV40L/GSV40L/AHV40L"), "Camry"),
+    ("Toyota", "Camry", "CAMRY", 2009, dec("TOYOTA", "Camry", 2009, "", "AHV40L"), "Camry Hybrid"),
+    ("Ford", "F-250", "F-250", 2007, dec("FORD", "F-250", 2007, "", "Super Duty - Single Rear Wheel", PICKUP), "F-250 Super Duty"),
+    ("Ford", "F-250", "F-250", 2000, dec("FORD", "F-250", 2000, body=PICKUP), "F-250 Super Duty"),
+    ("Ford", "F-250", "F-250", 1997, dec("FORD", "F-250", 1997, "Styleside", "F-Series", PICKUP), "F-250"),
+    ("Ford", "F-350", "F-350", 2001, dec("FORD", "F-350", 2001, body="Incomplete - Chassis Cab (Number of Cab Unknown)"),
+     "F-350 Super Duty"),
+    ("GMC", "NEW SIERRA", "NEW SIERRA", 2007, dec("GMC", "Sierra", 2007, "", "1500 (1/2 Ton)", PICKUP), "Sierra 1500"),
+    ("GMC", "NEW SIERRA", "NEW SIERRA", 2006, dec("GMC", "Sierra", 2006, "", "3500 (1 Ton)", PICKUP), "Sierra 3500"),
+    ("GMC", "NEW SIERRA", "NEW SIERRA", 2004, None, "Sierra"),
+    ("Mitsubishi", "Montero", "MONTERO", 2004, dec("MITSUBISHI", "Montero Sport", 2004, body=SUV), "Montero Sport"),
+    ("Mitsubishi", "Montero", "MONTERO", 2001, dec("MITSUBISHI", "Montero", 2001, body=SUV), "Montero"),
+    ("MINI", "Cooper", "COOPER", 2016, dec("MINI", "Clubman", 2016, "", "Cooper", "Hatchback/Liftback/Notchback"), "Clubman"),
+    ("MINI", "Cooper", "COOPER", 2011, dec("MINI", "Countryman", 2011, "", "Cooper", "Crossover Utility Vehicle [CUV]"),
+     "Countryman"),
+    ("MINI", "Cooper", "COOPER", 2015, dec("MINI", "Hardtop", 2015, "", "Cooper S", "Hatchback/Liftback/Notchback"), "Cooper"),
+    # Scions filed under Toyota (PnP since 12-08); by enrich time the make is Scion
+    ("Scion", "Scion xB", "SCION", 2006, dec("TOYOTA", "Scion xB", 2006, "", "NCP31L", SUV), "xB"),
+    ("Toyota", "Scion xB", "SCION", 2006, dec("TOYOTA", "Scion xB", 2006, "", "NCP31L", SUV), "xB"),
+    ("Scion", "Scion", "SCION", 2006, None, "Scion"),
+    # the decode is another make's: PnP's name stays
+    ("Honda", "Civic", "CIVIC", 2005, dec("ACURA", "EL", 2005, "Hybrid"), "Civic"),
+    # no decode: PnP's name stays
+    ("Subaru", "Legacy", "LEGACY", 2005, None, "Legacy"),
+    ("Lexus", "ES", "ES", 2002, None, "ES"),
+    # a name that is not a merged one is never touched
+    ("Subaru", "Forester", "FORESTER", 2005, dec("SUBARU", "Outback", 2005, body=SUV), "Forester"),
+]
+for mk, md, label, y, d, want in merge_cases:
+    got = js.resolve_pnp_merge(mk, md, label, y, d)
+    check(f"{y} {mk} {label!r} ({(d or {}).get('model')!r} {(d or {}).get('trim')!r}) -> {want!r}", got == want, got)
+
+# Every name the rule can produce is one the scan already uses (normalize_model
+# keeps it as is), so the cars rejoin the other chains' cars and the watches.
+bad = [(mk, want) for mk, _md, _l, _y, _d, want in merge_cases
+       if js.normalize_model(want, "Scion" if _l == "SCION" else mk) != want]
+check("every merge target is already a canonical name", not bad, bad)
+check("merge keys are (make lowercased, model uppercased) and no relabel row is also a merge",
+      all(mk == mk.lower() and md == md.upper() for mk, md in js.PNP_MERGE_LABELS)
+      and not set(js.PNP_MERGE_LABELS) & set(js.PNP_MODEL_RENAMES))
+
+# End to end: PnP's row through ingest and the real enrich path (decodes
+# stubbed, offline). The label is stamped at ingest and never published.
+import contextlib  # noqa: E402
+import io  # noqa: E402
+
+E2E = [  # (vin, PnP make, PnP model as PnP sends it, year, decode, expected make, expected model)
+    ("JF1BP61656G000001", "Subaru", "Legacy", 2006, dec("SUBARU", "Outback", 2006, "", body=SUV), "Subaru", "Outback"),
+    ("JF1BG6853WK000002", "Subaru", "Legacy", 1998, dec("SUBARU", "Legacy", 1998, "Outback Limited", body=WAGON),
+     "Subaru", "Legacy"),
+    ("JTHBA30G455000003", "Lexus", "ES", 2005, dec("LEXUS", "ES", 2005, "330", "MCV31L"), "Lexus", "ES 330"),
+    ("JHMES96645S000004", "Honda", "Civic", 2005, dec("HONDA", "Civic", 2005, "Hybrid"), "Honda", "Civic Hybrid"),
+    ("1GTEK19T07Z000005", "GMC", "NEW SIERRA", 2007, dec("GMC", "Sierra", 2007, "", "1500 (1/2 Ton)", PICKUP),
+     "GMC", "Sierra 1500"),
+    ("JTLKT324064000006", "Toyota", "SCION", 2006, dec("TOYOTA", "Scion xB", 2006, "", "NCP31L", SUV), "Scion", "xB"),
+    ("WMWZC3C58BW000007", "MINI", "Cooper", 2011,
+     dec("MINI", "Countryman", 2011, "", "Cooper", "Crossover Utility Vehicle [CUV]"), "MINI", "Countryman"),
+    ("2T2HA31U26C000008", "Lexus", "RX", 2006, None, "Lexus", "RX"),
+]
+DEC = {v: d for v, _mk, _md, _y, d, _wm, _w in E2E if d}
+rows = []
+js._pnp_ingest_group({"location": LOC, "vehicles": [dict(car(f"e{n}", mk, md, y), vin=v)
+                                                     for n, (v, mk, md, y, _d, _wm, _w) in enumerate(E2E)]}, rows)
+check("ingest stamps the merged label on every merged row",
+      [r.get("_pnpLabel") for r in rows] == ["LEGACY", "LEGACY", "ES", "CIVIC", "NEW SIERRA", "SCION", "COOPER", "RX"],
+      [r.get("_pnpLabel") for r in rows])
+saved = (js._decode_vpic_unique_parallel, js.fetch_vpic_decode)
+js._decode_vpic_unique_parallel = lambda vins: [DEC.get(x) for x in vins]
+js.fetch_vpic_decode = lambda vin: DEC.get(vin)
+try:
+    with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+        js.enrich_vehicles(rows, decode_vins=True)
+finally:
+    js._decode_vpic_unique_parallel, js.fetch_vpic_decode = saved
+for r, (_v, mk, md, y, _d, want_mk, want) in zip(rows, E2E):
+    check(f"enrich: PnP {y} {mk} {md!r} is published as {want_mk} {want!r}",
+          (r["make"], r["model"]) == (want_mk, want), (r["make"], r["model"]))
+check("enrich: the label never reaches the published row", not any("_pnpLabel" in r for r in rows))
+outback = rows[0]
+check("enrich: the Outback is matched as an Outback (its own parts rows)",
+      any("Outback" in m.get("display", "") for m in (outback.get("_matches") or [])),
+      [m.get("display") for m in (outback.get("_matches") or [])])
+
+# Saved watches on PnP's merged label keep matching the renamed car, and a
+# watch on our name keeps matching arrivals stored under the label (rule 6).
+# Only NEW SIERRA is no name of ours; the others are family names, which the
+# raw-substring test already covers ("Legacy" is not in "Outback": a Legacy
+# watch never meant Outbacks).
+for side, table in (("app", APP), ("worker", SRV)):
+    check(f"{side}: a watch on GMC 'NEW SIERRA' matches the car now called 'Sierra 1500'",
+          _js_matches(table, "NEW SIERRA", "GMC", "Sierra 1500"))
+    check(f"{side}: a watch on GMC 'Sierra 1500' matches a stored arrival named 'NEW SIERRA'",
+          _js_matches(table, "Sierra 1500", "GMC", "NEW SIERRA"))
+    check(f"{side}: a watch on Lexus 'ES' still matches 'ES 300' (substring)", _js_matches(table, "ES", "Lexus", "ES 300"))
+    check(f"{side}: a watch on Honda 'Civic' still matches 'Civic Hybrid' (substring)",
+          _js_matches(table, "Civic", "Honda", "Civic Hybrid"))
+
 print()
 print(f"{len(fails)} failed" if fails else "all passed")
 sys.exit(1 if fails else 0)

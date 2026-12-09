@@ -16804,6 +16804,124 @@ def _pnp_model_name(make: str, model: str, year=None) -> str:
     return fix
 
 
+# The other half of the 12-08 change: names that MERGED several of ours. No
+# name map can undo those (LEGACY holds Legacys and Outbacks, CIVIC holds
+# Civics and Civic Hybrids), so the VIN decode names the car where it is
+# unambiguous, at enrich time (resolve_pnp_merge); otherwise the row keeps
+# PnP's name. Keyed like PNP_MODEL_RENAMES; value = the rule. Basis: the
+# 12-09 check of the published PnP cars against the VIN decode cache (96-100%
+# of each group decoded), ops/data.md "2026-12-09 Pick-n-Pull renames".
+# Left out on purpose: groups where PnP's new name agrees with the VIN (SL2,
+# FX35, M35, G37, 300C), names the decode cannot separate (Silverado/Sierra
+# 2500 vs 2500HD, Yukon Denali, Legacy vs Legacy Wagon), body-only names
+# (Rio5, Forte Koup, Passat Wagon) and S-10 Blazer.
+PNP_MERGE_LABELS: dict[tuple[str, str], str] = {
+    ("subaru", "LEGACY"): "outback",
+    ("lexus", "ES"): "lexus_number", ("lexus", "RX"): "lexus_number",
+    ("lexus", "LS"): "lexus_number", ("lexus", "GS"): "lexus_number",
+    ("honda", "CIVIC"): "hybrid", ("honda", "ACCORD"): "hybrid",
+    ("ford", "ESCAPE"): "hybrid", ("ford", "FUSION"): "hybrid",
+    # (CAMRY NEW GENERATION is relabelled Camry first, then stamped CAMRY.)
+    ("nissan", "ALTIMA"): "hybrid", ("toyota", "CAMRY"): "hybrid",
+    ("toyota", "HIGHLANDER"): "hybrid",
+    ("ford", "F-250"): "super_duty", ("ford", "F-350"): "super_duty",
+    ("gmc", "NEW SIERRA"): "gm_tonnage",
+    ("mitsubishi", "MONTERO"): "montero_sport",
+    ("mini", "COOPER"): "mini_body",
+    ("toyota", "SCION"): "scion",
+    # By enrich time normalize_make has already filed Toyota "SCION" under
+    # make Scion (the model names it), so the label is looked up there too.
+    ("scion", "SCION"): "scion",
+}
+# Hybrid model codes in the decode's `series` (Toyota platform codes): the
+# row is a hybrid only when EVERY code listed is one.
+_PNP_HYBRID_CODES = {"camry": ("AHV4", "AVV5", "AXVH7"),
+                     "highlander": ("MHU2", "MHU4", "GVU4", "GVU5", "AXUH7")}
+_LEXUS_NUMBER_RE = re.compile(r"^(?:[A-Z]{2}\s*)?(\d{3})(h|L)?$", re.IGNORECASE)
+
+
+def _every_trim(trim: str, pattern: str) -> bool:
+    """True when the decode's trim, and each alternative of a multi-trim
+    decode ("LE/SE/XLE Hybrid"), matches `pattern` (case-insensitive)."""
+    alts = [t.strip() for t in (trim or "").split("/") if t.strip()]
+    return bool(alts) and all(re.search(pattern, t, re.IGNORECASE) for t in alts)
+
+
+def resolve_pnp_merge(make: str, model: str, label: str, year, vin_dec: dict | None) -> str:
+    """The model for a Pick-n-Pull row whose PnP name is one of the merged
+    names in PNP_MERGE_LABELS, from its VIN decode; `model` (the row's
+    current, normalized name) when the decode does not settle it."""
+    rule = PNP_MERGE_LABELS.get(((make or "").strip().lower(), (label or "").strip().upper()))
+    if not rule:
+        return model
+    if rule == "scion":
+        # PnP files Scions under Toyota now ("SCION" + the decode's "Scion xB").
+        rest = re.sub(r"(?i)^scion\b\s*", "", model or "").strip()
+        return normalize_model(rest, "Scion") if rest else model
+    if not vin_dec or not _decode_make_agrees(make, vin_dec.get("make") or ""):
+        # NEW SIERRA is no name of ours: the family name at least.
+        return "Sierra" if rule == "gm_tonnage" else model
+    dm = (vin_dec.get("model") or "").strip()
+    trim = (vin_dec.get("trim") or "").strip()
+    series = (vin_dec.get("series") or "").strip()
+    try:
+        y = int(year or 0)
+    except (TypeError, ValueError):
+        y = 0
+    base = normalize_model(model, make)
+    if rule == "outback":
+        # 1995-99 Legacy Outbacks stay Legacy, as other yards list them (153
+        # of 156 on 12-09) and as the parts rows treat them (PARTS_GAPS 18.6:
+        # "no Outback routing was changed"). From 2000 the US name is Outback.
+        if y < 2000:
+            return model
+        if dm.lower() == "outback":
+            return "Outback"
+        if dm.lower() == "legacy" and _every_trim(trim, r"^outback\b"):
+            return "Outback"
+        return model
+    if rule == "lexus_number":
+        if dm.upper() != base.upper():
+            return model
+        m = _LEXUS_NUMBER_RE.match(trim.replace(" ", ""))
+        if m:
+            suffix = {"h": "h", "l": "L"}.get((m.group(2) or "").lower(), "")
+            return normalize_model(f"{base.upper()} {m.group(1)}{suffix}", make)
+        if base.upper() == "GS":
+            for pfx, out in (("JZS160", "GS 300"), ("UZS160", "GS 400")):
+                if series.upper().startswith(pfx) and "/" not in series:
+                    return out
+        return model
+    if rule == "hybrid":
+        if _squash_model_key(dm) != _squash_model_key(base):
+            return model
+        base = dm  # the decode's spelling ("Civic"), whatever the row's casing
+        codes = _PNP_HYBRID_CODES.get(_squash_model_key(base))
+        # A decode that lists several trims ("Base/Hybrid Base/SE") names a
+        # hybrid only when every one of them is.
+        is_hybrid = _every_trim(trim, r"\b(hybrid|hev)\b")
+        if not is_hybrid and codes and series:
+            parts = [p.strip().upper() for p in series.split("/") if p.strip()]
+            is_hybrid = bool(parts) and all(p.startswith(codes) for p in parts)
+        return normalize_model(f"{base} Hybrid", make) if is_hybrid else model
+    if rule == "super_duty":
+        if _squash_model_key(dm) != _squash_model_key(base):
+            return model
+        if "super duty" in series.lower() or y >= 2000:
+            return normalize_model(f"{dm} Super Duty", make)
+        return model
+    if rule == "gm_tonnage":
+        if dm.lower() != "sierra":
+            return "Sierra"
+        t = _series_tonnage(series)
+        return normalize_model(f"Sierra {t}", make) if t else "Sierra"
+    if rule == "montero_sport":
+        return "Montero Sport" if dm.lower() == "montero sport" else model
+    if rule == "mini_body":
+        return dm.title() if dm.lower() in ("clubman", "countryman") else model
+    return model
+
+
 def _pnp_ingest_group(loc_data: dict, out: list[dict]) -> None:
     """Enrich and append one search-response location group's vehicles."""
     loc = loc_data.get("location") or {}
@@ -16815,6 +16933,10 @@ def _pnp_ingest_group(loc_data: dict, out: list[dict]) -> None:
     for v in loc_data.get("vehicles", []):
         if isinstance(v.get("model"), str):
             v["model"] = _pnp_model_name(v.get("make") or "", v["model"], v.get("year"))
+            # A merged name: remember it for resolve_pnp_merge (enrich time,
+            # where the VIN decode is in hand). Never published.
+            if ((v.get("make") or "").strip().lower(), v["model"].strip().upper()) in PNP_MERGE_LABELS:
+                v["_pnpLabel"] = v["model"].strip().upper()
         # Photo: the API's own imageName URL (Row52 CDN, watermark) as
         # an "n" code — owner exception 2026-11-06, see PHOTO POLICY at
         # EXTRAS_FILE. Published only while photo_sources.json "pnp" is on.
@@ -28414,6 +28536,14 @@ def enrich_vehicles(
             v.get("model") or "", v.get("make") or "", vin_dec)
         if _make_key(v.get("make")) == "toyota" and _squash_model_key(before) == "el" and v["model"] != before:
             FOREIGN_MAKE_STATS["variant_vin"] = FOREIGN_MAKE_STATS.get("variant_vin", 0) + 1
+        # Pick-n-Pull's merged names (12-08): the VIN names the car where it
+        # is unambiguous (resolve_pnp_merge); else PnP's name stays.
+        pnp_label = v.pop("_pnpLabel", None)
+        if pnp_label:
+            before = v.get("model") or ""
+            v["model"] = resolve_pnp_merge(v.get("make") or "", before, pnp_label, v.get("year"), vin_dec)
+            if v["model"] != before:
+                FOREIGN_MAKE_STATS["pnp_merge_vin"] = FOREIGN_MAKE_STATS.get("pnp_merge_vin", 0) + 1
         scion = _scion_by_vin(v.get("make") or "", v.get("model") or "", vin_dec)
         if scion:
             v["make"] = scion
