@@ -28450,6 +28450,37 @@ def _sanitize_date_added(date_s: str, today_utc=None) -> str:
     return s
 
 
+_CAPS_WORD_RE = re.compile(r"\b[A-Z]{4,}\b")
+
+
+def _harmonize_model_case(vehicles: list[dict]) -> None:
+    """One spelling per name (hub, 2026-12-09). Pick-n-Pull's catalog now
+    sends some models in capitals ("ROGUE SELECT", "SANTA FE SPORT") that the
+    other chains list as "Rogue Select", and the pickers (models.json keeps
+    exact spellings) showed both. A model written without a lower-case
+    letter, with a word of 4+ letters, takes the scan's most common spelling
+    of the same name (same make) that has lower-case letters. Acronyms (MDX,
+    RAV4, GMT-400) have no 4-letter word and stay as they are. Watch matching
+    compares case-insensitively, so no saved watch is affected (rule 6).
+    12-09 published cars: 121 rows, 24 names, 118 of them Pick-n-Pull."""
+    spell: dict[tuple[str, str], collections.Counter] = {}
+    for v in vehicles:
+        md = v.get("model") or ""
+        if re.search(r"[a-z]", md):
+            spell.setdefault((_make_key(v.get("make")), md.lower()), collections.Counter())[md] += 1
+    n = 0
+    for v in vehicles:
+        md = v.get("model") or ""
+        if not md or re.search(r"[a-z]", md) or not _CAPS_WORD_RE.search(md):
+            continue
+        c = spell.get((_make_key(v.get("make")), md.lower()))
+        if c:
+            v["model"] = c.most_common(1)[0][0]
+            n += 1
+    if n:
+        FOREIGN_MAKE_STATS["case_harmonized"] = FOREIGN_MAKE_STATS.get("case_harmonized", 0) + n
+
+
 def enrich_vehicles(
     vehicles: list[dict],
     *,
@@ -28479,6 +28510,7 @@ def enrich_vehicles(
     FOREIGN_MAKE_STATS.clear()
     MODEL_MISMATCH_STATS.clear()
     MODEL_MISMATCH_UNCLASSIFIED.clear()
+    _harmonize_model_case(vehicles)
     _known_cnt: dict[tuple[str, str], int] = {}
     _known_disp: dict[tuple[str, str], str] = {}
     for v in vehicles:

@@ -282,6 +282,31 @@ for side, table in (("app", APP), ("worker", SRV)):
     check(f"{side}: a watch on Honda 'Civic' still matches 'Civic Hybrid' (substring)",
           _js_matches(table, "Civic", "Honda", "Civic Hybrid"))
 
+# ---- one spelling per name (PnP's capitals) ----------------------------------
+print("one spelling per name:")
+rows = [{"make": "Nissan", "model": "ROGUE SELECT"}, {"make": "Nissan", "model": "Rogue Select"},
+        {"make": "Nissan", "model": "Rogue Select"}, {"make": "Nissan", "model": "ROGUE SELECT"},
+        {"make": "Hyundai", "model": "SANTA FE SPORT"}, {"make": "Hyundai", "model": "Santa Fe Sport"},
+        {"make": "Acura", "model": "MDX"},                                   # an acronym: no 4-letter word
+        {"make": "Chevrolet", "model": "GMT-400"}, {"make": "Chevrolet", "model": "Gmt-400"},
+        {"make": "GMC", "model": "NEW SIERRA"},                             # no other spelling: stays
+        {"make": "Ford", "model": "SPORT TRAC"}, {"make": "Nissan", "model": "Sport Trac"},  # another make's
+        {"make": "Toyota", "model": "RAV4"}, {"make": "Toyota", "model": "Rav4"}]
+js._harmonize_model_case(rows)
+got = [r["model"] for r in rows]
+check("capitals take the scan's spelling of the same name", got[:6] == ["Rogue Select"] * 4 + ["Santa Fe Sport"] * 2, got[:6])
+check("acronyms stay: MDX, GMT-400 (not Gmt-400), RAV4", got[6] == "MDX" and got[7] == "GMT-400" and got[12] == "RAV4", got)
+check("a name with no other spelling stays (NEW SIERRA)", got[9] == "NEW SIERRA")
+check("only the same make's spelling counts", got[10] == "SPORT TRAC", got[10])
+with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(io.StringIO()):
+    out = js.enrich_vehicles([{"id": "a", "vin": "", "year": 2015, "make": "NISSAN", "model": "ROGUE SELECT", "row": "1", "dateAdded": ""},
+                              {"id": "b", "vin": "", "year": 2015, "make": "Nissan", "model": "Rogue Select", "row": "1", "dateAdded": ""}])
+check("enrich: both cars published under one spelling", [v["model"] for v in out] == ["Rogue Select", "Rogue Select"],
+      [v["model"] for v in out])
+for side, table in (("app", APP), ("worker", SRV)):
+    check(f"{side}: a watch saved on 'ROGUE SELECT' still matches 'Rogue Select' (case-insensitive)",
+          _js_matches(table, "ROGUE SELECT", "Nissan", "Rogue Select"))
+
 print()
 print(f"{len(fails)} failed" if fails else "all passed")
 sys.exit(1 if fails else 0)
