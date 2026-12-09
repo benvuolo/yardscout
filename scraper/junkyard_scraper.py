@@ -30448,11 +30448,115 @@ KNOWN_YARD_RENAMES: dict[str, str] = {
 }
 
 
+# ---- chain renames between two scans (hub, 2026-12-09) ----------------------
+# Pick-n-Pull's own catalog renamed 3,983 of 42,480 cars between the 12-08
+# 18:25 and 22:26 scans (Outback -> Legacy, S-10 -> S TRUCK ...): watches
+# stopped matching and 890 cars lost their parts value, and the only signal was
+# the daily email's "watched names stopped matching" line 15 hours later.
+# apply_stale_keep (which has the previous publish open) counts, per chain, the
+# cars read fresh this scan whose make/model differ from the previous publish
+# (same yard, same id); _update_yard_health writes the chains over the bar into
+# yard_health.json "renames" for the daily ops email. The bar, from the 13
+# scan pairs 12-07..12-09: background drift was at most 44 cars / 0.52% of a
+# chain (Pull-N-Save's Blazer S10/Jimmy S15); PnP's catalog change was 9.38%
+# and our own relabel fix (8a0230f37) 3.19%.
+RENAME_MIN_CARS = 100
+RENAME_MIN_SHARE = 0.01
+RENAME_KEEP_HOURS = 36   # the daily email looks back 24 h
+_RENAME_EVENTS: list[dict] = []
+
+
+def _chain_of(yard: str) -> str:
+    """'Pick-n-Pull - Stockton' -> 'Pick-n-Pull' (the ops email's grouping);
+    a one-yard business is its own chain."""
+    return yard.split(" - ")[0].strip() if " - " in yard else yard
+
+
+def _chain_renames(prev: dict, payload: dict) -> list[dict]:
+    """Chains whose cars changed make/model between the previous publish and
+    this payload (same yard name, same id), when at least RENAME_MIN_CARS and
+    RENAME_MIN_SHARE of the cars in both. Call before stale-kept rows are
+    added (those are copies of the previous publish). Pure."""
+    try:
+        pi = [prev["fields"].index(k) for k in ("id", "make", "model", "yard")]
+        ni = [payload["fields"].index(k) for k in ("id", "make", "model", "yard")]
+        prev_yards = [y[0] for y in prev["yards"]]
+        new_yards = [y[0] for y in payload["yards"]]
+    except (KeyError, ValueError, TypeError, IndexError):
+        return []
+    before: dict[tuple[str, str], tuple[str, str]] = {}
+    for r in prev.get("vehicles") or []:
+        try:
+            before[(prev_yards[r[pi[3]]], str(r[pi[0]]))] = (r[pi[1]] or "", r[pi[2]] or "")
+        except (IndexError, TypeError):
+            continue
+    per: dict[str, list] = {}
+    for r in payload.get("vehicles") or []:
+        try:
+            key = (new_yards[r[ni[3]]], str(r[ni[0]]))
+            new = (r[ni[1]] or "", r[ni[2]] or "")
+        except (IndexError, TypeError):
+            continue
+        old = before.get(key)
+        if old is None:
+            continue
+        c = per.setdefault(_chain_of(key[0]), [0, 0, collections.Counter()])
+        c[0] += 1
+        if new != old:
+            c[1] += 1
+            c[2][(old, new)] += 1
+    out = []
+    for chain, (both, renamed, pairs) in sorted(per.items()):
+        if renamed < RENAME_MIN_CARS or renamed < RENAME_MIN_SHARE * both:
+            continue
+        ex = []
+        for (old, new), n in pairs.most_common(5):
+            ex.append([f"{old[0]} {old[1]}".strip(),
+                       new[1] if new[0] == old[0] else f"{new[0]} {new[1]}".strip(), n])
+        out.append({"chain": chain, "inBoth": both, "renamed": renamed, "examples": ex})
+    return out
+
+
+def _naming_sha() -> str:
+    """Fingerprint of the code and table that name cars (this file and
+    vin_model_names.json). A rename on a scan where it changed since the
+    previous scan is marked `ours` (expected after a naming fix we shipped)."""
+    h = hashlib.sha1()
+    for p in (Path(__file__), VIN_MODEL_NAMES_FILE):
+        try:
+            h.update(p.read_bytes())
+        except OSError:
+            pass
+    return h.hexdigest()[:12]
+
+
+def _rename_log(prev_file: dict, now: str, naming_sha: str) -> tuple[list[dict], list[dict]]:
+    """(this scan's rename events, events to publish): this scan's chains from
+    apply_stale_keep stamped with the scan time and `ours`, then the previous
+    file's events younger than RENAME_KEEP_HOURS."""
+    ours = prev_file.get("namingSha") != naming_sha
+    fresh = [{**e, "at": now, "ours": ours} for e in _RENAME_EVENTS]
+    kept = []
+    try:
+        cutoff = datetime.fromisoformat(now.replace("Z", "+00:00")) - timedelta(hours=RENAME_KEEP_HOURS)
+    except (ValueError, AttributeError):
+        return fresh, fresh
+    for e in prev_file.get("renames") or []:
+        try:
+            at = datetime.fromisoformat(str(e["at"]).replace("Z", "+00:00"))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if e.get("at") != now and at >= cutoff:
+            kept.append(e)
+    return fresh, fresh + kept
+
+
 def apply_stale_keep(payload: dict, extras: dict) -> None:
     """Compare the fresh payload against the last published LIVE_FILE and carry
     forward any yard that vanished or collapsed below STALE_KEEP_FLOOR of its
     previous count. Mutates payload/extras in place. Loud by design."""
     _PREV_IDS_OF.clear()
+    _RENAME_EVENTS.clear()
     try:
         prev = json.loads(LIVE_FILE.read_text())
     except Exception:
@@ -30494,6 +30598,12 @@ def apply_stale_keep(payload: dict, extras: dict) -> None:
     # The previous publish's ids per yard, for the list-jump check right after
     # this (_apply_yard_list_freshness), so it need not re-read the file.
     _PREV_IDS_OF.update(prev_ids_of)
+    # Chain renames since the previous publish (fresh rows only: nothing is
+    # carried yet). _update_yard_health writes them for the daily email.
+    try:
+        _RENAME_EVENTS.extend(_chain_renames(prev, payload))
+    except Exception as e:  # never let the check break a scan
+        print(f"  [renames] check skipped: {e}", file=sys.stderr)
 
     to_carry: list[str] = []
     for name, pc in sorted(prev_counts.items()):
@@ -30712,9 +30822,11 @@ def _update_yard_health(payload: dict) -> None:
     disappeared from the scrape entirely."""
     prev: dict = {}
     prev_at = None
+    prev_file: dict = {}
     try:
         _pf = json.loads(YARD_HEALTH_FILE.read_text())
         prev, prev_at = _pf.get("yards", {}), _pf.get("scrapedAt")
+        prev_file = _pf if isinstance(_pf, dict) else {}
     except Exception:
         pass
 
@@ -30809,9 +30921,21 @@ def _update_yard_health(payload: dict) -> None:
                         **({"missingReason": reason} if reason else {})}
         missing.append((miss, n))
 
+    # Chain renames (apply_stale_keep): this scan's, plus the last 36 h's.
+    naming_sha = _naming_sha()
+    renamed_now, renames = _rename_log(prev_file, now, naming_sha)
+
     YARD_HEALTH_FILE.write_text(json.dumps(
         {"schemaVersion": 1, "scrapedAt": now, "staleAfterScans": YARD_STALE_SCANS,
+         "namingSha": naming_sha, **({"renames": renames} if renames else {}),
          "yards": yards_out}, separators=(",", ":"), sort_keys=True))
+
+    for e in renamed_now:
+        ex = ", ".join(f"{a} -> {b} ({n})" for a, b, n in e["examples"][:3])
+        print(f"  ⚠️  RENAMES: {e['chain']} — {e['renamed']} of {e['inBoth']} cars changed make/model since the "
+              f"previous publish ({100 * e['renamed'] / max(1, e['inBoth']):.1f}%)"
+              f"{' after our naming code changed (expected if a naming fix shipped)' if e['ours'] else ''}; "
+              f"e.g. {ex}", file=sys.stderr)
 
     for unchanged, n, ct in sorted(stale, reverse=True):
         print(f"  ⚠️  STALE YARD: {n} — identical {ct}-vehicle set for "

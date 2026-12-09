@@ -51,6 +51,15 @@ const YARD_HEALTH = {
     'Retired Yard - Belleville': { count: 895, lastChangedAt: iso(now - 9 * D), unchangedScans: 31, missingScans: 12, missingReason: 'retired' },
     'Blocked Yard - Toledo': { count: 610, lastChangedAt: iso(now - 9 * D), unchangedScans: 0, missingScans: 54, missingReason: 'fetch blocked, no usable snapshot' },
   },
+  // Chain renames between two scans (scraper _chain_renames, 2026-12-09):
+  // an outside one 5 h ago (an open issue), ours 1 h ago (listed only), one
+  // 30 h ago (out of the daily email's 24 h).
+  renames: [
+    { chain: 'Big Chain', at: iso(now - 5 * 3600_000), renamed: 390, inBoth: 2900, ours: false,
+      examples: [['Subaru Outback', 'Legacy', 169], ['Chevrolet S-10', 'S TRUCK', 161]] },
+    { chain: 'Big Chain', at: iso(now - 3600_000), renamed: 120, inBoth: 2900, ours: true, examples: [['Subaru Legacy', 'Outback', 120]] },
+    { chain: 'Tiny Chain', at: iso(now - 30 * 3600_000), renamed: 100, inBoth: 100, ours: false, examples: [] },
+  ],
 };
 const INVENTORY_META = { scrapedAt: iso(now), vehicles: 1541 };
 // Every make/model name in the scan (docs/data/models.json). POST /models

@@ -142,7 +142,8 @@ const bigChain = (d.yardHealth?.chainFrozen || []).find((c) => c.chain === 'Big 
 const bigQuiet = !!bigChain && fullBusinessDaysBetween(Date.parse(bigChain.since), Date.parse(d.yardHealth.scrapedAt)) === 0;
 // +1 since 2026-11-24: a yard shown from its last copy for 12+ hours (the fixture's
 // 'Carried Yard - Bartow') is an open issue, not only a line under YARD HEALTH.
-const NISSUES = bigQuiet ? 4 : 5;
+// +1: the fixture's outside chain rename 5 h ago (mock-resend.mjs renames).
+const NISSUES = bigQuiet ? 5 : 6;
 check('daily dry run: 200 + not sent', r.status === 200 && d.dryRun === true && d.sent === false && (await opsSent()).length === before, JSON.stringify(d).slice(0, 300));
 check('daily subject + verdict', d.email?.subject === `[YardScout daily] ${NISSUES} issues · 3 yards · 1,541 cars`, d.email?.subject);
 check('daily: scan commit time + age', !!d.scan?.lastCommitAt && d.scan.ageHours >= 0 && d.scan.ageHours < 1, JSON.stringify(d.scan));
@@ -167,6 +168,12 @@ check('daily: audience counts', d.audience && ['proDevices', 'freeDevices', 'ema
 check('daily: usage loads', d.usage && !d.usage.error && Number.isInteger(d.usage.devices?.total) && typeof d.usage.funnel === 'object', JSON.stringify(d.usage));
 check('daily: open conditions', d.openConditions?.length === NISSUES, JSON.stringify(d.openConditions));
 check('daily: a yard not read for 12+ hours is an open issue', (d.openConditions || []).some((c) => c.id === 'yards-not-read' && /^1 yard not read for 12\+ hours \(showing the last copy\): Carried Yard - Bartow$/.test(c.title)), JSON.stringify(d.openConditions));
+check('daily: an outside chain rename in the last 24 h is an open issue (ours and the 30 h old one are not)',
+  (d.openConditions || []).filter((c) => c.id.startsWith('chain-renamed:')).map((c) => c.id).join() === 'chain-renamed:Big Chain'
+  && (d.openConditions || []).some((c) => /^Big Chain renamed cars between two scans: 390 of 2,900 cars \(13\.4%\) at .*Subaru Outback → Legacy 169/.test(c.title)), JSON.stringify(d.openConditions));
+check('daily text: both 24 h renames listed under YARD HEALTH, ours marked expected',
+  /Cars renamed between two scans \(24 h\): Big Chain: 120 of 2,900 cars \(4\.1%\).*expected after a naming fix\); Big Chain: 390 of 2,900/.test(text) && !/Tiny Chain: 100 of 100/.test(text), text.split('\n').find((l) => l.includes('renamed')) || '(no line)');
+check('daily html: the renames block renders', /2<\/strong> chain renames between two scans/.test(d.email?.html || '') && (d.email?.html || '').includes('Subaru Outback → Legacy 169'));
 for (const sec of [`Verdict: ${NISSUES} issues`, `OPEN ISSUES (${NISSUES})`, 'MISSING from the scan', 'Blocked Yard - Toledo', 'SCAN', 'Last commit:', 'Live: 3 yards · 1,541 vehicles', 'Watchdog:',
   'YARD HEALTH', 'Dormant Yard - Orem', 'Frozen Yard - Provo', 'Re-serving last copy', 'Carried Yard - Bartow', 'SENDS, last 24 h', 'email:auth', 'Resend today (UTC): 5 / 100', 'USAGE', 'App installs with notifications turned on:', 'never turns notifications on is not counted',
   'Funnel by platform', 'Store link taps', 'Purchases']) {

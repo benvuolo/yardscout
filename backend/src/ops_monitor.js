@@ -615,7 +615,54 @@ export function yardFlags(h) {
     // information, not an issue. It becomes one once a business day passes.
     .map((c) => ({ ...c, quiet: !!c.since && fullBusinessDaysBetween(Date.parse(c.since), scraped) === 0 }))
     .sort((a, b) => b.total - a.total);
-  return { scrapedAt: h.scrapedAt || null, yards: Object.keys(h.yards).length, dormant, frozen, frozenSoon, listMode, carried, missing, chainFrozen };
+  return { scrapedAt: h.scrapedAt || null, yards: Object.keys(h.yards).length, dormant, frozen, frozenSoon, listMode, carried, missing, chainFrozen,
+    renames: renameEvents(h.renames) };
+}
+
+/* Chain renames between two scans (scraper _chain_renames, 2026-12-09): a
+ * chain whose cars changed make/model under the same ids, 100+ cars and 1%+
+ * of the chain. Pick-n-Pull's catalog renamed 3,983 cars on 12-08 and the
+ * only signal was watches that stopped matching, 15 h later. `ours` = the
+ * scan's naming code changed too (a naming fix we shipped): listed, not an
+ * issue. Newest first. Pure. */
+function renameEvents(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((e) => e && typeof e.chain === 'string' && typeof e.at === 'string' && Number.isFinite(+e.renamed) && Number.isFinite(+e.inBoth))
+    .map((e) => ({ chain: e.chain, at: e.at, renamed: +e.renamed, inBoth: +e.inBoth, ours: !!e.ours,
+      examples: (Array.isArray(e.examples) ? e.examples : [])
+        .filter((x) => Array.isArray(x) && x.length >= 3).slice(0, 5).map((x) => [String(x[0]), String(x[1]), +x[2] || 0]) }))
+    .sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** yardFlags' rename events at or after sinceMs. */
+export function renamesSince(yh, sinceMs) {
+  return ((yh && yh.renames) || []).filter((e) => Date.parse(e.at) >= sinceMs);
+}
+
+/** "Pick-n-Pull: 3,983 of 42,480 cars (9.4%) at 12-08 22:26, e.g. Subaru Outback → Legacy 169, …" */
+export function renameText(e, { examples = 3 } = {}) {
+  const pct = e.inBoth ? (100 * e.renamed / e.inBoth).toFixed(1) : '?';
+  const ex = e.examples.slice(0, examples).map(([a, b, n]) => `${a} → ${b} ${fmtInt(n)}`).join(', ');
+  return `${e.chain}: ${fmtInt(e.renamed)} of ${fmtInt(e.inBoth)} cars (${pct}%) at ${String(e.at).slice(5, 16).replace('T', ' ')}`
+    + (ex ? `, e.g. ${ex}` : '') + (e.ours ? ' (our naming code changed in that scan: expected after a naming fix)' : '');
+}
+
+/** Open issues for the daily email: a chain renamed cars in the last 24 h
+ * and our naming code did not change in that scan. Watches and parts follow
+ * names, so the mapping needs a look the same day. */
+export function renameConditions(yh, nowMs) {
+  return renamesSince(yh, nowMs - DAY).filter((e) => !e.ours).map((e) => ({
+    id: 'chain-renamed:' + e.chain,
+    title: `${e.chain} renamed cars between two scans: ${renameText(e).slice(e.chain.length + 2)}.`
+      + ' Watches and parts follow names: map them back (ops/data.md 2026-12-09)',
+  }));
+}
+
+/** The YARD HEALTH line (text email), '' when nothing in the last 24 h. */
+export function renameLine(yh, atMs) {
+  const rn = renamesSince(yh, atMs - DAY);
+  return rn.length ? `  Cars renamed between two scans (24 h): ${rn.map((e) => renameText(e)).join('; ')}` : '';
 }
 
 function nameList(items, fmt) {
@@ -816,6 +863,8 @@ function composeDaily(r) {
     L.push(`  Dormant, no new car in 120+ d: ${yh.dormant.length}${yh.dormant.length ? ' — ' + nameList(yh.dormant, (y) => `${y.name} (newest ${y.newestDateAdded})`) : ''}`);
     L.push(`  MISSING from the scan (users can't see them): ${yh.missing.length}${yh.missing.length ? ' — ' + nameList(yh.missing, (y) => `${y.name} (${y.reason}; ${y.missingScans} scans)`) : ''}`);
     L.push(`  Re-serving last copy (fetch returned nothing): ${yh.carried.length}${yh.carried.length ? ' — ' + nameList(yh.carried, (y) => `${y.name} (since ${String(y.lastChangedAt).slice(5, 10)})`) : ''}`);
+    const renamed = renameLine(yh, Date.parse(r.at));
+    if (renamed) L.push(renamed);
     const chainLine = (c) => `${c.chain} — ${c.stuck} of ${c.total} yards unchanged since ${String(c.since || '').slice(5, 16)}`;
     const frozenChains = (yh.chainFrozen || []).filter((c) => !c.quiet);
     const quietChains = (yh.chainFrozen || []).filter((c) => c.quiet);
@@ -1085,6 +1134,12 @@ export function composeDailyHtml(r) {
     if (yh.carried.length) {
       parts.push(`<div style="font-size:14px;margin:10px 0 2px;color:${C.bad};"><strong>${yh.carried.length}</strong> re-serving last copy <span style="color:${C.dim};">(our fetch returned nothing — check the adapter or the source)</span></div>`);
       parts.push(hList(yh.carried.map((y) => `${esc(y.name)} <span style="color:${C.dim};">· ${fmtInt(y.count)} cars · since ${esc(String(y.lastChangedAt).slice(5, 10))}</span>`)));
+    }
+    const renamed = renamesSince(yh, Date.parse(r.at) - DAY);
+    if (renamed.length) {
+      const theirs = renamed.some((e) => !e.ours);
+      parts.push(`<div style="font-size:14px;margin:10px 0 2px;${theirs ? `color:${C.bad};` : ''}"><strong>${renamed.length}</strong> chain rename${renamed.length === 1 ? '' : 's'} between two scans <span style="color:${C.dim};">(same cars, new make/model names: watches and parts follow names)</span></div>`);
+      parts.push(hList(renamed.map((e) => esc(renameText(e)))));
     }
     parts.push(yh.listMode
       ? `<div style="font-size:14px;margin:10px 0 2px;"><strong>${yh.frozen.length}</strong> marked on the site <span style="color:${C.dim};">(the yard's own list unchanged 3+ business days; frozen = 10+, cars held from new and alerts)</span></div>`
@@ -1410,6 +1465,7 @@ export async function buildDailyReport(env, { now = Date.now(), storeSnapshot = 
       conds.push({ id: 'chain-frozen:' + c.chain, title: `${c.chain}'s feed looks frozen: ${c.stuck} of ${c.total} yards unchanged since ${String(c.since || '').slice(0, 16)}` });
     }
   }
+  conds.push(...renameConditions(yardHealth, now));
   if (watchCheck && !watchCheck.error && watchCheck.newlyOrphaned.length) {
     const o = watchCheck.newlyOrphaned;
     conds.push({ id: 'watch-orphans', title: `${o.length} watched name${o.length === 1 ? '' : 's'} stopped matching any car since yesterday: ${o.slice(0, 4).map((w) => `${w.make} ${w.model}`.trim()).join(', ')}${o.length > 4 ? ` +${o.length - 4} more` : ''}` });

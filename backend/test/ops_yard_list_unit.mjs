@@ -4,7 +4,7 @@
  * 3-weekday rule for yards the site does not mark yet; a file without list
  * fields keeps the old behaviour.
  * Run: node backend/test/ops_yard_list_unit.mjs */
-import { yardFlags, carriedLong } from '../src/ops_monitor.js';
+import { yardFlags, carriedLong, renamesSince, renameText, renameConditions, renameLine } from '../src/ops_monitor.js';
 
 let failures = 0;
 const check = (name, cond, extra = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${!cond && extra ? ' — ' + extra : ''}`); if (!cond) failures++; };
@@ -60,6 +60,37 @@ check('old file: the 3-weekday rule as before (carried and missing excluded)',
   check('carried, read 3 h ago: listed only, not an issue', !long.includes('Pull-N-Save - Tucson'), JSON.stringify(long));
   check('carried, no read time in the file: falls back to the last change', long.includes('Old File Yard - A'), JSON.stringify(long));
   check('no health file / nothing carried: no issue', carriedLong(null).length === 0 && carriedLong({ scrapedAt: NOW, carried: [] }).length === 0);
+}
+
+// Chain renames between two scans (scraper _chain_renames -> yard_health.json "renames", 2026-12-09).
+{
+  const at = Date.parse('2026-12-09T13:07:00Z');
+  const R = yardFlags({ scrapedAt: '2026-12-09T09:45:00Z', yards: { 'Pick-n-Pull - Fremont': { count: 900, lastChangedAt: '2026-12-09T09:45:00Z', unchangedScans: 0 } },
+    renames: [
+      // the real 12-08 event (numbers from the published files)
+      { chain: 'Pick-n-Pull', at: '2026-12-08T22:26:04Z', renamed: 3983, inBoth: 42480, ours: false,
+        examples: [['Subaru Outback', 'Legacy', 169], ['Mercedes-Benz C-Class', 'C', 166], ['Chevrolet S-10', 'S TRUCK', 161], ['x', 'y', 1], ['p', 'q', 1], ['r', 's', 1]] },
+      // our relabel fix the next day: listed, not an issue
+      { chain: 'Pick-n-Pull', at: '2026-12-09T09:45:00Z', renamed: 1546, inBoth: 48427, ours: true, examples: [['Mercedes-Benz C', 'C-Class', 201]] },
+      // older than 24 h: neither listed nor an issue
+      { chain: 'Pull-N-Save', at: '2026-12-07T23:00:00Z', renamed: 400, inBoth: 10000, ours: false, examples: [] },
+      // junk entries are dropped
+      { chain: 'Bad', at: 12, renamed: 5, inBoth: 9 }, null, 'x', { at: '2026-12-09T00:00:00Z', renamed: 1, inBoth: 2 },
+    ] });
+  check('renames: valid events kept, junk dropped, newest first',
+    R.renames.length === 3 && R.renames[0].ours === true && R.renames[1].renamed === 3983, JSON.stringify(R.renames.map((e) => [e.chain, e.at])));
+  check('renames: examples clipped to 5, counts numeric', R.renames[1].examples.length === 5 && R.renames[1].examples[0][2] === 169);
+  check('renames: none in the file -> empty list', yardFlags({ scrapedAt: NOW, yards: {} }).renames.length === 0);
+  const last24 = renamesSince(R, at - 24 * 3600e3);
+  check('renamesSince: the 24 h window', last24.length === 2 && !last24.some((e) => e.chain === 'Pull-N-Save'));
+  const conds = renameConditions(R, at);
+  check('an outside rename in the last 24 h is an open issue; ours is not', conds.length === 1 && conds[0].id === 'chain-renamed:Pick-n-Pull', JSON.stringify(conds));
+  check('the issue names the size, the time and the biggest renames',
+    /^Pick-n-Pull renamed cars between two scans: 3,983 of 42,480 cars \(9\.4%\) at 12-08 22:26, e\.g\. Subaru Outback → Legacy 169, Mercedes-Benz C-Class → C 166, Chevrolet S-10 → S TRUCK 161\./.test(conds[0].title), conds[0].title);
+  check('our own rename is marked expected', /expected after a naming fix\)$/.test(renameText(R.renames[0])), renameText(R.renames[0]));
+  const line = renameLine(R, at);
+  check('YARD HEALTH line lists both 24 h events', line.startsWith('  Cars renamed between two scans (24 h): Pick-n-Pull: 1,546 of 48,427') && line.includes('3,983 of 42,480'), line);
+  check('no events -> no line, no issue', renameLine({ renames: [] }, at) === '' && renameConditions(null, at).length === 0);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASS');
