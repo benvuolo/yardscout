@@ -29,7 +29,7 @@ const MAX_WATCHES_FREE = 5;
 const MAX_VEHICLES_PER_DIGEST = 6;   // keep the notification readable
 const MAX_SENDS_PER_COMMIT = 35;     // outside a scan commit only (admin test route); a commit uses commit_budget.js
 const MAX_WEEKLY_EMAILS = 40;        // cron invocations get their own budget
-const ARRIVALS_RETENTION_DAYS = 10;
+export const ARRIVALS_RETENTION_DAYS = 10;
 
 /* ===== watches CRUD (session + Pro) ===== */
 

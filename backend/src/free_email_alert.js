@@ -45,15 +45,23 @@
  * and retried on later scans for FREE_ALERT_CATCHUP_MS; after that the car
  * is not emailed. The page and the emails say so.
  *
+ * Quiet note (2026-12-09, owner: "Yes, add the 14-day note"): a watch that
+ * has had no alert email for FREE_ALERT_QUIET_DAYS since it was set gets ONE
+ * short note (sendFreeAlertQuietNotes, hourly cron, acts at
+ * FREE_ALERT_QUIET_HOUR_UTC): nothing within its radius yet, the closest
+ * matching arrivals farther away, the alert stays on. Once per watch
+ * (quiet_note_at), the same lowest-class budget, no note when nothing matched
+ * anywhere (tried again the next day).
+ *
  * Rule 6: the browser's watches are never read back or changed. Privacy: no
  * IP is stored; logs carry masked addresses only.
  */
 
-import { json, err, sha256Hex, randomToken, isoNow, rateLimit } from './util.js';
+import { json, err, sha256Hex, randomToken, isoNow, rateLimit, haversineMiles } from './util.js';
 import { resendFetch, countHeld, optionalEmailAllowed, freeAlertBudget, FREE_ALERT_CHANNEL } from './ops.js';
 import { clipAttribution } from './attribution.js';
 import { hasRoom } from './commit_budget.js';
-import { watchMatches, loadArrivals } from './alerts.js';
+import { watchMatches, loadArrivals, ARRIVALS_RETENTION_DAYS } from './alerts.js';
 import { FREE_INSTANT_RADIUS_MI } from './devices.js';
 import { entActive } from './email_alerts.js';
 import {
@@ -75,6 +83,13 @@ const EMAILS_PER_IN = 90;               // addresses per IN (...) list
 /** Server-counted funnel events (events_daily; a client may not post them). */
 export const FREE_ALERT_CONFIRMED_EVENT = 'free-alert-confirmed';
 export const FREE_ALERT_FIRST_EMAIL_EVENT = 'free-alert-first-email';
+export const FREE_ALERT_QUIET_NOTE_EVENT = 'free-alert-quiet-note';
+/** The quiet note: after this many days with no alert email since the watch
+ * was set, once per watch, at this UTC hour (17:23 = 9:23 Pacific). */
+export const FREE_ALERT_QUIET_DAYS = 14;
+export const FREE_ALERT_QUIET_HOUR_UTC = 17;
+const QUIET_NOTE_CARS = 3;
+const QUIET_NOTES_PER_RUN = 5;
 
 /* ===== the watch ===== */
 
@@ -156,6 +171,7 @@ export function buildFreeAlertConfirmEmail(env, email, watch, link, { replaces =
   const what = `when a ${label} is set out at a yard within ${watch.radius_mi} mi`;
   const repl = replaces ? `This replaces your current alert (${watchLabel(replaces)}): the free alert covers one car.` : '';
   const how = 'One car, one address, no account. Scans run about every 4 hours, so an alert usually reaches you the same day a car is listed. '
+    + `If none turns up within ${FREE_ALERT_QUIET_DAYS} days, we send one note with the closest ones farther away. `
     + 'Free emails share a small daily sending limit, so one can arrive late or be skipped.';
   const ignore = replaces
     ? "Nothing changes until you confirm. If you didn't ask for this, ignore this email."
@@ -651,6 +667,143 @@ export async function dispatchFreeEmailAlerts(env, arrivals, { now = Date.now() 
       .bind(new Date(now).toISOString(), ...emails).run();
   }
   if (holdNow.length) console.log(`free email alerts: ${holdNow.length} held for the email budget (${budget.free}/${budget.dayMax} free today, ${budget.total}/${budget.cap} all mail)`);
+  return out;
+}
+
+/* ===== the 14-day quiet note (owner 2026-12-09) ===== */
+
+/** Pure: subject, text, html for the one "nothing within N mi yet" note.
+ * `cars` are the closest matching arrivals, each with `miles` from the
+ * watch's centre, closest first; `days` = days since the watch was set. */
+export function buildFreeAlertQuietEmail(env, email, watch, cars, days, unsubUrl) {
+  const r = watch.radius_mi;
+  const label = watchLabel(watch);
+  const app = appUrl(env).replace(/#.*$/, '').replace(/\/+$/, '');
+  const alertsUrl = `${app}/#tab=alerts`;
+  const postal = postalLine(env);
+  const subject = `No ${label} within ${r} mi yet`;
+  const lead = `Your free YardScout alert (${label}, within ${r} mi) has been on for ${days} days. `
+    + `No matching car has been set out within ${r} mi of you in that time.`;
+  const head = `The closest ${cars.length === 1 ? 'one' : 'ones'} that came in over the last ${ARRIVALS_RETENTION_DAYS} days:`;
+  const miles = (v) => `${Math.round(v.miles)} mi away`;
+  const stays = `The alert stays on: we email you the day one is listed within ${r} mi. `
+    + 'For better odds, widen the years or pick another car in the Alerts tab.';
+  const pro = 'Pro alerts you on every watch, at any distance.';
+  const why = `This is a one-time note for this alert. You get it because you asked for a free email alert at yardscout.io and confirmed ${email}.`;
+  const lines = cars.map((v) =>
+    `• ${fmtCar(v)} — ${v.location || 'unknown yard'}${v.row ? ` (Row ${v.row})` : ''}, ${miles(v)}${v.dateAdded ? `, listed ${v.dateAdded}` : ''}\n  ${carUrl(env, v)}`);
+  const text =
+    `${lead}\n\n${head}\n\n${lines.join('\n\n')}\n\n${stays} ${alertsUrl}\n${pro}\n\n--\n${why}\n` +
+    `Unsubscribe in one click (deletes your address and the watch copied for it): ${unsubUrl}\n` +
+    (postal ? `${postal}\n` : '');
+  const rows = cars.map((v) => `
+    <tr><td style="padding:10px 0;border-bottom:1px solid #2a2a2a;">
+      <a href="${esc(carUrl(env, v))}" style="color:#2BB3CC;font-weight:600;text-decoration:none;font-size:15px;">${esc(fmtCar(v))}</a><br>
+      <span style="color:#999;font-size:13px;">${esc(v.location || 'unknown yard')}${v.row ? ` &middot; Row ${esc(v.row)}` : ''} &middot; ${esc(miles(v))}${v.dateAdded ? ` &middot; listed ${esc(v.dateAdded)}` : ''}</span>
+    </td></tr>`).join('');
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;background:#141414;color:#eee;font-family:system-ui,-apple-system,sans-serif;">
+<div style="max-width:540px;margin:0 auto;padding:24px 16px;">
+  <p style="color:#bbb;font-size:14px;margin:0 0 4px;">YardScout free alert</p>
+  <h2 style="margin:0 0 6px;font-size:19px;color:#fff;">${esc(`Nothing within ${r} mi yet`)}</h2>
+  <p style="color:#ccc;font-size:14px;line-height:1.5;margin:0 0 12px;">${esc(lead)}</p>
+  <p style="color:#999;font-size:13px;margin:0 0 4px;">${esc(head)}</p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table>
+  <p style="color:#ccc;font-size:13px;line-height:1.6;margin:16px 0 0;">${esc(stays)} <a href="${esc(alertsUrl)}" style="color:#2BB3CC;">Alerts tab</a></p>
+  <p style="color:#bbb;font-size:13px;line-height:1.6;margin:8px 0 0;">${esc(pro)}</p>
+  <p style="color:#777;font-size:11px;line-height:1.5;margin:22px 0 0;border-top:1px solid #2a2a2a;padding-top:12px;">${esc(why)}
+    <a href="${esc(unsubUrl)}" style="color:#999;">Unsubscribe in one click</a> (deletes your address and the watch copied for it).${postal ? `<br>${esc(postal)}` : ''}</p>
+</div></body></html>`;
+  return { subject, text, html, to: email };
+}
+
+async function sendQuietNote(env, email, watch, cars, days) {
+  const unsub = await freeAlertUnsubUrl(env, email);
+  const { subject, text, html } = buildFreeAlertQuietEmail(env, email, watch, cars, days, unsub);
+  if (!env.RESEND_API_KEY) {
+    if (env.DEV_MODE === '1') {
+      console.log(`DEV free alert quiet note → ${maskEmail(email)}: ${cars.length} cars`);
+      return true;
+    }
+    return false;
+  }
+  let r;
+  try {
+    r = await resendFetch(env, FREE_ALERT_CHANNEL, email, {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        from: env.EMAIL_ALERTS_FROM || 'YardScout Alerts <alerts@yardscout.io>',
+        to: [email], subject, text, html,
+        headers: { 'List-Unsubscribe': `<${unsub}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+      }),
+    });
+  } catch (e) {
+    console.log('free alert quiet note send error:', e && e.message);
+    return false;
+  }
+  if (!r.ok) { console.log('free alert quiet note failed:', r.status); return false; }
+  console.log(`free alert quiet note sent to ${maskEmail(email)}: ${cars.length} cars`);
+  return true;
+}
+
+/** Hourly (index.js); acts only at FREE_ALERT_QUIET_HOUR_UTC unless `force`.
+ * One note per watch that has gone FREE_ALERT_QUIET_DAYS without an alert
+ * email since it was set. Lists the closest matching arrivals anywhere
+ * (the rolling arrivals table), closest first. Nothing matched anywhere →
+ * no note, tried again the next day. Out of budget → held, tried again the
+ * next day. A send is tried once per watch: quiet_note_at is set whether
+ * Resend took it or not (a bad address must not be retried every day).
+ * Returns {due, sent, none, held, failed, pro, skipped?}. */
+export async function sendFreeAlertQuietNotes(env, { now = Date.now(), force = false } = {}) {
+  const out = { due: 0, sent: 0, none: 0, held: 0, failed: 0, pro: 0 };
+  if (!force && new Date(now).getUTCHours() !== FREE_ALERT_QUIET_HOUR_UTC) return { ...out, skipped: 'hour' };
+  const cut = new Date(now - FREE_ALERT_QUIET_DAYS * 86400_000).toISOString();
+  const due = (await env.DB.prepare(
+    `SELECT email, watch_json, watch_set_at FROM free_email_alerts
+      WHERE confirmed_at IS NOT NULL AND watch_json IS NOT NULL AND watch_set_at IS NOT NULL
+        AND watch_set_at <= ?1
+        AND (last_email_at IS NULL OR last_email_at < watch_set_at)
+        AND (quiet_note_at IS NULL OR quiet_note_at < watch_set_at)
+      ORDER BY watch_set_at LIMIT ?2`
+  ).bind(cut, QUIET_NOTES_PER_RUN * 4).all()).results || [];
+  out.due = due.length;
+  if (!due.length) return out;
+
+  const arrivals = (await loadArrivals(env)).filter((v) => v.lat != null && v.lng != null);
+  const budget = await freeAlertBudget(env, now);
+  let left = Math.min(budget.left, QUIET_NOTES_PER_RUN);
+  for (const row of due) {
+    const watch = parseWatch(row.watch_json);
+    if (!watch) continue;
+    // The same Pro overlap rule as the alert: an address whose Pro email
+    // alerts are on hears about every watch already.
+    if (env.ENTITLEMENTS) {
+      const on = await env.DB.prepare('SELECT 1 AS on1 FROM email_watchers WHERE enabled = 1 AND email = ?1').bind(row.email).first();
+      if (on) {
+        let ent = null;
+        try { ent = await env.ENTITLEMENTS.get('ent:' + row.email, 'json'); } catch { ent = null; }
+        if (entActive(ent)) { out.pro++; continue; }
+      }
+    }
+    // The watch's own rule (make, model, years) at any distance.
+    const anywhere = { ...watch, lat: null, lng: null, radius_mi: null };
+    const cars = arrivals.filter((v) => watchMatches(anywhere, v))
+      .map((v) => ({ ...v, miles: haversineMiles(watch.lat, watch.lng, v.lat, v.lng) }))
+      .sort((a, b) => a.miles - b.miles)
+      .slice(0, QUIET_NOTE_CARS);
+    if (!cars.length) { out.none++; continue; }
+    if (left <= 0) { out.held++; continue; }
+    left--;
+    const days = Math.floor((now - Date.parse(row.watch_set_at)) / 86400_000);
+    const delivered = await sendQuietNote(env, row.email, watch, cars, days);
+    const at = new Date(now).toISOString();
+    const stmts = [env.DB.prepare('UPDATE free_email_alerts SET quiet_note_at = ?2 WHERE email = ?1').bind(row.email, at)];
+    if (delivered) { out.sent++; stmts.push(bumpEvent(env, FREE_ALERT_QUIET_NOTE_EVENT, null, at.slice(0, 10))); }
+    else out.failed++;   // counted by resendFetch
+    await env.DB.batch(stmts);
+  }
+  if (out.held) console.log(`free alert quiet notes: ${out.held} held for the email budget (${budget.free}/${budget.dayMax} free today)`);
   return out;
 }
 

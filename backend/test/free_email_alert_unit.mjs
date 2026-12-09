@@ -22,6 +22,7 @@ import {
   handleFreeAlertOff, handleFreeAlertUnsubscribe, dispatchFreeEmailAlerts, pruneFreeAlerts, freeAlertStats,
   sanitizeFreeAlertWatch, freeAlertUnsubUrl, buildFreeAlertEmail, buildFreeAlertConfirmEmail, nearBox,
   FREE_ALERT_RADIUS_MI, FREE_ALERT_MAX_PER_SCAN, FREE_ALERT_CATCHUP_MS,
+  sendFreeAlertQuietNotes, FREE_ALERT_QUIET_DAYS, FREE_ALERT_QUIET_HOUR_UTC,
 } from '../src/free_email_alert.js';
 import { haversineMiles } from '../src/util.js';
 import { FREE_INSTANT_RADIUS_MI } from '../src/devices.js';
@@ -611,6 +612,121 @@ check('per scan cap is 5', FREE_ALERT_MAX_PER_SCAN === 5);
   const aleut = { make: 'Toyota', lat: 52, lng: 179.95, radius_mi: 50 };
   check('across the 180th meridian too', nearBox(aleut)({ lat: 52, lng: -179.95 }) === true && haversineMiles(52, 179.95, 52, -179.95) < 50);
   check('a car with no position never passes (as in the real rule)', nearBox(aleut)({ lat: null, lng: null }) === false);
+}
+
+/* ---- 21. the 14-day "nothing within 50 mi yet" note (owner 2026-12-09) ---- */
+{
+  const at = new Date(NOW); at.setUTCHours(FREE_ALERT_QUIET_HOUR_UTC, 23, 0, 0);
+  if (at.getTime() < NOW) at.setUTCDate(at.getUTCDate() + 1);
+  const AT = at.getTime();
+  const DAY = 86400_000;
+  const ago = (days) => new Date(AT - days * DAY).toISOString();
+  const rav4 = { make: 'Toyota', model: 'RAV4', yrMin: 2016, yrMax: 2018, ...SLC, radiusMi: 50 };
+  const noteAt = (env, addr) => rows(env, 'SELECT quiet_note_at FROM free_email_alerts WHERE email = ?', addr)[0].quiet_note_at;
+  check('14 days, at 17 UTC (9 am Pacific)', FREE_ALERT_QUIET_DAYS === 14 && FREE_ALERT_QUIET_HOUR_UTC === 17);
+
+  const e = freshEnv();
+  await optIn(e, 'quiet.one@example.com', rav4);                               // 15 days, nothing near: due
+  await optIn(e, 'quiet.two@example.com', { ...rav4, model: 'Highlander' });   // nothing matches anywhere
+  await optIn(e, 'quiet.three@example.com', rav4);                             // set 13 days ago: not yet
+  await optIn(e, 'quiet.four@example.com', rav4);                              // had an alert email: not quiet
+  const setAt = (addr, iso) => e.raw.prepare('UPDATE free_email_alerts SET watch_set_at = ? WHERE email = ?').run(iso, addr);
+  setAt('quiet.one@example.com', ago(15)); setAt('quiet.two@example.com', ago(20));
+  setAt('quiet.three@example.com', ago(13)); setAt('quiet.four@example.com', ago(15));
+  e.raw.prepare('UPDATE free_email_alerts SET last_email_at = ?, first_email_at = ? WHERE email = ?').run(ago(3), ago(3), 'quiet.four@example.com');
+  // The rolling arrivals table: two RAV4s farther out, one outside the
+  // years close by, another make close by.
+  seedArrival(e, car(9901, { model: 'RAV4', year: 2017, ...northOf(300), location: 'Far Yard' }));
+  seedArrival(e, car(9902, { model: 'RAV4', year: 2016, ...northOf(120), location: 'Nearer Yard', row: '7' }));
+  seedArrival(e, car(9903, { make: 'Honda', model: 'Civic', ...northOf(10) }));
+  seedArrival(e, car(9904, { model: 'RAV4', year: 2012, ...northOf(20) }));
+
+  outbox = [];
+  let q = await sendFreeAlertQuietNotes(e, { now: AT - 3600_000 });
+  check('outside its hour the hourly run does nothing', q.skipped === 'hour' && outbox.length === 0, JSON.stringify(q));
+  q = await sendFreeAlertQuietNotes(e, { now: AT });
+  check('one note: the watch quiet for 15 days that has a match somewhere', q.sent === 1 && q.none === 1 && q.due === 2
+    && outbox.length === 1 && outbox[0].to[0] === 'quiet.one@example.com', JSON.stringify(q));
+  const m = outbox[0] || { text: '', html: '', subject: '', headers: {} };
+  check('subject: the car and the distance', m.subject === 'No 2016–2018 Toyota RAV4 within 50 mi yet', m.subject);
+  check('closest first, each with its distance', /Nearer Yard \(Row 7\), 120 mi away/.test(m.text) && /Far Yard \(Row 14\), 300 mi away/.test(m.text)
+    && m.text.indexOf('Nearer Yard') < m.text.indexOf('Far Yard'), m.text);
+  check('cars outside the years and other makes are left out', !/2012|Civic/.test(m.text));
+  check('says how long, that the alert stays on, and that this is one-time',
+    /has been on for 15 days/.test(m.text) && /The alert stays on/.test(m.text) && /one-time note/.test(m.text), m.text);
+  check('one-click unsubscribe (headers and link)', !!m.headers && /^<https:\/\/api\.test\/v1\/free-alert\/unsubscribe\?/.test(m.headers['List-Unsubscribe'] || '')
+    && m.headers['List-Unsubscribe-Post'] === 'List-Unsubscribe=One-Click' && /Unsubscribe in one click/.test(m.text));
+  check('the alert sender and channel', m.from === 'YardScout Alerts <alerts@yardscout.io>');
+  check('no centre or coordinates in the note', !/40\.7|111\.8/.test(m.text + m.html));
+  check('counted once (free-alert-quiet-note)', (events(e, 'free-alert-quiet-note')[0] || {}).n === 1);
+  check('marked for this watch', !!noteAt(e, 'quiet.one@example.com'));
+  check('nothing matched anywhere: no note, not marked (tried again the next day)', noteAt(e, 'quiet.two@example.com') === null);
+  check('13 days and the mailed watch: untouched', noteAt(e, 'quiet.three@example.com') === null && noteAt(e, 'quiet.four@example.com') === null);
+
+  outbox = [];
+  q = await sendFreeAlertQuietNotes(e, { now: AT + DAY });
+  check('next day: never twice for one watch; the 13-day watch is due now', q.sent === 1 && outbox.length === 1
+    && outbox[0].to[0] === 'quiet.three@example.com', JSON.stringify(q));
+  // The visitor picks another car an hour after the note: that watch gets its
+  // own note after its own 14 quiet days, not before.
+  setAt('quiet.one@example.com', new Date(AT + 3600_000).toISOString());
+  outbox = [];
+  q = await sendFreeAlertQuietNotes(e, { now: AT + 10 * DAY });
+  check('a changed car: no note before its own 14 days', outbox.length === 0, JSON.stringify(q));
+  q = await sendFreeAlertQuietNotes(e, { now: AT + 15 * DAY });
+  check('...and one after', outbox.length === 1 && outbox[0].to[0] === 'quiet.one@example.com', JSON.stringify(q));
+
+  // The email budget: held, not marked, sent on a later day.
+  const e2 = freshEnv();
+  await optIn(e2, 'quiet.five@example.com', rav4);
+  e2.raw.prepare('UPDATE free_email_alerts SET watch_set_at = ?').run(ago(15));
+  seedArrival(e2, car(9911, { model: 'RAV4', year: 2017, ...northOf(80) }));
+  e2.raw.prepare("INSERT INTO ops_counters (day, metric, n) VALUES (?, 'email:free-alert:ok', 1000)").run(new Date(AT).toISOString().slice(0, 10));
+  outbox = [];
+  q = await sendFreeAlertQuietNotes(e2, { now: AT });
+  check('no budget left: held, nothing sent, not marked', q.held === 1 && outbox.length === 0 && noteAt(e2, 'quiet.five@example.com') === null, JSON.stringify(q));
+  q = await sendFreeAlertQuietNotes(e2, { now: AT + DAY });
+  check('...sent the next day', q.sent === 1 && outbox.length === 1, JSON.stringify(q));
+
+  // A send Resend refuses is tried once per watch: no daily retries to a bad address.
+  const e3 = freshEnv();
+  await optIn(e3, 'quiet.six@example.com', rav4);
+  e3.raw.prepare('UPDATE free_email_alerts SET watch_set_at = ?').run(ago(15));
+  seedArrival(e3, car(9921, { model: 'RAV4', year: 2017, ...northOf(80) }));
+  resendStatus = 422; outbox = [];
+  q = await sendFreeAlertQuietNotes(e3, { now: AT });
+  resendStatus = 200;
+  check('a refused send: failed, marked', q.failed === 1 && q.sent === 0 && !!noteAt(e3, 'quiet.six@example.com'), JSON.stringify(q));
+  q = await sendFreeAlertQuietNotes(e3, { now: AT + DAY });
+  check('...and not tried again', q.due === 0 && outbox.length === 0, JSON.stringify(q));
+  check('a refused send is not counted as a note', events(e3, 'free-alert-quiet-note').length === 0);
+
+  // Never to an unconfirmed address.
+  const e4 = freshEnv();
+  outbox = [];
+  await signup(e4, { email: 'quiet.seven@example.com', watch: rav4 });   // never clicks
+  e4.raw.prepare('UPDATE free_email_alerts SET created_at = ?, watch_set_at = ?').run(ago(15), ago(15));
+  seedArrival(e4, car(9931, { model: 'RAV4', year: 2017, ...northOf(80) }));
+  outbox = [];
+  q = await sendFreeAlertQuietNotes(e4, { now: AT });
+  check('an unconfirmed address never gets the note', q.due === 0 && outbox.length === 0, JSON.stringify(q));
+
+  // Pro email alerts on: they hear about every watch already.
+  const e5 = freshEnv();
+  await optIn(e5, 'quiet.pro@example.com', rav4);
+  e5.raw.prepare('UPDATE free_email_alerts SET watch_set_at = ?').run(ago(15));
+  seedArrival(e5, car(9941, { model: 'RAV4', year: 2017, ...northOf(80) }));
+  const nowIso = new Date(AT).toISOString();
+  e5.raw.prepare("INSERT INTO email_watchers (email, watches_json, enabled, created_at, updated_at) VALUES (?, '[]', 1, ?, ?)").run('quiet.pro@example.com', nowIso, nowIso);
+  e5.kv.set('ent:quiet.pro@example.com', JSON.stringify({ pro: true, expiresAt: null }));
+  outbox = [];
+  q = await sendFreeAlertQuietNotes(e5, { now: AT });
+  check('an address with Pro email alerts on: no note', q.pro === 1 && outbox.length === 0, JSON.stringify(q));
+
+  // The confirmation email says this note can come.
+  const ce = buildFreeAlertConfirmEmail(freshEnv(), 'x@example.com', sanitizeFreeAlertWatch(rav4), 'https://api.test/c');
+  check('the confirmation email tells about the one note after 14 quiet days',
+    /If none turns up within 14 days, we send one note with the closest ones farther away\./.test(ce.text) && /If none turns up within 14 days/.test(ce.html));
 }
 
 /* ---- 20. logs never carry a full address ---- */

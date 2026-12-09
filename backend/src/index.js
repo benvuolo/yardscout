@@ -77,6 +77,7 @@ import {
 import {
   handleFreeAlertSignup, handleFreeAlertConfirmPage, handleFreeAlertConfirm, handleFreeAlertStatus,
   handleFreeAlertOff, handleFreeAlertUnsubscribe, handleFreeAlertDispatchRun, pruneFreeAlerts,
+  sendFreeAlertQuietNotes,
 } from './free_email_alert.js';
 import { runScanWatchdog } from './scan_watchdog.js';
 import { runOpsCheck, runDailyReport, handleOpsCheckRun, handleOpsDailyRun, handleOpsCanarySet, handleScorecard } from './ops_monitor.js';
@@ -110,6 +111,11 @@ export default {
           // Free emailed alert: the same 7-day rule for unconfirmed addresses.
           .then(() => pruneFreeAlerts(env))
           .catch((e) => console.log('free alert prune failed:', e && (e.stack || e.message)))
+          // Free emailed alert: one "nothing within 50 mi yet" note per watch
+          // quiet for 14 days (acts only in the 17:00 UTC hour).
+          .then(() => sendFreeAlertQuietNotes(env))
+          .then((r) => { if (!r.skipped && r.due) console.log('free alert quiet notes:', JSON.stringify(r)); })
+          .catch((e) => console.log('free alert quiet notes failed:', e && (e.stack || e.message)))
           .then(async () => {
             if (!(await recapRetryDue(env))) return;
             const r = await sendWeeklyDigests(env);
