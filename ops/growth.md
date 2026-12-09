@@ -1551,3 +1551,27 @@ lists too, below the watch strip. Each is a line or two in `docs/app.js`.
     aftermarket donor card for a 2013 Audi A6 CV axle in today's data)).
     None involves the app card; `feed-app-card` passed at all six widths.
 - Not run: the API suites (wrangler) and the rest of the browser tests.
+
+## 2026-12-09 (hub, owner's yes) Free email alert: one note after 14 quiet days (`12a173cc8`)
+
+Owner, 12-09: "Yes, add the 14-day note". Why: all 5 confirmed free alerts
+had 0 matching arrivals within 50 mi since they were set, so those addresses
+had heard nothing since the confirmation (arrivals anywhere: 2 to 145).
+- `sendFreeAlertQuietNotes` (backend/src/free_email_alert.js) runs in the
+  hourly chain, only in the 17 UTC hour, at most 5 sends a run.
+- Due: confirmed watch set 14+ days ago, no alert email since the watch was
+  set, no quiet note since (`free_email_alerts.quiet_note_at`, migration
+  0019). A changed watch is due again 14 days after the change.
+- Content: subject "No <car> within <r> mi yet", the 3 closest matching
+  cars anywhere (yard, row, miles away, date listed, link; no coordinates),
+  List-Unsubscribe.
+- Skipped: Pro email alerts on for the address; nothing matching anywhere
+  (left unmarked, retried daily); budget exhausted (held, retried).
+- A send that Resend refuses is marked and not retried (no repeat mail).
+- The confirmation email now says one such note comes after 14 quiet days.
+- Event `free-alert-quiet-note` counts sends. Tests: section 21 of
+  `backend/test/free_email_alert_unit.mjs`. Deployed, migration applied.
+- First due 12-10 17 UTC (expected 3: RAV4, RSX, 4Runner); a scheduled
+  check reads the result at 18:05 UTC.
+Next (recommended, not built): "about N a month near you" at sign-up, from
+arrival history, so the wait is expected rather than silent.

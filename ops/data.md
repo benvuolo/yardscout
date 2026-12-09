@@ -1557,3 +1557,44 @@ Parts: the body gate reads vPIC bodyClass, so wagon/coupe parts still gate
 right; hybrid-only and Super Duty/HD parts are the fitment risk. Watches on
 the specific names (Outback, Civic Hybrid, ES 300, F-250 Super Duty, Sierra
 1500, Yukon Denali) miss these PnP cars until the VIN-based fix lands.
+
+## 2026-12-09 (hub) Pick-n-Pull merged names: named from the VIN (`465f0341e`)
+
+`PNP_MERGE_LABELS` + `resolve_pnp_merge` in the scraper. The ingest stamps
+PnP's merged label on the row (`_pnpLabel`, popped before output); in
+`enrich_vehicles`, after `resolve_model_blob`, the VIN decode names the car
+where it settles it, else PnP's name stays (no decode, or a decode of
+another make). Rules (counts are the 12-09 published cars, 1,331 of 9,097
+under a merged label renamed; every target is a name the scan already uses):
+- LEGACY -> Outback when the decode model is Outback, or Legacy with every
+  trim starting "Outback" (188). Only from model year 2000: other yards list
+  1995-99 Outbacks as Legacy (153 of 156) and PARTS_GAPS 18.6 keeps them
+  there, so PnP's 40 stay Legacy too.
+- Lexus ES/RX/LS/GS -> ES 300, RX 400h, LS 460 ... from the decode trim
+  number; GS by series JZS160 (GS 300) / UZS160 (GS 400) (455).
+- CIVIC/ACCORD/ESCAPE/FUSION/ALTIMA/CAMRY/HIGHLANDER -> "... Hybrid" when the
+  trim says Hybrid/HEV (every trim, for a decode listing several: a 2011
+  "Base/Hybrid Base/SE" Highlander stays Highlander) or, for Camry and
+  Highlander, every series code is a hybrid code (233).
+- F-250/F-350 -> Super Duty when the series says so or year >= 2000 (164).
+- NEW SIERRA -> Sierra 1500/2500/3500 from the series tonnage, else Sierra
+  (124). Mirrors: `newsierra` -> Sierra 1500 in app and Worker, so a watch
+  saved on NEW SIERRA and arrivals stored under it keep matching (rule 6).
+- MONTERO -> Montero Sport (28); COOPER -> Clubman / Countryman (44).
+- Toyota SCION -> xB etc. (95; by enrich time `normalize_make` has filed
+  them under make Scion, so the label is looked up under both makes).
+Parts: renamed cars match their own model's rows (Outback, Countryman, Sierra
+HD, LS 460 gains). 21 Clubmans lose the Cooper R50/R53 row (2002-13) and gain
+none: no Clubman row exists (53 Clubmans on the lots); noted in
+`ops/parts.md`. Tests: `test_pnp_model_names.py` (284 checks, incl. ingest
+-> enrich end to end with stubbed decodes); regress --quick 102/102.
+
+Still open (no rename made, PnP's name stays):
+- New upper-case names need title case: SANTA FE SPORT (23; the VIN agrees,
+  only the casing), ROGUE SELECT, ECOSPORT, CASCADA, ENVISION and others.
+- Dodge "Ram 1500" for 2011+ (36 cars): make Ram since 2011.
+- Body-only names (Legacy/Impreza Wagon, Rio5, Forte Koup, Passat Wagon),
+  Silverado/Sierra 2500 vs 2500HD, Yukon Denali, S-10 Blazer: the decode
+  does not separate them, or parts already gate on bodyClass.
+- Impreza Outback Sport listed as Impreza (37): left, an Impreza trim.
+Check on the next scan: `pnp_merge_vin` in the FOREIGN_MAKE_STATS line.

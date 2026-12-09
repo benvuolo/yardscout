@@ -502,3 +502,13 @@ the 1994.5 model year (1993 and early 1994 7.3L diesels are the IDI
 engine), so that row's year window looks one to two years too wide. Check
 the row's stated basis in `scraper/PARTS_GAPS_2026-11.md` and narrow the
 window if the basis agrees (rule 3: only with a stated basis).
+
+## 2026-12-09 (hub) MINI Clubman has no parts row
+
+Not changed by the hub (rule 3). Since `465f0341e` Pick-n-Pull's merged
+COOPER rows are named from the VIN, so 21 Clubmans (2008-16) no longer take
+the "Mini Cooper (R50/R53)" row (2002-13) and now match nothing, like the 32
+Clubmans other chains list. 53 cars, none with a parts entry. A Clubman row
+needs its own stated basis (R55 2008-14, F54 2016-24); whether any R50/R53
+or R56 parts carry over has to be sourced, not assumed. Same fix also named
+188 Outbacks (2000+) and 21 Countrymen, which now match their own rows.

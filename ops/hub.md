@@ -4539,3 +4539,12 @@ Recommended to the owner, in order:
 7. Owner-only: Play trader status by 2027-02-01; the TexN call for the 22
    VinPlus yards ((972) 944-7489); "ship" for the next app release (stops
    counting store test phones).
+
+Done after the answer (12-09, owner: "Yes, add the 14-day note, do what you think"):
+- 14-day note for quiet free alerts: built, deployed, migration 0019 applied
+  (`12a173cc8`; details in `ops/growth.md`). First run 12-10 17 UTC.
+- PnP merged names named from the VIN (`465f0341e`): 1,331 cars renamed
+  (Outback 188, Lexus numbers 455, hybrids 233, Super Duty 164, Sierra
+  tonnage 124, xB 95, Clubman/Countryman 44, Montero Sport 28). 1995-99
+  Outbacks stay Legacy like other yards. Details and what stays open in
+  `ops/data.md`; Clubman parts gap in `ops/parts.md`.
