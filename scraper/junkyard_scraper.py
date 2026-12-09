@@ -22003,26 +22003,8 @@ CRUSH_TABLE_SITES: dict[str, dict] = {
         "yard": {"name": "Tri-State U-Wrench and Save - Jackson", "city": "Jackson",
                  "state": "MO", "lat": 37.3634, "lng": -89.6299},
     },
-    # Jack's Used Auto Parts (jacksusedautoparts.com, 4500 Kellogg Ave,
-    # Cincinnati OH): "self-serve pull and pay, 1,800 cars". Its
-    # /vehicle-inventory/ page iframes /vehicleInventory.php, which is the
-    # same <table id="vehicles"> (Year, Make, Model, Color, Engine, Vehicle
-    # Row, Arrival Date MM/DD/YY) under "Updated: <date time>". 1,172 rows on
-    # 2026-11-29 ("Updated: November 28, 2026 19:56:42"), newest arrival
-    # 11/27/26 (210 in November, 57 since 11-15); dates run back to 2024-08
-    # and are published as given. 62 rows have no model and are skipped
-    # (require_make_model) -> 1,110 cars. No VIN or stock -> row-hash ids. robots.txt:
-    # allow (one WP-Optimize json path disallowed). No terms page. Pin: Census
-    # geocoder exact match.
-    "jacks": {
-        "label": "Jack's Used Auto Parts (Cincinnati OH)",
-        "url": "https://jacksusedautoparts.com/vehicleInventory.php",
-        "table_id": "vehicles",
-        "require_make_model": True,
-        "id_prefix": "jacks-",
-        "yard": {"name": "Jack's Used Auto Parts - Cincinnati", "city": "Cincinnati",
-                 "state": "OH", "lat": 39.0974, "lng": -84.4302},
-    },
+    # Jack's Used Auto Parts left this table on 2026-12-08 (its site moved);
+    # it has its own reader now: JACKS_SITE / fetch_jacks_inventory below.
     # Your Part (yourpart.com, 6880 US-84, Hinesville GA; footer "SA
     # Recycling"): "You Pull It - Bring your own tools, pull your own parts".
     # /find-parts/ is the same table (Year, Make, Model, Color, Engine,
@@ -22244,9 +22226,140 @@ def fetch_uwrenchandsave_inventory() -> list[dict]:
     return fetch_crush_table_site("uwrenchandsave")
 
 
+# Jack's Used Auto Parts (jacksusedautoparts.com, 4500 Kellogg Ave,
+# Cincinnati OH): "self-serve pull and pay". From 2026-11-29 to 2026-12-08 a
+# CRUSH static-table tenant: /vehicleInventory.php (framed by
+# /vehicle-inventory/), one <table id="vehicles"> with Year, Make, Model,
+# Color, Engine, Vehicle Row, Arrival Date and no VIN or stock (row-hash ids);
+# 1,110 cars on 2026-11-29, 62 rows without a model skipped.
+# 2026-12-08 the yard moved to its own site and both pages answer 404. Its
+# /inventory/ page (React) reads the public JSON list JACKS_SITE["url"]:
+# ?page=N&page_size=100&card=1 -> {count, next, previous, results} (the
+# server caps page_size at 100). Read 2026-12-09: 1,108 cars in 12 pages,
+# every one with a stock number (STK######), 1,106 with a 17-character VIN,
+# 56 with no model (skipped, as before), date_received ISO (newest 12-04),
+# location_display one of "Z12-R-11" (zone 12 = the old list's "Vehicle Row"
+# 12, then side and spot; 693), "Z20 — Row 20 - Full Service Lot" (113; the
+# old row 20), "Z15 — Row 15 - Premium" (12; the old row 15) or "Not
+# Assigned" (290; 279 of those were on the old list with a row). Ids are the
+# stock numbers now, so the switch changes every id once: yard_freshness
+# reads that as a flush, and those cars are neither "new" nor alerted.
+# Photos are signed CloudFront links that expire within a day: not taken.
+# robots.txt: none (404). Pin: Census geocoder exact match.
+JACKS_SITE = {
+    "label": "Jack's Used Auto Parts (Cincinnati OH)",
+    "url": "https://jacksusedautoparts.com/api/v1/vehicles/public-vehicles/",
+    "page_size": 100,
+    "max_pages": 40,     # 12 on 2026-12-09
+    "delay_sec": 1.0,
+    "id_prefix": "jacks-",
+    "yard": {"name": "Jack's Used Auto Parts - Cincinnati", "city": "Cincinnati",
+             "state": "OH", "lat": 39.0974, "lng": -84.4302},
+}
+
+
+def _jacks_row(location: str) -> str:
+    """Jack's location text -> the row a visitor walks to. "Z12-R-11" -> "12"
+    (the old list's "Vehicle Row"), "Z20 — Row 20 - Full Service Lot" ->
+    "20 (full service)", "Z15 — Row 15 - Premium" -> "15 (premium)", "Not
+    Assigned" or anything unrecognised -> "" (the app says "Row not listed")."""
+    loc = (location or "").strip()
+    m = re.match(r"Z(\d{1,3})(?!\d)", loc)
+    if not m:
+        return ""
+    zone = str(int(m.group(1)))
+    low = loc.lower()
+    if "full service" in low:
+        return f"{zone} (full service)"
+    if "premium" in low:
+        return f"{zone} (premium)"
+    return zone
+
+
 def fetch_jacks_inventory() -> list[dict]:
-    """Jack's Used Auto Parts (Cincinnati OH) via the CRUSH static-table adapter."""
-    return fetch_crush_table_site("jacks")
+    """Jack's Used Auto Parts (Cincinnati OH): the site's public JSON list, paged.
+    Any failed or malformed page returns [] (the scan then carries the last
+    published list) rather than a partial list that would read as departures."""
+    site = JACKS_SITE
+    label, yard = site["label"], site["yard"]
+    id_prefix = site["id_prefix"]
+    vehicles: list[dict] = []
+    seen: set[str] = set()
+    n_rows = n_blank = 0
+    count = None
+    page = 1
+    while True:
+        if page > site["max_pages"]:
+            print(f"  [{label}] more than {site['max_pages']} pages — list grew or "
+                  f"paging changed; keeping the last list", file=sys.stderr)
+            return []
+        if page > 1:
+            time.sleep(site["delay_sec"])
+        try:
+            r = requests.get(site["url"],
+                             params={"page": page, "page_size": site["page_size"], "card": 1},
+                             headers={**YARDSCOUT_HEADERS, "Accept": "application/json"},
+                             timeout=60)
+            r.raise_for_status()
+            data = r.json()
+        except Exception as e:
+            print(f"  [{label}] inventory fetch failed (page {page}): {e}", file=sys.stderr)
+            return []
+        results = data.get("results") if isinstance(data, dict) else None
+        if not isinstance(results, list):
+            print(f"  [{label}] page {page} has no results list — API changed?", file=sys.stderr)
+            return []
+        if count is None and isinstance(data.get("count"), int):
+            count = data["count"]
+        for it in results:
+            if not isinstance(it, dict):
+                continue
+            n_rows += 1
+            year_s = str(it.get("year") or "").strip()
+            make_s = str(it.get("make") or "").strip()
+            model_s = str(it.get("model") or "").strip()
+            if not year_s.isdigit():
+                continue
+            if not (make_s and model_s):
+                n_blank += 1
+                continue
+            stock = str(it.get("stock_number") or "").strip()
+            vin = str(it.get("vin") or "").strip().upper()
+            key = stock or str(it.get("id") or "").strip()
+            if not key:
+                continue
+            vid = f"{id_prefix}{key.lower()}"
+            if vid in seen:          # paging shifted under us: a row repeated
+                continue
+            seen.add(vid)
+            date_s = str(it.get("date_received") or "")[:10]
+            vehicles.append({
+                "id": vid,
+                "vin": vin if len(vin) == 17 else "",
+                "year": int(year_s),
+                "make": _utpap_format_label(make_s),
+                "model": _utpap_format_label(model_s),
+                "row": _jacks_row(str(it.get("location_display") or "")),
+                "dateAdded": date_s if re.fullmatch(r"\d{4}-\d{2}-\d{2}", date_s) else "",
+                "_color": str(it.get("color") or "").strip().title(),
+                "_location": yard["name"],
+                "_city": yard["city"],
+                "_state": yard["state"],
+                "_lat": yard["lat"],
+                "_lng": yard["lng"],
+                "_source": "jacks",
+            })
+        if not data.get("next") or not results:
+            break
+        page += 1
+    if count and n_rows < count * 0.95:
+        print(f"  [{label}] read {n_rows} of the {count} cars the site counts — "
+              f"keeping the last list", file=sys.stderr)
+        return []
+    if n_blank:
+        print(f"  [{label}] skipped {n_blank} rows without a make or model", file=sys.stderr)
+    print(f"  [{label}] {len(vehicles)} vehicles ({page} pages)", file=sys.stderr)
+    return vehicles
 
 
 def fetch_yourpart_inventory() -> list[dict]:
@@ -26578,6 +26691,7 @@ INDEPENDENT_EXPECTED_SOURCES.update(
 INDEPENDENT_EXPECTED_SOURCES.update(
     {src: c["label"] for src, c in CRUSH_TABLE_SITES.items()
      if c["yard"] and src not in INDEPENDENT_EXPECTED_SOURCES})
+INDEPENDENT_EXPECTED_SOURCES.update({"jacks": JACKS_SITE["label"]})  # own reader from 2026-12-09
 # 2026-10-28 single-host adapters (Kiker's / Weller / Cagle's block above).
 INDEPENDENT_EXPECTED_SOURCES.update({"okcpap": "OKC Pull-A-Part (Oklahoma City OK)"})  # 2026-11-04
 INDEPENDENT_EXPECTED_SOURCES.update({
@@ -26690,7 +26804,7 @@ INDEPENDENT_FETCHERS: list = [
     ("Pull & Save Auto Parts", fetch_pullandsave_inventory),        # Spokane Valley + Mead WA, 2 GETs
     ("Lucky's Self Serve", fetch_luckys_inventory),                 # Grand Rapids MI, 63 GETs at 10 s
     ("Recyc-Auto", fetch_recycauto_inventory),                      # Napierville QC, 1 GET
-    ("Jack's Used Auto Parts", fetch_jacks_inventory),              # Cincinnati OH, 1 GET
+    ("Jack's Used Auto Parts", fetch_jacks_inventory),              # Cincinnati OH, ~12 JSON GETs at 1 s
     ("Your Part", fetch_yourpart_inventory),                        # Hinesville GA, 1 GET
     ("Meeks Pic-N-Pull", fetch_meeks_inventory),                    # Martinsville VA, 1 GET
     ("Midwest Pull N Save", fetch_midwestpullnsave_inventory),      # Tulsa OK, 1 GET

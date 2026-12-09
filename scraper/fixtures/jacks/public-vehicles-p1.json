@@ -1,0 +1,114 @@
+{
+ "count": 8,
+ "next": "https://jacksusedautoparts.com/api/v1/vehicles/public-vehicles/?card=1&page=2&page_size=100",
+ "previous": null,
+ "results": [
+  {
+   "id": "044e63cc-25f2-444c-b70c-1be11072ca50",
+   "stock_number": "STK010939",
+   "year": 2005,
+   "make": "BMW",
+   "model": "X5",
+   "color": "WHITE",
+   "vin": "5UXFA13585LY17967",
+   "mileage": null,
+   "latitude": 39.09841849130552,
+   "longitude": -84.42979224358508,
+   "location_display": "Z12-R-11",
+   "date_received": "2026-12-04T13:58:00Z",
+   "listing_thumbnail": null,
+   "engine_start": {
+    "code": "no_start",
+    "label": "Didn't start"
+   },
+   "engine_size": "3L",
+   "fit": null
+  },
+  {
+   "id": "e22157d5-24a8-4822-b366-5a1c743c07b5",
+   "stock_number": "STK010931",
+   "year": 2009,
+   "make": "CHEVROLET",
+   "model": "TAHOE",
+   "color": "WHITE",
+   "vin": "1GNFK23049R269503",
+   "mileage": null,
+   "latitude": 39.0970393305202,
+   "longitude": -84.42815516432195,
+   "location_display": "Z20 \u2014 Row 20 - Full Service Lot",
+   "date_received": "2026-12-03T13:44:00Z",
+   "listing_thumbnail": null,
+   "engine_start": {
+    "code": "starts",
+    "label": "Starts"
+   },
+   "engine_size": "5.3L",
+   "fit": null
+  },
+  {
+   "id": "42fbb43b-29ff-4eb0-901a-9e2e5cc5a292",
+   "stock_number": "STK010710",
+   "year": 2006,
+   "make": "CADILLAC",
+   "model": "ESCALADE",
+   "color": "WHITE",
+   "vin": "3GYFK66N76G106034",
+   "mileage": null,
+   "latitude": null,
+   "longitude": null,
+   "location_display": "Z15 \u2014 Row 15 - Premium",
+   "date_received": "2026-10-21T12:20:00Z",
+   "listing_thumbnail": null,
+   "engine_start": {
+    "code": "starts",
+    "label": "Starts"
+   },
+   "engine_size": "6L",
+   "fit": null
+  },
+  {
+   "id": "3423e8de-f115-47d6-9383-2cdb3eda2da1",
+   "stock_number": "STK010847",
+   "year": 2003,
+   "make": "HONDA",
+   "model": "",
+   "color": "BLACK",
+   "vin": "1HGCM56633A034864",
+   "mileage": null,
+   "latitude": 39.09705092969438,
+   "longitude": -84.4298961951098,
+   "location_display": "Z1-R-03",
+   "date_received": "2026-11-16T17:20:00Z",
+   "listing_thumbnail": null,
+   "engine_start": {
+    "code": "no_start",
+    "label": "Didn't start"
+   },
+   "engine_size": "2.359737216L",
+   "fit": null
+  },
+  {
+   "id": "f5f8532c-5de8-4143-904d-52dda46fb75e",
+   "stock_number": "STK010311",
+   "year": 2016,
+   "make": "FORD",
+   "model": "Focus",
+   "color": "red",
+   "vin": "1FADP3F2XGL403666",
+   "mileage": null,
+   "latitude": null,
+   "longitude": null,
+   "location_display": "Not Assigned",
+   "date_received": "2026-08-20T13:24:41.747000Z",
+   "listing_thumbnail": null,
+   "engine_start": {
+    "code": "starts",
+    "label": "Starts"
+   },
+   "engine_size": "2.0L",
+   "fit": null
+  }
+ ],
+ "part_match_status": "ignored",
+ "service_available": true
+}

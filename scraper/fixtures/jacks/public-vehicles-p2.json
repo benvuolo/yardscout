@@ -1,0 +1,69 @@
+{
+ "count": 8,
+ "next": null,
+ "previous": "https://jacksusedautoparts.com/api/v1/vehicles/public-vehicles/?card=1&page_size=100",
+ "results": [
+  {
+   "id": "f5f8532c-5de8-4143-904d-52dda46fb75e",
+   "stock_number": "STK010311",
+   "year": 2016,
+   "make": "FORD",
+   "model": "Focus",
+   "color": "red",
+   "vin": "1FADP3F2XGL403666",
+   "mileage": null,
+   "latitude": null,
+   "longitude": null,
+   "location_display": "Not Assigned",
+   "date_received": "2026-08-20T13:24:41.747000Z",
+   "listing_thumbnail": null,
+   "engine_start": {
+    "code": "starts",
+    "label": "Starts"
+   },
+   "engine_size": "2.0L",
+   "fit": null
+  },
+  {
+   "id": "b341ff45-9fd8-41bd-9ffa-15d061239153",
+   "stock_number": "STK008696",
+   "year": 2004,
+   "make": "LEXUS",
+   "model": "RX 330",
+   "color": "WHITE",
+   "vin": "JTJHA31UX4006061",
+   "mileage": 1,
+   "latitude": null,
+   "longitude": null,
+   "location_display": "Z2-L-05",
+   "date_received": "2025-12-31T13:38:00Z",
+   "listing_thumbnail": null,
+   "engine_start": null,
+   "engine_size": "",
+   "fit": null
+  },
+  {
+   "id": "6099aeb7-09fb-49c3-871e-88c01fafed6e",
+   "stock_number": "STK010868",
+   "year": 2007,
+   "make": "FORD",
+   "model": "F150",
+   "color": "Red",
+   "vin": "1FTRX12W97NA08492",
+   "mileage": null,
+   "latitude": 39.09893175006296,
+   "longitude": -84.43068186657106,
+   "location_display": "Z9-L-03",
+   "date_received": "2026-11-19T16:40:01.043000Z",
+   "listing_thumbnail": null,
+   "engine_start": {
+    "code": "starts",
+    "label": "Starts"
+   },
+   "engine_size": "4.6L",
+   "fit": null
+  }
+ ],
+ "part_match_status": "ignored",
+ "service_available": true
+}

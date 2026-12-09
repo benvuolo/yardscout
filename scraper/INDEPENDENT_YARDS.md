@@ -901,7 +901,7 @@ categories. No competitor's site was opened.
 | Pull & Save Auto Parts — Mead WA (11125 N Market St) | `pullandsave` | 1,065 (97% VIN) | 2026-11-25 | (same) | 1 |
 | Lucky's Self Serve — Grand Rapids MI (1981 Alpine Ave NW) | `luckys` | 1,875 (all VIN) | 2026-11-29 | new `AUTOLISTING_SITES` table (Weller's plugin; Weller untouched) | 63 at 10 s |
 | Recyc-Auto — Napierville QC (660 montée Douglas) | `recycauto` | 323 | 2026-11-28 | new `fetch_recycauto_inventory` | 1 |
-| Jack's Used Auto Parts — Cincinnati OH (4500 Kellogg Ave) | `jacks` | 1,110 (1,172 rows, 62 without a model skipped) | 2026-11-27 ("Updated November 28") | `CRUSH_TABLE_SITES` entry | 1 |
+| Jack's Used Auto Parts — Cincinnati OH (4500 Kellogg Ave) | `jacks` | 1,110 (1,172 rows, 62 without a model skipped) | 2026-11-27 ("Updated November 28") | `CRUSH_TABLE_SITES` entry; **2026-12-09: own reader** (`JACKS_SITE`, the new site's public JSON list, 1,052 cars with stock ids and VINs; the old page answers 404 since 12-08) | 1 (12 from 12-09) |
 | Your Part — Hinesville GA (6880 US-84) | `yourpart` | 509 (stock ids) | 2026-11-25 ("Updated 11/29/26") | `CRUSH_TABLE_SITES` entry with two new per-tenant options | 1 |
 
 About 8,800 cars counted, plus U Jerk It's lot. First South Dakota (Ewe

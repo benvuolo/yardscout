@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Jack's Used Auto Parts (Cincinnati OH) and Your Part (Hinesville GA): two
-CRUSH static-table tenants added 2026-11-29, with the three per-tenant options
-added the same day (require_make_model, extra_fields, open_last_cell). One GET
-each, the scanner's own name, ids, dates; the older tenants' reads unchanged.
-Fixtures: scraper/fixtures/jacks/, scraper/fixtures/yourpart/ (real pages read
-2026-11-29, a few rows kept).
+"""Jack's Used Auto Parts (Cincinnati OH) and Your Part (Hinesville GA), both
+added 2026-11-29 as CRUSH static-table tenants with the three per-tenant
+options added that day (require_make_model, extra_fields, open_last_cell).
+Jack's moved to its own site on 2026-12-08 (the table page answers 404); from
+2026-12-09 it has its own reader for the site's public JSON list (paged, stock
+numbers, VINs, zone rows). The scanner's own name, ids, dates, rows; a failed
+or short read keeps the last list; the older tenants' reads unchanged.
+Fixtures: scraper/fixtures/jacks/ (two JSON pages read 2026-12-09, a few real
+rows, photo links removed), scraper/fixtures/yourpart/ (real page 2026-11-29).
 Run:  python3 scraper/test_jacks_yourpart.py   (offline)"""
+import json
 import re
 import sys
 from pathlib import Path
@@ -31,18 +35,30 @@ class FakeResponse:
         if self.status_code >= 400:
             raise js.requests.HTTPError(f"HTTP {self.status_code}")
 
+    def json(self):
+        return json.loads(self.text)
 
+
+JACKS_API = "https://jacksusedautoparts.com/api/v1/vehicles/public-vehicles/"
+JACKS_PAGES = {n: (FIX / "jacks" / f"public-vehicles-p{n}.json").read_text(encoding="utf-8")
+               for n in (1, 2)}
 PAGES = {
-    "https://jacksusedautoparts.com/vehicleInventory.php":
-        (FIX / "jacks" / "vehicleInventory.html").read_text(encoding="utf-8"),
     "https://yourpart.com/find-parts/":
         (FIX / "yourpart" / "find-parts.html").read_text(encoding="utf-8"),
 }
 calls = []
+jacks_override = {}   # page -> (text, status): a page a check breaks on purpose
 
 
-def fake_get(url, headers=None, timeout=None, **kw):
-    calls.append((url, dict(headers or {})))
+def fake_get(url, headers=None, timeout=None, params=None, **kw):
+    calls.append((url, dict(headers or {}), dict(params or {})))
+    if url == JACKS_API:
+        page = int((params or {}).get("page", 1))
+        if page in jacks_override:
+            return FakeResponse(*jacks_override[page])
+        if page not in JACKS_PAGES:
+            raise AssertionError(f"unexpected Jack's page {page}")
+        return FakeResponse(JACKS_PAGES[page])
     if url not in PAGES:
         raise AssertionError(f"unexpected request to {url}")
     return FakeResponse(PAGES[url])
@@ -52,32 +68,66 @@ def refuse(*a, **k):
     raise AssertionError(f"unexpected request {a[:1]}")
 
 
-real = (js.requests.get, js.requests.post, js._indep_cache_raw)
+real = (js.requests.get, js.requests.post, js._indep_cache_raw, js.time.sleep)
 js.requests.get, js.requests.post = fake_get, refuse
 js._indep_cache_raw = lambda *a, **k: None
+js.time.sleep = lambda s: None
 try:
-    # ---------------- Jack's ----------------
-    site = js.CRUSH_TABLE_SITES["jacks"]
+    # ---------------- Jack's (own site from 2026-12-08) ----------------
+    site = js.JACKS_SITE
     rows = js.fetch_jacks_inventory()
-    check("Jack's: one request, to the page its /vehicle-inventory/ frames",
-          [c[0] for c in calls] == ["https://jacksusedautoparts.com/vehicleInventory.php"], calls)
-    check("Jack's: the scanner's own name", calls[0][1].get("User-Agent") == js.YARDSCOUT_UA)
-    check("Jack's: 8 fixture rows -> 7 cars (the BMW row with no model is skipped)",
-          len(rows) == 7 and not any(r["make"] == "BMW" for r in rows), [(r["make"], r["model"]) for r in rows])
+    check("Jack's: two JSON pages, 100 a page, the list's slim cards; never the old 404 pages",
+          [(c[0], c[2]) for c in calls] == [(JACKS_API, {"page": 1, "page_size": 100, "card": 1}),
+                                             (JACKS_API, {"page": 2, "page_size": 100, "card": 1})], calls)
+    check("Jack's: the scanner's own name, asking for JSON",
+          all(c[1].get("User-Agent") == js.YARDSCOUT_UA and c[1].get("Accept") == "application/json"
+              for c in calls), [c[1] for c in calls])
+    check("Jack's: no longer a table tenant", "jacks" not in js.CRUSH_TABLE_SITES)
+    by = {r["id"]: r for r in rows}
+    check("Jack's: 8 rows read -> 6 cars (one has no model; one repeats across pages)",
+          sorted(by) == ["jacks-stk008696", "jacks-stk010311", "jacks-stk010710", "jacks-stk010868",
+                         "jacks-stk010931", "jacks-stk010939"] and len(rows) == 6, sorted(by))
     check("Jack's: every car has year, make and model", all(r["year"] and r["make"] and r["model"] for r in rows))
-    newest = max(rows, key=lambda r: r["dateAdded"])
-    check("Jack's: newest arrival 2026-11-27, row and colour read",
-          (newest["dateAdded"], newest["make"], newest["model"], newest["row"], newest["_color"])
-          == ("2026-11-27", "GMC", "Envoy", "6", "Black"), newest)
-    check("Jack's: old arrival dates are kept as the yard gives them (no age floor)",
-          "max_age_days" not in site and min(r["dateAdded"] for r in rows) == "2024-08-30")
-    check("Jack's: no VIN or stock -> row-hash ids, unique",
-          all(re.fullmatch(r"jacks-[0-9a-f]{12}(-\d+)?", r["id"]) and r["vin"] == "" for r in rows)
-          and len({r["id"] for r in rows}) == len(rows))
+    bmw = by.get("jacks-stk010939", {})
+    check("Jack's: year / make / model / VIN / colour / arrival from the list",
+          (bmw.get("year"), bmw.get("make"), bmw.get("model"), bmw.get("vin"), bmw.get("_color"), bmw.get("dateAdded"))
+          == (2005, "BMW", "X5", "5UXFA13585LY17967", "White", "2026-12-04"), bmw)
+    check("Jack's: rows are the yard's zones (the old list's row numbers), lots named",
+          [by[k]["row"] for k in ("jacks-stk010939", "jacks-stk010868", "jacks-stk010931",
+                                  "jacks-stk010710", "jacks-stk010311")]
+          == ["12", "9", "20 (full service)", "15 (premium)", ""],
+          [(k, r["row"]) for k, r in by.items()])
+    check("Jack's: a 16-character VIN is not kept; the car still is",
+          by.get("jacks-stk008696", {}).get("vin") == "" and by.get("jacks-stk008696", {}).get("model") == "Rx 330",
+          by.get("jacks-stk008696"))
+    check("Jack's: F150 is left for the scan's model names to canonicalise",
+          by.get("jacks-stk010868", {}).get("model") == "F150"
+          and js.normalize_model("F150", "Ford") == "F-150")
     check("Jack's: yard, source, pin (Census match for 4500 Kellogg Ave)",
           all(r["_location"] == "Jack's Used Auto Parts - Cincinnati" and r["_state"] == "OH"
               and r["_source"] == "jacks" for r in rows)
           and abs(site["yard"]["lat"] - 39.0974) < 0.002 and abs(site["yard"]["lng"] + 84.4302) < 0.002)
+    check("Jack's: no photo taken (the list's links expire within a day)", all("_photo" not in r for r in rows))
+    check("Jack's row text", [js._jacks_row(x) for x in
+                              ("Z1-R-03", "Z12-L-01", "Z20 — Row 20 - Full Service Lot",
+                               "Z15 — Row 15 - Premium", "Not Assigned", "", "Zone A")]
+          == ["1", "12", "20 (full service)", "15 (premium)", "", "", ""])
+    # A failed or short read keeps the last list: [] (the scan carries the
+    # last published rows) instead of a partial list read as departures.
+    for why, override in (("page 2 answers 500", {2: ("oops", 500)}),
+                          ("page 2 is not JSON", {2: ("<html>", 200)}),
+                          ("page 2 has no results list", {2: ('{"detail": "x"}', 200)})):
+        calls.clear()
+        jacks_override.clear()
+        jacks_override.update(override)
+        check(f"Jack's: {why} -> nothing, not half a list", js.fetch_jacks_inventory() == [])
+    jacks_override.clear()
+    calls.clear()
+    short = json.loads(JACKS_PAGES[1])
+    short["count"], short["next"] = 50, None
+    jacks_override[1] = (json.dumps(short), 200)
+    check("Jack's: the site counts 50 and 5 come back -> nothing", js.fetch_jacks_inventory() == [])
+    jacks_override.clear()
 
     # ---------------- Your Part ----------------
     calls.clear()
@@ -112,9 +162,9 @@ try:
     check("no tenant older than 2026-11-29 sets any of the new options",
           all(not (set(js.CRUSH_TABLE_SITES[s]) & {"require_make_model", "extra_fields", "open_last_cell"})
               for s in older))
-    check("the four 2026-11-29 tenants all require a make and a model",
+    check("the 2026-11-29 tenants still on the table all require a make and a model",
           all(js.CRUSH_TABLE_SITES[s].get("require_make_model")
-              for s in ("diyautoparts", "uwrenchandsave", "jacks", "yourpart")))
+              for s in ("diyautoparts", "uwrenchandsave", "yourpart")))
     # Without open_last_cell the same page reads nothing: the option is what
     # makes this tenant work, and it is off for everyone else.
     calls.clear()
@@ -122,7 +172,7 @@ try:
     check("without open_last_cell Your Part's rows are not read", js.fetch_yourpart_inventory() == [])
     js.CRUSH_TABLE_SITES["yourpart"] = site
 finally:
-    js.requests.get, js.requests.post, js._indep_cache_raw = real
+    js.requests.get, js.requests.post, js._indep_cache_raw, js.time.sleep = real
 
 print()
 print(f"{len(fails)} failed" if fails else "all passed")
