@@ -1590,11 +1590,16 @@ none: no Clubman row exists (53 Clubmans on the lots); noted in
 -> enrich end to end with stubbed decodes); regress --quick 102/102.
 
 Still open (no rename made, PnP's name stays):
-- New upper-case names need title case: SANTA FE SPORT (23; the VIN agrees,
-  only the casing), ROGUE SELECT, ECOSPORT, CASCADA, ENVISION and others.
+- ~~New upper-case names need title case~~ done (`87f7da44c`,
+  `_harmonize_model_case`): a capitals-only model with a 4+ letter word takes
+  the scan's mixed-case spelling of the same name (121 rows, 24 names: ROGUE
+  SELECT, SANTA FE SPORT, ECOSPORT, CADENZA ...). Acronyms stay (MDX, RAV4,
+  GMT-400). NEW SIERRA has no other spelling; the VIN rule names it.
 - Dodge "Ram 1500" for 2011+ (36 cars): make Ram since 2011.
 - Body-only names (Legacy/Impreza Wagon, Rio5, Forte Koup, Passat Wagon),
   Silverado/Sierra 2500 vs 2500HD, Yukon Denali, S-10 Blazer: the decode
   does not separate them, or parts already gate on bodyClass.
 - Impreza Outback Sport listed as Impreza (37): left, an Impreza trim.
-Check on the next scan: `pnp_merge_vin` in the FOREIGN_MAKE_STATS line.
+Check on the next scan: `pnp_merge_vin` and `case_harmonized` in the
+FOREIGN_MAKE_STATS line; a "RENAMES: Pick-n-Pull" line marked ours
+(`39431a73b`, the chain-rename check, first live on the same scan).

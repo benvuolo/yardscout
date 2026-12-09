@@ -1574,4 +1574,10 @@ had heard nothing since the confirmation (arrivals anywhere: 2 to 145).
 - First due 12-10 17 UTC (expected 3: RAV4, RSX, 4Runner); a scheduled
   check reads the result at 18:05 UTC.
 Next (recommended, not built): "about N a month near you" at sign-up, from
-arrival history, so the wait is expected rather than silent.
+arrival history, so the wait is expected rather than silent. Correction
+(hub, later 12-09): most of this exists. Each watch row in the Alerts tab
+already has a forecast fold headed like "About 2 a week land within 100 mi"
+(docs/forecast.js, `watchForecastMountAll`), right above the free-alert
+card. What is left for Growth: repeat that headline inside the ask
+("For 2003-2009 Toyota 4Runner: about N a month within 50 mi") and in the
+confirmation email, using the same forecast so the numbers agree.
