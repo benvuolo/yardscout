@@ -11988,10 +11988,82 @@ function carReadAs(w, v) {
   return null;
 }
 
+/* Ram pickups under every name a yard gives them (owner, 2026-12-10): Dodge
+ * "Ram 1500", "Ram Pickup", "Ram", "Ram Truck 1500", "Ram Pickup 1500 Series",
+ * "D1500", "1500 Pickup", "W150", and Ram "1500", "1500 Classic". The yards
+ * that list "Ram", "Ram Pickup" or "1500 Pickup" list their vans apart ("Ram
+ * Van", "1500 Van"), so those names are pickups.
+ *  - a watch on "Ram Pickup" (or "Ram Truck", or just "Ram") takes any Ram
+ *    pickup under Dodge or Ram;
+ *  - a watch that names a series and nothing more ("Ram 1500", "D1500",
+ *    "1500 Pickup", Ram "1500") takes that series under any of those names.
+ *    A watch with more in its name ("1500 Classic", "Ram 1500 Quad Cab")
+ *    stays as narrow as before;
+ *  - vans, wagons, ProMaster, C/V, Sprinter, the Ram 50, the Ramcharger and
+ *    the Dakota are not Ram pickups. A Dodge listed without the word Ram
+ *    counts from 1981, when the D-series pickups became the Ram;
+ *  - a watch that names a series never takes another series or another
+ *    line. Before, "Ram 1500" took the ProMaster 1500 van and "Ram 150" (the
+ *    1981–93 half-ton) took every "Ram 1500", by the letters alone;
+ *  - a Ram watch still takes a Dodge-listed truck only from 2011 on.
+ * ramPickupSeries gives null (another make, a name it cannot place, or a
+ * Dodge before 1981 listed without Ram), false (another Dodge or Ram line),
+ * '' (a Ram pickup, series not given), 'any' (a watch on any Ram pickup) or
+ * the series ('1500', '150' ...). ramPickupVerdict gives true (the same
+ * pickup), false (not this watch's series) or null (the usual rule decides).
+ * The same code is in backend/src/alerts.js; keep the two identical. */
+const RAM_PICKUP_FIRST_YEAR = 1981;
+function ramPickupSeries(make, model, year, isWatch) {
+  const mk = canonMakeLow(make);
+  if (mk !== 'dodge' && mk !== 'ram') return null;
+  let m = String(model || '').toLowerCase().replace(/\bpower wagon\b/g, 'power').trim().replace(/^dodge[\s-]+/, '');
+  if (/\b(vans?|wagons?|promaster|pro master|c\/v|cv|cargo|caravan|dakota|charger|ramcharger|sprinter|b[\s-]?\d{3,4})\b/.test(m)) return false;
+  const named = /^ram(?![a-z])[\s-]*/.exec(m);
+  if (named) m = m.slice(named[0].length).trim();
+  if (named && /^50(?![0-9])/.test(m)) return false;
+  const bare = /^(pickups?|trucks?|pu|p\/u|series|pickup series)?$/;
+  if (named) {
+    if (bare.test(m)) return isWatch ? 'any' : '';
+    const s = /^(?:(?:pickup|truck)\s+)?[dw]?-?(100|150|250|350|1500|2500|3500)(?![0-9])\s*(.*)$/.exec(m);
+    if (s && (!isWatch || bare.test(s[2]))) return s[1];
+    if (isWatch) return null;
+    const t = /(?:^|\s)[dw]?-?(100|150|250|350|1500|2500|3500)(?![0-9])/.exec(m);
+    return t ? t[1] : '';
+  }
+  const s = /^([dw][\s-]?)?(100|150|250|350|1500|2500|3500)(?![0-9])\s*(.*)$/.exec(m);
+  if (!s || (isWatch && !bare.test(s[3]))) return null;
+  if (mk === 'dodge') {
+    if (!s[1] && !/\b(pickups?|pu|p\/u|trucks?)\b/.test(s[3])) return null;
+    if (!isWatch && !(Number(year) >= RAM_PICKUP_FIRST_YEAR)) return null;
+  }
+  return s[2];
+}
+// The watch's side, worked out once per watch (the rule runs for every car).
+const RAM_WATCH_MEMO = new WeakMap();
+function ramPickupVerdict(w, v) {
+  let k = RAM_WATCH_MEMO.get(w);
+  if (!k || k.make !== w.make || k.model !== w.model) {
+    k = { make: w.make, model: w.model, ws: ramPickupSeries(w.make, w.model, null, true), wmk: canonMakeLow(w.make) };
+    RAM_WATCH_MEMO.set(w, k);
+  }
+  const ws = k.ws;
+  if (!ws) return null;
+  const cs = ramPickupSeries(v.make, v.model, v.year, false);
+  if (ws !== 'any' && (cs === false || (cs && cs !== ws))) return false;
+  if (cs === null || cs === false || (ws !== 'any' && ws !== cs)) return null;
+  if (k.wmk === 'ram' && canonMakeLow(v.make) !== 'ram' && !(Number(v.year) >= RAM_BRAND_FIRST_YEAR)) return null;
+  return true;
+}
+
 function watchlistMatches(entry, v) {
+  const ram = ramPickupVerdict(entry, v);
+  if (ram === false) return false;
   if (watchlistMatchesAs(entry, v, v.make, v.model)) return true;
   const alt = carReadAs(entry, v);
-  return alt !== null && watchlistMatchesAs(entry, v, alt[0], alt[1]);
+  if (alt !== null && watchlistMatchesAs(entry, v, alt[0], alt[1])) return true;
+  // A Ram pickup under another name reads as the watch's own make/model; the
+  // years, distance and trim/drive filters still apply to the real car.
+  return ram === true && watchlistMatchesAs(entry, v, entry.make, entry.model);
 }
 
 /* One pass of the rule, with the car read as carMake / carModel. */
@@ -14317,7 +14389,7 @@ function requestNotifPermission() {
  * fired 22 at once). Bump WATCH_RULE_VERSION with any change that makes
  * watches match more. Repeats until a pass over the whole scan has run.
  * Returns how many it marked. */
-const WATCH_RULE_VERSION = '2026-12-10b';
+const WATCH_RULE_VERSION = '2026-12-10c';
 const WATCH_RULE_SEED_KEY = 'jh_watch_rule_seeded';
 function watchRuleSeed(results, alerted) {
   try { if (localStorage.getItem(WATCH_RULE_SEED_KEY) === WATCH_RULE_VERSION) return 0; } catch (e) { return 0; }

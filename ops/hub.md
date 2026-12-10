@@ -4684,3 +4684,53 @@ checked to be the same text):
 - Seen, not changed: the app's make check is a substring test, so 3 cars
   with vPIC's make "Sprinter (Dodge Or Freightliner)" match Dodge watches in
   the app but not on the server (noted in ops/data.md).
+
+12-10, owner: "Do everything you think, lmk thoughts on anything else". First
+item, the suggested "Ram Pickup" rule, done and widened to every name a yard
+uses for a Ram pickup (`ramPickupSeries` / `ramPickupVerdict`, the same text in
+the Worker and the app, checked by the test):
+- Yards name the same truck Dodge "Ram 1500", "Ram Pickup", "Ram", "Ram Truck
+  1500", "Ram Pickup 1500 Series", "D1500" (all 6 UAPI yards), "1500 Pickup"
+  (Ace Jacksonville, PAP Fredericksburg VA, U-Pull-It Kennewick/Yakima,
+  Bevell's, Ewe Pullet), "W150", and Ram "1500". Yards that use "Ram", "Ram
+  Pickup" or "1500 Pickup" list their vans apart ("Ram Van", "1500 Van"), so
+  those names are pickups.
+- A watch on "Ram Pickup" (or "Ram Truck", or just "Ram") takes any Ram pickup
+  under Dodge or Ram. A watch that names a series and nothing more ("Ram
+  1500", "D1500", "1500 Pickup", Ram "1500") takes that series under any of
+  those names. A watch with more in its name ("1500 Classic", "Ram 1500 Quad
+  Cab", "Ram 2500 Power Wagon") stays as narrow as before.
+- Never: vans, wagons, ProMaster, C/V, Sprinter, B-series, the Ram 50, the
+  Ramcharger, the Dakota. A Dodge listed without the word Ram counts from
+  1981 (the D-series became the Ram). Ram watches still take Dodge-listed
+  trucks only from 2011 (the owner's earlier cut).
+- Two old false matches fixed on the way: a series watch never takes another
+  series or another line. "Ram 1500"/"2500"/"3500" watches took the ProMaster
+  1500/2500/3500 vans (25/20/16 listed), and "Ram 150" took every "Ram 1500"
+  ("D150" every "D1500"), by the letters alone.
+- Effect on the 12-10 02:23 data (server; the real app gives the same numbers;
+  "Dodge, any model" differs by the 3 Sprinter-make cars noted below):
+
+  | Watch | Before | After |
+  |---|---|---|
+  | Dodge "Ram Pickup" | 411 | 5,116 |
+  | Dodge "Ram" | 5,243 | 5,621 |
+  | Dodge "Ram 1500" | 3,777 | 4,041 (+289 other names, -25 ProMaster vans) |
+  | Dodge "D1500" / "1500 Pickup" | 104 / 165 | 4,041 / 4,041 |
+  | Dodge "Ram 2500" / "Ram 3500" | 356 / 65 | 362 / 55 |
+  | Dodge "Ram 150" | 3,783 | 52 (the 1500s were wrong) |
+  | Ram "1500" / "2500" | 553 / 64 | 599 / 48 |
+  | Ram "Ram" | 773 | 849 |
+  | Ram any model, Dodge any model, "Ram Van", "1500 Classic", other makes | unchanged | unchanged |
+- App notifications: `WATCH_RULE_VERSION` "2026-12-10c", so the one-time pass
+  runs again. Measured in the real app: a Dodge "Ram Pickup" watch within 250
+  mi of Caldwell, ID gains 171 trucks; 171 notifications without the pass, 2
+  with it (the 2 that landed this week), 0 on the next check.
+- Speed: the watch's side is worked out once per watch (a WeakMap that
+  re-reads a watch edited in place). Real app, 6 watches over 326,857 cars:
+  802 ms before, 914 ms after.
+- Tests (sw.js jh-v233): watch_match_unit.mjs 356 checks, all pass (91 new
+  cases through both copies, the edited-watch check, the same-text check);
+  tools/regress.sh --quick 103/103.
+- When it reaches people: pushes, emails and the website at once; the phone
+  apps' own lists with the next store release (needs the owner's "ship").

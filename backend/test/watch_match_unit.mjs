@@ -82,9 +82,11 @@ const appConst = (name) => {   // top-level const: one line, or a block to the n
   return appLines.slice(i, j + 1).join('\n');
 };
 const appMatcherSrc = [
-  ...['MODEL_ALIASES', 'MODEL_RENAMES_2026_10', 'MAKE_ALIASES', 'TRIM_ALIASES', 'RAM_BRAND_FIRST_YEAR', 'RAM_DAKOTA_YEAR'].map(appConst),
+  ...['MODEL_ALIASES', 'MODEL_RENAMES_2026_10', 'MAKE_ALIASES', 'TRIM_ALIASES', 'RAM_BRAND_FIRST_YEAR', 'RAM_DAKOTA_YEAR',
+    'RAM_PICKUP_FIRST_YEAR', 'RAM_WATCH_MEMO'].map(appConst),
   ...['canonicalMake', 'canonMakeLow', 'canonicalModel', 'haversineMiles', 'trimTokens', 'tokensContain', 'trimQueryVariants',
-    'trimFilterMatches', 'vpicFilterMatches', 'carReadAs', 'watchlistMatchesAs', 'watchlistMatches'].map(appFn),
+    'trimFilterMatches', 'vpicFilterMatches', 'carReadAs', 'ramPickupSeries', 'ramPickupVerdict', 'watchlistMatchesAs',
+    'watchlistMatches'].map(appFn),
 ];
 const appCtx = vm.createContext({});
 vm.runInContext([...appMatcherSrc, 'globalThis.__match = watchlistMatches;'].join('\n'), appCtx);
@@ -167,10 +169,126 @@ const RAM_CASES = [
   ['Dodge / "Ram" watch, 2008 Dodge "Ram 1500" (as before)', { make: 'Dodge', model: 'Ram' }, ['Dodge', 'Ram 1500', 2008], true],
   ['Hyundai / "Genesis" watch, 2018 Genesis "G80" (only Ram takes a whole make)', { make: 'Hyundai', model: 'Genesis' }, ['Genesis', 'G80', 2018], false],
   ['Hyundai / "Genesis" watch, 2012 Hyundai "Genesis" (as before)', { make: 'Hyundai', model: 'Genesis' }, ['Hyundai', 'Genesis', 2012], true],
+  // Ram pickups under every name a yard gives them (owner, 2026-12-10, "Do
+  // everything you think"): a "Ram Pickup" watch takes any Ram pickup, a
+  // series-only watch takes its series under any name; never the vans
+  ...(() => {
+    const RP = { make: 'Dodge', model: 'Ram Pickup' };
+    const R1500 = { make: 'Dodge', model: 'Ram 1500' };
+    return [
+      ['Dodge / "Ram Pickup" watch, 2005 Dodge "Ram Pickup" (as before)', RP, ['Dodge', 'Ram Pickup', 2005], true],
+      ['Dodge / "Ram Pickup" watch, 2005 Dodge "Ram 1500"', RP, ['Dodge', 'Ram 1500', 2005], true],
+      ['Dodge / "Ram Pickup" watch, 2005 Dodge "Ram 2500"', RP, ['Dodge', 'Ram 2500', 2005], true],
+      ['Dodge / "Ram Pickup" watch, 2003 Dodge listed just "Ram"', RP, ['Dodge', 'Ram', 2003], true],
+      ['Dodge / "Ram Pickup" watch, 2001 Dodge "1500 Pickup"', RP, ['Dodge', '1500 Pickup', 2001], true],
+      ['Dodge / "Ram Pickup" watch, 1999 Dodge "D1500"', RP, ['Dodge', 'D1500', 1999], true],
+      ['Dodge / "Ram Pickup" watch, 1988 Dodge "W150"', RP, ['Dodge', 'W150', 1988], true],
+      ['Dodge / "Ram Pickup" watch, 1975 Dodge "D150" (before the Ram name)', RP, ['Dodge', 'D150', 1975], false],
+      ['Dodge / "Ram Pickup" watch, 2015 Ram "1500"', RP, ['Ram', '1500', 2015], true],
+      ['Dodge / "Ram Pickup" watch, 2019 Ram "1500 Classic"', RP, ['Ram', '1500 Classic', 2019], true],
+      ['Dodge / "Ram Pickup" watch, 2016 Ram "3500 Chassis"', RP, ['Ram', '3500 Chassis', 2016], true],
+      ['Dodge / "Ram Pickup" watch, 2008 Dodge "Ram Chassis Cab"', RP, ['Dodge', 'Ram Chassis Cab', 2008], true],
+      ['Dodge / "Ram Pickup" watch, 2008 Dodge "Ram 2500 Power Wagon"', RP, ['Dodge', 'Ram 2500 Power Wagon', 2008], true],
+      ['Dodge / "Ram Pickup" watch, 2001 Dodge "Ram Van"', RP, ['Dodge', 'Ram Van', 2001], false],
+      ['Dodge / "Ram Pickup" watch, 2001 Dodge "Ram Van 1500"', RP, ['Dodge', 'Ram Van 1500', 2001], false],
+      ['Dodge / "Ram Pickup" watch, 1999 Dodge "Ram Wagon"', RP, ['Dodge', 'Ram Wagon', 1999], false],
+      ['Dodge / "Ram Pickup" watch, 2001 Dodge "1500 Van"', RP, ['Dodge', '1500 Van', 2001], false],
+      ['Dodge / "Ram Pickup" watch, 1995 Dodge "Ram B150"', RP, ['Dodge', 'Ram B150', 1995], false],
+      ['Dodge / "Ram Pickup" watch, 2017 Dodge "Ram Promaster City"', RP, ['Dodge', 'Ram Promaster City', 2017], false],
+      ['Dodge / "Ram Pickup" watch, 2018 Ram "ProMaster 2500"', RP, ['Ram', 'ProMaster 2500', 2018], false],
+      ['Dodge / "Ram Pickup" watch, 2013 Ram "C/V"', RP, ['Ram', 'C/V', 2013], false],
+      ['Dodge / "Ram Pickup" watch, 1990 Dodge "Ram 50" (Mitsubishi-built)', RP, ['Dodge', 'Ram 50', 1990], false],
+      ['Dodge / "Ram Pickup" watch, 1990 Dodge "Ramcharger"', RP, ['Dodge', 'Ramcharger', 1990], false],
+      ['Dodge / "Ram Pickup" watch, 2005 Dodge "Dakota"', RP, ['Dodge', 'Dakota', 2005], false],
+      ['Dodge / "Ram Pickup" watch, 2011 Ram "Dakota"', RP, ['Ram', 'Dakota', 2011], false],
+      ['Dodge / "Ram Pickup" watch, 2006 Dodge "Sprinter 2500"', RP, ['Dodge', 'Sprinter 2500', 2006], false],
+      ['Dodge / "Ram Pickup" watch, 2003 Dodge listed just "1500" (van or pickup?)', RP, ['Dodge', '1500', 2003], false],
+      ['Dodge / "Ram Pickup" watch, a Dodge Durango', RP, ['Dodge', 'Durango', 2005], false],
+      ['Dodge / "Ram Pickup" watch, a Chevrolet "1500 Pickup"', RP, ['Chevrolet', '1500 Pickup', 2005], false],
+      ['Dodge / "Ram Pickup" watch, a car with no make', RP, ['', 'Ram 1500', 2005], false],
+      ['Dodge / "Ram Pickup" watch for 1994–2001, 2005 Dodge "D1500" (outside its years)', { ...RP, yrMin: 1994, yrMax: 2001 }, ['Dodge', 'D1500', 2005], false],
+      ['Dodge / "Ram Pickup" watch within 50 mi of Austin, a Dodge "Ram 1500" in Utah', { ...RP, lat: 30, lng: -97, radius: 50 }, ['Dodge', 'Ram 1500', 2005], false],
+      ['Dodge / "Ram Pickup" 4x4-only watch, 2015 Ram "1500" decoded 4WD', { ...RP, drive: '4x4' }, ['Ram', '1500', 2015, ['SLT', 'usable', '', '4WD']], true],
+      ['Dodge / "Ram Pickup" 4x4-only watch, 2015 Ram "1500" decoded RWD', { ...RP, drive: '4x4' }, ['Ram', '1500', 2015, ['ST', 'usable', '', 'RWD']], false],
+      ['Dodge / "Ram Truck" watch, 2005 Dodge "Ram 1500"', { make: 'Dodge', model: 'Ram Truck' }, ['Dodge', 'Ram 1500', 2005], true],
+      ['Dodge / "Ram" watch, 1999 Dodge "D1500"', { make: 'Dodge', model: 'Ram' }, ['Dodge', 'D1500', 1999], true],
+      ['Dodge / "Ram" watch, 2001 Dodge "1500 Pickup"', { make: 'Dodge', model: 'Ram' }, ['Dodge', '1500 Pickup', 2001], true],
+      ['Dodge / "Ram" watch, 2001 Dodge "Ram Van" (as before)', { make: 'Dodge', model: 'Ram' }, ['Dodge', 'Ram Van', 2001], true],
+      ['Ram / "Ram" watch, 2012 Dodge "D1500"', { make: 'Ram', model: 'Ram' }, ['Dodge', 'D1500', 2012], true],
+      ['Ram / "Ram" watch, 2005 Dodge "D1500" (still a Dodge)', { make: 'Ram', model: 'Ram' }, ['Dodge', 'D1500', 2005], false],
+      // a series-only watch takes its series under any name
+      ['Dodge / "Ram 1500" watch, 1999 Dodge "D1500"', R1500, ['Dodge', 'D1500', 1999], true],
+      ['Dodge / "Ram 1500" watch, 2003 Dodge "1500 Pickup"', R1500, ['Dodge', '1500 Pickup', 2003], true],
+      ['Dodge / "Ram 1500" watch, 2001 Dodge "Ram Pickup 1500 Series"', R1500, ['Dodge', 'Ram Pickup 1500 Series', 2001], true],
+      ['Dodge / "Ram 1500" watch, 2010 Dodge "Ram Truck 1500"', R1500, ['Dodge', 'Ram Truck 1500', 2010], true],
+      ['Dodge / "Ram 1500" watch, 2014 Dodge "1500 Pu"', R1500, ['Dodge', '1500 Pu', 2014], true],
+      ['Dodge / "Ram 1500" watch, 2005 Dodge "Ram 1500 Quad Cab" (as before)', R1500, ['Dodge', 'Ram 1500 Quad Cab', 2005], true],
+      ['Dodge / "Ram 1500" watch, 2002 Dodge "D2500"', R1500, ['Dodge', 'D2500', 2002], false],
+      ['Dodge / "Ram 1500" watch, 2005 Dodge "Ram Pickup" (series not given)', R1500, ['Dodge', 'Ram Pickup', 2005], false],
+      ['Dodge / "Ram 1500" watch, 2005 Dodge listed just "Ram" (series not given)', R1500, ['Dodge', 'Ram', 2005], false],
+      ['Dodge / "Ram 1500" watch, 2001 Dodge "1500 Van"', R1500, ['Dodge', '1500 Van', 2001], false],
+      ['Dodge / "Ram 1500" watch, 1990 Dodge "Ram 150" (the older half-ton)', R1500, ['Dodge', 'Ram 150', 1990], false],
+      ['Dodge / "Ram 1500" Laramie watch, 2004 Dodge "D1500" decoded Laramie', { ...R1500, trim: 'Laramie' }, ['Dodge', 'D1500', 2004, ['Laramie', 'usable', '', '4WD']], true],
+      ['Dodge / "Ram 1500" Laramie watch, 2004 Dodge "D1500" decoded ST', { ...R1500, trim: 'Laramie' }, ['Dodge', 'D1500', 2004, ['ST', 'usable', '', '4WD']], false],
+      ['Dodge / "D1500" watch, 2004 Dodge "Ram 1500"', { make: 'Dodge', model: 'D1500' }, ['Dodge', 'Ram 1500', 2004], true],
+      ['Dodge / "D1500" watch, 2016 Ram "1500"', { make: 'Dodge', model: 'D1500' }, ['Ram', '1500', 2016], true],
+      ['Dodge / "D1500" watch, 2004 Dodge "D2500"', { make: 'Dodge', model: 'D1500' }, ['Dodge', 'D2500', 2004], false],
+      ['Dodge / "1500 Pickup" watch, 2005 Dodge "Ram 1500 Quad Cab"', { make: 'Dodge', model: '1500 Pickup' }, ['Dodge', 'Ram 1500 Quad Cab', 2005], true],
+      ['Dodge / "1500 Pickup" watch, 2020 Ram "1500 Classic"', { make: 'Dodge', model: '1500 Pickup' }, ['Ram', '1500 Classic', 2020], true],
+      ['Dodge / "Ram Pickup 1500 Series" watch, 2003 Dodge "Ram 1500"', { make: 'Dodge', model: 'Ram Pickup 1500 Series' }, ['Dodge', 'Ram 1500', 2003], true],
+      ['Dodge / "Ram 2500" watch, 2006 Dodge "2500 Pickup"', { make: 'Dodge', model: 'Ram 2500' }, ['Dodge', '2500 Pickup', 2006], true],
+      ['Dodge / "Ram 2500" watch, 2006 Dodge "D2500"', { make: 'Dodge', model: 'Ram 2500' }, ['Dodge', 'D2500', 2006], true],
+      ['Dodge / "Ram 150" watch, 1987 Dodge "D150"', { make: 'Dodge', model: 'Ram 150' }, ['Dodge', 'D150', 1987], true],
+      ['Dodge / "Ram 150" watch, 1985 Dodge "W150"', { make: 'Dodge', model: 'Ram 150' }, ['Dodge', 'W150', 1985], true],
+      ['Dodge / "Ram 150" watch, 1978 Dodge "D150" (before the Ram name)', { make: 'Dodge', model: 'Ram 150' }, ['Dodge', 'D150', 1978], false],
+      ['Ram / 1500 watch, 2013 Dodge "D1500"', RAM, ['Dodge', 'D1500', 2013], true],
+      ['Ram / 1500 watch, 2016 Dodge "1500 Pickup"', RAM, ['Dodge', '1500 Pickup', 2016], true],
+      ['Ram / 1500 watch, 2009 Dodge "D1500" (still a Dodge)', RAM, ['Dodge', 'D1500', 2009], false],
+      ['Ram / 1500 watch, 2005 Dodge "1500 Pickup" (still a Dodge)', RAM, ['Dodge', '1500 Pickup', 2005], false],
+      // a watch with more in its name stays as narrow as before
+      ['Ram / "1500 Classic" watch, 2020 Ram "1500" (as before)', { make: 'Ram', model: '1500 Classic' }, ['Ram', '1500', 2020], false],
+      ['Ram / "1500 Classic" watch, 2012 Dodge "Ram 1500" (as before)', { make: 'Ram', model: '1500 Classic' }, ['Dodge', 'Ram 1500', 2012], false],
+      ['Dodge / "Ram 1500 Quad Cab" watch, 2005 Dodge "D1500" (as before)', { make: 'Dodge', model: 'Ram 1500 Quad Cab' }, ['Dodge', 'D1500', 2005], false],
+      ['Dodge / "Ram 2500 Power Wagon" watch, 2008 Dodge "Ram 2500" (as before)', { make: 'Dodge', model: 'Ram 2500 Power Wagon' }, ['Dodge', 'Ram 2500', 2008], false],
+      ['Dodge / "Ram Van" watch, 2001 Dodge "Ram 1500" (as before)', { make: 'Dodge', model: 'Ram Van' }, ['Dodge', 'Ram 1500', 2001], false],
+      ['Chevrolet / "1500 Pickup" watch, a Dodge "1500 Pickup" (as before)', { make: 'Chevrolet', model: '1500 Pickup' }, ['Dodge', '1500 Pickup', 2005], false],
+      ['GMC / "2500 Pickup" watch, a Ram "2500" (as before)', { make: 'GMC', model: '2500 Pickup' }, ['Ram', '2500', 2015], false],
+      ['Dodge / Charger watch, a Dodge "Ram 1500" (as before)', { make: 'Dodge', model: 'Charger' }, ['Dodge', 'Ram 1500', 2005], false],
+      // a series watch never takes another series or another line (these
+      // matched before, by the letters alone)
+      ['Dodge / "Ram 1500" watch, 2018 Ram "ProMaster 1500" (a van)', R1500, ['Ram', 'ProMaster 1500', 2018], false],
+      ['Ram / 1500 watch, 2018 Ram "ProMaster 1500" (a van)', RAM, ['Ram', 'ProMaster 1500', 2018], false],
+      ['Ram / 2500 watch, 2018 Ram "ProMaster 2500" (a van)', { make: 'Ram', model: '2500' }, ['Ram', 'ProMaster 2500', 2018], false],
+      ['Dodge / "Ram 3500" watch, 2019 Ram "ProMaster 3500" (a van)', { make: 'Dodge', model: 'Ram 3500' }, ['Ram', 'ProMaster 3500', 2019], false],
+      ['Dodge / "Ram 150" watch, 2005 Dodge "Ram 1500" (not the 150)', { make: 'Dodge', model: 'Ram 150' }, ['Dodge', 'Ram 1500', 2005], false],
+      ['Dodge / "D150" watch, 1999 Dodge "D1500" (not the 150)', { make: 'Dodge', model: 'D150' }, ['Dodge', 'D1500', 1999], false],
+      ['Dodge / "Ram 250" watch, 2005 Dodge "Ram 2500" (not the 250)', { make: 'Dodge', model: 'Ram 250' }, ['Dodge', 'Ram 2500', 2005], false],
+      // and keeps everything of its own series and line
+      ['Dodge / "Ram 150" watch, 1990 Dodge "Ram 150" (as before)', { make: 'Dodge', model: 'Ram 150' }, ['Dodge', 'Ram 150', 1990], true],
+      ['Dodge / "D150" watch, 1975 Dodge "D150" (as before; older than the Ram name)', { make: 'Dodge', model: 'D150' }, ['Dodge', 'D150', 1975], true],
+      ['Ram / 1500 watch, 2020 Ram "1500 Classic" (as before)', RAM, ['Ram', '1500 Classic', 2020], true],
+      ['Dodge / "Ram 3500" watch, 2016 Ram "3500 Chassis" (as before)', { make: 'Dodge', model: 'Ram 3500' }, ['Ram', '3500 Chassis', 2016], true],
+      ['Dodge / "Ram 2500" watch, 2008 Dodge "Ram 2500 Power Wagon" (as before)', { make: 'Dodge', model: 'Ram 2500' }, ['Dodge', 'Ram 2500 Power Wagon', 2008], true],
+      ['Dodge / "Ram" watch, 2018 Ram "ProMaster 1500" (as before: "Ram" is any Ram)', { make: 'Dodge', model: 'Ram' }, ['Ram', 'ProMaster 1500', 2018], true],
+      ['Ram / ProMaster 1500 watch, 2018 Ram "ProMaster 1500" (as before)', { make: 'Ram', model: 'ProMaster 1500' }, ['Ram', 'ProMaster 1500', 2018], true],
+      ['Dodge / "Ram Van" watch, 2001 Dodge "Ram Van 1500" (as before)', { make: 'Dodge', model: 'Ram Van' }, ['Dodge', 'Ram Van 1500', 2001], true],
+    ];
+  })(),
 ];
 for (const [name, x, c, want] of RAM_CASES) {
   check(`server: ${name} → ${want ? 'match' : 'no match'}`, watchMatches(asServerWatch(x), asServerCar(c)) === want);
   check(`app:    ${name} → ${want ? 'match' : 'no match'}`, appMatches(asAppWatch(x), asAppCar(c)) === want);
+}
+// The Ram rule keeps each watch's side in a memo; a watch edited in place
+// (same object, new make or model) must be read afresh, in both copies.
+{
+  const sw = asServerWatch({ make: 'Dodge', model: 'Ram 150' }), aw = asAppWatch({ make: 'Dodge', model: 'Ram 150' });
+  const sc = asServerCar(['Dodge', 'Ram 1500', 2005]), ac = asAppCar(['Dodge', 'Ram 1500', 2005]);
+  const before = !watchMatches(sw, sc) && !appMatches(aw, ac);
+  sw.model = 'D1500'; aw.model = 'D1500';
+  const edited = watchMatches(sw, sc) && appMatches(aw, ac);
+  sw.make = 'Toyota'; aw.make = 'Toyota'; sw.model = 'Tacoma'; aw.model = 'Tacoma';
+  check('a watch edited in place is read afresh by the Ram rule', before && edited && !watchMatches(sw, sc) && !appMatches(aw, ac));
 }
 // The two copies of the rule stay the same text.
 const srvLines = fs.readFileSync(new URL('../src/alerts.js', import.meta.url), 'utf8').split('\n');
@@ -180,9 +298,9 @@ const fnText = (lines, name) => {
   return i < 0 || j < 0 ? null : lines.slice(i, j + 1).join('\n');
 };
 const constLine = (lines, name) => lines.find((l) => l.startsWith(`const ${name} = `)) || null;
-check('server and app carry the same carReadAs and years',
-  ['RAM_BRAND_FIRST_YEAR', 'RAM_DAKOTA_YEAR'].every((n) => constLine(srvLines, n) !== null && constLine(srvLines, n) === constLine(appLines, n))
-  && fnText(srvLines, 'carReadAs') !== null && fnText(srvLines, 'carReadAs') === fnText(appLines, 'carReadAs'));
+check('server and app carry the same carReadAs, ramPickupSeries, ramPickupVerdict and years',
+  ['RAM_BRAND_FIRST_YEAR', 'RAM_DAKOTA_YEAR', 'RAM_PICKUP_FIRST_YEAR', 'RAM_WATCH_MEMO'].every((n) => constLine(srvLines, n) !== null && constLine(srvLines, n) === constLine(appLines, n))
+  && ['carReadAs', 'ramPickupSeries', 'ramPickupVerdict'].every((f) => fnText(srvLines, f) !== null && fnText(srvLines, f) === fnText(appLines, f)));
 
 // The app's browser notifications fire for any match not yet marked seen.
 // When the rule widens (WATCH_RULE_VERSION), the first check marks matches
