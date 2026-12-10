@@ -4882,10 +4882,33 @@ ops/release.md ("1.13.7: INTERNAL tracks only").
   `offer`, `.fa-fc`. Review and test results: ops/growth.md (12-10 section,
   "Merged"). The 23:00 check-in was cancelled (done early). Two-week read
   scheduled 12-24 18:10 UTC (trig_01LPU9du3byrcW9bM2x5UG4Y).
-- Found by the full ui_no_truncation, and failing on main 60160e5 before the
+- [CORRECTED 22:35, see the 22:35 entry: the checker's error, not the app's; the
+  field was never cut.]
+  Found by the full ui_no_truncation, and failing on main 60160e5 before the
   merge too: Cars filters, Pro with GPS, the ZIP field's "Near me"
   placeholder is cut at 375 px with 200% text (needs 129 px, has 104). The
   field is `flex:1;min-width:0` beside the GPS button in a two-column cell.
   This breaks the owner's 11-06 rule ("no words cut off"). Hub fix next.
   Note: a full ui_no_truncation run takes over 25 min here; run it with
   WIDTHS split, or in the background without a 25-min limit.
+- 22:35 "Near me" was the checker's error, not the app's; the field was
+  never cut (task from the 22:03 check-in). Chromium 158 gives an input a
+  clientWidth without its padding (a div's includes it), so
+  ui_no_truncation took the padding off twice: the field has 149 px for
+  129 px of text, not 104. The field check now measures from the border
+  box, and a calibration at launch stops the run (exit 2) if that formula
+  is ever wrong again. Shown both ways: an overlong placeholder still
+  fails ("526>149"); a copy with the old formula is stopped ("118 / 158").
+  No other test in backend/test measures an input's room from clientWidth
+  (the rest compare scrollWidth with clientWidth on ordinary boxes).
+  Second checker fault, older: the two long-listed screens were a setup
+  error at every width ("no notice on the card", same on the unchanged
+  test). The car whose date the setup moved back fell below the 40 cards
+  drawn under "Newest arrivals", so the "Listed N days" notice was never
+  looked at. The setup now sorts by "Longest on the lot" and puts the sort
+  back after: 48 checks, 0 failures, wording check included.
+  With the field fix alone, the full suite (three width pairs, 976 checks
+  each) failed only on the long-listed setup. A full rerun with both
+  fixes started 22:32; its result goes in the next entry.
+  No app change, nothing deployed. The owner was told at about 22:00 that
+  "Near me" was cut off; corrected in the next report.

@@ -257,7 +257,15 @@ const CHECK_FN = () => {
     // to fit; an input's value or placeholder stays on one line.
     const wraps = f.tagName === 'SELECT' && cs.whiteSpace === 'normal' && !f.multiple;
     const need = wraps ? Math.max(...t.trim().split(/\s+/).map(w => cv.measureText(w).width)) : cv.measureText(t.trim()).width;
-    const avail = f.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (f.tagName === 'SELECT' && cs.appearance !== 'none' ? 20 : 0);
+    // The room inside the field: its border box less borders and padding.
+    // Not clientWidth: Chromium 158 gives an <input> a clientWidth without
+    // its padding (a div's includes it), so clientWidth minus padding took
+    // the padding off twice (2026-12-10: "Near me", 129 px of text in 149 px
+    // of room, was reported as 129>104). fieldRoomCalibration (below) runs
+    // this same formula at launch on fields of known room: keep the two in
+    // step.
+    const avail = f.offsetWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth)
+      - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (f.tagName === 'SELECT' && cs.appearance !== 'none' ? 20 : 0);
     if (need > avail + 1) add('field-text-cut', f, t, `${Math.round(need)}>${Math.round(avail)}`);
     if (!f.value && f.placeholder && f.tagName === 'INPUT' && !disabled(f)) {
       const pc = parse(getComputedStyle(f, '::placeholder').color), bg = bgOf(f);
@@ -1215,19 +1223,31 @@ const SCREENS = [
   }, async (page) => { await page.evaluate(() => { _mapSheetLoc = null; if (window.__mapWatch) { saveWatchlist(loadWatchlist().filter(e => e.addedAt !== window.__mapWatch)); window.__mapWatch = null; } setYardsView('list'); }); await resetUi(page); }]),
   // Listed far past the typical stay (owner report, Pull-N-Save Springville):
   // the bar gives way to a neutral notice on the card and the car screen.
-  // One car's set-out date is moved 200 days back for the test, then restored.
+  // One car's set-out date is moved back far enough to qualify, then restored.
   ...[['long-listed-card', false], ['long-listed-detail', true]].map(([name, detail]) => [name, async (page) => {
     await tab(page, 'live');
     await page.evaluate((detail) => {
-      const card = document.querySelector('#live-grid .car-card[data-vkey]');
+      // On "Longest on the lot" (2026-12-10): under the default "Newest
+      // arrivals" the backdated car sank below the 40 cards drawn once the
+      // test zip had more than 40 newer cars, and the card was never found.
+      // Oldest first, and never made newer than it is, it stays on the first
+      // page. A card at a yard whose list stopped updating carries "List
+      // unchanged since ..." in the same badge class, so it is skipped.
+      const sortSel = document.getElementById('live-sort');
+      window.__llSort = sortSel.value;
+      sortSel.value = 'date-asc';
+      renderLive();
+      const card = [...document.querySelectorAll('#live-grid .car-card[data-vkey]')]
+        .find(c => { const b = c.querySelector('.badge-long'); return !b || /^Listed /.test(b.textContent); });
+      if (!card) throw new Error('no card at a yard whose list is updating');
       const v = liveInventory.find(x => vehicleKey(x) === card.dataset.vkey);
       window.__llOrig = [v, v.dateAdded];
       // Deterministic (2026-11-10): back far enough to qualify whatever this
       // yard's typical stay is today (> 2x typical, or >= 120 days with none);
       // a fixed 200 days stopped qualifying once a yard's typical reached 101.
       const ls = lifespanFor(v), back = ls && ls.avg ? 3 * ls.avg + 30 : LONG_LISTED_DAYS + 30;
-      const d = new Date(Date.now() - back * 86400000);
-      v.dateAdded = d.toISOString().slice(0, 10);
+      const iso = new Date(Date.now() - back * 86400000).toISOString().slice(0, 10);
+      if (!v.dateAdded || iso < v.dateAdded) v.dateAdded = iso;
       renderLive();
       const c2 = document.querySelector(`#live-grid .car-card[data-vkey="${CSS.escape(vehicleKey(v))}"]`);
       // A tile (Cars feed) says it in a few words, "Listed N days", with the
@@ -1244,7 +1264,7 @@ const SCREENS = [
       } else c2.scrollIntoView({ block: 'start' });
     }, detail);
     await settle(page, 500);
-  }, async (page) => { await page.evaluate(() => { if (window.__llOrig) { window.__llOrig[0].dateAdded = window.__llOrig[1]; window.__llOrig = null; } if (carDetailKey) hideCarDetail(); renderLive(); }); await resetUi(page); }]),
+  }, async (page) => { await page.evaluate(() => { if (window.__llOrig) { window.__llOrig[0].dateAdded = window.__llOrig[1]; window.__llOrig = null; } if (window.__llSort) { document.getElementById('live-sort').value = window.__llSort; window.__llSort = null; } if (carDetailKey) hideCarDetail(); renderLive(); }); await resetUi(page); }]),
   ['photo-viewer', async (page) => {
     await tab(page, 'live');
     await page.evaluate(() => { const k = photoCarKey('p'); openCarDetail(k); openPhotoViewer(k); });
@@ -2025,6 +2045,29 @@ async function checkAll(page, screen, width) {
 }
 
 const browser = await chromium.launch();
+/* Calibration (2026-12-10): the field check's formula (offsetWidth less
+ * borders and padding) must give a field's real room in this browser. A
+ * 200 px border-box input/select with 1 px borders and 20 px padding has 158
+ * px. If a browser update changes what these properties mean, stop here
+ * instead of failing (or passing) fields for the wrong reason. */
+async function fieldRoomCalibration() {
+  const page = await browser.newPage();
+  try {
+    await page.setContent('<input id="ci" type="text" style="box-sizing:border-box;width:200px;padding:0 20px;border:1px solid #000;font:16px sans-serif">'
+      + '<select id="cs" style="box-sizing:border-box;width:200px;padding:0 20px;border:1px solid #000;appearance:none;font:16px sans-serif"><option>x</option></select>');
+    const got = await page.evaluate(() => ['ci', 'cs'].map(id => {
+      const f = document.getElementById(id), cs = getComputedStyle(f);
+      return f.offsetWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    }));
+    if (got.some(v => Math.abs(v - 158) > 0.5)) {
+      console.error(`UI CHECK BROKEN: the field-room formula gives ${got.join(' / ')} px for a field with 158 px of room (chromium ${browser.version()}). Fix the formula in the field check before trusting this run.`);
+      process.exit(2);
+    }
+  } finally {
+    await page.close();
+  }
+}
+await fieldRoomCalibration();
 try {
   for (const width of WIDTHS) {
     const ctx = await browser.newContext({

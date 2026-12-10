@@ -1755,5 +1755,10 @@ jh-v235, forecast.js `offer`, `.fa-fc`.
   real failure (Cars filters, Pro with GPS: "Near me" in the ZIP field at
   375 px with 200% text) fails the same way on main before the merge, so it
   is not this branch. The hub fixes it separately.
+  Correction (hub, 22:35): that failure was the checker's, not the app's.
+  Chromium 158 reports an input's inner width without its padding, and
+  the check took the padding off a second time; the field has 149 px for
+  129 px of text. Fixed in the test, nothing in the app changed. Details:
+  ops/hub.md, 12-10 22:35.
 - Left for now: the ops-email row for `free-alert-low` (usage-stats has it).
   Two-week read scheduled 12-24.
