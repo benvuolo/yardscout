@@ -4848,3 +4848,32 @@ ops/release.md ("1.13.7: INTERNAL tracks only").
   asc-status 48631063290: iPhone 1.13.7 (50) VALID in TestFlight (Main
   Tester), App Store still 1.13.5, nothing submitted. Gap noted in
   ops/release.md: TestFlight's beta description is placeholder text.
+
+## 2026-12-10 ~20:50 UTC owner: "Yes, start the growth session and fix the TestFlight text"
+
+1. Growth session started 20:54: session_016ZzJfKSK6ZvU3MJ4jiab8S ("Growth:
+   free-alert offer shows the forecast (2026-12-10)", tag `growth`).
+   - Brief: the free-alert offer (watch toast, Alerts card, Cars strip)
+     shows that watch's forecast within the alert distance, from the same
+     forecast as the Alerts fold. Near zero: say so, and how far the
+     closest usually land. No forecast: no number.
+   - Branch `growth/falert-forecast-1210`, NOT merged; the hub reviews
+     and merges.
+   - Its section goes in ops/growth.md on main. The hub stays out of
+     ops/growth.md meanwhile so the two don't collide.
+   - That session has no tool to message the hub, so the hub checks it
+     with a scheduled check-in.
+2. TestFlight text fixed (03d670fe1).
+   - New text in fastlane/testflight/description.txt (outside
+     fastlane/metadata, which deliver reads as store languages).
+   - New workflow asc-beta-info.yml (tools/asc_beta_info.py; offline test
+     tools/test_asc_beta_info.py, 28 pass, two deliberate breakages
+     caught). A dry run is the default; apply=true sets the text and reads
+     it back.
+   - Runs: dry 48645711911 showed 'Blah blah testing testing'; apply
+     48645851362 set it, and the read-back matched.
+   - asc-status 48646007587 independently shows the new text. Build
+     1.13.7 (50) still VALID in TestFlight; App Store 1.13.5; nothing
+     submitted.
+   - 1.13.7 (50) has an empty "What to Test"; suggestion in
+     ops/release.md.

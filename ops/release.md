@@ -554,3 +554,12 @@ rule 1).
   matters if the external "Friends" group is ever used. Fix the next time
   App Store Connect is touched: set a one-line real description on
   betaAppLocalizations. It is not a release and needs no review.
+
+- 12-10 ~21:00 (hub, owner's yes) Fixed: the TestFlight description is now
+  fastlane/testflight/description.txt, set by asc-beta-info.yml (apply=true;
+  dry run by default). Runs 48645711911 (dry) and 48645851362 (apply; read
+  back matched); asc-status 48646007587 shows it. To change the text: edit the
+  file, push, dispatch asc-beta-info.yml with {"apply":"true"}.
+  Next (suggestion, not done): build 1.13.7 (50) has an empty "What to Test".
+  release-ios.yml could set it from the release notes on each TestFlight
+  upload (betaBuildLocalizations whatsNew), so testers see what changed.
