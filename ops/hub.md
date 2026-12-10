@@ -4649,3 +4649,38 @@ scan on `64a4d7c8c`, published 02:23):
     Dakota 9/9);
   - a watch made from a car listed as Dodge "Ram" (model just "Ram") misses
     every Ram-filed truck.
+
+12-10, owner: "Yea" (to both suggestions above). Done, same rule in the Worker
+and the app (`carReadAs` replaces `ramBrandModel`; the two copies are
+checked to be the same text):
+- 2011 Dakota, both ways. It was moved to Ram but kept its Dodge badges, and
+  yards list it 9 and 9. A Ram watch now reads a 2011 Dodge "Dakota" as Ram,
+  and a Dodge watch reads a 2011 Ram "Dakota" as Dodge. Other years stay as
+  listed (no 2010 Dakota is listed under Ram).
+- A watch on just "Ram" (made from a truck a yard listed as Dodge "Ram"; 167
+  such listings, 1961–2012) now takes any car filed under make Ram. Only
+  Ram gets this: a Hyundai "Genesis" watch must not take every car of the
+  make Genesis.
+- Effect on the 12-10 scan (server; the app agrees but for the 3 Sprinters below):
+
+  | Watch | Before | After |
+  |---|---|---|
+  | Ram "Dakota" | 9 | 18 |
+  | Dodge "Dakota" | 1,813 | 1,822 |
+  | Ram, any model | 764 | 773 |
+  | Dodge, any model | 21,920 | 21,929 |
+  | Dodge "Ram" | 4,661 | 5,243 |
+  | Ram "Ram" | 9 | 773 |
+  | Dodge "Ram 1500" / Ram "1500" | unchanged | unchanged |
+- App notifications: the one-time pass is now general (`watchRuleSeed`,
+  `WATCH_RULE_VERSION` "2026-12-10b"; bump it with any change that makes
+  watches match more). The first check after a change marks matches that did
+  not land this week as seen. Measured: a Dodge "Ram" watch within 250 mi of
+  Caldwell, ID gains 27 Ram trucks; 27 notifications without the pass, 0
+  with it. The Ram-only key from the morning's pass is removed.
+- Tests (sw.js jh-v232): backend/test/watch_match_unit.mjs, 173 checks (61 cases through
+  both copies, the same-text check, 7 seed checks); the real app driven in
+  Chromium.
+- Seen, not changed: the app's make check is a substring test, so 3 cars
+  with vPIC's make "Sprinter (Dodge Or Freightliner)" match Dodge watches in
+  the app but not on the server (noted in ops/data.md).

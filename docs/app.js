@@ -3067,6 +3067,9 @@ function canonicalMake(make) {
   const key = String(make || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   return MAKE_ALIASES[key] || String(make || '');
 }
+/* Lowercase canonical make, under the server's name (backend/src/alerts.js
+ * canonMakeLow), so carReadAs() reads the same in both copies. */
+function canonMakeLow(make) { return canonicalMake(make).toLowerCase(); }
 
 function populateModelFilter() {
   const make = document.getElementById('live-filter-make').value;
@@ -11955,27 +11958,40 @@ function loadAlerted() {
 }
 function saveAlerted(obj) { localStorage.setItem(ALERTED_KEY, JSON.stringify(obj)); }
 
-/* Ram trucks a yard lists under Dodge (owner, 2026-12-10). Ram is a make of
- * its own here from the 2011 model year (yards file no 2010 truck under Ram),
- * but 2011–12 Ram VINs still say Dodge, so vPIC and many yards list those
- * trucks as Dodge "Ram 1500"; a few yards list later ones that way too. A
- * watch under make Ram also reads such a car as Ram "1500". Dodge Rams before
- * 2011 stay Dodge. The other direction (a Dodge "Ram 1500" watch, a car filed
- * under Ram) already matches below.
- * Returns the car's model without "Ram", or null when the rule doesn't apply.
- * Same rule as ramBrandModel() in backend/src/alerts.js; keep the two identical. */
+/* Another way to read a car for one watch, as [make, model], or null
+ * (owner, 2026-12-10). Ram is a make of its own here from the 2011 model
+ * year (yards file no 2010 truck under Ram), but 2011–12 Ram VINs still say
+ * Dodge:
+ *  - a Dodge "Ram …" from 2011 on reads as Ram "…" for a Ram watch. vPIC and
+ *    many yards list 2011–12 Ram trucks as Dodge "Ram 1500", and a few yards
+ *    list later ones that way too;
+ *  - the 2011 Dakota, moved to Ram with its Dodge badges kept (yards list it
+ *    9 and 9), reads as either make: a Dodge one as Ram for a Ram watch, a
+ *    Ram one as Dodge for a Dodge watch.
+ * Dodge Rams before 2011 stay Dodge. The other direction for Ram pickups (a
+ * Dodge "Ram 1500" watch, a car filed under Ram) already matches through
+ * MAKE_IN_MODEL. The same code is in backend/src/alerts.js; keep the two identical. */
 const RAM_BRAND_FIRST_YEAR = 2011;
-function ramBrandModel(entry, v) {
-  if (!(v.year >= RAM_BRAND_FIRST_YEAR)) return null;
-  const m = /^ram(?![a-z])[\s-]*(.*)$/i.exec(String(v.model || '').trim());
-  if (!m || canonicalMake(entry.make).toLowerCase() !== 'ram' || canonicalMake(v.make).toLowerCase() !== 'dodge') return null;
-  return m[1] || String(v.model).trim();
+const RAM_DAKOTA_YEAR = 2011;
+function carReadAs(w, v) {
+  const y = Number(v.year);
+  if (!(y >= RAM_BRAND_FIRST_YEAR)) return null;
+  const wmk = canonMakeLow(w.make), cmk = canonMakeLow(v.make), model = String(v.model || '').trim();
+  if (wmk === 'ram' && cmk === 'dodge') {
+    const m = /^ram(?![a-z])[\s-]*(.*)$/i.exec(model);
+    if (m) return ['Ram', m[1] || model];
+  }
+  if (y === RAM_DAKOTA_YEAR && /^dakota\b/i.test(model)) {
+    if (wmk === 'ram' && cmk === 'dodge') return ['Ram', model];
+    if (wmk === 'dodge' && cmk === 'ram') return ['Dodge', model];
+  }
+  return null;
 }
 
 function watchlistMatches(entry, v) {
   if (watchlistMatchesAs(entry, v, v.make, v.model)) return true;
-  const ram = ramBrandModel(entry, v);
-  return ram !== null && watchlistMatchesAs(entry, v, 'Ram', ram);
+  const alt = carReadAs(entry, v);
+  return alt !== null && watchlistMatchesAs(entry, v, alt[0], alt[1]);
 }
 
 /* One pass of the rule, with the car read as carMake / carModel. */
@@ -11998,6 +12014,10 @@ function watchlistMatchesAs(entry, v, carMake, carModel) {
   // 2026-12-10 scan light up every any-model watch.)
   if (makeLow && !carMakeLow.includes(makeLow) && (!firstWord || carMakeLow !== firstWord)) return false;
   if (modelLow && carMakeLow === firstWord && firstWord !== makeLow) modelLow = modelLow.slice(firstWord.length).trim() || modelLow;
+  // A watch on just "Ram" (made from a truck a yard listed as Dodge "Ram")
+  // takes any car filed under make Ram (owner, 2026-12-10), as on the server.
+  // Ram only: a Hyundai "Genesis" watch must not take every Genesis-make car.
+  if (modelLow === 'ram' && carMakeLow === 'ram') modelLow = '';
   if (modelLow) {
     // Match raw yard spelling OR the canonical alias (so a watch for "WRX"
     // catches a car a yard filed as "Impreza WRX", and vice versa). The
@@ -14288,21 +14308,31 @@ function requestNotifPermission() {
   });
 }
 
-/* One time (2026-12-10): Ram watches began to match the Ram trucks a yard
- * lists under Dodge (ramBrandModel). The ones already on the lots are not
- * news, so they are marked seen once rather than notified one by one; a
- * truck that landed this week still notifies. Repeats until a pass over the
- * whole scan has run. Returns how many it marked. */
-const RAM_BRAND_SEED_KEY = 'jh_ram_brand_seeded';
-function ramBrandSeed(results, alerted) {
-  try { if (localStorage.getItem(RAM_BRAND_SEED_KEY)) return 0; } catch (e) { return 0; }
+/* Once per widening of the matching rule. When watches start to match more
+ * (2026-12-10: Ram trucks listed under Dodge, the 2011 Dakota under either
+ * make, a "Ram" watch taking any Ram), cars already on the lots match
+ * watches that never saw them, and they are not news. The first check after
+ * the change marks matches that did not land this week as seen instead of
+ * notifying one by one (a Ram "1500" watch near Caldwell, ID would have
+ * fired 22 at once). Bump WATCH_RULE_VERSION with any change that makes
+ * watches match more. Repeats until a pass over the whole scan has run.
+ * Returns how many it marked. */
+const WATCH_RULE_VERSION = '2026-12-10b';
+const WATCH_RULE_SEED_KEY = 'jh_watch_rule_seeded';
+function watchRuleSeed(results, alerted) {
+  try { if (localStorage.getItem(WATCH_RULE_SEED_KEY) === WATCH_RULE_VERSION) return 0; } catch (e) { return 0; }
   let n = 0;
   for (const r of results) for (const v of r.hits) {
-    if (isNewArrival(v) || ramBrandModel(r.entry, v) === null || watchlistMatchesAs(r.entry, v, v.make, v.model)) continue;
+    if (isNewArrival(v)) continue;
     const key = `${v.id || v.vin || ''}:${v.year}:${v.make}:${v.model}`;
     if (!alerted[key]) { alerted[key] = new Date().toISOString(); n++; }
   }
-  if (liveComplete) { try { localStorage.setItem(RAM_BRAND_SEED_KEY, new Date().toISOString()); } catch (e) { /* storage blocked */ } }
+  if (liveComplete) {
+    try {
+      localStorage.setItem(WATCH_RULE_SEED_KEY, WATCH_RULE_VERSION);
+      localStorage.removeItem('jh_ram_brand_seeded');   // the first (Ram-only) pass of 2026-12-10
+    } catch (e) { /* storage blocked */ }
+  }
   return n;
 }
 
@@ -14311,7 +14341,7 @@ function checkAndNotify() {
   if (!liveLoaded) return;
   const results = getWatchlistHits();
   const alerted = loadAlerted();
-  const seeded = ramBrandSeed(results, alerted);
+  const seeded = watchRuleSeed(results, alerted);
   let newHits = 0;
   results.forEach(r => {
     r.hits.forEach(v => {

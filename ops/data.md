@@ -1659,3 +1659,9 @@ in the matcher (hub, same commit). They still show in the feed with no
 make. Not changed here: Kiker's and Utah Pic-A-Part adapters need a look,
 e.g. take the make from the VIN decode, or from a model that is itself a
 make, as for Ogden's "Honda". Data workstream's call.
+- Also seen (hub, 12-10): 3 cars carry vPIC's make "Sprinter (Dodge Or
+  Freightliner)" (Rupert's 2013 "Freightliner", A & A 2005 "Sprintv25",
+  Wangelin's 2021 "cascadia 126", which is a Freightliner semi). The app's
+  substring make test shows them to Dodge watches; the server does not.
+  A make fix belongs here (Dodge or Freightliner from the VIN), not in the
+  matcher.

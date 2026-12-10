@@ -61,8 +61,10 @@ check('a next-one watch does not match a different model at the same yard', !wat
 // 2026-12-10 (owner): Ram is a make of its own from the 2011 model year, but
 // 2011–12 Ram VINs say Dodge, so many yards list "Dodge / Ram 1500" (and a few
 // list later Ram trucks that way). A watch under make Ram reads those as
-// Ram "1500"; Dodge Rams before 2011 stay Dodge. Each case runs through the
-// server (alerts.js watchMatches) AND the real app copy (docs/app.js
+// Ram "1500"; Dodge Rams before 2011 stay Dodge. The 2011 Dakota (sold under
+// Ram, Dodge badges) matches watches under either make, and a watch on just
+// "Ram" takes any car filed under Ram. Each case runs through the server
+// (alerts.js watchMatches) AND the real app copy (docs/app.js
 // watchlistMatches, loaded below), which must agree.
 const APP = process.env.APP_JS || new URL('../../docs/app.js', import.meta.url);
 const appLines = fs.readFileSync(APP, 'utf8').split('\n');
@@ -80,9 +82,9 @@ const appConst = (name) => {   // top-level const: one line, or a block to the n
   return appLines.slice(i, j + 1).join('\n');
 };
 const appMatcherSrc = [
-  ...['MODEL_ALIASES', 'MODEL_RENAMES_2026_10', 'MAKE_ALIASES', 'TRIM_ALIASES', 'RAM_BRAND_FIRST_YEAR'].map(appConst),
-  ...['canonicalMake', 'canonicalModel', 'haversineMiles', 'trimTokens', 'tokensContain', 'trimQueryVariants',
-    'trimFilterMatches', 'vpicFilterMatches', 'ramBrandModel', 'watchlistMatchesAs', 'watchlistMatches'].map(appFn),
+  ...['MODEL_ALIASES', 'MODEL_RENAMES_2026_10', 'MAKE_ALIASES', 'TRIM_ALIASES', 'RAM_BRAND_FIRST_YEAR', 'RAM_DAKOTA_YEAR'].map(appConst),
+  ...['canonicalMake', 'canonMakeLow', 'canonicalModel', 'haversineMiles', 'trimTokens', 'tokensContain', 'trimQueryVariants',
+    'trimFilterMatches', 'vpicFilterMatches', 'carReadAs', 'watchlistMatchesAs', 'watchlistMatches'].map(appFn),
 ];
 const appCtx = vm.createContext({});
 vm.runInContext([...appMatcherSrc, 'globalThis.__match = watchlistMatches;'].join('\n'), appCtx);
@@ -140,6 +142,31 @@ const RAM_CASES = [
   ['Toyota any-model watch, a car with no make', { make: 'Toyota', model: '' }, ['', 'Camry', 2008], false],
   ['Ram any-model watch, a 2010 car with no make', { make: 'Ram', model: '' }, ['', 'Challenger', 2010], false],
   ['Dodge / Challenger watch, a car with no make (as before)', { make: 'Dodge', model: 'Challenger' }, ['', 'Challenger', 2010], false],
+  // the 2011 Dakota: sold under Ram with Dodge badges, listed 9/9 by yards
+  ['Ram / Dakota watch, 2011 Dodge "Dakota"', { make: 'Ram', model: 'Dakota' }, ['Dodge', 'Dakota', 2011], true],
+  ['Dodge / Dakota watch, 2011 Ram "Dakota"', { make: 'Dodge', model: 'Dakota' }, ['Ram', 'Dakota', 2011], true],
+  ['Ram any-model watch, 2011 Dodge "Dakota"', { make: 'Ram', model: '' }, ['Dodge', 'Dakota', 2011], true],
+  ['Dodge any-model watch, 2011 Ram "Dakota"', { make: 'Dodge', model: '' }, ['Ram', 'Dakota', 2011], true],
+  ['Ram / Dakota watch, 2011 Dodge "Dakota Quad Cab"', { make: 'Ram', model: 'Dakota' }, ['Dodge', 'Dakota Quad Cab', 2011], true],
+  ['Ram / Dakota watch, 2010 Dodge "Dakota" (still a Dodge)', { make: 'Ram', model: 'Dakota' }, ['Dodge', 'Dakota', 2010], false],
+  ['Dodge / Dakota 4x4-only watch, 2011 Ram "Dakota" decoded RWD', { make: 'Dodge', model: 'Dakota', drive: '4x4' }, ['Ram', 'Dakota', 2011, ['ST', 'usable', '', 'RWD']], false],
+  ['Dodge / Durango watch, 2011 Ram "Dakota"', { make: 'Dodge', model: 'Durango' }, ['Ram', 'Dakota', 2011], false],
+  ['Dodge any-model watch, 2011 Ram "1500" (a Ram pickup stays Ram)', { make: 'Dodge', model: '' }, ['Ram', '1500', 2011], false],
+  ['Dodge / Dakota watch, 2011 Dodge "Dakota" (as before)', { make: 'Dodge', model: 'Dakota' }, ['Dodge', 'Dakota', 2011], true],
+  ['Ram / Dakota watch, 2011 Ram "Dakota" (as before)', { make: 'Ram', model: 'Dakota' }, ['Ram', 'Dakota', 2011], true],
+  // a watch on just "Ram" takes any car filed under Ram
+  ['Dodge / "Ram" watch, 2015 Ram "1500"', { make: 'Dodge', model: 'Ram' }, ['Ram', '1500', 2015], true],
+  ['Dodge / "Ram" watch, 2020 Ram "ProMaster 2500"', { make: 'Dodge', model: 'Ram' }, ['Ram', 'ProMaster 2500', 2020], true],
+  ['Ram / "Ram" watch, 2015 Ram "1500"', { make: 'Ram', model: 'Ram' }, ['Ram', '1500', 2015], true],
+  ['Ram / "Ram" watch, 2011 Dodge "Ram 2500"', { make: 'Ram', model: 'Ram' }, ['Dodge', 'Ram 2500', 2011], true],
+  ['Ram / "Ram" watch, 2011 Dodge "Dakota"', { make: 'Ram', model: 'Ram' }, ['Dodge', 'Dakota', 2011], true],
+  ['Ram / "Ram" watch, 2008 Dodge "Ram 1500" (still a Dodge)', { make: 'Ram', model: 'Ram' }, ['Dodge', 'Ram 1500', 2008], false],
+  ['Dodge / "Ram" watch, a Dodge Charger', { make: 'Dodge', model: 'Ram' }, ['Dodge', 'Charger', 2011], false],
+  ['Dodge / "Ram" watch for 2013–2018, 2011 Ram "1500" (outside its years)', { make: 'Dodge', model: 'Ram', yrMin: 2013, yrMax: 2018 }, ['Ram', '1500', 2011], false],
+  ['Dodge / "Ram" watch within 50 mi of Austin, a Ram "1500" in Utah', { make: 'Dodge', model: 'Ram', lat: 30, lng: -97, radius: 50 }, ['Ram', '1500', 2015], false],
+  ['Dodge / "Ram" watch, 2008 Dodge "Ram 1500" (as before)', { make: 'Dodge', model: 'Ram' }, ['Dodge', 'Ram 1500', 2008], true],
+  ['Hyundai / "Genesis" watch, 2018 Genesis "G80" (only Ram takes a whole make)', { make: 'Hyundai', model: 'Genesis' }, ['Genesis', 'G80', 2018], false],
+  ['Hyundai / "Genesis" watch, 2012 Hyundai "Genesis" (as before)', { make: 'Hyundai', model: 'Genesis' }, ['Hyundai', 'Genesis', 2012], true],
 ];
 for (const [name, x, c, want] of RAM_CASES) {
   check(`server: ${name} → ${want ? 'match' : 'no match'}`, watchMatches(asServerWatch(x), asServerCar(c)) === want);
@@ -147,37 +174,49 @@ for (const [name, x, c, want] of RAM_CASES) {
 }
 // The two copies of the rule stay the same text.
 const srvLines = fs.readFileSync(new URL('../src/alerts.js', import.meta.url), 'utf8').split('\n');
-const ruleLines = (lines) => lines.filter((l) => /^const RAM_BRAND_FIRST_YEAR = |^ {2}const m = \/\^ram/.test(l));
-check('server and app share RAM_BRAND_FIRST_YEAR and the "Ram …" pattern',
-  ruleLines(srvLines).length === 2 && JSON.stringify(ruleLines(srvLines)) === JSON.stringify(ruleLines(appLines)));
+const fnText = (lines, name) => {
+  const i = lines.findIndex((l) => l.startsWith(`function ${name}(`));
+  const j = lines.findIndex((l, k) => k > i && l === '}');
+  return i < 0 || j < 0 ? null : lines.slice(i, j + 1).join('\n');
+};
+const constLine = (lines, name) => lines.find((l) => l.startsWith(`const ${name} = `)) || null;
+check('server and app carry the same carReadAs and years',
+  ['RAM_BRAND_FIRST_YEAR', 'RAM_DAKOTA_YEAR'].every((n) => constLine(srvLines, n) !== null && constLine(srvLines, n) === constLine(appLines, n))
+  && fnText(srvLines, 'carReadAs') !== null && fnText(srvLines, 'carReadAs') === fnText(appLines, 'carReadAs'));
 
-// The app's browser notifications fire for any match not yet marked seen, so
-// the Dodge-listed Ram trucks already on the lots are marked seen once
-// (ramBrandSeed, the real code) instead of notifying one by one. A truck that
-// landed this week, and every other match, is left to notify as before.
+// The app's browser notifications fire for any match not yet marked seen.
+// When the rule widens (WATCH_RULE_VERSION), the first check marks matches
+// that did not land this week as seen once, instead of notifying one by one
+// (watchRuleSeed, the real code); this week's arrivals still notify.
 const seedCtx = vm.createContext({});
-vm.runInContext([...appMatcherSrc, appConst('RAM_BRAND_SEED_KEY'), appFn('ramBrandSeed'),
+vm.runInContext([appConst('WATCH_RULE_VERSION'), appConst('WATCH_RULE_SEED_KEY'), appFn('watchRuleSeed'),
   'let liveComplete = false;',
-  'const localStorage = { m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); } };',
+  'const localStorage = { m: { jh_ram_brand_seeded: "x" }, getItem(k) { return k in this.m ? this.m[k] : null; },',
+  '  setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } };',
   'function isNewArrival(v) { return !!v.landedThisWeek; }',
-  'globalThis.__seed = { ramBrandSeed, localStorage, RAM_BRAND_SEED_KEY, setComplete(x) { liveComplete = x; } };',
+  'globalThis.__seed = { watchRuleSeed, localStorage, WATCH_RULE_SEED_KEY, WATCH_RULE_VERSION, setComplete(x) { liveComplete = x; } };',
 ].join('\n'), seedCtx);
 const S = seedCtx.__seed;
 const akey = (v) => `${v.id}:${v.year}:${v.make}:${v.model}`;
-const oldDodge = { id: 1, year: 2011, make: 'Dodge', model: 'Ram 1500' };
-const newDodge = { id: 2, year: 2012, make: 'Dodge', model: 'Ram 1500', landedThisWeek: true };
-const ramFiled = { id: 3, year: 2015, make: 'Ram', model: '1500' };
-const oldDodge2 = { id: 4, year: 2014, make: 'Dodge', model: 'Ram 1500' };
-const hitsFor = (hits) => [{ entry: { make: 'Ram', model: '1500' }, hits }, { entry: { make: 'Dodge', model: 'Ram 1500' }, hits: [oldDodge] }];
-let al = {};
-check('seed (radius shards only): marks the old Dodge-listed Ram truck seen', S.ramBrandSeed(hitsFor([oldDodge, newDodge, ramFiled]), al) === 1 && !!al[akey(oldDodge)]);
-check('seed: leaves the truck that landed this week and the Ram-filed one to notify', !al[akey(newDodge)] && !al[akey(ramFiled)]);
-check('seed: not finished until the whole scan is in', S.localStorage.getItem(S.RAM_BRAND_SEED_KEY) === null);
+const oldDodgeRam = { id: 1, year: 2011, make: 'Dodge', model: 'Ram 1500' };
+const oldDakota = { id: 2, year: 2011, make: 'Dodge', model: 'Dakota' };
+const newDodgeRam = { id: 3, year: 2012, make: 'Dodge', model: 'Ram 1500', landedThisWeek: true };
+const seenRam = { id: 4, year: 2015, make: 'Ram', model: '1500' };
+const oldRam = { id: 5, year: 2016, make: 'Ram', model: '2500' };
+const hitsOf = (list) => [{ entry: { make: 'Ram', model: '' }, hits: list }];
+const al = { [akey(seenRam)]: '2026-12-01T10:00:00.000Z' };   // matched before the change: already seen
+check('seed (radius shards only): marks the old matches the watch never saw',
+  S.watchRuleSeed(hitsOf([oldDodgeRam, oldDakota, newDodgeRam, seenRam]), al) === 2 && !!al[akey(oldDodgeRam)] && !!al[akey(oldDakota)]);
+check('seed: leaves the truck that landed this week to notify', !al[akey(newDodgeRam)]);
+check('seed: not finished until the whole scan is in', S.localStorage.getItem(S.WATCH_RULE_SEED_KEY) === null);
 S.setComplete(true);
-check('seed (whole scan): marks the next old one and finishes', S.ramBrandSeed(hitsFor([oldDodge, oldDodge2, newDodge]), al) === 1
-  && !!al[akey(oldDodge2)] && S.localStorage.getItem(S.RAM_BRAND_SEED_KEY) !== null);
-const later = { id: 5, year: 2013, make: 'Dodge', model: 'Ram 2500' };
-check('seed: runs once; a later Dodge-listed truck notifies as usual', S.ramBrandSeed([{ entry: { make: 'Ram', model: '' }, hits: [later] }], al) === 0 && !al[akey(later)]);
+check('seed (whole scan): marks the rest and records the rule version',
+  S.watchRuleSeed(hitsOf([oldRam, newDodgeRam]), al) === 1 && S.localStorage.getItem(S.WATCH_RULE_SEED_KEY) === S.WATCH_RULE_VERSION);
+check("seed: drops the first pass's key (jh_ram_brand_seeded)", S.localStorage.getItem('jh_ram_brand_seeded') === null);
+const later = { id: 6, year: 2013, make: 'Dodge', model: 'Ram 2500' };
+check('seed: once per rule version; a later match notifies as usual', S.watchRuleSeed(hitsOf([later]), al) === 0 && !al[akey(later)]);
+S.localStorage.setItem(S.WATCH_RULE_SEED_KEY, '2026-12-10');
+check('seed: an older stored version runs it again', S.watchRuleSeed(hitsOf([later]), al) === 1);
 
 console.log(failures ? `\n${failures} FAILURES` : '\nALL PASS');
 process.exit(failures ? 1 : 0);

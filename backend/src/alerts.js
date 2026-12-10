@@ -656,27 +656,40 @@ function watchMakeLow(w) {
   return MAKE_IN_MODEL.has(first) ? first : canonMakeLow(w.make);
 }
 
-/* Ram trucks a yard lists under Dodge (owner, 2026-12-10). Ram is a make of
- * its own here from the 2011 model year (yards file no 2010 truck under Ram),
- * but 2011–12 Ram VINs still say Dodge, so vPIC and many yards list those
- * trucks as Dodge "Ram 1500"; a few yards list later ones that way too. A
- * watch under make Ram also reads such a car as Ram "1500". Dodge Rams before
- * 2011 stay Dodge. The other direction (a Dodge "Ram 1500" watch, a car filed
- * under Ram) already matches via MAKE_IN_MODEL.
- * Returns the car's model without "Ram", or null when the rule doesn't apply.
- * Mirrored by ramBrandModel() in docs/app.js; keep the two identical. */
+/* Another way to read a car for one watch, as [make, model], or null
+ * (owner, 2026-12-10). Ram is a make of its own here from the 2011 model
+ * year (yards file no 2010 truck under Ram), but 2011–12 Ram VINs still say
+ * Dodge:
+ *  - a Dodge "Ram …" from 2011 on reads as Ram "…" for a Ram watch. vPIC and
+ *    many yards list 2011–12 Ram trucks as Dodge "Ram 1500", and a few yards
+ *    list later ones that way too;
+ *  - the 2011 Dakota, moved to Ram with its Dodge badges kept (yards list it
+ *    9 and 9), reads as either make: a Dodge one as Ram for a Ram watch, a
+ *    Ram one as Dodge for a Dodge watch.
+ * Dodge Rams before 2011 stay Dodge. The other direction for Ram pickups (a
+ * Dodge "Ram 1500" watch, a car filed under Ram) already matches through
+ * MAKE_IN_MODEL. The same code is in docs/app.js; keep the two identical. */
 const RAM_BRAND_FIRST_YEAR = 2011;
-function ramBrandModel(w, v) {
-  if (!(v.year >= RAM_BRAND_FIRST_YEAR)) return null;
-  const m = /^ram(?![a-z])[\s-]*(.*)$/i.exec(String(v.model || '').trim());
-  if (!m || canonMakeLow(w.make) !== 'ram' || canonMakeLow(v.make) !== 'dodge') return null;
-  return m[1] || String(v.model).trim();
+const RAM_DAKOTA_YEAR = 2011;
+function carReadAs(w, v) {
+  const y = Number(v.year);
+  if (!(y >= RAM_BRAND_FIRST_YEAR)) return null;
+  const wmk = canonMakeLow(w.make), cmk = canonMakeLow(v.make), model = String(v.model || '').trim();
+  if (wmk === 'ram' && cmk === 'dodge') {
+    const m = /^ram(?![a-z])[\s-]*(.*)$/i.exec(model);
+    if (m) return ['Ram', m[1] || model];
+  }
+  if (y === RAM_DAKOTA_YEAR && /^dakota\b/i.test(model)) {
+    if (wmk === 'ram' && cmk === 'dodge') return ['Ram', model];
+    if (wmk === 'dodge' && cmk === 'ram') return ['Dodge', model];
+  }
+  return null;
 }
 
 export function watchMatches(w, v) {
   if (watchMatchesAs(w, v, v.make, v.model)) return true;
-  const ram = ramBrandModel(w, v);
-  return ram !== null && watchMatchesAs(w, v, 'Ram', ram);
+  const alt = carReadAs(w, v);
+  return alt !== null && watchMatchesAs(w, v, alt[0], alt[1]);
 }
 
 /* One pass of the rule, with the car read as make/model. */
@@ -686,7 +699,11 @@ function watchMatchesAs(w, v, make, model) {
   // CONTAINS the watched name, or the canonical names are equal. The server
   // used to require equality only, so a "Silverado" watch lit up 3,654 trucks
   // in the app but pushed for the 367 filed as plain "Silverado" (2026-11-02).
-  if (w.model) {
+  // A watch on just "Ram" (made from a truck a yard listed as Dodge "Ram")
+  // takes any car filed under make Ram (owner, 2026-12-10). Ram only: a
+  // Hyundai "Genesis" watch must not take every car of the make Genesis.
+  const anyRam = !!w.model && watchModelLow(w.make, w.model) === 'ram' && canonMakeLow(make) === 'ram';
+  if (w.model && !anyRam) {
     let wm = watchModelLow(w.make, w.model);
     // "Scion tC" under a Toyota watch vs a car now filed as Scion / tC.
     const first = wm.split(/\s+/)[0];
