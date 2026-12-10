@@ -1581,3 +1581,26 @@ already has a forecast fold headed like "About 2 a week land within 100 mi"
 card. What is left for Growth: repeat that headline inside the ask
 ("For 2003-2009 Toyota 4Runner: about N a month within 50 mi") and in the
 confirmation email, using the same forecast so the numbers agree.
+
+## 2026-12-10 (hub) First 14-day notes: 3 sent, as expected
+
+- 17:23 UTC: the RAV4 2016-18, RSX 2002-06 and 4Runner watches (set 11-20)
+  each got the note (`quiet_note_at` set). Ops counter
+  `email:free-alert:ok` 3 for 12-10, no `fail` or `held`; event
+  `free-alert-quiet-note` 3. usage-stats run 48615327866.
+- Next due: Toyota 1998-2000 (set 12-04) on 12-18 and Volvo S60 (set 12-06)
+  on 12-20, unless an alert email goes out first.
+- No missed alert in the data kept: a new usage-stats row counts matching
+  arrivals inside each watch's 50 mi circle (not the rough box) and how
+  many of those are in the address's sent log. 0 for all five. Arrivals
+  keep 10 days: that is the whole time for the December watches, and from
+  11-30 for the 11-20 ones (their first nine days were never checkable).
+- Free-alert events, 14 days (new usage-stats row; the 40-row funnel list
+  hid the small ones): offer shown 105, address given 3, confirmed 2,
+  first alert email 0, 14-day note 3.
+- Suggestion (hub, for Growth): none of the 5 watches has had a match
+  within 50 mi in 4 to 20 days, while the same cars turned up farther away
+  (2 to 145 in 10 days). The "Next" above (the forecast headline in the
+  offer) would also catch the near-zero case: there, say how far the
+  closest ones usually are before asking for an address, so nobody signs
+  up for an alert that rarely fires.

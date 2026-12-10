@@ -4827,3 +4827,14 @@ ops/release.md ("1.13.7: INTERNAL tracks only").
   from breaking on GitHub's removal date.
 - 16:49 asc-status 48597540802: iPhone 1.13.7 (50) VALID and in TestFlight
   (Main Tester). Owner asked to test on a phone, then say "ship".
+- 18:05 scheduled check of the first free-alert 14-day notes (12a173cc8):
+  as expected. RAV4, RSX and 4Runner (set 11-20) each got the note at 17:23
+  UTC; ops counter email:free-alert:ok 3, no fail or held; event
+  free-alert-quiet-note 3 (usage-stats 48615327866). Next due: Toyota
+  1998-2000 on 12-18, Volvo S60 on 12-20. The Toyota watch's 1 "near"
+  arrival is inside the rough box but outside the 50 mi circle: a new
+  circle count (df627861f; plain arithmetic, D1 has no trig functions) is 0
+  for all five. Arrivals keep 10 days, so that covers the December watches
+  fully and the 11-20 ones from 11-30 (the 12-09 check had the same limit).
+  Free-alert events now have their own usage-stats row (53d409bb7; the
+  40-row funnel list cut them off). Details and a suggestion: ops/growth.md.
