@@ -2414,6 +2414,46 @@ $106, Classic $590 → $305, Ram Dakota $305 → $165.
   - B-van and no-decode rows unchanged;
   - end to end through ingest and enrich, the C/V rows included.
 
+### 23.8 Uconnect screens are "if equipped" (rule 3) (2026-12-10, hub)
+
+Owner, 2026-12-10: "Do everything you think". Follows the §23.7 note. The
+big Uconnect screens were trim content, so under rule 3 they now ship "if
+equipped" and add $0 to ranking. The rows, bands and windows are unchanged,
+and so is the LX 2011–14 interchange claim.
+
+| Entry | Row | Basis (verbatim) |
+|---|---|---|
+| `ram 2019-2024` | 12" Uconnect Touchscreen | "standard on Limited and optional on all models except the base Tradesman" (en.wikipedia.org/wiki/Ram_1500_(DT), in-car entertainment; that section cites no source). Laramie Longhorn: "The Uconnect 4C 12-inch touchscreen is optional." |
+| `ram 2009-2018` (from 2013) | Uconnect 8.4 Touchscreen | No source states it standard on every trim (the Ram 1500 (DS) article names ST, SLT, Sport, Laramie and gives no screen by trim). The same screen on the same truck sold as the 1500 Classic was flagged this way in §23.7. |
+| `charger` (from 2011) | Uconnect 8.4" Touchscreen | 2015 facelift: "The available 8.4-inch Uconnect touchscreen radio with available navigation has been revised". For 2011–14 the article ties the 8.4 to special editions (2013 Daytona, 2014 100th Anniversary); the base trims' screen is not stated. |
+| `challenger` (from 2011) | Uconnect 8.4" Touchscreen | 2011 SE/SE Rallye: "Uconnect 130 System with AM/FM radio, CD player, six speakers". 2017: "the optional 8.4-inch touchscreen with navigation". 2018: "The SXT, R/T, R/T Shaker, and T/A models receive a standard 7.0-inch Uconnect touchscreen." (en.wikipedia.org/wiki/Dodge_Challenger_(2008)) |
+| `durango` (from 2014) | Uconnect 8.4" Touchscreen | 2021: "an 8.4-inch screen is standard on SXT and GT models, while R/T and Citadel models have a 10.1-inch touchscreen." 2023: only SXT, SXT Plus and GT keep the 8.4. 2014–2020: the split is not stated. (en.wikipedia.org/wiki/Dodge_Durango) |
+
+The FCA/Stellantis media site refused the fetch (403), so no press release
+was read.
+
+**Result** (12-10 02:23 data, from the published part sets): 977 cars'
+ranking value changes: Charger 699, Challenger 142, Durango 112, Ram 1500 5th gen
+24. The average goes from $406 to $238, and 41 fall to $0 (every part left is
+"if equipped"). The Ram 4th gen 8.4 was never a car's top part, so only its
+label changes.
+
+**Not changed, for the parts session.**
+- The cars' new top parts are often other option-type rows that are not
+  flagged: the Charger's "Power-Fold Mirrors (pair)" (699 cars) and its
+  "Alpine / Beats Amp + Speakers", the Durango's "Tow Hitch + Wiring
+  Harness".
+- Across the table, 62,175 of 312,934 valued cars get their ranking value
+  from a row in a rule-3 category (touchscreens 25.7k, premium audio 16.3k,
+  HID/xenon 9.9k, leather seats 7.8k, spoilers 2.0k, sunroofs 0.5k) that is
+  neither option-flagged nor trim-gated. Some are standard on their model.
+  Each needs a basis either way (`ops/parts.md`).
+- The Dart, Chrysler 300 and other Uconnect rows (Journey, Grand Caravan,
+  Town & Country, 200, Compass, Pacifica) are unchanged.
+
+**Tests.** `test_parts_gaps.py` §23.8: the five rows are "if equipped" for
+8 sample cars, and the 2012 Charger keeps its LX interchange claim.
+
 ## 24. Sensors (2026-11-06, owner via hub: "have we paid attention to sensors?")
 
 Owner asked whether sensors were covered ("I know those can get expensive").

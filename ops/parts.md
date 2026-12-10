@@ -537,3 +537,27 @@ For the parts session (not changed):
    trim "C/V" would fix it.
 3. ProMaster rows stop at 2021: a 2022 interior change is reported, not
    confirmed. Van-specific rows (lamps, mirrors, sliding door) need a source.
+
+## 2026-12-10 (hub) Uconnect screens "if equipped"; rule-3 audit needed (PARTS_GAPS §23.8)
+
+Done by the hub (owner, 2026-12-10: "Do everything you think"). Item 1 of
+the 12-09 list above is done, and extended to the Charger, Challenger and
+Durango 8.4" rows. All five rows have verbatim bases in §23.8. 977 cars'
+ranking values change (avg $406 → $238; 41 to $0).
+
+Next for a parts session (the biggest accuracy gap found, not started):
+1. **Rule-3 audit.** 62,175 of 312,934 valued cars get their ranking value
+   from a row in a rule-3 category that is neither `option` nor trim-gated:
+   touchscreens 25,702 cars (MyLink 5,827, "Touchscreen Head Unit" 2,995,
+   NissanConnect 2,962, Uconnect head unit 2,036), premium audio 16,279
+   (Bose/Infinity 3,125, Sony 2,861), HID/xenon 9,941, leather seats 7,824,
+   spoilers 1,961, sunroof 468. Average drop if flagged: $15–143 a car.
+   Some are standard on their model and should stay; each row needs a stated
+   basis either way. Suggested guard: a test that fails when a row named in
+   a rule-3 category has neither `option`, a trim gate, nor a "standard"
+   basis comment.
+2. Rows that become a car's top part once the screens are flagged: the
+   Charger's "Power-Fold Mirrors (pair)" (699 cars) and "Alpine / Beats Amp
+   + Speakers", the Durango's "Tow Hitch + Wiring Harness".
+3. Still open from 12-09: the C/V Stow-N-Go rows (VIN body gate), ProMaster
+   rows after 2021.

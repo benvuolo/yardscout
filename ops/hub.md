@@ -4734,3 +4734,13 @@ the Worker and the app, checked by the test):
   tools/regress.sh --quick 103/103.
 - When it reaches people: pushes, emails and the website at once; the phone
   apps' own lists with the next store release (needs the owner's "ship").
+- Deployed 12-10 07:0x UTC: Deploy Workers 48490742425 and Pages 48490741098
+  succeeded; the live sw.js serves jh-v233.
+
+12-10 (same ask), parts: the Uconnect 8.4"/12" screens are "if equipped"
+(rule 3) on the Charger, Challenger, Durango and Ram 4th/5th gen
+(PARTS_GAPS §23.8, verbatim bases). 977 cars' ranking values change (avg
+$406 → $238; 41 to $0); they reach the list with the next scan. The audit
+behind it is in ops/parts.md: 62,175 of 312,934 valued cars are ranked by an
+option-type row (screens, premium audio, HID, leather, spoilers, sunroofs)
+that is not flagged. Recommended to the owner as a parts session.

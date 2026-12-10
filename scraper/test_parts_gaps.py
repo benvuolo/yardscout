@@ -1091,5 +1091,17 @@ for key in ("xterra", "volvo s40", "saturn sl", "saturn sc", "saturn sw", "satur
 check("bands sane: 0 < cost < low < high <= 6x low", not bad, str(bad))
 check("gate lint clean (body tokens included)", js.lint_gate_tokens() == [], str(js.lint_gate_tokens()))
 
+# §23.8 (rule 3): the big Uconnect screens were trim content, so they ship
+# "if equipped" and add $0 to ranking; the rows themselves stay.
+_uc = [(2016, "Dodge", "Charger", 'Uconnect 8.4" Touchscreen'), (2012, "Dodge", "Charger", 'Uconnect 8.4" Touchscreen'),
+       (2013, "Dodge", "Challenger", 'Uconnect 8.4" Touchscreen'), (2018, "Dodge", "Challenger", 'Uconnect 8.4" Touchscreen'),
+       (2016, "Dodge", "Durango", 'Uconnect 8.4" Touchscreen'), (2016, "Ram", "1500", "Uconnect 8.4 Touchscreen"),
+       (2021, "Ram", "1500", '12" Uconnect Touchscreen'), (2020, "Ram", "1500 Classic", "Uconnect 8.4 Touchscreen")]
+_ucbad = [(y, mk, mo, n, parts(y, mk, mo).get(n, {}).get("trim_status", "missing")) for y, mk, mo, n in _uc
+          if parts(y, mk, mo).get(n, {}).get("trim_status") != "unconfirmed"]
+check("§23.8 Uconnect 8.4 (Charger, Challenger, Durango, Ram 4th gen) and Ram 12\" are 'if equipped'", not _ucbad, str(_ucbad))
+_lx = parts(2012, "Dodge", "Charger").get('Uconnect 8.4" Touchscreen', {})
+check("§23.8 the 2012 Charger's screen keeps its LX 11-14 interchange claim", bool(_lx.get("sharedWith")), str(_lx))
+
 print("\n" + ("ALL PASS" if not failures else f"{len(failures)} FAILURES: {failures}"))
 sys.exit(1 if failures else 0)

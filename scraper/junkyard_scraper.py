@@ -1222,7 +1222,7 @@ UNOBTANIUM_DB = {
         "make": "Dodge",
         "year_range": (1998, 2024),
         "top_parts": [
-            {"name": "Uconnect 8.4\" Touchscreen", "rarity": "Rare", "low": 250, "high": 500, "cost": 50, "yr_min": 2014},
+            {"name": "Uconnect 8.4\" Touchscreen", "rarity": "Rare", "low": 250, "high": 500, "cost": 50, "yr_min": 2014, "option": True},  # trim content (§23.8): 2021+ "8.4-inch screen is standard on SXT and GT models, while R/T and Citadel models have a 10.1-inch"
             # Durango 3rd row genuinely optional across gens (plenty of 2-row SXTs).
             {"name": "3rd Row Seat", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "option": True},
             {"name": "Tow Hitch + Wiring Harness", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 25},
@@ -2041,7 +2041,7 @@ UNOBTANIUM_DB = {
         "make": "Dodge",
         "year_range": (2006, 2024),
         "top_parts": [
-            {"name": "Uconnect 8.4\" Touchscreen", "rarity": "Epic", "low": 250, "high": 550, "cost": 45, "yr_min": 2011},
+            {"name": "Uconnect 8.4\" Touchscreen", "rarity": "Epic", "low": 250, "high": 550, "cost": 45, "yr_min": 2011, "option": True},  # trim content (§23.8): 2015+ "The available 8.4-inch Uconnect touchscreen radio"
             {"name": "SRT / Scat Brembo Calipers (set)", "rarity": "Epic", "low": 400, "high": 900, "cost": 60, "trim": ["SRT", "Scat", "Hellcat", "Redeye"]},
             {"name": "Power-Fold Mirrors (pair)", "rarity": "Rare", "low": 150, "high": 350, "cost": 28, "yr_min": 2011},
             {"name": "Alpine / Beats Amp + Speakers", "rarity": "Rare", "low": 120, "high": 300, "cost": 30},
@@ -2054,7 +2054,7 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "R/T Shaker Hood + Intake", "rarity": "Epic", "low": 300, "high": 700, "cost": 60, "option": True},
             {"name": "HID/LED Headlights (pair)", "rarity": "Rare", "low": 150, "high": 400, "cost": 30, "option": True},
-            {"name": "Uconnect 8.4\" Touchscreen", "rarity": "Epic", "low": 250, "high": 550, "cost": 45, "yr_min": 2011},
+            {"name": "Uconnect 8.4\" Touchscreen", "rarity": "Epic", "low": 250, "high": 550, "cost": 45, "yr_min": 2011, "option": True},  # trim content (§23.8): 2017 "the optional 8.4-inch touchscreen"; 2018 SXT/R/T "standard 7.0-inch"
             {"name": "SRT / Hellcat Hood (composite)", "rarity": "Epic", "low": 400, "high": 1000, "cost": 55, "trim": ["SRT", "Hellcat", "Demon", "Redeye"]},
             {"name": "SRT Brembo Calipers (set)", "rarity": "Epic", "low": 400, "high": 900, "cost": 60, "trim": ["SRT", "Hellcat"]},
         ],
@@ -4445,11 +4445,11 @@ _split_generations("ram", display="Ram / Dodge Ram Truck", make="Ram", gens=[
     ]},
     {"label": "4th gen", "years": (2009, 2018), "parts": [
         {"name": "Power-Fold Tow Mirrors (pair)", "rarity": "Epic", "low": 250, "high": 450, "cost": 35, "option": True},  # new Ram power-fold pairs ~$450-550 — 80% ceiling (2026-09)
-        {"name": "Uconnect 8.4 Touchscreen", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 45, "yr_min": 2013},
+        {"name": "Uconnect 8.4 Touchscreen", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 45, "yr_min": 2013, "option": True},  # not confirmed standard on every 2013-18 trim (§23.8), as on the 1500 Classic
         {"name": "Tailgate (clean)", "rarity": "Rare", "low": 150, "high": 400, "cost": 35},
     ]},
     {"label": "5th gen", "years": (2019, 2024), "parts": [
-        {"name": "12\" Uconnect Touchscreen", "rarity": "Epic", "low": 400, "high": 800, "cost": 50},
+        {"name": "12\" Uconnect Touchscreen", "rarity": "Epic", "low": 400, "high": 800, "cost": 50, "option": True},  # "standard on Limited and optional on all models except the base Tradesman" (§23.8)
         {"name": "Power-Fold Tow Mirrors (pair)", "rarity": "Epic", "low": 250, "high": 450, "cost": 35, "option": True},  # new Ram power-fold pairs ~$450-550 — 80% ceiling (2026-09)
         {"name": "Tailgate (clean)", "rarity": "Rare", "low": 150, "high": 400, "cost": 35},
     ]},
