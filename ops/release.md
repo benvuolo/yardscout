@@ -538,6 +538,9 @@ rule 1).
   processing); App Store version still 1.13.5 READY_FOR_SALE, no new
   version created. Apple's upload warning about the iOS 27 SDK (April 2027)
   is the known item (reminder set for 2027-01-15).
+  asc-status run 48597540802 (16:49): build 1.13.7 (50) processing=VALID,
+  internal=IN_BETA_TESTING, group Main Tester (in TestFlight now); App
+  Store version still 1.13.5 READY_FOR_SALE.
 - To ship (after the owner's "ship" only): release-android.yml with
   version_name 1.13.7, version_code blank (becomes 51), track production,
   the Android notes; release-ios.yml with submit_only=true, build_number =

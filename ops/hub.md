@@ -4825,3 +4825,5 @@ ops/release.md ("1.13.7: INTERNAL tracks only").
   marks setup-java v4 deprecated. A small maintenance pass to the v5
   actions, one workflow at a time with a status run, would keep releases
   from breaking on GitHub's removal date.
+- 16:49 asc-status 48597540802: iPhone 1.13.7 (50) VALID and in TestFlight
+  (Main Tester). Owner asked to test on a phone, then say "ship".
