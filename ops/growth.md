@@ -1598,9 +1598,9 @@ confirmation email, using the same forecast so the numbers agree.
 - Free-alert events, 14 days (new usage-stats row; the 40-row funnel list
   hid the small ones): offer shown 105, address given 3, confirmed 2,
   first alert email 0, 14-day note 3.
-- Suggestion (hub, for Growth): none of the 5 watches has had a match
-  within 50 mi in 4 to 20 days, while the same cars turned up farther away
-  (2 to 145 in 10 days). The "Next" above (the forecast headline in the
+- Suggestion (hub, for Growth): none of the 5 watches has a match within
+  50 mi in the days on record (4 to 10 each), while the same cars turned up
+  farther away (2 to 145 in 10 days). The "Next" above (the forecast headline in the
   offer) would also catch the near-zero case: there, say how far the
   closest ones usually are before asking for an address, so nobody signs
   up for an alert that rarely fires.
