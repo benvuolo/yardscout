@@ -1,0 +1,43 @@
+# TestFlight text: the beta app description testers see in TestFlight
+# (en-US), kept in fastlane/testflight/description.txt (not under
+# fastlane/metadata, which the release's deliver step reads as store
+# languages). Dispatch with apply=false (the default) to print what App Store
+# Connect has now and the newest build's "What to Test"; apply=true sets the
+# description from the file and reads it back.
+# Not a release: nothing is uploaded or submitted for review. Uses the release
+# workflow's API key; prints no secrets and no email addresses.
+# Script and offline test: tools/asc_beta_info.py, tools/test_asc_beta_info.py.
+name: TestFlight text
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "true = set the TestFlight description from fastlane/testflight/description.txt; false = only print what is there now"
+        default: "false"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: asc-beta-info
+  cancel-in-progress: false
+
+jobs:
+  beta-info:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the API client
+        run: pip install -q pyjwt cryptography requests
+      - name: Offline test of the script (fake App Store Connect, throwaway key)
+        run: python3 tools/test_asc_beta_info.py
+      - name: Read or set the TestFlight description
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          BUNDLE_ID: com.benvuolo.yardscout
+          APPLY: ${{ github.event.inputs.apply }}
+        run: python3 tools/asc_beta_info.py

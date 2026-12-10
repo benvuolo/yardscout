@@ -1,0 +1,3 @@
+YardScout tracks the cars on self-service junkyard lots across the US: what just arrived, which row it's in, and which parts on it are worth pulling.
+
+These are test builds. Some things may be unfinished or change before they reach the App Store. If something looks wrong or breaks, take a screenshot in the app and send it to us as TestFlight feedback.
