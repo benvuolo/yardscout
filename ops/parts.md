@@ -585,3 +585,32 @@ Left for a parts session:
   (shared front clip; Blazer ZR2 from 1996). They need a basis before
   either is claimed.
 - GMC "S-15" pickups (34 cars) match no entry.
+
+Checked 2026-12-10 12:15 UTC (hub, scheduled): the 10:23 scan (run
+48524540572, on `45cae64f0`, which contains `7ca819fa0`) published at
+11:25 (`ab3c84ad9`). Compared with `de6c41004`:
+- §23.9: 221 cars named S-10 Blazer / Blazer S10 / Blazer S10/Jimmy S15;
+  none shows a pickup row.
+- §23.9: 0 Blazer/Jimmy cars from 1983-91 with an S/T VIN carry a K5 or
+  full-size Jimmy row.
+  - Without a GM VIN: 9 have those rows "if equipped". Ace's "BLAZER-JIMMY
+    (full size)" has them confirmed, by its name.
+  - 5 full-size VINs have them confirmed, including the 1986 Foss K5 filed
+    as "Blazer S10/Jimmy S15".
+- §23.8: every Uconnect 8.4"/12" row on the Charger (701), Challenger (140),
+  Durango (113) and the Ram trucks under any name (360) is "if equipped".
+  - 970 cars with one dropped in value: avg $405 → $238, 41 to $0. The
+    measure was 977; the difference is cars sold between scans.
+  - Still confirmed, as planned for the audit: the Dart (901) and the
+    Chrysler 300/300C/300S (361).
+- Nothing else moved.
+  - Among cars present in both scans under the same name, 1,046 changed
+    value (net -$181,095). Of these, 1,042 are the Uconnect and Blazer
+    changes (the 4 Dodge "1500 Pickup" are 2021-23 Rams with the 12"
+    screen).
+  - The other 3 are VIN decodes that arrived and confirmed a gate (Encore
+    and CR-V AWD, Forte Koup), +$100.
+  - No car gained or lost its parts. 2 renames: new PnP decodes (Sierra
+    1500, Outback).
+- Totals: cars 326,017 → 325,953; valued 313,899 → 313,816; total value
+  $59.31M → $59.11M. The rest is lot turnover.

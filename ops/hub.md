@@ -4769,3 +4769,13 @@ The 06:23 scan (run 48486998697, on `d63f0bba0`) published at 07:21 (`de6c41004`
   - Tests: test_parts_gaps ALL PASS, interchange, notable trims, consensus,
     and regress --quick 103/103.
   - Live from the next scan.
+
+## 2026-12-10 12:15 UTC scheduled check: first scan with the Uconnect and Blazer parts fixes
+
+The 10:23 scan (on `45cae64f0`) published at 11:25 (`ab3c84ad9`). All four
+checks passed; details in ops/parts.md.
+- No S-10 Blazer / S-15 Jimmy shows pickup parts, and no S-series VIN
+  carries K5 rows.
+- Every Charger/Challenger/Durango/Ram Uconnect screen is "if equipped":
+  970 cars' values fell, avg $405 → $238.
+- No other car's parts changed.
