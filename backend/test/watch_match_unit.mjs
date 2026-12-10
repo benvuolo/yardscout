@@ -1,6 +1,8 @@
 /* Unit test: server watch matching (src/alerts.js watchMatches) follows the
  * app's rule — contains OR canonical-equal — and drops a leading own make.
  * Run: node test/watch_match_unit.mjs */
+import fs from 'node:fs';
+import vm from 'node:vm';
 import { watchMatches } from '../src/alerts.js';
 
 let failures = 0;
@@ -55,6 +57,127 @@ check('car-screen watch from a yard spelling matches the canonical car (Ram1500)
 check('parts-tab watch with the generation years matches inside them', watchMatches(w('Honda', 'Accord', { year_min: 1994, year_max: 1997 }), car('Honda', 'Accord', 1996)));
 check('parts-tab watch with the generation years does not match outside them', !watchMatches(w('Honda', 'Accord', { year_min: 1994, year_max: 1997 }), car('Honda', 'Accord', 2001)));
 check('a next-one watch does not match a different model at the same yard', !watchMatches(w('BMW', 'X5'), car('BMW', 'X3')));
+
+// 2026-12-10 (owner): Ram is a make of its own from the 2011 model year, but
+// 2011–12 Ram VINs say Dodge, so many yards list "Dodge / Ram 1500" (and a few
+// list later Ram trucks that way). A watch under make Ram reads those as
+// Ram "1500"; Dodge Rams before 2011 stay Dodge. Each case runs through the
+// server (alerts.js watchMatches) AND the real app copy (docs/app.js
+// watchlistMatches, loaded below), which must agree.
+const APP = process.env.APP_JS || new URL('../../docs/app.js', import.meta.url);
+const appLines = fs.readFileSync(APP, 'utf8').split('\n');
+const appFn = (name) => {   // top-level function: "function NAME(" to the next column-0 "}"
+  const i = appLines.findIndex((l) => l.startsWith(`function ${name}(`));
+  const j = appLines.findIndex((l, k) => k > i && l === '}');
+  if (i < 0 || j < 0) throw new Error('app.js: missing function ' + name);
+  return appLines.slice(i, j + 1).join('\n');
+};
+const appConst = (name) => {   // top-level const: one line, or a block to the next column-0 "};" / "];"
+  const i = appLines.findIndex((l) => l.startsWith(`const ${name} = `));
+  if (i < 0) throw new Error('app.js: missing const ' + name);
+  if (/;\s*$/.test(appLines[i])) return appLines[i];
+  const j = appLines.findIndex((l, k) => k > i && (l === '};' || l === '];'));
+  return appLines.slice(i, j + 1).join('\n');
+};
+const appMatcherSrc = [
+  ...['MODEL_ALIASES', 'MODEL_RENAMES_2026_10', 'MAKE_ALIASES', 'TRIM_ALIASES', 'RAM_BRAND_FIRST_YEAR'].map(appConst),
+  ...['canonicalMake', 'canonicalModel', 'haversineMiles', 'trimTokens', 'tokensContain', 'trimQueryVariants',
+    'trimFilterMatches', 'vpicFilterMatches', 'ramBrandModel', 'watchlistMatchesAs', 'watchlistMatches'].map(appFn),
+];
+const appCtx = vm.createContext({});
+vm.runInContext([...appMatcherSrc, 'globalThis.__match = watchlistMatches;'].join('\n'), appCtx);
+const appMatches = appCtx.__match;
+
+// watch {make, model, yrMin, yrMax, lat, lng, radius, drive, trim}; car [make, model, year, vpic]
+// with vpic = [trim, trimQuality, series, driveType] as the shards carry it.
+const asServerWatch = (x) => ({ make: x.make, model: x.model, year_min: x.yrMin, year_max: x.yrMax,
+  lat: x.lat, lng: x.lng, radius_mi: x.radius, drive_filter: x.drive, trim_filter: x.trim });
+const asAppWatch = (x) => ({ make: x.make, model: x.model, yrMin: x.yrMin, yrMax: x.yrMax,
+  lat: x.lat, lng: x.lng, radiusMi: x.radius, driveFilter: x.drive, trimFilter: x.trim });
+const asServerCar = ([make, model, year, vpic]) => ({ make, model, year, lat: 40, lng: -111, vpic: vpic || null });
+const asAppCar = ([make, model, year, vpic]) => ({ make, model, year, lat: 40, lng: -111,
+  vpicTrim: vpic?.[0], vpicTrimQuality: vpic?.[1], vpicSeries: vpic?.[2], vpicDriveType: vpic?.[3] });
+const RAM = { make: 'Ram', model: '1500' };
+const RAM_CASES = [
+  ['Ram / 1500 watch, 2011 Dodge "Ram 1500"', RAM, ['Dodge', 'Ram 1500', 2011], true],
+  ['Ram / 1500 watch, 2012 Dodge "Ram 1500"', RAM, ['Dodge', 'Ram 1500', 2012], true],
+  ['Ram / 1500 watch, 2014 Dodge "Ram 1500" (the yard still says Dodge)', RAM, ['Dodge', 'Ram 1500', 2014], true],
+  ['Ram / 1500 watch, 2011 Dodge "Ram 1500 Diesel"', RAM, ['Dodge', 'Ram 1500 Diesel', 2011], true],
+  ['Ram / 1500 watch, 2011 Dodge "Ram1500" (yard spelling)', RAM, ['Dodge', 'Ram1500', 2011], true],
+  ['Ram / "Ram 1500" watch (own make in the model), 2011 Dodge "Ram 1500"', { make: 'Ram', model: 'Ram 1500' }, ['Dodge', 'Ram 1500', 2011], true],
+  ['RAM (capitals) / 1500 watch, 2011 Dodge "Ram 1500"', { make: 'RAM', model: '1500' }, ['Dodge', 'Ram 1500', 2011], true],
+  ['Ram / 1500 watch, 2010 Dodge "Ram 1500" (still a Dodge)', RAM, ['Dodge', 'Ram 1500', 2010], false],
+  ['Ram / 1500 watch, 2011 Dodge "Ram 2500"', RAM, ['Dodge', 'Ram 2500', 2011], false],
+  ['Ram / 1500 watch, 2011 Dodge listed just "Ram" (series unknown)', RAM, ['Dodge', 'Ram', 2011], false],
+  ['Ram any-model watch, 2011 Dodge "Ram Pickup"', { make: 'Ram', model: '' }, ['Dodge', 'Ram Pickup', 2011], true],
+  ['Ram any-model watch, 2012 Dodge listed just "Ram"', { make: 'Ram', model: '' }, ['Dodge', 'Ram', 2012], true],
+  ['Ram any-model watch, 2010 Dodge "Ram 2500"', { make: 'Ram', model: '' }, ['Dodge', 'Ram 2500', 2010], false],
+  ['Ram any-model watch, 2011 Dodge Charger', { make: 'Ram', model: '' }, ['Dodge', 'Charger', 2011], false],
+  ['Ram any-model watch, 2011 Dodge "Rampage" (not a Ram)', { make: 'Ram', model: '' }, ['Dodge', 'Rampage', 2011], false],
+  ['Ram any-model watch, 2011 Chrysler "Ram 1500" (only Dodge is read as Ram)', { make: 'Ram', model: '' }, ['Chrysler', 'Ram 1500', 2011], false],
+  ['Ram / C/V watch, 2012 Dodge "Ram C/V"', { make: 'Ram', model: 'C/V' }, ['Dodge', 'Ram C/V', 2012], true],
+  ['Ram / ProMaster City watch, 2017 Dodge "Ram Promaster City"', { make: 'Ram', model: 'ProMaster City' }, ['Dodge', 'Ram Promaster City', 2017], true],
+  ['Ram / 1500 watch for 2013–2018, 2011 Dodge "Ram 1500" (outside its years)', { ...RAM, yrMin: 2013, yrMax: 2018 }, ['Dodge', 'Ram 1500', 2011], false],
+  ['Ram / 1500 watch for 2009–2012, 2011 Dodge "Ram 1500" (inside its years)', { ...RAM, yrMin: 2009, yrMax: 2012 }, ['Dodge', 'Ram 1500', 2011], true],
+  ['Ram / 1500 watch within 50 mi of Austin, 2011 Dodge "Ram 1500" in Utah', { ...RAM, lat: 30, lng: -97, radius: 50 }, ['Dodge', 'Ram 1500', 2011], false],
+  ['Ram / 1500 4x4-only watch, 2011 Dodge "Ram 1500" decoded 4WD', { ...RAM, drive: '4x4' }, ['Dodge', 'Ram 1500', 2011, ['SLT', 'usable', '', '4WD']], true],
+  ['Ram / 1500 4x4-only watch, 2011 Dodge "Ram 1500" decoded RWD', { ...RAM, drive: '4x4' }, ['Dodge', 'Ram 1500', 2011, ['ST', 'usable', '', 'RWD']], false],
+  ['Ram / 1500 Laramie watch, 2012 Dodge "Ram 1500" decoded Laramie', { ...RAM, trim: 'Laramie' }, ['Dodge', 'Ram 1500', 2012, ['Laramie', 'usable', '', '4WD']], true],
+  ['Ram / 1500 Laramie watch, 2012 Dodge "Ram 1500" decoded ST', { ...RAM, trim: 'Laramie' }, ['Dodge', 'Ram 1500', 2012, ['ST', 'usable', '', '4WD']], false],
+  // unchanged paths, both copies
+  ['Dodge / "Ram 1500" watch, 2011 Dodge "Ram 1500" (as before)', { make: 'Dodge', model: 'Ram 1500' }, ['Dodge', 'Ram 1500', 2011], true],
+  ['Dodge / "Ram 1500" watch, 2011 Ram "1500" (as before)', { make: 'Dodge', model: 'Ram 1500' }, ['Ram', '1500', 2011], true],
+  ['Dodge / "Ram 1500" watch, 2008 Dodge "Ram 1500" (as before)', { make: 'Dodge', model: 'Ram 1500' }, ['Dodge', 'Ram 1500', 2008], true],
+  ['Ram / 1500 watch, 2015 Ram "1500" (as before)', RAM, ['Ram', '1500', 2015], true],
+  ['Ram any-model watch, 2011 Ram "Dakota" (as before)', { make: 'Ram', model: '' }, ['Ram', 'Dakota', 2011], true],
+  ['Dodge / Charger watch, 2011 Dodge Charger (as before)', { make: 'Dodge', model: 'Charger' }, ['Dodge', 'Charger', 2011], true],
+  ['Chevrolet / Silverado watch, a Silverado 1500 (as before)', { make: 'Chevrolet', model: 'Silverado' }, ['Chevrolet', 'Silverado 1500', 2008], true],
+  ['Toyota / "Scion tC" watch, Scion tC (as before)', { make: 'Toyota', model: 'Scion tC' }, ['Scion', 'tC', 2008], true],
+  ['Toyota / 4Runner 1996–2002 watch, a 2005 4Runner (as before)', { make: 'Toyota', model: '4Runner', yrMin: 1996, yrMax: 2002 }, ['Toyota', '4Runner', 2005], false],
+  ['Ford / Ranger watch, a Mazda B3000 (as before)', { make: 'Ford', model: 'Ranger' }, ['Mazda', 'B3000', 2008], false],
+  // a yard that leaves the make blank (5 cars on 2026-12-10): the app used to
+  // match them to every any-model watch; the server never did
+  ['Toyota any-model watch, a car with no make', { make: 'Toyota', model: '' }, ['', 'Camry', 2008], false],
+  ['Ram any-model watch, a 2010 car with no make', { make: 'Ram', model: '' }, ['', 'Challenger', 2010], false],
+  ['Dodge / Challenger watch, a car with no make (as before)', { make: 'Dodge', model: 'Challenger' }, ['', 'Challenger', 2010], false],
+];
+for (const [name, x, c, want] of RAM_CASES) {
+  check(`server: ${name} → ${want ? 'match' : 'no match'}`, watchMatches(asServerWatch(x), asServerCar(c)) === want);
+  check(`app:    ${name} → ${want ? 'match' : 'no match'}`, appMatches(asAppWatch(x), asAppCar(c)) === want);
+}
+// The two copies of the rule stay the same text.
+const srvLines = fs.readFileSync(new URL('../src/alerts.js', import.meta.url), 'utf8').split('\n');
+const ruleLines = (lines) => lines.filter((l) => /^const RAM_BRAND_FIRST_YEAR = |^ {2}const m = \/\^ram/.test(l));
+check('server and app share RAM_BRAND_FIRST_YEAR and the "Ram …" pattern',
+  ruleLines(srvLines).length === 2 && JSON.stringify(ruleLines(srvLines)) === JSON.stringify(ruleLines(appLines)));
+
+// The app's browser notifications fire for any match not yet marked seen, so
+// the Dodge-listed Ram trucks already on the lots are marked seen once
+// (ramBrandSeed, the real code) instead of notifying one by one. A truck that
+// landed this week, and every other match, is left to notify as before.
+const seedCtx = vm.createContext({});
+vm.runInContext([...appMatcherSrc, appConst('RAM_BRAND_SEED_KEY'), appFn('ramBrandSeed'),
+  'let liveComplete = false;',
+  'const localStorage = { m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); } };',
+  'function isNewArrival(v) { return !!v.landedThisWeek; }',
+  'globalThis.__seed = { ramBrandSeed, localStorage, RAM_BRAND_SEED_KEY, setComplete(x) { liveComplete = x; } };',
+].join('\n'), seedCtx);
+const S = seedCtx.__seed;
+const akey = (v) => `${v.id}:${v.year}:${v.make}:${v.model}`;
+const oldDodge = { id: 1, year: 2011, make: 'Dodge', model: 'Ram 1500' };
+const newDodge = { id: 2, year: 2012, make: 'Dodge', model: 'Ram 1500', landedThisWeek: true };
+const ramFiled = { id: 3, year: 2015, make: 'Ram', model: '1500' };
+const oldDodge2 = { id: 4, year: 2014, make: 'Dodge', model: 'Ram 1500' };
+const hitsFor = (hits) => [{ entry: { make: 'Ram', model: '1500' }, hits }, { entry: { make: 'Dodge', model: 'Ram 1500' }, hits: [oldDodge] }];
+let al = {};
+check('seed (radius shards only): marks the old Dodge-listed Ram truck seen', S.ramBrandSeed(hitsFor([oldDodge, newDodge, ramFiled]), al) === 1 && !!al[akey(oldDodge)]);
+check('seed: leaves the truck that landed this week and the Ram-filed one to notify', !al[akey(newDodge)] && !al[akey(ramFiled)]);
+check('seed: not finished until the whole scan is in', S.localStorage.getItem(S.RAM_BRAND_SEED_KEY) === null);
+S.setComplete(true);
+check('seed (whole scan): marks the next old one and finishes', S.ramBrandSeed(hitsFor([oldDodge, oldDodge2, newDodge]), al) === 1
+  && !!al[akey(oldDodge2)] && S.localStorage.getItem(S.RAM_BRAND_SEED_KEY) !== null);
+const later = { id: 5, year: 2013, make: 'Dodge', model: 'Ram 2500' };
+check('seed: runs once; a later Dodge-listed truck notifies as usual', S.ramBrandSeed([{ entry: { make: 'Ram', model: '' }, hits: [later] }], al) === 0 && !al[akey(later)]);
 
 console.log(failures ? `\n${failures} FAILURES` : '\nALL PASS');
 process.exit(failures ? 1 : 0);

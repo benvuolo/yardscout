@@ -1602,9 +1602,11 @@ Still open (no rename made, PnP's name stays):
   PnP lists no 2013+ truck under Dodge. Other yards list 2011-12 trucks both
   ways (2011 1D7: 51 Dodge "Ram 1500", 35 Ram "1500"). Left as Dodge. Their
   parts rows are the same under either name (32 of 32 unchanged since 12-08).
-  Watches: a Dodge "Ram 1500" watch already matches Ram "1500" cars, but a
-  make-Ram "1500" watch does not match Dodge "Ram 1500"; asked the owner
-  whether Ram watches should see 2011-12 Dodge Ram trucks (hub).
+  Watches: a Dodge "Ram 1500" watch already matches Ram "1500" cars. ~~A
+  make-Ram "1500" watch does not match Dodge "Ram 1500"~~ done 2026-12-10
+  (owner: "Yes, make Ram watches match 2011–12 Dodge Ram trucks"): a watch
+  under make Ram also reads a Dodge "Ram …" car from 2011 on as Ram, in the
+  Worker and the app (`ramBrandModel`, ops/hub.md 12-10). Names unchanged.
   The VINs did support two PnP van names (PARTS_GAPS §23.7): the 2012 Dodge
   "Ram Van" (4, VIN: DODGE "Ram" Cargo Van) is now Dodge "Ram C/V", and Ram
   "TRADESMAN" (4, VIN: RAM "Cargo Van") is now "C/V" (`PNP_MERGE_LABELS`
@@ -1643,3 +1645,17 @@ and was published at 02:23 (`b4592bf50`). Results:
     writes it.
   - E2E test: PnP-style "F250" and "F 350".
   - Live from the next scan, about 05:23 UTC.
+
+## 2026-12-10 (hub) Open: 5 cars published with no make
+
+Found while checking the Ram watch change. The 02:23 scan publishes 5 cars
+with an empty make:
+- Kiker's U-Pull-It - Pensacola: 2010 "Challenger", 1989 "Firebird", 2008
+  "Aspen";
+- Utah Pic-A-Part - Ogden: a 1986 "Honda" (the make sits in the model) and a
+  1992 car with no make or model.
+The app used to count them as hits for every any-model watch; that is fixed
+in the matcher (hub, same commit). They still show in the feed with no
+make. Not changed here: Kiker's and Utah Pic-A-Part adapters need a look,
+e.g. take the make from the VIN decode, or from a model that is itself a
+make, as for Ogden's "Honda". Data workstream's call.

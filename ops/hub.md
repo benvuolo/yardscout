@@ -4597,3 +4597,55 @@ scan on `64a4d7c8c`, published 02:23):
 - Missed and fixed: 164 F-250/F-350 Super Duty names. PnP spells those
   labels differently from ours, so they were never stamped at ingest. Live
   from about 05:23 UTC.
+
+12-10, owner: "Yes, make Ram watches match 2011–12 Dodge Ram trucks". Done:
+- What changed: a watch under make Ram now also matches a Dodge "Ram …"
+  car from 2011 on, read as Ram (Dodge "Ram 1500" counts as Ram "1500").
+  - The rule is the same in the Worker (push, email, recaps) and the app:
+    `ramBrandModel` in backend/src/alerts.js and docs/app.js.
+  - It only adds matches. Dodge watches are unchanged, and Dodge Rams before
+    2011 stay Dodge.
+  - No saved watch was edited (rule 6).
+- Went past 2011–12 on purpose: 27 Ram trucks from 2013–18 are also listed
+  under Dodge (15 at Trusty Pick-A-Part, 3 at Eichelberger's, 3 at Standard
+  Toronto). Their VINs say RAM, so Ram watches now see them too.
+- Effect on the 12-10 02:23 scan (server and app agree):
+
+  | Watch | Before | After |
+  |---|---|---|
+  | Ram, any model | 583 | 764 |
+  | Ram "1500" | 407 | 553 |
+  | Ram "1500", 2011–12 | 96 | 219 |
+  | Dodge, any model / Dodge "Ram 1500" | unchanged | unchanged |
+- Basis for 2011:
+  - yards file no 2010 truck under Ram (0 of 92 2010 trucks), but 50 of
+    147 2011 trucks;
+  - Wikipedia's Ram pickup page says "marketed as the Dodge Ram until 2010"
+    and gives no model year, so it is not cited as proof.
+- App notifications: browser notifications fire for any match not yet
+  marked seen, so a desktop Ram watcher would have got one alert per old
+  Dodge-listed truck. Measured: 22 at once for a Ram "1500" watch within
+  250 mi of Caldwell, ID. A one-time pass (`ramBrandSeed`) marks the ones
+  already on the lots as seen, and trucks that landed this week still
+  notify. Pushes and email recaps only ever cover real arrivals, so they
+  needed nothing.
+- Also fixed: the app counted 5 cars with no make (Kiker's, Utah Pic-A-Part
+  Ogden) as hits for every any-model watch; the server never did. Data
+  side noted in ops/data.md.
+- When it reaches people:
+  - pushes, emails and recaps: as soon as the Worker deploys;
+  - the website: on the Pages deploy;
+  - the phone apps' own match list (Alerts tab): with the next store
+    release, since the apps bundle docs/ at build time (needs the owner's
+    "ship"). Until then, the apps' Ram pushes are right but their list lags.
+- Tests:
+  - backend/test/watch_match_unit.mjs: 125 checks; 38 cases each run
+    through the server and the real app code, plus the seed;
+  - the real app was driven in Chromium on the 12-10 data;
+  - sw.js jh-v231.
+- Suggestions, not built:
+  - a Ram "Dakota" watch misses the nine 2011 Dodge Dakotas, and a Dodge
+    "Dakota" watch misses the nine Ram Dakotas (yards split the 2011
+    Dakota 9/9);
+  - a watch made from a car listed as Dodge "Ram" (model just "Ram") misses
+    every Ram-filed truck.

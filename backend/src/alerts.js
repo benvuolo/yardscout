@@ -656,8 +656,32 @@ function watchMakeLow(w) {
   return MAKE_IN_MODEL.has(first) ? first : canonMakeLow(w.make);
 }
 
+/* Ram trucks a yard lists under Dodge (owner, 2026-12-10). Ram is a make of
+ * its own here from the 2011 model year (yards file no 2010 truck under Ram),
+ * but 2011–12 Ram VINs still say Dodge, so vPIC and many yards list those
+ * trucks as Dodge "Ram 1500"; a few yards list later ones that way too. A
+ * watch under make Ram also reads such a car as Ram "1500". Dodge Rams before
+ * 2011 stay Dodge. The other direction (a Dodge "Ram 1500" watch, a car filed
+ * under Ram) already matches via MAKE_IN_MODEL.
+ * Returns the car's model without "Ram", or null when the rule doesn't apply.
+ * Mirrored by ramBrandModel() in docs/app.js; keep the two identical. */
+const RAM_BRAND_FIRST_YEAR = 2011;
+function ramBrandModel(w, v) {
+  if (!(v.year >= RAM_BRAND_FIRST_YEAR)) return null;
+  const m = /^ram(?![a-z])[\s-]*(.*)$/i.exec(String(v.model || '').trim());
+  if (!m || canonMakeLow(w.make) !== 'ram' || canonMakeLow(v.make) !== 'dodge') return null;
+  return m[1] || String(v.model).trim();
+}
+
 export function watchMatches(w, v) {
-  if (w.make && canonMakeLow(v.make) !== canonMakeLow(w.make) && canonMakeLow(v.make) !== watchMakeLow(w)) return false;
+  if (watchMatchesAs(w, v, v.make, v.model)) return true;
+  const ram = ramBrandModel(w, v);
+  return ram !== null && watchMatchesAs(w, v, 'Ram', ram);
+}
+
+/* One pass of the rule, with the car read as make/model. */
+function watchMatchesAs(w, v, make, model) {
+  if (w.make && canonMakeLow(make) !== canonMakeLow(w.make) && canonMakeLow(make) !== watchMakeLow(w)) return false;
   // Same rule as the app's watchlistMatches (docs/app.js): the yard's model
   // CONTAINS the watched name, or the canonical names are equal. The server
   // used to require equality only, so a "Silverado" watch lit up 3,654 trucks
@@ -666,9 +690,9 @@ export function watchMatches(w, v) {
     let wm = watchModelLow(w.make, w.model);
     // "Scion tC" under a Toyota watch vs a car now filed as Scion / tC.
     const first = wm.split(/\s+/)[0];
-    if (MAKE_IN_MODEL.has(first) && canonMakeLow(v.make) === first) wm = wm.slice(first.length).trim() || wm;
-    const raw = String(v.model || '').toLowerCase().includes(wm);
-    if (!raw && canonModelLow(v.make, v.model) !== canonModelLow(w.make, wm)) return false;
+    if (MAKE_IN_MODEL.has(first) && canonMakeLow(make) === first) wm = wm.slice(first.length).trim() || wm;
+    const raw = String(model || '').toLowerCase().includes(wm);
+    if (!raw && canonModelLow(make, model) !== canonModelLow(w.make, wm)) return false;
   }
   if (w.year_min && (!v.year || v.year < w.year_min)) return false;
   if (w.year_max && (!v.year || v.year > w.year_max)) return false;
