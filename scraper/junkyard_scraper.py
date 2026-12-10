@@ -494,7 +494,7 @@ UNOBTANIUM_DB = {
             {"name": "Rear E-Locker Actuator Motor", "rarity": "Legendary", "low": 250, "high": 500, "cost": 15, "option": True, "drive": ["4wd"]},
             {"name": "TRD Pro Grille", "rarity": "Legendary", "low": 300, "high": 600, "cost": 40, "yr_min": 2014},
             {"name": "KDSS Sway Bar Actuators", "rarity": "Legendary", "low": 200, "high": 500, "cost": 20, "yr_min": 2003, "yr_max": 2009},
-            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 400, "high": 800, "cost": 60, "yr_min": 2014},
+            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 400, "high": 800, "cost": 60, "yr_min": 2014, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Rare", "low": 80, "high": 200, "cost": 20, "yr_max": 2009},
             {"name": "Roof Rack Crossbars", "rarity": "Rare", "low": 84, "high": 250, "cost": 20},
             {"name": "Transfer Case Shift Motor", "rarity": "Epic", "low": 90, "high": 200, "cost": 15},
@@ -508,7 +508,7 @@ UNOBTANIUM_DB = {
         "year_range": (1995, 2024),
         "top_parts": [
             {"name": "TRD Pro Grille", "rarity": "Legendary", "low": 200, "high": 450, "cost": 30, "yr_min": 2016},
-            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 350, "high": 700, "cost": 50, "yr_min": 2016},
+            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 350, "high": 700, "cost": 50, "yr_min": 2016, "option": True},
             {"name": "OEM Fender Flares (color-matched)", "rarity": "Epic", "low": 200, "high": 500, "cost": 30, "yr_min": 2016},
             {"name": "TRD Skid Plate", "rarity": "Epic", "low": 150, "high": 350, "cost": 25, "yr_min": 2005},
             {"name": "Tailgate (clean)", "rarity": "Rare", "low": 150, "high": 400, "cost": 30},
@@ -520,14 +520,14 @@ UNOBTANIUM_DB = {
         "make": "Toyota",
         "year_range": (2000, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 300, "high": 600, "cost": 50, "yr_min": 2018},
+            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 300, "high": 600, "cost": 50, "yr_min": 2018, "option": True},
             {"name": "TRD Pro Grille", "rarity": "Epic", "low": 200, "high": 400, "cost": 30, "yr_min": 2014},
             # Tow mirrors (all entries below, every truck/van line) are a towing-package
             # option — never standard equipment, never VIN-decodable, and present on maybe a
             # third of trucks. Option flag = honest 'if equipped'.
             {"name": "Power Fold Tow Mirrors (pair)", "rarity": "Rare", "low": 300, "high": 420, "cost": 30, "yr_min": 2007, "option": True},  # new quality aftermarket pairs ~$400-450 — 80% ceiling (2026-09)
             {"name": "Tailgate (w/ camera)", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "yr_min": 2014},
-            {"name": "JBL Speakers + Amp", "rarity": "Rare", "low": 150, "high": 350, "cost": 25},
+            {"name": "JBL Speakers + Amp", "rarity": "Rare", "low": 150, "high": 350, "cost": 25, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Rare", "low": 70, "high": 170, "cost": 20, "yr_max": 2013},  # new DEPO/TYC pairs ~$110-160 — 80% ceiling (2026-09)
         ],
     },
@@ -559,8 +559,8 @@ UNOBTANIUM_DB = {
         "make": "Toyota",
         "year_range": (1997, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 40, "yr_min": 2018},
-            {"name": "BSM Side Mirror (heated, power fold)", "rarity": "Uncommon", "low": 75, "high": 150, "cost": 15, "yr_min": 2012},  # new aftermarket BSM-capable units ~$140-180 each — 80% ceiling (2026-09)
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 40, "yr_min": 2018, "option": True},
+            {"name": "BSM Side Mirror (heated, power fold)", "rarity": "Uncommon", "low": 75, "high": 150, "cost": 15, "yr_min": 2012, "option": True},  # new aftermarket BSM-capable units ~$140-180 each — 80% ceiling (2026-09)
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 20, "yr_max": 2017},
         ],
     },
@@ -569,10 +569,10 @@ UNOBTANIUM_DB = {
         "make": "Toyota",
         "year_range": (1998, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 35, "yr_min": 2020},
-            {"name": "Steering Wheel (leather, w/ controls)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 10, "yr_min": 2009},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 35, "yr_min": 2020, "option": True},
+            {"name": "Steering Wheel (leather, w/ controls)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 10, "yr_min": 2009, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 20, "yr_max": 2019},
-            {"name": "Entune / Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "yr_min": 2014, "yr_max": 2019},
+            {"name": "Entune / Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "yr_min": 2014, "yr_max": 2019, "option": True},
         ],
     },
     "sienna": {
@@ -617,7 +617,7 @@ UNOBTANIUM_DB = {
         "make": "Toyota",
         "year_range": (1996, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 40, "yr_min": 2019},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 40, "yr_min": 2019, "option": True},
         ],
     },
     "fj cruiser": {
@@ -648,8 +648,8 @@ UNOBTANIUM_DB = {
         "make": "Toyota",
         "year_range": (1995, 2022),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 40, "yr_min": 2019},
-            {"name": "JBL Speaker System", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 15},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 40, "yr_min": 2019, "option": True},
+            {"name": "JBL Speaker System", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 15, "option": True},
             {"name": "Heated/Cooled Seat Module", "rarity": "Rare", "low": 75, "high": 200, "cost": 10, "yr_min": 2005},
         ],
     },
@@ -668,8 +668,8 @@ UNOBTANIUM_DB = {
         "make": "Lexus",
         "year_range": (1999, 2024),
         "top_parts": [
-            {"name": "Mark Levinson Amp/Speakers", "rarity": "Rare", "low": 150, "high": 350, "cost": 25},
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 40, "yr_min": 2016},
+            {"name": "Mark Levinson Amp/Speakers", "rarity": "Rare", "low": 150, "high": 350, "cost": 25, "option": True},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 40, "yr_min": 2016, "option": True},
         ],
     },
     "gx": {
@@ -679,7 +679,7 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "KDSS Hydraulic Actuators", "rarity": "Legendary", "low": 300, "high": 700, "cost": 30, "yr_min": 2010},
             {"name": "Center Diff Lock Actuator", "rarity": "Epic", "low": 100, "high": 250, "cost": 10},
-            {"name": "Mark Levinson Amp/Speakers", "rarity": "Rare", "low": 150, "high": 350, "cost": 25},
+            {"name": "Mark Levinson Amp/Speakers", "rarity": "Rare", "low": 150, "high": 350, "cost": 25, "option": True},
         ],
     },
     # Key must be "lexus is" — short "is" matches inside "Nissan", "Isuzu", etc.
@@ -689,7 +689,7 @@ UNOBTANIUM_DB = {
         "year_range": (2001, 2024),
         "top_parts": [
             {"name": "F-Sport Brake Calipers", "rarity": "Epic", "low": 200, "high": 450, "cost": 30, "trim": ["F Sport", "F-Sport", "350", "500"]},
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 40, "yr_min": 2014},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 40, "yr_min": 2014, "option": True},
             # Base cars pre-2014 previously had zero un-gated parts.
             {"name": "Headlights (clear pair)", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 22, "yr_max": 2013},
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
@@ -703,8 +703,8 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "Si/Type R Seats (pair)", "rarity": "Epic", "low": 300, "high": 700, "cost": 50, "trim": ["Si", "Type R", "Type-R"]},
             {"name": "Si Front Lip (OEM)", "rarity": "Rare", "low": 75, "high": 175, "cost": 12, "trim": ["Si"]},
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 35, "yr_min": 2016},
-            {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "yr_min": 2016},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 35, "yr_min": 2016, "option": True},
+            {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "yr_min": 2016, "option": True},
             {"name": "Power Side Mirror (heated)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 30, "yr_min": 2006},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 22, "yr_max": 2015},
             {"name": "Instrument Cluster", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 18},
@@ -716,9 +716,9 @@ UNOBTANIUM_DB = {
         "make": "Honda",
         "year_range": (1998, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 300, "high": 550, "cost": 40, "yr_min": 2018},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 300, "high": 550, "cost": 40, "yr_min": 2018, "option": True},
             {"name": "Sport Front Lip", "rarity": "Rare", "low": 75, "high": 200, "cost": 12, "trim": ["Sport"]},
-            {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "yr_min": 2013},
+            {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "yr_min": 2013, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 25, "yr_max": 2017},
             {"name": "Power Window Master Switch", "rarity": "Uncommon", "low": 35, "high": 110, "cost": 18},
             {"name": "Gauge Cluster / IPC", "rarity": "Uncommon", "low": 55, "high": 160, "cost": 20},
@@ -730,7 +730,7 @@ UNOBTANIUM_DB = {
         "year_range": (1997, 2024),
         "top_parts": [
             {"name": "1st Gen Picnic Table", "rarity": "Legendary", "low": 100, "high": 300, "cost": 10, "yr_max": 2001},
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 40, "yr_min": 2017},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 40, "yr_min": 2017, "option": True},
         ],
     },
     "odyssey": {
@@ -837,8 +837,8 @@ UNOBTANIUM_DB = {
         "make": "Jeep",
         "year_range": (1993, 2024),
         "top_parts": [
-            {"name": "Transfer Case Shift Motor", "rarity": "Rare", "low": 75, "high": 200, "cost": 10},
-            {"name": "Heated Leather Seats (pair)", "rarity": "Rare", "low": 150, "high": 350, "cost": 30, "yr_min": 1999},
+            {"name": "Transfer Case Shift Motor", "rarity": "Rare", "low": 75, "high": 200, "cost": 10, "drive": ["4wd", "awd"]},
+            {"name": "Heated Leather Seats (pair)", "rarity": "Rare", "low": 150, "high": 350, "cost": 30, "yr_min": 1999, "option": True},
             # Quadra-Lift air is optional on most Grand Cherokee trims.
             {"name": "Air Suspension Compressor", "rarity": "Rare", "low": 100, "high": 250, "cost": 15, "yr_min": 2005, "option": True},
         ],
@@ -867,7 +867,7 @@ UNOBTANIUM_DB = {
             # Power-retract boards std only on Limited/Platinum-tier trims, optional elsewhere
             # (same for every power-board entry below).
             {"name": "Power Retractable Running Boards", "rarity": "Epic", "low": 300, "high": 700, "cost": 40, "yr_min": 2015, "option": True},
-            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 300, "high": 600, "cost": 50, "yr_min": 2015},
+            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 300, "high": 600, "cost": 50, "yr_min": 2015, "option": True},
             {"name": "Power-Fold Tow Mirrors (pair)", "rarity": "Epic", "low": 250, "high": 550, "cost": 40, "yr_min": 2004, "option": True},
             {"name": "Raptor Grille", "rarity": "Legendary", "low": 200, "high": 500, "cost": 25, "trim": ["Raptor"]},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 20, "yr_max": 2014},
@@ -900,7 +900,7 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "Recaro Seats (PP/GT350)", "rarity": "Epic", "low": 500, "high": 1200, "cost": 75, "yr_min": 2012, "trim": ["GT350", "GT500", "Shelby", "Mach 1"], "option": True},
             {"name": "GT Brembo Calipers (set)", "rarity": "Epic", "low": 300, "high": 600, "cost": 50, "yr_min": 2007, "trim": ["GT"]},
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "yr_min": 2015},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "yr_min": 2015, "option": True},
         ],
     },
     # --- CHEVY ---
@@ -910,7 +910,7 @@ UNOBTANIUM_DB = {
         "year_range": (1999, 2024),
         "top_parts": [
             {"name": "Power Retractable Running Boards", "rarity": "Epic", "low": 250, "high": 600, "cost": 35, "yr_min": 2014, "option": True},
-            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 300, "high": 600, "cost": 50, "yr_min": 2019},
+            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 300, "high": 600, "cost": 50, "yr_min": 2019, "option": True},
             {"name": "Power-Fold Tow Mirrors (pair)", "rarity": "Epic", "low": 300, "high": 600, "cost": 30, "yr_min": 2007, "option": True},
             {"name": "MultiPro Tailgate Steps", "rarity": "Epic", "low": 200, "high": 500, "cost": 30, "yr_min": 2019},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 20, "yr_max": 2018},
@@ -946,7 +946,7 @@ UNOBTANIUM_DB = {
             {"name": "LS1 Intake + Accessories", "rarity": "Rare", "low": 100, "high": 300, "cost": 30, "yr_min": 1998, "yr_max": 2002, "trim": ["SS", "Z28"]},
             {"name": "SS Brembo Calipers (set)", "rarity": "Epic", "low": 300, "high": 600, "cost": 50, "trim": ["SS", "ZL1", "Z28", "1LE"]},
             {"name": "Recaro Seats (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 60, "trim": ["SS", "ZL1", "1LE"], "option": True},
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 400, "cost": 40, "yr_min": 2016},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 400, "cost": 40, "yr_min": 2016, "option": True},
         ],
     },
     # --- DODGE/RAM ---
@@ -955,7 +955,7 @@ UNOBTANIUM_DB = {
         "make": "Ram",
         "year_range": (1994, 2024),
         "top_parts": [
-            {"name": "12\" Uconnect Touchscreen", "rarity": "Epic", "low": 400, "high": 800, "cost": 50, "yr_min": 2019},
+            {"name": "12\" Uconnect Touchscreen", "rarity": "Epic", "low": 400, "high": 800, "cost": 50, "yr_min": 2019, "option": True},
             {"name": "Power-Fold Tow Mirrors (pair)", "rarity": "Epic", "low": 250, "high": 500, "cost": 35, "yr_min": 2009, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 25, "yr_max": 2008},
             {"name": "Tailgate (clean)", "rarity": "Rare", "low": 150, "high": 400, "cost": 35},
@@ -1024,7 +1024,7 @@ UNOBTANIUM_DB = {
             {"name": "ST/RS Intercooler", "rarity": "Rare", "low": 60, "high": 160, "cost": 49, "yr_min": 2013, "trim": ["ST", "RS"]},  # cost: median intercooler price across the 30 published yard lists (2026-11-03); the old $95 was one yard's outlier
             {"name": "ST/RS Steering Wheel", "rarity": "Rare", "low": 100, "high": 225, "cost": 37, "yr_min": 2013, "trim": ["ST", "RS"]},
             {"name": "RS Brake Calipers (set)", "rarity": "Epic", "low": 300, "high": 600, "cost": 28, "yr_min": 2016, "trim": ["RS"]},  # RS sold 2016-2018 only
-            {"name": "SYNC 3 Touchscreen (8\")", "rarity": "Rare", "low": 150, "high": 350, "cost": 45, "yr_min": 2015},
+            {"name": "SYNC 3 Touchscreen (8\")", "rarity": "Rare", "low": 150, "high": 350, "cost": 45, "yr_min": 2015, "option": True},
             {"name": "OEM Fog Lights + Bezels", "rarity": "Uncommon", "low": 40, "high": 100, "cost": 22, "yr_min": 2008},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 40, "high": 100, "cost": 35},
         ],
@@ -1034,12 +1034,12 @@ UNOBTANIUM_DB = {
         "make": "Ford",
         "year_range": (2006, 2020),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 45, "yr_min": 2017},
-            {"name": "SYNC 3 Touchscreen (8\")", "rarity": "Rare", "low": 150, "high": 350, "cost": 45, "yr_min": 2016},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 45, "yr_min": 2017, "option": True},
+            {"name": "SYNC 3 Touchscreen (8\")", "rarity": "Rare", "low": 150, "high": 350, "cost": 45, "yr_min": 2016, "option": True},
             {"name": "Sport Twin-Turbo Intercooler", "rarity": "Epic", "low": 100, "high": 250, "cost": 95, "trim": ["Sport"]},
-            {"name": "Power Heated Mirrors (BSM, pair)", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 42, "yr_min": 2013},
+            {"name": "Power Heated Mirrors (BSM, pair)", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 42, "yr_min": 2013, "option": True},
             {"name": "Heated/Cooled Seat Module", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 29, "yr_min": 2013},
-            {"name": "Sony Audio Amp + Speakers", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 44},
+            {"name": "Sony Audio Amp + Speakers", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 44, "option": True},
         ],
     },
     "elantra": {
@@ -1052,8 +1052,8 @@ UNOBTANIUM_DB = {
             {"name": "N/Sport Front Bumper Assembly", "rarity": "Epic", "low": 200, "high": 450, "cost": 73, "yr_min": 2017, "trim": ["N", "Sport", "N Line"]},
             {"name": "N Line Steering Wheel", "rarity": "Rare", "low": 100, "high": 225, "cost": 37, "yr_min": 2017, "trim": ["N", "N Line"]},
             {"name": "Sport/N Rear Spoiler", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 40, "yr_min": 2021, "trim": ["N", "N Line"]},  # 2017-20 Sport sedan had no factory spoiler; std on 2021+ N/N Line
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 400, "cost": 45, "yr_min": 2017},
-            {"name": "Touchscreen Infotainment", "rarity": "Rare", "low": 200, "high": 400, "cost": 60, "yr_min": 2017},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 400, "cost": 45, "yr_min": 2017, "option": True},
+            {"name": "Touchscreen Infotainment", "rarity": "Rare", "low": 200, "high": 400, "cost": 60, "yr_min": 2017, "option": True},
             {"name": "Smart Cruise Radar Module", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 22, "yr_min": 2017},
             {"name": "Wireless Charging Pad Module", "rarity": "Uncommon", "low": 40, "high": 100, "cost": 29, "yr_min": 2019},
         ],
@@ -1069,7 +1069,7 @@ UNOBTANIUM_DB = {
             {"name": "Stow-N-Go 3rd Row Seat", "rarity": "Rare", "low": 100, "high": 250, "cost": 34, "yr_min": 2005},
             {"name": "Rear Entertainment Screen + DVD", "rarity": "Rare", "low": 75, "high": 200, "cost": 60, "yr_min": 2008, "option": True},
             {"name": "Power Sliding Door Cable/Track", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 29},
-            {"name": "Uconnect Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 45, "yr_min": 2011},
+            {"name": "Uconnect Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 45, "yr_min": 2011, "option": True},
         ],
     },
     "sonata": {
@@ -1077,14 +1077,14 @@ UNOBTANIUM_DB = {
         "make": "Hyundai",
         "year_range": (1999, 2023),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 45, "yr_min": 2018},
-            {"name": "Touchscreen Infotainment", "rarity": "Rare", "low": 200, "high": 450, "cost": 60, "yr_min": 2015},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 45, "yr_min": 2018, "option": True},
+            {"name": "Touchscreen Infotainment", "rarity": "Rare", "low": 200, "high": 450, "cost": 60, "yr_min": 2015, "option": True},
             {"name": "Heads-Up Display Module", "rarity": "Epic", "low": 300, "high": 700, "cost": 60, "yr_min": 2020, "trim": ["Limited"]},
             # Sunroof/moonroof entries (here and below): factory option on virtually every
             # non-luxury model, never decodable from the VIN.
             {"name": "Panoramic Sunroof Glass", "rarity": "Rare", "low": 150, "high": 350, "cost": 44, "yr_min": 2011, "option": True},
             # Infinity premium audio started with the 2006 NF Sonata — was claiming 1999+.
-            {"name": "Bose/Infinity Amp + Speakers", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 44, "yr_min": 2006},
+            {"name": "Bose/Infinity Amp + Speakers", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 44, "yr_min": 2006, "option": True},
             {"name": "Smart Cruise Radar Module", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 22, "yr_min": 2018},
             {"name": "Wireless Charging Pad Module", "rarity": "Uncommon", "low": 40, "high": 100, "cost": 29, "yr_min": 2019},
         ],
@@ -1095,9 +1095,9 @@ UNOBTANIUM_DB = {
         "make": "Nissan",
         "year_range": (1998, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "yr_min": 2019},
-            {"name": "Bose Door Speakers + Amp", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 22, "yr_min": 2013},
-            {"name": "Touchscreen / NissanConnect Unit", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 45, "yr_min": 2013},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "yr_min": 2019, "option": True},
+            {"name": "Bose Door Speakers + Amp", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 22, "yr_min": 2013, "option": True},
+            {"name": "Touchscreen / NissanConnect Unit", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 45, "yr_min": 2013, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 45, "high": 130, "cost": 22, "yr_max": 2015},  # 2016+ facelift lamps have their own row (gap curation below)
             {"name": "Blind Spot Radar Module", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 22, "yr_min": 2016},
         ],
@@ -1107,8 +1107,8 @@ UNOBTANIUM_DB = {
         "make": "Nissan",
         "year_range": (1995, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 45, "yr_min": 2016},
-            {"name": "Bose Subwoofer + Amp", "rarity": "Rare", "low": 100, "high": 250, "cost": 35},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 45, "yr_min": 2016, "option": True},
+            {"name": "Bose Subwoofer + Amp", "rarity": "Rare", "low": 100, "high": 250, "cost": 35, "option": True},
             {"name": "Panoramic Sunroof Motor", "rarity": "Rare", "low": 100, "high": 220, "cost": 22, "yr_min": 2009, "option": True},
             # A32/A33 VQ30 era (floor extended from 2000).
             {"name": "Headlights (clear pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 20, "yr_max": 1999},
@@ -1120,9 +1120,9 @@ UNOBTANIUM_DB = {
         "make": "Nissan",
         "year_range": (2000, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 400, "cost": 38, "yr_min": 2020},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 400, "cost": 38, "yr_min": 2020, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 20, "yr_max": 2019},
-            {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 180, "cost": 35, "yr_min": 2013},
+            {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 180, "cost": 35, "yr_min": 2013, "option": True},
         ],
     },
     "impala": {
@@ -1130,10 +1130,10 @@ UNOBTANIUM_DB = {
         "make": "Chevrolet",
         "year_range": (2000, 2020),
         "top_parts": [
-            {"name": "MyLink / Touchscreen Head Unit", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 45, "yr_min": 2014},
-            {"name": "Heated Leather Front Seats (pair)", "rarity": "Rare", "low": 150, "high": 350, "cost": 55, "yr_min": 2006},
+            {"name": "MyLink / Touchscreen Head Unit", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 45, "yr_min": 2014, "option": True},
+            {"name": "Heated Leather Front Seats (pair)", "rarity": "Rare", "low": 150, "high": 350, "cost": 55, "yr_min": 2006, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 45, "high": 120, "cost": 22},
-            {"name": "Amplifier + Door Speakers", "rarity": "Uncommon", "low": 50, "high": 130, "cost": 22},
+            {"name": "Amplifier + Door Speakers", "rarity": "Uncommon", "low": 50, "high": 130, "cost": 22, "option": True},
         ],
     },
     "cruze": {
@@ -1141,7 +1141,7 @@ UNOBTANIUM_DB = {
         "make": "Chevrolet",
         "year_range": (2011, 2019),
         "top_parts": [
-            {"name": "MyLink Touchscreen", "rarity": "Uncommon", "low": 100, "high": 220, "cost": 45, "yr_min": 2013},
+            {"name": "MyLink Touchscreen", "rarity": "Uncommon", "low": 100, "high": 220, "cost": 45, "yr_min": 2013, "option": True},
             {"name": "Turbo Intercooler + Pipes", "rarity": "Rare", "low": 80, "high": 200, "cost": 35, "trim": ["Turbo", "RS"]},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 50, "high": 130, "cost": 22},
         ],
@@ -1151,8 +1151,9 @@ UNOBTANIUM_DB = {
         "make": "Chevrolet",
         "year_range": (2004, 2024),
         "top_parts": [
-            {"name": "MyLink / Infotainment Screen", "rarity": "Uncommon", "low": 120, "high": 280, "cost": 45, "yr_min": 2013},
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "yr_min": 2016},
+            {"name": "MyLink / Infotainment Screen", "rarity": "Uncommon", "low": 120, "high": 280, "cost": 45, "yr_min": 2013, "yr_max": 2019, "option": True},
+            {"name": "MyLink / Infotainment Screen", "rarity": "Uncommon", "low": 120, "high": 280, "cost": 45, "yr_min": 2020, "standard": "§32.2"},  # 2020+: 8" Infotainment 3 on all trims (PARTS_GAPS §32.2)
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "yr_min": 2016, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 45, "high": 120, "cost": 22, "yr_max": 2015},
         ],
     },
@@ -1171,8 +1172,9 @@ UNOBTANIUM_DB = {
         "make": "Chevrolet",
         "year_range": (2005, 2024),
         "top_parts": [
-            {"name": "MyLink Touchscreen", "rarity": "Uncommon", "low": 120, "high": 280, "cost": 45, "yr_min": 2013},
-            {"name": "Power Liftgate Motor", "rarity": "Rare", "low": 100, "high": 250, "cost": 18, "yr_min": 2010},
+            {"name": "MyLink Touchscreen", "rarity": "Uncommon", "low": 120, "high": 280, "cost": 45, "yr_min": 2013, "yr_max": 2017, "option": True},
+            {"name": "MyLink Touchscreen", "rarity": "Uncommon", "low": 120, "high": 280, "cost": 45, "yr_min": 2018, "standard": "§32.2"},  # 3rd gen: 7" or 8" touch-screen on every trim (PARTS_GAPS §32.2)
+            {"name": "Power Liftgate Motor", "rarity": "Rare", "low": 100, "high": 250, "cost": 18, "yr_min": 2010, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 55, "high": 150, "cost": 25},
         ],
     },
@@ -1191,8 +1193,8 @@ UNOBTANIUM_DB = {
         "make": "Ford",
         "year_range": (2001, 2024),
         "top_parts": [
-            {"name": "SYNC 3 / Touchscreen Head Unit", "rarity": "Rare", "low": 200, "high": 450, "cost": 45, "yr_min": 2017},
-            {"name": "Power Liftgate Motor", "rarity": "Rare", "low": 100, "high": 240, "cost": 18, "yr_min": 2013},
+            {"name": "SYNC 3 / Touchscreen Head Unit", "rarity": "Rare", "low": 200, "high": 450, "cost": 45, "yr_min": 2017, "option": True},
+            {"name": "Power Liftgate Motor", "rarity": "Rare", "low": 100, "high": 240, "cost": 18, "yr_min": 2013, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 55, "high": 150, "cost": 25},
         ],
     },
@@ -1201,7 +1203,7 @@ UNOBTANIUM_DB = {
         "make": "Ford",
         "year_range": (2000, 2019),
         "top_parts": [
-            {"name": "SYNC / MyFord Touch Screen", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 45, "yr_min": 2010},
+            {"name": "SYNC / MyFord Touch Screen", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 45, "yr_min": 2010, "option": True},
             {"name": "SHO Turbo / Intercooler Parts", "rarity": "Epic", "low": 200, "high": 500, "cost": 55, "trim": ["SHO"]},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 45, "high": 120, "cost": 22},
         ],
@@ -1212,7 +1214,7 @@ UNOBTANIUM_DB = {
         "year_range": (1997, 2024),
         "top_parts": [
             {"name": "Power-Fold Tow Mirrors (pair)", "rarity": "Epic", "low": 300, "high": 600, "cost": 35, "yr_min": 2007, "option": True},
-            {"name": "SYNC 3 / Large Touchscreen", "rarity": "Rare", "low": 250, "high": 500, "cost": 50, "yr_min": 2015},
+            {"name": "SYNC 3 / Large Touchscreen", "rarity": "Rare", "low": 250, "high": 500, "cost": 50, "yr_min": 2015, "option": True},
             # 3rd row NOT option-flagged: std on Expedition since 2003, near-universal before.
             {"name": "3rd Row Seat", "rarity": "Rare", "low": 200, "high": 450, "cost": 40},
         ],
@@ -1225,7 +1227,7 @@ UNOBTANIUM_DB = {
             {"name": "Uconnect 8.4\" Touchscreen", "rarity": "Rare", "low": 250, "high": 500, "cost": 50, "yr_min": 2014, "option": True},  # trim content (§23.8): 2021+ "8.4-inch screen is standard on SXT and GT models, while R/T and Citadel models have a 10.1-inch"
             # Durango 3rd row genuinely optional across gens (plenty of 2-row SXTs).
             {"name": "3rd Row Seat", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "option": True},
-            {"name": "Tow Hitch + Wiring Harness", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 25},
+            {"name": "Tow Hitch + Wiring Harness", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 25, "option": True},
         ],
     },
     "avenger": {
@@ -1233,7 +1235,7 @@ UNOBTANIUM_DB = {
         "make": "Dodge",
         "year_range": (2008, 2014),
         "top_parts": [
-            {"name": "Touchscreen / Radio Bezel", "rarity": "Uncommon", "low": 75, "high": 180, "cost": 35},
+            {"name": "Touchscreen / Radio Bezel", "rarity": "Uncommon", "low": 75, "high": 180, "cost": 35, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 45, "high": 120, "cost": 22},
         ],
     },
@@ -1245,7 +1247,7 @@ UNOBTANIUM_DB = {
             {"name": "Power Sliding Door Motor", "rarity": "Rare", "low": 65, "high": 85, "cost": 47},
             {"name": "Stow-N-Go 2nd Row Seat (each)", "rarity": "Rare", "low": 200, "high": 450, "cost": 55, "yr_min": 2005},
             {"name": "Rear Entertainment Screen + DVD", "rarity": "Rare", "low": 75, "high": 200, "cost": 60, "yr_min": 2008, "option": True},
-            {"name": "Uconnect Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 45, "yr_min": 2011},
+            {"name": "Uconnect Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 45, "yr_min": 2011, "option": True},
         ],
     },
     "liberty": {
@@ -1264,7 +1266,7 @@ UNOBTANIUM_DB = {
         "year_range": (2004, 2024),
         "top_parts": [
             {"name": "Mazdaspeed Turbo / Intercooler", "rarity": "Epic", "low": 200, "high": 500, "cost": 55, "trim": ["Mazdaspeed", "SPEED"]},
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 420, "cost": 40, "yr_min": 2019},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 420, "cost": 40, "yr_min": 2019, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 22, "yr_max": 2018},
         ],
     },
@@ -1273,9 +1275,9 @@ UNOBTANIUM_DB = {
         "make": "Mazda",
         "year_range": (2003, 2024),
         "top_parts": [
-            {"name": "Bose Door Speakers + Amp", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 30},
+            {"name": "Bose Door Speakers + Amp", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 30, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 60, "high": 160, "cost": 25},
-            {"name": "Touchscreen / Commander Knob Unit", "rarity": "Uncommon", "low": 150, "high": 320, "cost": 50, "yr_min": 2014},
+            {"name": "Touchscreen / Commander Knob Unit", "rarity": "Uncommon", "low": 150, "high": 320, "cost": 50, "yr_min": 2014, "option": True},
         ],
     },
     "soul": {
@@ -1284,7 +1286,7 @@ UNOBTANIUM_DB = {
         "year_range": (2010, 2024),
         "top_parts": [
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 28},  # new TYC/DEPO pairs ~$100-140 — 80% ceiling; old band beat new price (2026-09)
-            {"name": "Touchscreen / UVO Head Unit", "rarity": "Uncommon", "low": 120, "high": 280, "cost": 45, "yr_min": 2014},
+            {"name": "Touchscreen / UVO Head Unit", "rarity": "Uncommon", "low": 120, "high": 280, "cost": 45, "yr_min": 2014, "option": True},
             # Optional even within Exclaim/GT-Line — trim gate limits availability, option
             # flag keeps it 'if equipped'.
             {"name": "Panoramic Sunroof Assembly", "rarity": "Rare", "low": 200, "high": 450, "cost": 44, "yr_min": 2014, "trim": ["Exclaim", "GT-Line"], "option": True},
@@ -1295,9 +1297,9 @@ UNOBTANIUM_DB = {
         "make": "Kia",
         "year_range": (2001, 2020),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 220, "high": 480, "cost": 42, "yr_min": 2016},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 220, "high": 480, "cost": 42, "yr_min": 2016, "option": True},
             # Infinity audio arrived with the 2011 gen-3 (TF) Optima — was claiming 2001+.
-            {"name": "Infinity Audio + Amp", "rarity": "Uncommon", "low": 80, "high": 200, "cost": 30, "yr_min": 2011},
+            {"name": "Infinity Audio + Amp", "rarity": "Uncommon", "low": 80, "high": 200, "cost": 30, "yr_min": 2011, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 55, "high": 150, "cost": 25, "yr_max": 2015},
         ],
     },
@@ -1309,7 +1311,7 @@ UNOBTANIUM_DB = {
         "year_range": (1983, 2024),
         "top_parts": [
             {"name": "Tailgate (clean)", "rarity": "Rare", "low": 200, "high": 450, "cost": 35},
-            {"name": "SYNC / Touchscreen Head Unit", "rarity": "Uncommon", "low": 200, "high": 450, "cost": 45, "yr_min": 2019},
+            {"name": "SYNC / Touchscreen Head Unit", "rarity": "Uncommon", "low": 200, "high": 450, "cost": 45, "yr_min": 2019, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 22},
         ],
     },
@@ -1319,7 +1321,7 @@ UNOBTANIUM_DB = {
         "year_range": (1998, 2024),
         "top_parts": [
             {"name": "Headlights (clear, OEM)", "rarity": "Uncommon", "low": 90, "high": 200, "cost": 35},  # new DEPO pairs ~$140-200 — 80% ceiling caps used high (2026-09)
-            {"name": "Touchscreen / MIB Unit", "rarity": "Uncommon", "low": 150, "high": 350, "cost": 50, "yr_min": 2012},
+            {"name": "Touchscreen / MIB Unit", "rarity": "Uncommon", "low": 150, "high": 350, "cost": 50, "yr_min": 2012, "option": True},
         ],
     },
     "chrysler 200": {
@@ -1327,7 +1329,7 @@ UNOBTANIUM_DB = {
         "make": "Chrysler",
         "year_range": (2011, 2017),
         "top_parts": [
-            {"name": "Uconnect Touchscreen", "rarity": "Uncommon", "low": 120, "high": 280, "cost": 45, "yr_min": 2012},
+            {"name": "Uconnect Touchscreen", "rarity": "Uncommon", "low": 120, "high": 280, "cost": 45, "yr_min": 2012, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 28},  # new TYC/DEPO pairs ~$90-130 — 80% ceiling; old band beat new price (2026-09)
         ],
     },
@@ -1336,7 +1338,7 @@ UNOBTANIUM_DB = {
         "make": "Chevrolet",
         "year_range": (2012, 2020),
         "top_parts": [
-            {"name": "MyLink Touchscreen", "rarity": "Uncommon", "low": 100, "high": 220, "cost": 42, "yr_min": 2013},
+            {"name": "MyLink Touchscreen", "rarity": "Uncommon", "low": 100, "high": 220, "cost": 42, "yr_min": 2013, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 45, "high": 120, "cost": 22},
         ],
     },
@@ -1346,8 +1348,8 @@ UNOBTANIUM_DB = {
         "make": "Subaru",
         "year_range": (2013, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 60, "yr_min": 2017},
-            {"name": "Touchscreen / Starlink Head Unit", "rarity": "Rare", "low": 200, "high": 450, "cost": 45, "yr_min": 2017},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 60, "yr_min": 2017, "option": True},
+            {"name": "Touchscreen / Starlink Head Unit", "rarity": "Rare", "low": 200, "high": 450, "cost": 45, "yr_min": 2017, "option": True},
             {"name": "Instrument Cluster (full LCD)", "rarity": "Rare", "low": 250, "high": 550, "cost": 40, "yr_min": 2017},
             {"name": "Limited/Sport Seats (pair)", "rarity": "Rare", "low": 300, "high": 650, "cost": 55, "trim": ["Limited", "tS"]},
         ],
@@ -1361,7 +1363,7 @@ UNOBTANIUM_DB = {
             # Torsen LSD was standard equipment on the FR-S.
             {"name": "Torsen Rear Diff", "rarity": "Rare", "low": 150, "high": 400, "cost": 50},
             {"name": "OEM Headlights (pair)", "rarity": "Rare", "low": 250, "high": 550, "cost": 45},
-            {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 150, "high": 350, "cost": 40},
+            {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 150, "high": 350, "cost": 40, "option": True},
             {"name": "TRD / Performance Exhaust Mid-Pipe", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 25, "trim": ["TRD"]},
         ],
     },
@@ -1370,8 +1372,8 @@ UNOBTANIUM_DB = {
         "make": "Toyota",
         "year_range": (2013, 2021),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 60, "yr_min": 2017},
-            {"name": "Touchscreen / Entune Head Unit", "rarity": "Rare", "low": 180, "high": 400, "cost": 42},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 60, "yr_min": 2017, "option": True},
+            {"name": "Touchscreen / Entune Head Unit", "rarity": "Rare", "low": 180, "high": 400, "cost": 42, "option": True},
             {"name": "TRD Wheels (set)", "rarity": "Rare", "low": 400, "high": 900, "cost": 80, "trim": ["TRD"]},
         ],
     },
@@ -1380,7 +1382,7 @@ UNOBTANIUM_DB = {
         "make": "Toyota",
         "year_range": (2022, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 500, "high": 1000, "cost": 70},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 500, "high": 1000, "cost": 70, "option": True},
             {"name": "Digital Cluster / HUD Module", "rarity": "Epic", "low": 350, "high": 750, "cost": 50},
             {"name": "GR Sport Seats (pair)", "rarity": "Epic", "low": 500, "high": 1100, "cost": 75, "trim": ["GR", "Premium"]},
         ],
@@ -1406,9 +1408,9 @@ UNOBTANIUM_DB = {
         "make": "Nissan",
         "year_range": (2003, 2009),
         "top_parts": [
-            {"name": "OEM Xenon Headlights (pair)", "rarity": "Epic", "low": 300, "high": 650, "cost": 50},
+            {"name": "OEM Xenon Headlights (pair)", "rarity": "Epic", "low": 300, "high": 650, "cost": 50, "option": True},
             {"name": "Brembo Calipers (set)", "rarity": "Epic", "low": 350, "high": 700, "cost": 55, "trim": ["Track", "Nismo"]},
-            {"name": "Bose / Rockford Amp + Speakers", "rarity": "Rare", "low": 100, "high": 250, "cost": 25},
+            {"name": "Bose / Rockford Amp + Speakers", "rarity": "Rare", "low": 100, "high": 250, "cost": 25, "option": True},
         ],
     },
     "370z": {
@@ -1416,9 +1418,9 @@ UNOBTANIUM_DB = {
         "make": "Nissan",
         "year_range": (2009, 2020),
         "top_parts": [
-            {"name": "OEM Xenon/LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 850, "cost": 60},
+            {"name": "OEM Xenon/LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 850, "cost": 60, "option": True},
             {"name": "Nismo Body Kit Pieces", "rarity": "Epic", "low": 300, "high": 800, "cost": 60, "trim": ["Nismo"]},
-            {"name": "Bose Audio Amp + Sub", "rarity": "Rare", "low": 120, "high": 280, "cost": 30},
+            {"name": "Bose Audio Amp + Sub", "rarity": "Rare", "low": 120, "high": 280, "cost": 30, "option": True},
         ],
     },
     # --- AUDI (keywords use "audi …" where needed so Q5 ≠ Infiniti Q50, etc.)
@@ -1427,8 +1429,8 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2006, 2024),
         "top_parts": [
-            {"name": "OEM Xenon / LED Headlights (pair)", "rarity": "Epic", "low": 350, "high": 800, "cost": 55, "yr_min": 2015},
-            {"name": "MMI / Virtual Cockpit Module", "rarity": "Epic", "low": 200, "high": 550, "cost": 42, "yr_min": 2015},
+            {"name": "OEM Xenon / LED Headlights (pair)", "rarity": "Epic", "low": 350, "high": 800, "cost": 55, "yr_min": 2015, "option": True},
+            {"name": "MMI / Virtual Cockpit Module", "rarity": "Epic", "low": 200, "high": 550, "cost": 42, "yr_min": 2015, "option": True},
             {"name": "Bang & Olufsen / Premium Audio", "rarity": "Rare", "low": 180, "high": 450, "cost": 38, "trim": ["S3", "Prestige", "Premium Plus"], "option": True},
             {"name": "Quattro / Haldex Differential (rear)", "rarity": "Rare", "low": 150, "high": 400, "cost": 28, "yr_min": 2006, "drive": ["awd"]},
         ],
@@ -1438,9 +1440,9 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2015, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 500, "high": 1100, "cost": 65, "yr_min": 2015},
-            {"name": "Digital Cluster / Virtual Cockpit", "rarity": "Epic", "low": 350, "high": 800, "cost": 48, "yr_min": 2017},
-            {"name": "B&O / Premium Audio", "rarity": "Rare", "low": 200, "high": 500, "cost": 38, "yr_min": 2015},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 500, "high": 1100, "cost": 65, "yr_min": 2015, "option": True},
+            {"name": "Digital Cluster / Virtual Cockpit", "rarity": "Epic", "low": 350, "high": 800, "cost": 48, "yr_min": 2017, "option": True},
+            {"name": "B&O / Premium Audio", "rarity": "Rare", "low": 200, "high": 500, "cost": 38, "yr_min": 2015, "option": True},
             {"name": "Sport Seats / S Embroidered (pair)", "rarity": "Rare", "low": 400, "high": 900, "cost": 55, "yr_min": 2015},
         ],
     },
@@ -1449,9 +1451,9 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2017, 2024),
         "top_parts": [
-            {"name": "OEM LED / Matrix Headlights (pair)", "rarity": "Legendary", "low": 800, "high": 2000, "cost": 85, "yr_min": 2017},
+            {"name": "OEM LED / Matrix Headlights (pair)", "rarity": "Legendary", "low": 800, "high": 2000, "cost": 85, "yr_min": 2017, "option": True},
             {"name": "RS Sport Seats (pair)", "rarity": "Legendary", "low": 1200, "high": 2800, "cost": 120, "yr_min": 2017},
-            {"name": "Digital Cockpit / MMI Navigation Plus", "rarity": "Epic", "low": 400, "high": 950, "cost": 50, "yr_min": 2017},
+            {"name": "Digital Cockpit / MMI Navigation Plus", "rarity": "Epic", "low": 400, "high": 950, "cost": 50, "yr_min": 2017, "option": True},
             {"name": "OEM Wheels (19–20\", set)", "rarity": "Epic", "low": 1000, "high": 2500, "cost": 100, "yr_min": 2017},
         ],
     },
@@ -1460,10 +1462,10 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2002, 2024),
         "top_parts": [
-            {"name": "OEM Xenon / LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 950, "cost": 58, "yr_min": 2009},
-            {"name": "MMI / MMI Touch / Screen Assembly", "rarity": "Epic", "low": 220, "high": 600, "cost": 45, "yr_min": 2009},
+            {"name": "OEM Xenon / LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 950, "cost": 58, "yr_min": 2009, "option": True},
+            {"name": "MMI / MMI Touch / Screen Assembly", "rarity": "Epic", "low": 220, "high": 600, "cost": 45, "yr_min": 2009, "option": True},
             {"name": "Bang & Olufsen / B&O Sound System", "rarity": "Rare", "low": 200, "high": 520, "cost": 40, "trim": ["Prestige", "Premium Plus"], "option": True},
-            {"name": "Instrument Cluster (virtual cockpit)", "rarity": "Epic", "low": 350, "high": 850, "cost": 45, "yr_min": 2017},
+            {"name": "Instrument Cluster (virtual cockpit)", "rarity": "Epic", "low": 350, "high": 850, "cost": 45, "yr_min": 2017, "option": True},
         ],
     },
     "audi s4": {
@@ -1471,9 +1473,9 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2004, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 500, "high": 1150, "cost": 65, "yr_min": 2010},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 500, "high": 1150, "cost": 65, "yr_min": 2010, "option": True},
             {"name": "Sport Differential / Quattro Controller", "rarity": "Epic", "low": 400, "high": 950, "cost": 45, "yr_min": 2010, "option": True},
-            {"name": "B&O / Premium Audio", "rarity": "Rare", "low": 220, "high": 550, "cost": 38, "yr_min": 2010},
+            {"name": "B&O / Premium Audio", "rarity": "Rare", "low": 220, "high": 550, "cost": 38, "yr_min": 2010, "option": True},
             {"name": "S Sport Seats (pair)", "rarity": "Rare", "low": 450, "high": 1000, "cost": 58, "yr_min": 2010},
         ],
     },
@@ -1482,7 +1484,7 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2007, 2024),
         "top_parts": [
-            {"name": "OEM LED / Matrix Headlights (pair)", "rarity": "Legendary", "low": 900, "high": 2200, "cost": 90, "yr_min": 2018},
+            {"name": "OEM LED / Matrix Headlights (pair)", "rarity": "Legendary", "low": 900, "high": 2200, "cost": 90, "yr_min": 2018, "option": True},
             {"name": "RS Sport Seats (pair)", "rarity": "Legendary", "low": 1500, "high": 3500, "cost": 130, "yr_min": 2018},
             {"name": "Carbon Interior Trim Set", "rarity": "Epic", "low": 400, "high": 1000, "cost": 45, "yr_min": 2018},
         ],
@@ -1492,7 +1494,7 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2010, 2024),
         "top_parts": [
-            {"name": "OEM Laser / Matrix Headlights (pair)", "rarity": "Legendary", "low": 1000, "high": 2400, "cost": 92, "yr_min": 2018},
+            {"name": "OEM Laser / Matrix Headlights (pair)", "rarity": "Legendary", "low": 1000, "high": 2400, "cost": 92, "yr_min": 2018, "option": True},
             {"name": "RS Sport Seats (pair)", "rarity": "Legendary", "low": 1600, "high": 3800, "cost": 135, "yr_min": 2010},
             {"name": "Carbon Ceramic Brakes (set)", "rarity": "Legendary", "low": 3000, "high": 7500, "cost": 300, "yr_min": 2018},
         ],
@@ -1502,9 +1504,9 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2008, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 500, "high": 1100, "cost": 62, "yr_min": 2008},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 500, "high": 1100, "cost": 62, "yr_min": 2008, "option": True},
             {"name": "Sport Differential / Drive Controller", "rarity": "Epic", "low": 380, "high": 900, "cost": 42, "yr_min": 2012, "option": True},
-            {"name": "B&O Sound System", "rarity": "Rare", "low": 240, "high": 580, "cost": 38, "yr_min": 2008},
+            {"name": "B&O Sound System", "rarity": "Rare", "low": 240, "high": 580, "cost": 38, "yr_min": 2008, "option": True},
             {"name": "S Sport Seats (pair)", "rarity": "Rare", "low": 480, "high": 1050, "cost": 55, "yr_min": 2008},
         ],
     },
@@ -1513,8 +1515,8 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2007, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 600, "high": 1350, "cost": 68, "yr_min": 2013},
-            {"name": "MMI / Virtual Cockpit", "rarity": "Epic", "low": 380, "high": 900, "cost": 48, "yr_min": 2013},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 600, "high": 1350, "cost": 68, "yr_min": 2013, "option": True},
+            {"name": "MMI / Virtual Cockpit", "rarity": "Epic", "low": 380, "high": 900, "cost": 48, "yr_min": 2013, "option": True},
             # S-tuned adaptive air suspension is STANDARD on the US S6 — no option flag.
             {"name": "Air Suspension Compressor", "rarity": "Legendary", "low": 380, "high": 950, "cost": 44, "yr_min": 2013},
             {"name": "B&O Advanced Audio", "rarity": "Epic", "low": 450, "high": 1050, "cost": 48, "trim": ["Prestige"], "option": True},
@@ -1525,8 +1527,8 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2012, 2024),
         "top_parts": [
-            {"name": "OEM LED / Matrix Headlights (pair)", "rarity": "Epic", "low": 650, "high": 1450, "cost": 72, "yr_min": 2012},
-            {"name": "MMI / Dual Touchscreens", "rarity": "Epic", "low": 400, "high": 950, "cost": 50, "yr_min": 2012},
+            {"name": "OEM LED / Matrix Headlights (pair)", "rarity": "Epic", "low": 650, "high": 1450, "cost": 72, "yr_min": 2012, "option": True},
+            {"name": "MMI / Dual Touchscreens", "rarity": "Epic", "low": 400, "high": 950, "cost": 50, "yr_min": 2012, "option": True},
             # Standard on US S7 — no option flag.
             {"name": "Sport Air Suspension Valve Block", "rarity": "Legendary", "low": 400, "high": 1000, "cost": 45, "yr_min": 2012},
         ],
@@ -1536,7 +1538,7 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2007, 2024),
         "top_parts": [
-            {"name": "OEM Laser / LED Headlights (pair)", "rarity": "Legendary", "low": 900, "high": 2100, "cost": 85, "yr_min": 2013},
+            {"name": "OEM Laser / LED Headlights (pair)", "rarity": "Legendary", "low": 900, "high": 2100, "cost": 85, "yr_min": 2013, "option": True},
             {"name": "Carbon Ceramic Brakes (set)", "rarity": "Legendary", "low": 3500, "high": 8500, "cost": 350, "yr_min": 2013},
             {"name": "B&O Advanced Sound", "rarity": "Epic", "low": 650, "high": 1500, "cost": 52, "yr_min": 2013, "option": True},
         ],
@@ -1546,8 +1548,8 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2008, 2024),
         "top_parts": [
-            {"name": "OEM Xenon / LED Headlights (pair)", "rarity": "Epic", "low": 450, "high": 1000, "cost": 60, "yr_min": 2008},
-            {"name": "MMI / Virtual Cockpit", "rarity": "Epic", "low": 280, "high": 700, "cost": 46, "yr_min": 2013},
+            {"name": "OEM Xenon / LED Headlights (pair)", "rarity": "Epic", "low": 450, "high": 1000, "cost": 60, "yr_min": 2008, "option": True},
+            {"name": "MMI / Virtual Cockpit", "rarity": "Epic", "low": 280, "high": 700, "cost": 46, "yr_min": 2013, "option": True},
             {"name": "B&O Premium Audio", "rarity": "Rare", "low": 220, "high": 560, "cost": 40, "trim": ["Prestige", "Premium Plus"], "option": True},
             {"name": "Convertible Top Motor (Cabriolet)", "rarity": "Legendary", "low": 500, "high": 1300, "cost": 60, "trim": ["Cabriolet", "Convertible"]},
         ],
@@ -1557,8 +1559,8 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2000, 2024),
         "top_parts": [
-            {"name": "OEM LED / Matrix Headlights (pair)", "rarity": "Epic", "low": 550, "high": 1300, "cost": 70, "yr_min": 2012},
-            {"name": "MMI Touch / Dual Screen Assembly", "rarity": "Epic", "low": 350, "high": 850, "cost": 48, "yr_min": 2012},
+            {"name": "OEM LED / Matrix Headlights (pair)", "rarity": "Epic", "low": 550, "high": 1300, "cost": 70, "yr_min": 2012, "option": True},
+            {"name": "MMI Touch / Dual Screen Assembly", "rarity": "Epic", "low": 350, "high": 850, "cost": 48, "yr_min": 2012, "option": True},
             # Air suspension only exists on the S6 here (standard there, never fitted to a
             # plain A6) — listings rarely distinguish S6 from A6, so option flag.
             {"name": "Air Suspension Compressor / Valve Block", "rarity": "Legendary", "low": 300, "high": 850, "cost": 40, "yr_min": 2012, "option": True},
@@ -1571,7 +1573,7 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2003, 2024),
         "top_parts": [
-            {"name": "OEM Laser / LED Headlights (pair)", "rarity": "Legendary", "low": 1200, "high": 3000, "cost": 100, "yr_min": 2021},
+            {"name": "OEM Laser / LED Headlights (pair)", "rarity": "Legendary", "low": 1200, "high": 3000, "cost": 100, "yr_min": 2021, "option": True},
             {"name": "Carbon Ceramic Brakes (set)", "rarity": "Legendary", "low": 4000, "high": 10000, "cost": 400, "yr_min": 2021},
             {"name": "RS Sport Seats (pair)", "rarity": "Legendary", "low": 2000, "high": 5000, "cost": 200, "yr_min": 2021},
         ],
@@ -1581,8 +1583,8 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2012, 2024),
         "top_parts": [
-            {"name": "OEM LED / HD Matrix Headlights (pair)", "rarity": "Epic", "low": 600, "high": 1400, "cost": 72, "yr_min": 2012},
-            {"name": "MMI / Pop-Up Screen + Controller", "rarity": "Epic", "low": 300, "high": 750, "cost": 45, "yr_min": 2012},
+            {"name": "OEM LED / HD Matrix Headlights (pair)", "rarity": "Epic", "low": 600, "high": 1400, "cost": 72, "yr_min": 2012, "option": True},
+            {"name": "MMI / Pop-Up Screen + Controller", "rarity": "Epic", "low": 300, "high": 750, "cost": 45, "yr_min": 2012, "option": True},
             # Same as A6/S6: only the S7 carries air (std there), plain A7 never.
             {"name": "Air Suspension Module", "rarity": "Legendary", "low": 350, "high": 900, "cost": 42, "yr_min": 2012, "option": True},
             {"name": "B&O Advanced Sound", "rarity": "Epic", "low": 450, "high": 1100, "cost": 50, "trim": ["Prestige"], "option": True},
@@ -1593,7 +1595,7 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2014, 2024),
         "top_parts": [
-            {"name": "OEM Laser / Matrix Headlights (pair)", "rarity": "Legendary", "low": 1000, "high": 2500, "cost": 95, "yr_min": 2014},
+            {"name": "OEM Laser / Matrix Headlights (pair)", "rarity": "Legendary", "low": 1000, "high": 2500, "cost": 95, "yr_min": 2014, "option": True},
             {"name": "RS Sport Seats (pair)", "rarity": "Legendary", "low": 1800, "high": 4200, "cost": 180, "yr_min": 2014},
             {"name": "Carbon Brakes / Rotors (set)", "rarity": "Legendary", "low": 2500, "high": 6000, "cost": 250, "yr_min": 2014},
         ],
@@ -1603,7 +1605,7 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2004, 2024),
         "top_parts": [
-            {"name": "OEM LED / Laser Headlights (pair)", "rarity": "Legendary", "low": 800, "high": 2000, "cost": 88, "yr_min": 2011},
+            {"name": "OEM LED / Laser Headlights (pair)", "rarity": "Legendary", "low": 800, "high": 2000, "cost": 88, "yr_min": 2011, "option": True},
             {"name": "Rear Seat Entertainment / Screens", "rarity": "Epic", "low": 400, "high": 1000, "cost": 35, "yr_min": 2011},
             # Adaptive air std on every A8/S8 — no option flag.
             {"name": "Air Suspension Compressor / Struts", "rarity": "Legendary", "low": 400, "high": 1100, "cost": 45, "yr_min": 2004},
@@ -1616,8 +1618,8 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2015, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 55, "yr_min": 2015},
-            {"name": "MMI / Virtual Cockpit", "rarity": "Epic", "low": 250, "high": 600, "cost": 42, "yr_min": 2015},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 55, "yr_min": 2015, "option": True},
+            {"name": "MMI / Virtual Cockpit", "rarity": "Epic", "low": 250, "high": 600, "cost": 42, "yr_min": 2015, "option": True},
             {"name": "Panoramic Sunroof Motor", "rarity": "Rare", "low": 150, "high": 400, "cost": 28, "yr_min": 2015, "option": True},
         ],
     },
@@ -1626,8 +1628,8 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2022, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 500, "high": 1100, "cost": 62, "yr_min": 2022},
-            {"name": "MMI / Touch Display Assembly", "rarity": "Epic", "low": 400, "high": 950, "cost": 50, "yr_min": 2022},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 500, "high": 1100, "cost": 62, "yr_min": 2022, "option": True},
+            {"name": "MMI / Touch Display Assembly", "rarity": "Epic", "low": 400, "high": 950, "cost": 50, "yr_min": 2022, "option": True},
             {"name": "On-Board Charger / DC-DC (verify)", "rarity": "Epic", "low": 400, "high": 1000, "cost": 40, "yr_min": 2022},
         ],
     },
@@ -1636,10 +1638,10 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2009, 2024),
         "top_parts": [
-            {"name": "OEM Xenon / LED Headlights (pair)", "rarity": "Epic", "low": 450, "high": 1050, "cost": 60, "yr_min": 2009},
-            {"name": "MMI / MMI Touch + Screen", "rarity": "Epic", "low": 280, "high": 700, "cost": 45, "yr_min": 2009},
+            {"name": "OEM Xenon / LED Headlights (pair)", "rarity": "Epic", "low": 450, "high": 1050, "cost": 60, "yr_min": 2009, "option": True},
+            {"name": "MMI / MMI Touch + Screen", "rarity": "Epic", "low": 280, "high": 700, "cost": 45, "yr_min": 2009, "option": True},
             {"name": "Bang & Olufsen / B&O Audio", "rarity": "Rare", "low": 220, "high": 560, "cost": 38, "trim": ["Premium Plus", "Prestige"], "option": True},
-            {"name": "Panoramic Roof Motor / Tracks", "rarity": "Rare", "low": 180, "high": 480, "cost": 32, "yr_min": 2009},
+            {"name": "Panoramic Roof Motor / Tracks", "rarity": "Rare", "low": 180, "high": 480, "cost": 32, "yr_min": 2009, "option": True},
             {"name": "Quattro / Differential Controller", "rarity": "Rare", "low": 200, "high": 500, "cost": 30, "yr_min": 2009},
         ],
     },
@@ -1648,9 +1650,9 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2014, 2024),
         "top_parts": [
-            {"name": "OEM LED / Matrix Headlights (pair)", "rarity": "Epic", "low": 550, "high": 1250, "cost": 65, "yr_min": 2014},
+            {"name": "OEM LED / Matrix Headlights (pair)", "rarity": "Epic", "low": 550, "high": 1250, "cost": 65, "yr_min": 2014, "option": True},
             {"name": "Sport Differential / Adaptive Damper Module", "rarity": "Epic", "low": 450, "high": 1000, "cost": 52, "yr_min": 2014, "option": True},
-            {"name": "B&O / Premium Audio", "rarity": "Rare", "low": 260, "high": 620, "cost": 40, "yr_min": 2014},
+            {"name": "B&O / Premium Audio", "rarity": "Rare", "low": 260, "high": 620, "cost": 40, "yr_min": 2014, "option": True},
             {"name": "S Sport Seats (pair)", "rarity": "Rare", "low": 500, "high": 1100, "cost": 58, "yr_min": 2014},
         ],
     },
@@ -1659,8 +1661,8 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2007, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 550, "high": 1300, "cost": 68, "yr_min": 2011},
-            {"name": "MMI / Virtual Cockpit + Rear Tablets", "rarity": "Epic", "low": 350, "high": 900, "cost": 48, "yr_min": 2017},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 550, "high": 1300, "cost": 68, "yr_min": 2011, "option": True},
+            {"name": "MMI / Virtual Cockpit + Rear Tablets", "rarity": "Epic", "low": 350, "high": 900, "cost": 48, "yr_min": 2017, "option": True},
             # Optional adaptive-chassis pkg on Q7 (std on the SQ7 entry below).
             {"name": "Air Suspension Compressor", "rarity": "Legendary", "low": 350, "high": 950, "cost": 42, "yr_min": 2011, "option": True},
             {"name": "Third Row / Power Seat Motors", "rarity": "Rare", "low": 200, "high": 550, "cost": 32, "yr_min": 2015},
@@ -1674,7 +1676,7 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "OEM HD Matrix LED (pair)", "rarity": "Legendary", "low": 800, "high": 1900, "cost": 78, "yr_min": 2017},
             {"name": "Sport Air Suspension / Roll Control Module", "rarity": "Legendary", "low": 500, "high": 1200, "cost": 48, "yr_min": 2017},
-            {"name": "B&O 3D Advanced Audio", "rarity": "Epic", "low": 550, "high": 1300, "cost": 52, "yr_min": 2017},
+            {"name": "B&O 3D Advanced Audio", "rarity": "Epic", "low": 550, "high": 1300, "cost": 52, "yr_min": 2017, "option": True},
         ],
     },
     "audi q8": {
@@ -1683,7 +1685,7 @@ UNOBTANIUM_DB = {
         "year_range": (2019, 2024),
         "top_parts": [
             {"name": "OEM HD Matrix LED (pair)", "rarity": "Legendary", "low": 900, "high": 2200, "cost": 85, "yr_min": 2019},
-            {"name": "MMI Touch Response / Dual Screens", "rarity": "Epic", "low": 450, "high": 1000, "cost": 52, "yr_min": 2019},
+            {"name": "MMI Touch Response / Dual Screens", "rarity": "Epic", "low": 450, "high": 1000, "cost": 52, "yr_min": 2019, "option": True},
             {"name": "B&O Advanced 3D Audio", "rarity": "Epic", "low": 600, "high": 1400, "cost": 55, "trim": ["Prestige"]},  # KEEP trim-gated: B&O Premium 3D std on Q8 Prestige (2019+)
             # 2019+ Q8: air suspension is the $2,750 Adaptive Chassis Package, optional on
             # every trim (std setup is steel + adaptive dampers).
@@ -1697,7 +1699,7 @@ UNOBTANIUM_DB = {
         "match": ["rs q8", "rsq8"],
         "year_range": (2020, 2024),
         "top_parts": [
-            {"name": "OEM Laser / Matrix Headlights (pair)", "rarity": "Legendary", "low": 1200, "high": 2800, "cost": 95, "yr_min": 2020},
+            {"name": "OEM Laser / Matrix Headlights (pair)", "rarity": "Legendary", "low": 1200, "high": 2800, "cost": 95, "yr_min": 2020, "option": True},
             {"name": "Carbon Ceramic Brakes (set)", "rarity": "Legendary", "low": 5000, "high": 12000, "cost": 450, "yr_min": 2020},
             {"name": "RS Sport Seats (pair)", "rarity": "Legendary", "low": 2200, "high": 5000, "cost": 200, "yr_min": 2020},
         ],
@@ -1717,8 +1719,8 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2000, 2024),
         "top_parts": [
-            {"name": "OEM Xenon / LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 55, "yr_min": 2008},
-            {"name": "Virtual Cockpit Cluster", "rarity": "Epic", "low": 350, "high": 800, "cost": 45, "yr_min": 2015},
+            {"name": "OEM Xenon / LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 55, "yr_min": 2008, "option": True},
+            {"name": "Virtual Cockpit Cluster", "rarity": "Epic", "low": 350, "high": 800, "cost": 45, "yr_min": 2015, "option": True},
             {"name": "Magnetic Ride / Suspension Module", "rarity": "Rare", "low": 250, "high": 650, "cost": 35, "trim": ["TTS", "RS"]},
             {"name": "Convertible Top Motor (Roadster)", "rarity": "Legendary", "low": 500, "high": 1300, "cost": 58, "trim": ["Roadster"]},
         ],
@@ -1728,9 +1730,9 @@ UNOBTANIUM_DB = {
         "make": "Audi",
         "year_range": (2019, 2024),
         "top_parts": [
-            {"name": "OEM LED / Matrix Headlights (pair)", "rarity": "Epic", "low": 700, "high": 1600, "cost": 75, "yr_min": 2019},
-            {"name": "MMI / Dual Touchscreens", "rarity": "Epic", "low": 450, "high": 1000, "cost": 50, "yr_min": 2019},
-            {"name": "Bang & Olufsen 3D Sound", "rarity": "Epic", "low": 500, "high": 1200, "cost": 50, "yr_min": 2019},
+            {"name": "OEM LED / Matrix Headlights (pair)", "rarity": "Epic", "low": 700, "high": 1600, "cost": 75, "yr_min": 2019, "option": True},
+            {"name": "MMI / Dual Touchscreens", "rarity": "Epic", "low": 450, "high": 1000, "cost": 50, "yr_min": 2019, "option": True},
+            {"name": "Bang & Olufsen 3D Sound", "rarity": "Epic", "low": 500, "high": 1200, "cost": 50, "yr_min": 2019, "option": True},
             {"name": "Air Suspension / Compressor", "rarity": "Legendary", "low": 400, "high": 1100, "cost": 45, "yr_min": 2019},
         ],
     },
@@ -1760,7 +1762,7 @@ UNOBTANIUM_DB = {
             {"name": "M-Tech II / Sport Steering Wheel (E36)", "rarity": "Rare", "low": 150, "high": 400, "cost": 20, "yr_max": 1998, "option": True},
             {"name": "Convertible Hardtop (E36, with mounts)", "rarity": "Legendary", "low": 400, "high": 1200, "cost": 80, "yr_max": 1998, "option": True},
             # E46 (1999-2005) — the volume yard 3-series; angel-eye xenons sell on sight
-            {"name": "OEM Headlight Assembly (E46 halogen/xenon, pair)", "rarity": "Rare", "low": 120, "high": 350, "cost": 30, "yr_min": 1999, "yr_max": 2005},
+            {"name": "OEM Headlight Assembly (E46 halogen/xenon, pair)", "rarity": "Rare", "low": 120, "high": 350, "cost": 30, "yr_min": 1999, "yr_max": 2005, "standard": "§32.4"},
             {"name": "Instrument Cluster (E46, M3/sport worth more)", "rarity": "Rare", "low": 100, "high": 400, "cost": 20, "yr_min": 1999, "yr_max": 2005},
             {"name": "Sport Seats (E46, pair)", "rarity": "Rare", "low": 300, "high": 700, "cost": 55, "yr_min": 1999, "yr_max": 2005, "trim": ["M Sport", "330", "M3"]},
             # German-sensor adds (2026-09-21 audit): used tested E46 DSC hydraulic
@@ -1779,18 +1781,18 @@ UNOBTANIUM_DB = {
             {"name": "Purple-Tag Quick Steering Rack (E46 ZHP/M3 — check the tag; E36/Z3 swap)", "rarity": "Rare", "low": 150, "high": 400, "cost": 35, "yr_min": 2001, "yr_max": 2005, "trim": ["330", "M3"], "option": True},
             {"name": "Sport Steering Wheel (E46 3-spoke)", "rarity": "Rare", "low": 100, "high": 250, "cost": 15, "yr_min": 1999, "yr_max": 2005, "option": True},
             # E90 (2006-2011) — first iDrive cars; CCC screens die, working pulls move fast
-            {"name": "iDrive Head Unit (E90 CCC/CIC)", "rarity": "Rare", "low": 120, "high": 320, "cost": 40, "yr_min": 2006, "yr_max": 2011},
-            {"name": "Harman Kardon / Logic7 Amp + Speakers (E90)", "rarity": "Rare", "low": 120, "high": 320, "cost": 35, "yr_min": 2006, "yr_max": 2011},
+            {"name": "iDrive Head Unit (E90 CCC/CIC)", "rarity": "Rare", "low": 120, "high": 320, "cost": 40, "yr_min": 2006, "yr_max": 2011, "option": True},
+            {"name": "Harman Kardon / Logic7 Amp + Speakers (E90)", "rarity": "Rare", "low": 120, "high": 320, "cost": 35, "yr_min": 2006, "yr_max": 2011, "option": True},
             {"name": "Sport Seats (E90, pair)", "rarity": "Rare", "low": 300, "high": 700, "cost": 55, "yr_min": 2006, "yr_max": 2011, "trim": ["M Sport", "335i"]},
             # F30 (2012-2018) — NBT iDrive > the old CCC; LED/adaptive xenon pairs
-            {"name": "iDrive Head Unit (F30 NBT)", "rarity": "Epic", "low": 200, "high": 500, "cost": 50, "yr_min": 2012, "yr_max": 2018},
-            {"name": "OEM LED/Adaptive Headlights (F30, pair)", "rarity": "Epic", "low": 350, "high": 800, "cost": 65, "yr_min": 2012, "yr_max": 2018},
-            {"name": "Harman Kardon Amp + Speakers (F30)", "rarity": "Rare", "low": 150, "high": 400, "cost": 35, "yr_min": 2012, "yr_max": 2018},
+            {"name": "iDrive Head Unit (F30 NBT)", "rarity": "Epic", "low": 200, "high": 500, "cost": 50, "yr_min": 2012, "yr_max": 2018, "option": True},
+            {"name": "OEM LED/Adaptive Headlights (F30, pair)", "rarity": "Epic", "low": 350, "high": 800, "cost": 65, "yr_min": 2012, "yr_max": 2018, "option": True},
+            {"name": "Harman Kardon Amp + Speakers (F30)", "rarity": "Rare", "low": 150, "high": 400, "cost": 35, "yr_min": 2012, "yr_max": 2018, "option": True},
             {"name": "Sport Seats (F30, pair)", "rarity": "Rare", "low": 300, "high": 700, "cost": 55, "yr_min": 2012, "yr_max": 2018, "trim": ["M Sport", "335i", "340i"]},
             # G20 (2019+) — MGU touch iDrive + full-LED/laser lights top the 3er range
-            {"name": "iDrive Touch Head Unit (G20 MGU)", "rarity": "Epic", "low": 250, "high": 600, "cost": 50, "yr_min": 2019},
-            {"name": "OEM LED/Laser Headlights (G20, pair)", "rarity": "Epic", "low": 450, "high": 1000, "cost": 65, "yr_min": 2019},
-            {"name": "Harman Kardon Amp + Speakers (G20)", "rarity": "Rare", "low": 180, "high": 450, "cost": 35, "yr_min": 2019},
+            {"name": "iDrive Touch Head Unit (G20 MGU)", "rarity": "Epic", "low": 250, "high": 600, "cost": 50, "yr_min": 2019, "option": True},
+            {"name": "OEM LED/Laser Headlights (G20, pair)", "rarity": "Epic", "low": 450, "high": 1000, "cost": 65, "yr_min": 2019, "option": True},
+            {"name": "Harman Kardon Amp + Speakers (G20)", "rarity": "Rare", "low": 180, "high": 450, "cost": 35, "yr_min": 2019, "option": True},
             {"name": "Sport Seats (G20, pair)", "rarity": "Rare", "low": 350, "high": 750, "cost": 55, "yr_min": 2019, "trim": ["M Sport", "330i", "M340i"]},
         ],
     },
@@ -1822,7 +1824,7 @@ UNOBTANIUM_DB = {
             {"name": "Carbon Roof Panel", "rarity": "Legendary", "low": 800, "high": 2000, "cost": 100, "yr_min": 2008},
             {"name": "OEM Carbon Bucket Seats (pair)", "rarity": "Legendary", "low": 2000, "high": 4500, "cost": 200, "yr_min": 2015},
             {"name": "Competition Wheels (set)", "rarity": "Epic", "low": 1200, "high": 2800, "cost": 150, "yr_min": 2015},
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 500, "high": 1100, "cost": 70, "yr_min": 2015},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 500, "high": 1100, "cost": 70, "yr_min": 2015, "option": True},
         ],
     },
     # --- BMW SUVs (keyword matches model substring: X1, X3, X3 M40i, etc.)
@@ -1831,10 +1833,10 @@ UNOBTANIUM_DB = {
         "make": "BMW",
         "year_range": (2013, 2024),
         "top_parts": [
-            {"name": "OEM LED / Xenon Headlights (pair)", "rarity": "Epic", "low": 350, "high": 800, "cost": 55, "yr_min": 2016},
-            {"name": "iDrive / Navigation Module (CIC/NBT)", "rarity": "Epic", "low": 200, "high": 500, "cost": 40, "yr_min": 2013},
+            {"name": "OEM LED / Xenon Headlights (pair)", "rarity": "Epic", "low": 350, "high": 800, "cost": 55, "yr_min": 2016, "option": True},
+            {"name": "iDrive / Navigation Module (CIC/NBT)", "rarity": "Epic", "low": 200, "high": 500, "cost": 40, "yr_min": 2013, "option": True},
             {"name": "Harman Kardon Amp + Speakers", "rarity": "Rare", "low": 120, "high": 320, "cost": 30, "yr_min": 2013, "option": True},
-            {"name": "Power Liftgate Motor + Struts", "rarity": "Rare", "low": 100, "high": 280, "cost": 22, "yr_min": 2016},
+            {"name": "Power Liftgate Motor + Struts", "rarity": "Rare", "low": 100, "high": 280, "cost": 22, "yr_min": 2016, "option": True},
         ],
     },
     "x2": {
@@ -1842,9 +1844,9 @@ UNOBTANIUM_DB = {
         "make": "BMW",
         "year_range": (2018, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 60, "yr_min": 2018},
-            {"name": "iDrive Touchscreen / Head Unit", "rarity": "Epic", "low": 250, "high": 600, "cost": 45, "yr_min": 2018},
-            {"name": "Harman Kardon / Premium Audio", "rarity": "Rare", "low": 150, "high": 380, "cost": 32, "yr_min": 2018},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 60, "yr_min": 2018, "option": True},
+            {"name": "iDrive Touchscreen / Head Unit", "rarity": "Epic", "low": 250, "high": 600, "cost": 45, "yr_min": 2018, "option": True},
+            {"name": "Harman Kardon / Premium Audio", "rarity": "Rare", "low": 150, "high": 380, "cost": 32, "yr_min": 2018, "option": True},
         ],
     },
     "x3": {
@@ -1852,11 +1854,11 @@ UNOBTANIUM_DB = {
         "make": "BMW",
         "year_range": (2004, 2024),
         "top_parts": [
-            {"name": "OEM Xenon / LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 950, "cost": 60, "yr_min": 2011},
+            {"name": "OEM Xenon / LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 950, "cost": 60, "yr_min": 2011, "option": True},
             {"name": "Panoramic Sunroof Motor + Tracks", "rarity": "Rare", "low": 150, "high": 400, "cost": 28, "yr_min": 2011, "option": True},
-            {"name": "iDrive / CIC / NBT Navigation Unit", "rarity": "Epic", "low": 220, "high": 580, "cost": 45, "yr_min": 2007},
+            {"name": "iDrive / CIC / NBT Navigation Unit", "rarity": "Epic", "low": 220, "high": 580, "cost": 45, "yr_min": 2007, "option": True},
             {"name": "Harman Kardon Amp + Speakers", "rarity": "Rare", "low": 140, "high": 380, "cost": 32, "yr_min": 2007, "option": True},
-            {"name": "Transfer Case Actuator (common failure)", "rarity": "Epic", "low": 200, "high": 500, "cost": 25, "yr_min": 2004},
+            {"name": "Transfer Case Actuator (common failure)", "rarity": "Epic", "low": 200, "high": 500, "cost": 25, "yr_min": 2004, "drive": ["4wd", "awd"]},
             {"name": "Power Liftgate Motor", "rarity": "Rare", "low": 120, "high": 320, "cost": 22, "yr_min": 2011},
         ],
     },
@@ -1865,9 +1867,9 @@ UNOBTANIUM_DB = {
         "make": "BMW",
         "year_range": (2015, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 450, "high": 1000, "cost": 65, "yr_min": 2015},
-            {"name": "iDrive / Digital Cockpit Module", "rarity": "Epic", "low": 280, "high": 650, "cost": 48, "yr_min": 2018},
-            {"name": "Harman Kardon / Premium Audio", "rarity": "Rare", "low": 160, "high": 420, "cost": 35, "yr_min": 2015},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 450, "high": 1000, "cost": 65, "yr_min": 2015, "option": True},
+            {"name": "iDrive / Digital Cockpit Module", "rarity": "Epic", "low": 280, "high": 650, "cost": 48, "yr_min": 2018, "option": True},
+            {"name": "Harman Kardon / Premium Audio", "rarity": "Rare", "low": 160, "high": 420, "cost": 35, "yr_min": 2015, "option": True},
         ],
     },
     # X5 headlights: low/high ≈ typical eBay *sold* used OEM pairs (varies by trim; laser/G05 top end).
@@ -1880,15 +1882,15 @@ UNOBTANIUM_DB = {
             # E53/E70 self-leveling rear air suspension — same failure-driven
             # demand and band as the audited Quadra-Lift/Explorer compressors.
             {"name": "Rear Air Suspension Compressor", "rarity": "Rare", "low": 100, "high": 250, "cost": 15, "yr_max": 2013},
-            {"name": "Headlight assemblies (pair, E70 xenon/halogen)", "rarity": "Rare", "low": 140, "high": 420, "cost": 45, "yr_min": 2007, "yr_max": 2013},
+            {"name": "Headlight assemblies (pair, E70 xenon/halogen)", "rarity": "Rare", "low": 140, "high": 420, "cost": 45, "yr_min": 2007, "yr_max": 2013, "standard": "§32.4"},
             {"name": "Headlight assemblies (pair, F15 LED adaptive)", "rarity": "Epic", "low": 260, "high": 680, "cost": 58, "yr_min": 2014, "yr_max": 2018},
-            {"name": "Headlight assemblies (pair, G05+ LED / laser)", "rarity": "Epic", "low": 420, "high": 1100, "cost": 65, "yr_min": 2019},
+            {"name": "Headlight assemblies (pair, G05+ LED / laser)", "rarity": "Epic", "low": 420, "high": 1100, "cost": 65, "yr_min": 2019, "option": True},
             {"name": "Air Suspension Compressor / Valve Block", "rarity": "Legendary", "low": 250, "high": 700, "cost": 35, "yr_min": 2007},
-            {"name": "iDrive / Navigation (CIC/NBT)", "rarity": "Epic", "low": 220, "high": 600, "cost": 45, "yr_min": 2007},
+            {"name": "iDrive / Navigation (CIC/NBT)", "rarity": "Epic", "low": 220, "high": 600, "cost": 45, "yr_min": 2007, "option": True},
             # X5 3rd row is a genuine (rare) option — old '(if equipped)' name suffix
             # normalized to the option flag.
             {"name": "Third Row / Power Seat Motors", "rarity": "Rare", "low": 150, "high": 450, "cost": 30, "yr_min": 2014, "option": True},
-            {"name": "Harman Kardon / Logic7 Amp + Speakers", "rarity": "Rare", "low": 150, "high": 420, "cost": 35, "yr_min": 2004},
+            {"name": "Harman Kardon / Logic7 Amp + Speakers", "rarity": "Rare", "low": 150, "high": 420, "cost": 35, "yr_min": 2004, "option": True},
             {"name": "Transfer Case / XDrive Actuator", "rarity": "Epic", "low": 180, "high": 480, "cost": 28, "yr_min": 2004},
         ],
     },
@@ -1899,9 +1901,9 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "Headlight assemblies (pair, E71)", "rarity": "Rare", "low": 150, "high": 450, "cost": 48, "yr_min": 2008, "yr_max": 2014},
             {"name": "Headlight assemblies (pair, F16 / G06 LED)", "rarity": "Epic", "low": 280, "high": 780, "cost": 65, "yr_min": 2015},
-            {"name": "iDrive / Wide Screen Assembly", "rarity": "Epic", "low": 280, "high": 700, "cost": 48, "yr_min": 2012},
+            {"name": "iDrive / Wide Screen Assembly", "rarity": "Epic", "low": 280, "high": 700, "cost": 48, "yr_min": 2012, "option": True},
             {"name": "Air Suspension Module / Compressor", "rarity": "Legendary", "low": 280, "high": 750, "cost": 38, "yr_min": 2008},
-            {"name": "Harman Kardon / B&O Premium Audio", "rarity": "Rare", "low": 180, "high": 480, "cost": 38, "yr_min": 2008},
+            {"name": "Harman Kardon / B&O Premium Audio", "rarity": "Rare", "low": 180, "high": 480, "cost": 38, "yr_min": 2008, "option": True},
         ],
     },
     "x7": {
@@ -1909,8 +1911,8 @@ UNOBTANIUM_DB = {
         "make": "BMW",
         "year_range": (2019, 2024),
         "top_parts": [
-            {"name": "OEM Laser / LED Headlights (pair)", "rarity": "Legendary", "low": 800, "high": 2200, "cost": 90, "yr_min": 2019},
-            {"name": "Curved Display / iDrive 8 Module", "rarity": "Legendary", "low": 500, "high": 1200, "cost": 60, "yr_min": 2019},
+            {"name": "OEM Laser / LED Headlights (pair)", "rarity": "Legendary", "low": 800, "high": 2200, "cost": 90, "yr_min": 2019, "option": True},
+            {"name": "Curved Display / iDrive 8 Module", "rarity": "Legendary", "low": 500, "high": 1200, "cost": 60, "yr_min": 2019, "option": True},
             {"name": "Bowers & Wilkins / Premium Audio", "rarity": "Epic", "low": 400, "high": 1000, "cost": 50, "option": True},
             {"name": "Air Suspension Compressor", "rarity": "Epic", "low": 350, "high": 900, "cost": 40, "yr_min": 2019},
         ],
@@ -1921,8 +1923,8 @@ UNOBTANIUM_DB = {
         "make": "BMW",
         "year_range": (2008, 2024),
         "top_parts": [
-            {"name": "iDrive / Business Navigation", "rarity": "Rare", "low": 150, "high": 400, "cost": 35, "yr_min": 2008},
-            {"name": "OEM Xenon / LED Headlights (pair)", "rarity": "Epic", "low": 300, "high": 750, "cost": 50, "yr_min": 2012},
+            {"name": "iDrive / Business Navigation", "rarity": "Rare", "low": 150, "high": 400, "cost": 35, "yr_min": 2008, "option": True},
+            {"name": "OEM Xenon / LED Headlights (pair)", "rarity": "Epic", "low": 300, "high": 750, "cost": 50, "yr_min": 2012, "option": True},
             {"name": "Harman Kardon Amp + Speakers", "rarity": "Rare", "low": 120, "high": 320, "cost": 28, "yr_min": 2012, "option": True},
             {"name": "Sport / M Sport Seats (pair)", "rarity": "Rare", "low": 250, "high": 600, "cost": 45, "trim": ["M Sport", "135", "128"]},
         ],
@@ -1932,9 +1934,9 @@ UNOBTANIUM_DB = {
         "make": "BMW",
         "year_range": (2014, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 450, "high": 1000, "cost": 62, "yr_min": 2014},
-            {"name": "iDrive / NBT / Touch Controller", "rarity": "Epic", "low": 240, "high": 580, "cost": 45, "yr_min": 2014},
-            {"name": "Harman Kardon / Premium Audio", "rarity": "Rare", "low": 160, "high": 420, "cost": 35, "yr_min": 2014},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 450, "high": 1000, "cost": 62, "yr_min": 2014, "option": True},
+            {"name": "iDrive / NBT / Touch Controller", "rarity": "Epic", "low": 240, "high": 580, "cost": 45, "yr_min": 2014, "option": True},
+            {"name": "Harman Kardon / Premium Audio", "rarity": "Rare", "low": 160, "high": 420, "cost": 35, "yr_min": 2014, "option": True},
             {"name": "Retractable Hardtop Motors (convertible)", "rarity": "Legendary", "low": 400, "high": 1100, "cost": 55, "trim": ["Convertible"]},
         ],
     },
@@ -1951,26 +1953,26 @@ UNOBTANIUM_DB = {
             # E39 (1997-2003) — angel-eye halogen/xenon pairs sell steadily to the enthusiast crowd
             {"name": "Headlights (E39 halo, pair)", "rarity": "Rare", "low": 100, "high": 280, "cost": 30, "yr_max": 2003},
             {"name": "Instrument Cluster (E39, pixel-perfect worth more)", "rarity": "Rare", "low": 60, "high": 160, "cost": 20, "yr_max": 2003},
-            {"name": "DSP Amp + Speakers (E39)", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 25, "yr_max": 2003},
+            {"name": "DSP Amp + Speakers (E39)", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 25, "yr_max": 2003, "option": True},
             {"name": "Comfort Seats (E39, pair)", "rarity": "Rare", "low": 200, "high": 500, "cost": 50, "yr_max": 2003, "trim": ["540", "530", "M Sport"]},
             # shares the E46-family DSC hydraulic unit — same evidence (2026-09-21)
             {"name": "ABS/DSC Hydraulic Module (E39)", "rarity": "Epic", "low": 80, "high": 220, "cost": 15, "yr_max": 2003},
             # E60 (2004-2010) — xenon pairs cheaper than the later LED stuff; CCC/CIC units age poorly
-            {"name": "OEM Xenon Headlights (E60, pair)", "rarity": "Rare", "low": 150, "high": 400, "cost": 45, "yr_min": 2004, "yr_max": 2010},
-            {"name": "iDrive Head Unit (E60 CCC/CIC)", "rarity": "Rare", "low": 100, "high": 280, "cost": 40, "yr_min": 2004, "yr_max": 2010},
-            {"name": "Harman Kardon / Logic7 System (E60)", "rarity": "Rare", "low": 100, "high": 280, "cost": 35, "yr_min": 2004, "yr_max": 2010},
+            {"name": "OEM Xenon Headlights (E60, pair)", "rarity": "Rare", "low": 150, "high": 400, "cost": 45, "yr_min": 2004, "yr_max": 2010, "option": True},
+            {"name": "iDrive Head Unit (E60 CCC/CIC)", "rarity": "Rare", "low": 100, "high": 280, "cost": 40, "yr_min": 2004, "yr_max": 2010, "option": True},
+            {"name": "Harman Kardon / Logic7 System (E60)", "rarity": "Rare", "low": 100, "high": 280, "cost": 35, "yr_min": 2004, "yr_max": 2010, "option": True},
             {"name": "Comfort Seats / Multi-Contour (E60, pair)", "rarity": "Rare", "low": 300, "high": 700, "cost": 55, "yr_min": 2004, "yr_max": 2010, "trim": ["M Sport", "535", "540", "550"]},
             {"name": "Instrument Cluster (E60)", "rarity": "Rare", "low": 80, "high": 220, "cost": 25, "yr_min": 2004, "yr_max": 2010},
             # F10 (2011-2016) — adaptive xenon/LED; NBT retrofits keep head-unit demand strong
-            {"name": "OEM Adaptive Xenon/LED Headlights (F10, pair)", "rarity": "Epic", "low": 250, "high": 600, "cost": 55, "yr_min": 2011, "yr_max": 2016},
-            {"name": "iDrive Head Unit (F10 CIC/NBT — NBT worth more)", "rarity": "Epic", "low": 180, "high": 450, "cost": 45, "yr_min": 2011, "yr_max": 2016},
-            {"name": "Harman Kardon System (F10)", "rarity": "Rare", "low": 150, "high": 400, "cost": 35, "yr_min": 2011, "yr_max": 2016},
+            {"name": "OEM Adaptive Xenon/LED Headlights (F10, pair)", "rarity": "Epic", "low": 250, "high": 600, "cost": 55, "yr_min": 2011, "yr_max": 2016, "option": True},
+            {"name": "iDrive Head Unit (F10 CIC/NBT — NBT worth more)", "rarity": "Epic", "low": 180, "high": 450, "cost": 45, "yr_min": 2011, "yr_max": 2016, "option": True},
+            {"name": "Harman Kardon System (F10)", "rarity": "Rare", "low": 150, "high": 400, "cost": 35, "yr_min": 2011, "yr_max": 2016, "option": True},
             {"name": "Comfort Seats / Multi-Contour (F10, pair)", "rarity": "Rare", "low": 350, "high": 850, "cost": 55, "yr_min": 2011, "yr_max": 2016, "trim": ["M Sport", "535", "540", "550"]},
             {"name": "Instrument Cluster (F10, HUD cars worth more)", "rarity": "Rare", "low": 120, "high": 320, "cost": 28, "yr_min": 2011, "yr_max": 2016},
             # G30 (2017+) — full-LED/laser lights and EVO touch iDrive command the top of the range
-            {"name": "OEM LED/Laser Headlights (G30, pair)", "rarity": "Epic", "low": 400, "high": 950, "cost": 60, "yr_min": 2017},
-            {"name": "iDrive Touch Head Unit (G30 EVO)", "rarity": "Epic", "low": 250, "high": 600, "cost": 48, "yr_min": 2017},
-            {"name": "Harman Kardon / B&W System (G30)", "rarity": "Rare", "low": 180, "high": 450, "cost": 38, "yr_min": 2017},
+            {"name": "OEM LED/Laser Headlights (G30, pair)", "rarity": "Epic", "low": 400, "high": 950, "cost": 60, "yr_min": 2017, "option": True},
+            {"name": "iDrive Touch Head Unit (G30 EVO)", "rarity": "Epic", "low": 250, "high": 600, "cost": 48, "yr_min": 2017, "option": True},
+            {"name": "Harman Kardon / B&W System (G30)", "rarity": "Rare", "low": 180, "high": 450, "cost": 38, "yr_min": 2017, "option": True},
             {"name": "Comfort Seats / Multi-Contour (G30, pair)", "rarity": "Rare", "low": 400, "high": 900, "cost": 55, "yr_min": 2017, "trim": ["M Sport", "535", "540", "550"]},
             {"name": "Digital Instrument Cluster (G30 Live Cockpit)", "rarity": "Epic", "low": 200, "high": 500, "cost": 30, "yr_min": 2017},
         ],
@@ -1980,9 +1982,9 @@ UNOBTANIUM_DB = {
         "make": "BMW",
         "year_range": (2004, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 550, "high": 1300, "cost": 70, "yr_min": 2012},
-            {"name": "iDrive / Wide Display", "rarity": "Epic", "low": 300, "high": 750, "cost": 48, "yr_min": 2004},
-            {"name": "Harman Kardon / Premium Audio", "rarity": "Rare", "low": 200, "high": 520, "cost": 38, "yr_min": 2004},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 550, "high": 1300, "cost": 70, "yr_min": 2012, "option": True},
+            {"name": "iDrive / Wide Display", "rarity": "Epic", "low": 300, "high": 750, "cost": 48, "yr_min": 2004, "option": True},
+            {"name": "Harman Kardon / Premium Audio", "rarity": "Rare", "low": 200, "high": 520, "cost": 38, "yr_min": 2004, "option": True},
             {"name": "Convertible Top Motor / Hydraulics", "rarity": "Legendary", "low": 500, "high": 1400, "cost": 60, "trim": ["Convertible"]},
         ],
     },
@@ -1991,11 +1993,11 @@ UNOBTANIUM_DB = {
         "make": "BMW",
         "year_range": (2002, 2024),
         "top_parts": [
-            {"name": "OEM LED / Laser Headlights (pair)", "rarity": "Legendary", "low": 700, "high": 1800, "cost": 85, "yr_min": 2009},
+            {"name": "OEM LED / Laser Headlights (pair)", "rarity": "Legendary", "low": 700, "high": 1800, "cost": 85, "yr_min": 2009, "option": True},
             {"name": "Rear Seat Entertainment Screens", "rarity": "Epic", "low": 300, "high": 800, "cost": 35, "yr_min": 2006},
             {"name": "Air Suspension Compressor / Valve", "rarity": "Legendary", "low": 300, "high": 850, "cost": 38, "yr_min": 2002},
             {"name": "Bowers & Wilkins / Premium Audio", "rarity": "Epic", "low": 400, "high": 1100, "cost": 48, "option": True},
-            {"name": "iDrive / Curved Display Module", "rarity": "Epic", "low": 400, "high": 1000, "cost": 55, "yr_min": 2016},
+            {"name": "iDrive / Curved Display Module", "rarity": "Epic", "low": 400, "high": 1000, "cost": 55, "yr_min": 2016, "option": True},
         ],
     },
     "z3": {
@@ -2015,12 +2017,12 @@ UNOBTANIUM_DB = {
         "make": "BMW",
         "year_range": (2003, 2024),
         "top_parts": [
-            {"name": "OEM Xenon / LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 55, "yr_min": 2009},
-            {"name": "iDrive / Navigation (E89/G29)", "rarity": "Epic", "low": 200, "high": 550, "cost": 40, "yr_min": 2009},
+            {"name": "OEM Xenon / LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 55, "yr_min": 2009, "option": True},
+            {"name": "iDrive / Navigation (E89/G29)", "rarity": "Epic", "low": 200, "high": 550, "cost": 40, "yr_min": 2009, "option": True},
             # Retractable hardtop = E89 (2009+) only, where it's standard; 2006-08 E85
             # roadsters were soft-top (year fix, no option flag needed).
             {"name": "Retractable Hardtop Motor / Hydraulics", "rarity": "Legendary", "low": 500, "high": 1400, "cost": 60, "yr_min": 2009},
-            {"name": "Harman Kardon Audio", "rarity": "Rare", "low": 150, "high": 400, "cost": 32, "yr_min": 2006},
+            {"name": "Harman Kardon Audio", "rarity": "Rare", "low": 150, "high": 400, "cost": 32, "yr_min": 2006, "option": True},
         ],
     },
     # M5 / M550: "bmw 5" does not match "bmw m5" (letter M between); M550i matches "bmw m5" substring
@@ -2031,9 +2033,9 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "OEM Carbon Ceramic Brakes (set)", "rarity": "Legendary", "low": 2000, "high": 5000, "cost": 200, "yr_min": 2012},
             {"name": "Competition Wheels (set)", "rarity": "Epic", "low": 1500, "high": 3500, "cost": 120, "yr_min": 2018},
-            {"name": "OEM LED / Laser Headlights (pair)", "rarity": "Epic", "low": 600, "high": 1400, "cost": 72, "yr_min": 2012},
+            {"name": "OEM LED / Laser Headlights (pair)", "rarity": "Epic", "low": 600, "high": 1400, "cost": 72, "yr_min": 2012, "option": True},
             {"name": "M Sport Exhaust (axle-back / valved)", "rarity": "Rare", "low": 400, "high": 1200, "cost": 45, "yr_min": 2005},
-            {"name": "iDrive / Digital Cockpit Module", "rarity": "Epic", "low": 350, "high": 850, "cost": 50, "yr_min": 2012},
+            {"name": "iDrive / Digital Cockpit Module", "rarity": "Epic", "low": 350, "high": 850, "cost": 50, "yr_min": 2012, "option": True},
         ],
     },
     "charger": {
@@ -2043,8 +2045,8 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "Uconnect 8.4\" Touchscreen", "rarity": "Epic", "low": 250, "high": 550, "cost": 45, "yr_min": 2011, "option": True},  # trim content (§23.8): 2015+ "The available 8.4-inch Uconnect touchscreen radio"
             {"name": "SRT / Scat Brembo Calipers (set)", "rarity": "Epic", "low": 400, "high": 900, "cost": 60, "trim": ["SRT", "Scat", "Hellcat", "Redeye"]},
-            {"name": "Power-Fold Mirrors (pair)", "rarity": "Rare", "low": 150, "high": 350, "cost": 28, "yr_min": 2011},
-            {"name": "Alpine / Beats Amp + Speakers", "rarity": "Rare", "low": 120, "high": 300, "cost": 30},
+            {"name": "Power-Fold Mirrors (pair)", "rarity": "Rare", "low": 150, "high": 350, "cost": 28, "yr_min": 2011, "option": True},
+            {"name": "Alpine / Beats Amp + Speakers", "rarity": "Rare", "low": 120, "high": 300, "cost": 30, "option": True},
         ],
     },
     "challenger": {
@@ -2064,8 +2066,8 @@ UNOBTANIUM_DB = {
         "make": "Volkswagen",
         "year_range": (1999, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 60, "yr_min": 2015},
-            {"name": "Discover Pro / MIB Touchscreen", "rarity": "Epic", "low": 250, "high": 550, "cost": 50, "yr_min": 2015},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 60, "yr_min": 2015, "option": True},
+            {"name": "Discover Pro / MIB Touchscreen", "rarity": "Epic", "low": 250, "high": 550, "cost": 50, "yr_min": 2015, "option": True},
             {"name": "Fender / Dynaudio Amp + Sub", "rarity": "Rare", "low": 150, "high": 350, "cost": 35, "trim": ["GTI", "R", "Autobahn"]},
             {"name": "GTI/R Recaro Seats (pair)", "rarity": "Epic", "low": 500, "high": 1100, "cost": 75, "trim": ["GTI", "R", "Clubsport"], "option": True},
         ],
@@ -2075,9 +2077,9 @@ UNOBTANIUM_DB = {
         "make": "Volkswagen",
         "year_range": (2006, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 60, "yr_min": 2015},
-            {"name": "Discover Pro / MIB Touchscreen", "rarity": "Epic", "low": 250, "high": 550, "cost": 50, "yr_min": 2015},
-            {"name": "Fender / Dynaudio Amp + Sub", "rarity": "Rare", "low": 150, "high": 350, "cost": 35},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 60, "yr_min": 2015, "option": True},
+            {"name": "Discover Pro / MIB Touchscreen", "rarity": "Epic", "low": 250, "high": 550, "cost": 50, "yr_min": 2015, "option": True},
+            {"name": "Fender / Dynaudio Amp + Sub", "rarity": "Rare", "low": 150, "high": 350, "cost": 35, "option": True},
             {"name": "GTI Recaro Seats (pair)", "rarity": "Epic", "low": 500, "high": 1100, "cost": 75, "option": True},
         ],
     },
@@ -2086,8 +2088,8 @@ UNOBTANIUM_DB = {
         "make": "Volkswagen",
         "year_range": (1999, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Rare", "low": 250, "high": 550, "cost": 45, "yr_min": 2019},
-            {"name": "MIB / Composition Touchscreen", "rarity": "Rare", "low": 180, "high": 400, "cost": 45, "yr_min": 2016},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Rare", "low": 250, "high": 550, "cost": 45, "yr_min": 2019, "option": True},
+            {"name": "MIB / Composition Touchscreen", "rarity": "Rare", "low": 180, "high": 400, "cost": 45, "yr_min": 2016, "option": True},
             {"name": "GLI Brembo Calipers (set)", "rarity": "Epic", "low": 175, "high": 500, "cost": 50, "trim": ["GLI"]},
         ],
     },
@@ -2096,8 +2098,8 @@ UNOBTANIUM_DB = {
         "make": "Genesis",
         "year_range": (2019, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 500, "high": 1000, "cost": 65},
-            {"name": "Lexicon Amp + Speakers", "rarity": "Rare", "low": 200, "high": 450, "cost": 35},
+            {"name": "OEM LED Headlights (pair)", "rarity": "Epic", "low": 500, "high": 1000, "cost": 65, "option": True},
+            {"name": "Lexicon Amp + Speakers", "rarity": "Rare", "low": 200, "high": 450, "cost": 35, "option": True},
             {"name": "Digital Cluster / HUD Module", "rarity": "Rare", "low": 350, "high": 750, "cost": 50},
         ],
     },
@@ -2106,7 +2108,7 @@ UNOBTANIUM_DB = {
         "make": "Cadillac",
         "year_range": (2003, 2019),
         "top_parts": [
-            {"name": "Cue / Infotainment Touchscreen", "rarity": "Epic", "low": 200, "high": 500, "cost": 45, "yr_min": 2013},
+            {"name": "Cue / Infotainment Touchscreen", "rarity": "Epic", "low": 200, "high": 500, "cost": 45, "yr_min": 2013, "option": True},
             {"name": "Magnetic Ride Shocks (pair)", "rarity": "Epic", "low": 300, "high": 700, "cost": 50, "trim": ["V", "V-Sport"]},
             {"name": "Brembo Calipers (set)", "rarity": "Epic", "low": 400, "high": 900, "cost": 55, "trim": ["V"]},
             # Base pre-2013 cars previously had zero un-gated parts.
@@ -2118,8 +2120,8 @@ UNOBTANIUM_DB = {
         "make": "Cadillac",
         "year_range": (2013, 2019),
         "top_parts": [
-            {"name": "Cue Touchscreen / Cluster", "rarity": "Epic", "low": 200, "high": 500, "cost": 45},
-            {"name": "Bose / Premium Audio Amp", "rarity": "Rare", "low": 120, "high": 280, "cost": 30},
+            {"name": "Cue Touchscreen / Cluster", "rarity": "Epic", "low": 200, "high": 500, "cost": 45, "option": True},
+            {"name": "Bose / Premium Audio Amp", "rarity": "Rare", "low": 120, "high": 280, "cost": 30, "option": True},
             {"name": "ATS-V Recaro Seats (pair)", "rarity": "Epic", "low": 800, "high": 1800, "cost": 100, "trim": ["V"], "option": True},
         ],
     },
@@ -2166,10 +2168,10 @@ UNOBTANIUM_DB = {
         "make": "Toyota",
         "year_range": (1985, 2005),
         "top_parts": [
-            {"name": "T-Top Panels (pair, unleaky)", "rarity": "Legendary", "low": 300, "high": 800, "cost": 40, "yr_max": 1995},
+            {"name": "T-Top Panels (pair, unleaky)", "rarity": "Legendary", "low": 300, "high": 800, "cost": 40, "yr_max": 1995, "option": True},
             {"name": "OEM Seats (pair)", "rarity": "Epic", "low": 200, "high": 500, "cost": 40},
             {"name": "Engine Lid / Trunk Lid", "rarity": "Epic", "low": 150, "high": 400, "cost": 25},
-            {"name": "Rear Spoiler", "rarity": "Rare", "low": 100, "high": 250, "cost": 15},
+            {"name": "Rear Spoiler", "rarity": "Rare", "low": 100, "high": 250, "cost": 15, "option": True},
             {"name": "SMT/Manual Shifter Assembly", "rarity": "Rare", "low": 80, "high": 200, "cost": 10},
         ],
     },
@@ -2182,7 +2184,7 @@ UNOBTANIUM_DB = {
             {"name": "TRD/Action Package Body Pieces", "rarity": "Epic", "low": 150, "high": 400, "cost": 25, "yr_min": 2000},
             {"name": "Pop-Up Headlight Assemblies (pair)", "rarity": "Epic", "low": 150, "high": 350, "cost": 25, "yr_max": 1993},
             {"name": "Sunroof Assembly (complete)", "rarity": "Rare", "low": 80, "high": 200, "cost": 20, "option": True},
-            {"name": "Rear Spoiler", "rarity": "Rare", "low": 75, "high": 200, "cost": 15},
+            {"name": "Rear Spoiler", "rarity": "Rare", "low": 75, "high": 200, "cost": 15, "option": True},
         ],
     },
     "supra": {
@@ -2191,7 +2193,7 @@ UNOBTANIUM_DB = {
         "year_range": (1979, 1998),
         "top_parts": [
             {"name": "Anything — whole car is gold (2JZ/7M, targa, interior)", "rarity": "Legendary", "low": 500, "high": 2000, "cost": 100},
-            {"name": "Targa Top", "rarity": "Legendary", "low": 400, "high": 1200, "cost": 50},
+            {"name": "Targa Top", "rarity": "Legendary", "low": 400, "high": 1200, "cost": 50, "option": True},
             {"name": "OEM Seats (pair)", "rarity": "Epic", "low": 300, "high": 800, "cost": 50},
             {"name": "Gauge Cluster", "rarity": "Epic", "low": 150, "high": 400, "cost": 10},
         ],
@@ -2225,7 +2227,7 @@ UNOBTANIUM_DB = {
         "year_range": (1990, 2006),
         "top_parts": [
             {"name": "1UZ-FE Starter/Coils/Accessories (swap gold)", "rarity": "Epic", "low": 100, "high": 300, "cost": 20, "yr_max": 2000},
-            {"name": "Nakamichi Amp + Speakers", "rarity": "Epic", "low": 150, "high": 350, "cost": 25},
+            {"name": "Nakamichi Amp + Speakers", "rarity": "Epic", "low": 150, "high": 350, "cost": 25, "option": True},
             {"name": "Front Seats (heated, uncracked)", "rarity": "Rare", "low": 150, "high": 350, "cost": 40},
             {"name": "Wood Trim Kit (complete)", "rarity": "Rare", "low": 80, "high": 250, "cost": 10},
             {"name": "OEM Wheels (set)", "rarity": "Rare", "low": 150, "high": 350, "cost": 60},
@@ -2250,8 +2252,8 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "2JZ-GE Accessories / Harness", "rarity": "Epic", "low": 100, "high": 300, "cost": 20, "yr_max": 2005},
             {"name": "Front Seats (heated)", "rarity": "Rare", "low": 120, "high": 300, "cost": 40},
-            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 120, "high": 300, "cost": 25, "yr_min": 1998},
-            {"name": "Mark Levinson Amp", "rarity": "Rare", "low": 100, "high": 250, "cost": 20, "yr_min": 2006},
+            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 120, "high": 300, "cost": 25, "yr_min": 1998, "option": True},
+            {"name": "Mark Levinson Amp", "rarity": "Rare", "low": 100, "high": 250, "cost": 20, "yr_min": 2006, "option": True},
         ],
     },
     # --- ACURA (previously zero coverage) ---
@@ -2264,7 +2266,7 @@ UNOBTANIUM_DB = {
             {"name": "OEM Seats (pair, unshredded)", "rarity": "Epic", "low": 200, "high": 500, "cost": 40},
             {"name": "Rear Disc Brake Conversion Parts (trailing arms)", "rarity": "Epic", "low": 100, "high": 300, "cost": 30},
             {"name": "Door Panels / Interior Trim (clean)", "rarity": "Rare", "low": 80, "high": 250, "cost": 15},
-            {"name": "OEM Lip / Spoiler", "rarity": "Epic", "low": 100, "high": 300, "cost": 15},
+            {"name": "OEM Lip / Spoiler", "rarity": "Epic", "low": 100, "high": 300, "cost": 15, "option": True},
             {"name": "Gauge Cluster", "rarity": "Rare", "low": 60, "high": 150, "cost": 10},
         ],
     },
@@ -2287,8 +2289,9 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "K24A2 Intake Manifold / Accessories (swap favorite)", "rarity": "Epic", "low": 100, "high": 300, "cost": 20, "yr_max": 2008},
             {"name": "6MT Shifter Assembly + Pedals", "rarity": "Epic", "low": 100, "high": 250, "cost": 15},
-            {"name": "Front Seats (leather, heated)", "rarity": "Rare", "low": 120, "high": 300, "cost": 40},
-            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 150, "high": 350, "cost": 25},
+            {"name": "Front Seats (leather, heated)", "rarity": "Rare", "low": 120, "high": 300, "cost": 40, "option": True},
+            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 150, "high": 350, "cost": 25, "yr_max": 2008, "option": True},
+            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 150, "high": 350, "cost": 25, "yr_min": 2009, "standard": "§32.3"},  # US 2nd gen: xenon standard (PARTS_GAPS §32.3)
         ],
     },
     "acura tl": {
@@ -2297,9 +2300,9 @@ UNOBTANIUM_DB = {
         "year_range": (1999, 2014),
         "top_parts": [
             {"name": "Brembo Front Calipers (Type-S)", "rarity": "Legendary", "low": 250, "high": 600, "cost": 40, "trim": ["Type-S", "Type S"]},
-            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 150, "high": 350, "cost": 25, "yr_min": 2004},
-            {"name": "ELS Audio Amp + Sub", "rarity": "Rare", "low": 100, "high": 250, "cost": 20, "yr_min": 2004},
-            {"name": "Front Seats (leather, heated)", "rarity": "Rare", "low": 100, "high": 275, "cost": 40},
+            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 150, "high": 350, "cost": 25, "yr_min": 2004, "option": True},
+            {"name": "ELS Audio Amp + Sub", "rarity": "Rare", "low": 100, "high": 250, "cost": 20, "yr_min": 2004, "option": True},
+            {"name": "Front Seats (leather, heated)", "rarity": "Rare", "low": 100, "high": 275, "cost": 40, "option": True},
         ],
     },
     "legend": {
@@ -2322,7 +2325,7 @@ UNOBTANIUM_DB = {
             {"name": "Brembo Calipers (set, sport pkg)", "rarity": "Legendary", "low": 300, "high": 700, "cost": 55, "option": True},
             {"name": "6MT Shifter + Pedal Assembly", "rarity": "Epic", "low": 100, "high": 250, "cost": 15},
             {"name": "Coupe Seats (pair)", "rarity": "Rare", "low": 150, "high": 400, "cost": 40},
-            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 150, "high": 350, "cost": 25},
+            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 150, "high": 350, "cost": 25, "option": True},
             {"name": "Viscous LSD Rear Diff", "rarity": "Epic", "low": 150, "high": 400, "cost": 50, "option": True},
         ],
     },
@@ -2332,9 +2335,9 @@ UNOBTANIUM_DB = {
         "year_range": (2008, 2015),
         "top_parts": [
             {"name": "Sport Pkg Brembo/Akebono Calipers (set)", "rarity": "Epic", "low": 250, "high": 600, "cost": 55, "option": True},
-            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 150, "high": 400, "cost": 25},
+            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 150, "high": 400, "cost": 25, "option": True},
             {"name": "Coupe Seats (pair)", "rarity": "Rare", "low": 150, "high": 400, "cost": 40},
-            {"name": "Bose Amp + Speakers", "rarity": "Rare", "low": 80, "high": 200, "cost": 20},
+            {"name": "Bose Amp + Speakers", "rarity": "Rare", "low": 80, "high": 200, "cost": 20, "option": True},
         ],
     },
     "g sedan": {
@@ -2343,8 +2346,8 @@ UNOBTANIUM_DB = {
         "year_range": (2009, 2013),
         "top_parts": [
             {"name": "Sport Pkg Akebono Calipers (set)", "rarity": "Epic", "low": 250, "high": 600, "cost": 55},
-            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 150, "high": 400, "cost": 25},
-            {"name": "Front Seats (leather, heated)", "rarity": "Rare", "low": 100, "high": 275, "cost": 40},
+            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 150, "high": 400, "cost": 25, "option": True},
+            {"name": "Front Seats (leather, heated)", "rarity": "Rare", "low": 100, "high": 275, "cost": 40, "option": True},
         ],
     },
     "g coupe": {
@@ -2354,7 +2357,7 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "Sport Pkg Akebono Calipers (set)", "rarity": "Epic", "low": 250, "high": 600, "cost": 55},
             {"name": "Coupe Seats (pair)", "rarity": "Rare", "low": 150, "high": 400, "cost": 40},
-            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 150, "high": 400, "cost": 25},
+            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 150, "high": 400, "cost": 25, "option": True},
         ],
     },
     "qx4": {
@@ -2363,7 +2366,7 @@ UNOBTANIUM_DB = {
         "year_range": (1997, 2003),
         "top_parts": [
             {"name": "Rear LSD Differential", "rarity": "Epic", "low": 150, "high": 350, "cost": 50, "option": True},
-            {"name": "Front Seats (leather, heated)", "rarity": "Rare", "low": 100, "high": 250, "cost": 40},
+            {"name": "Front Seats (leather, heated)", "rarity": "Rare", "low": 100, "high": 250, "cost": 40, "option": True},
             {"name": "OEM Roof Rack", "rarity": "Rare", "low": 60, "high": 150, "cost": 15},
         ],
     },
@@ -2385,7 +2388,7 @@ UNOBTANIUM_DB = {
         "make": "Nissan",
         "year_range": (1984, 1996),
         "top_parts": [
-            {"name": "T-Top Panels (pair)", "rarity": "Legendary", "low": 250, "high": 700, "cost": 40},
+            {"name": "T-Top Panels (pair)", "rarity": "Legendary", "low": 250, "high": 700, "cost": 40, "option": True},
             {"name": "OEM Seats (pair)", "rarity": "Epic", "low": 150, "high": 400, "cost": 40},
             {"name": "VG30 Accessories / Harness", "rarity": "Epic", "low": 100, "high": 300, "cost": 20},
             {"name": "Digital Dash / Cluster", "rarity": "Epic", "low": 100, "high": 300, "cost": 10},
@@ -2439,7 +2442,7 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "Ralliart Turbo / TC-SST Parts", "rarity": "Epic", "low": 200, "high": 500, "cost": 40, "trim": ["Ralliart"]},
             {"name": "Recaro Seats (pair)", "rarity": "Epic", "low": 300, "high": 700, "cost": 50, "trim": ["Ralliart", "Evolution", "GTS"], "option": True},
-            {"name": "OEM Spoiler", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 15},
+            {"name": "OEM Spoiler", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 15, "option": True},
         ],
     },
     "montero": {
@@ -2462,7 +2465,7 @@ UNOBTANIUM_DB = {
             {"name": "Pop-Up Headlights (pair)", "rarity": "Rare", "low": 150, "high": 350, "cost": 30, "yr_max": 1993},
             {"name": "VR-4 Twin Turbo / AWD Parts", "rarity": "Legendary", "low": 300, "high": 800, "cost": 60, "trim": ["VR-4", "VR4", "R/T Turbo"]},
             {"name": "OEM Seats (pair)", "rarity": "Rare", "low": 120, "high": 350, "cost": 40},
-            {"name": "Active Aero Spoiler", "rarity": "Epic", "low": 100, "high": 300, "cost": 15},
+            {"name": "Active Aero Spoiler", "rarity": "Epic", "low": 100, "high": 300, "cost": 15, "option": True},
         ],
     },
     "stealth": {
@@ -2491,8 +2494,8 @@ UNOBTANIUM_DB = {
         "year_range": (2004, 2011),
         "top_parts": [
             {"name": "Rear Diff (Torsen LSD — Miata swap favorite)", "rarity": "Epic", "low": 200, "high": 450, "cost": 50, "manual": True},
-            {"name": "Front Seats (pair, leather/Recaro)", "rarity": "Rare", "low": 150, "high": 400, "cost": 40},
-            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 120, "high": 300, "cost": 25},
+            {"name": "Front Seats (pair, leather/Recaro)", "rarity": "Rare", "low": 150, "high": 400, "cost": 40, "option": True},
+            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 120, "high": 300, "cost": 25, "option": True},
             {"name": "Ignition Coils (set, low-mile)", "rarity": "Uncommon", "low": 40, "high": 100, "cost": 10},
         ],
     },
@@ -2505,7 +2508,7 @@ UNOBTANIUM_DB = {
             {"name": "OEM Seats (pair)", "rarity": "Epic", "low": 150, "high": 400, "cost": 40},
             {"name": "5MT Shifter / Pedal Assembly", "rarity": "Rare", "low": 80, "high": 200, "cost": 10},
             # NOT option-flagged: power moonroof was standard on nearly every US Prelude.
-            {"name": "Sunroof Assembly", "rarity": "Rare", "low": 60, "high": 175, "cost": 20},
+            {"name": "Sunroof Assembly", "rarity": "Rare", "low": 60, "high": 175, "cost": 20, "option": True},
         ],
     },
     "crx": {
@@ -2514,7 +2517,7 @@ UNOBTANIUM_DB = {
         "year_range": (1984, 1991),
         "top_parts": [
             {"name": "Anything — CRX parts all sell", "rarity": "Legendary", "low": 200, "high": 700, "cost": 40},
-            {"name": "Si Seats / Sunroof / Glass Hatch", "rarity": "Legendary", "low": 200, "high": 600, "cost": 40},
+            {"name": "Si Seats / Sunroof / Glass Hatch", "rarity": "Legendary", "low": 200, "high": 600, "cost": 40, "option": True},
         ],
     },
     "del sol": {
@@ -2522,7 +2525,7 @@ UNOBTANIUM_DB = {
         "make": "Honda",
         "year_range": (1993, 1997),
         "top_parts": [
-            {"name": "Targa Top (unleaky)", "rarity": "Legendary", "low": 200, "high": 500, "cost": 30},
+            {"name": "Targa Top (unleaky)", "rarity": "Legendary", "low": 200, "high": 500, "cost": 30, "standard": "§32.3"},  # every del Sol is a targa (PARTS_GAPS §32.3)
             {"name": "OEM Seats (pair)", "rarity": "Rare", "low": 120, "high": 300, "cost": 40},
             {"name": "Trunk/Engine Lids (straight)", "rarity": "Rare", "low": 80, "high": 250, "cost": 20},
         ],
@@ -2627,7 +2630,7 @@ UNOBTANIUM_DB = {
         "make": "Chevrolet",
         "year_range": (1968, 2013),
         "top_parts": [
-            {"name": "Targa Top / T-Tops", "rarity": "Legendary", "low": 300, "high": 900, "cost": 50},
+            {"name": "Targa Top / T-Tops", "rarity": "Legendary", "low": 300, "high": 900, "cost": 50, "option": True},
             {"name": "Seats (pair)", "rarity": "Epic", "low": 250, "high": 700, "cost": 45},
             {"name": "OEM Wheels (set)", "rarity": "Epic", "low": 300, "high": 800, "cost": 80},
             {"name": "Gauge Cluster / Interior Electronics", "rarity": "Epic", "low": 150, "high": 400, "cost": 15},
@@ -2647,11 +2650,11 @@ UNOBTANIUM_DB = {
         "make": "GMC",
         "year_range": (1999, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 250, "high": 600, "cost": 50, "yr_min": 2016},
+            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 250, "high": 600, "cost": 50, "yr_min": 2016, "option": True},
             {"name": "Power Fold Tow Mirrors (pair)", "rarity": "Rare", "low": 300, "high": 600, "cost": 30, "yr_min": 2014, "option": True},
             {"name": "Tailgate (w/ camera)", "rarity": "Rare", "low": 150, "high": 400, "cost": 40, "yr_min": 2014},
             {"name": "Denali Grille / Trim", "rarity": "Rare", "low": 100, "high": 300, "cost": 20, "trim": ["Denali"]},
-            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 175, "cost": 20},
+            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 175, "cost": 20, "option": True},
         ],
     },
     "yukon": {
@@ -2744,7 +2747,7 @@ UNOBTANIUM_DB = {
         "year_range": (1992, 2011),
         "top_parts": [
             {"name": "Panther Interchange Parts (calipers, suspension)", "rarity": "Uncommon", "low": 50, "high": 175, "cost": 20},
-            {"name": "Front Seats (leather)", "rarity": "Uncommon", "low": 60, "high": 175, "cost": 40},
+            {"name": "Front Seats (leather)", "rarity": "Uncommon", "low": 60, "high": 175, "cost": 40, "option": True},
         ],
     },
     "town car": {
@@ -2753,7 +2756,7 @@ UNOBTANIUM_DB = {
         "year_range": (1990, 2011),
         "top_parts": [
             {"name": "Rear Air Springs + Compressor", "rarity": "Rare", "low": 80, "high": 225, "cost": 20},
-            {"name": "Front Seats (leather, heated)", "rarity": "Uncommon", "low": 60, "high": 200, "cost": 40},
+            {"name": "Front Seats (leather, heated)", "rarity": "Uncommon", "low": 60, "high": 200, "cost": 40, "option": True},
         ],
     },
     # --- MOPAR / GM PERFORMANCE ---
@@ -2781,7 +2784,7 @@ UNOBTANIUM_DB = {
         "make": "Dodge",
         "year_range": (2005, 2008),
         "top_parts": [
-            {"name": "Rear Hatch + Spoiler", "rarity": "Rare", "low": 120, "high": 300, "cost": 30},
+            {"name": "Rear Hatch + Spoiler", "rarity": "Rare", "low": 120, "high": 300, "cost": 30, "option": True},
             {"name": "SRT8 Seats / Brakes", "rarity": "Epic", "low": 250, "high": 600, "cost": 50, "trim": ["SRT"]},
             {"name": "HEMI Accessories (5.7)", "rarity": "Rare", "low": 80, "high": 225, "cost": 20, "trim": ["R/T", "SRT"]},
         ],
@@ -2800,7 +2803,7 @@ UNOBTANIUM_DB = {
         "make": "Pontiac",
         "year_range": (1982, 2002),
         "top_parts": [
-            {"name": "T-Top Panels (pair)", "rarity": "Legendary", "low": 250, "high": 700, "cost": 40},
+            {"name": "T-Top Panels (pair)", "rarity": "Legendary", "low": 250, "high": 700, "cost": 40, "option": True},
             {"name": "OEM Seats (pair)", "rarity": "Epic", "low": 150, "high": 400, "cost": 40},
             {"name": "WS6 Hood / Spoiler", "rarity": "Epic", "low": 150, "high": 450, "cost": 30, "trim": ["WS6", "Trans Am"], "option": True, "verify": "Twin-nostril Ram Air hood = WS6 package"},
             {"name": "LS1 Accessories (98-02)", "rarity": "Epic", "low": 100, "high": 300, "cost": 25, "yr_min": 1998},
@@ -3003,7 +3006,7 @@ UNOBTANIUM_DB = {
         "year_range": (2002, 2013),
         "top_parts": [
             {"name": "Supercharger (R53 Cooper S — verify)", "rarity": "Legendary", "low": 250, "high": 600, "cost": 40, "yr_max": 2006},
-            {"name": "Xenon Headlights", "rarity": "Rare", "low": 120, "high": 300, "cost": 25},
+            {"name": "Xenon Headlights", "rarity": "Rare", "low": 120, "high": 300, "cost": 25, "option": True},
             {"name": "Panoramic Sunroof Parts", "rarity": "Rare", "low": 80, "high": 225, "cost": 20, "option": True},
         ],
     },
@@ -3036,7 +3039,7 @@ UNOBTANIUM_DB = {
             # NOT option-flagged: air suspension is standard on Range Rover.
             {"name": "Air Suspension Compressor + Struts", "rarity": "Rare", "low": 120, "high": 350, "cost": 25},
             {"name": "OEM Wheels (set)", "rarity": "Rare", "low": 200, "high": 500, "cost": 80},
-            {"name": "Front Seats (leather, heated/cooled)", "rarity": "Rare", "low": 150, "high": 400, "cost": 40},
+            {"name": "Front Seats (leather, heated/cooled)", "rarity": "Rare", "low": 150, "high": 400, "cost": 40, "option": True},
         ],
     },
     "datsun": {
@@ -3053,9 +3056,9 @@ UNOBTANIUM_DB = {
         "year_range": (2005, 2016),
         "top_parts": [
             {"name": "OEM Alloy Wheels (set)", "rarity": "Uncommon", "low": 120, "high": 300, "cost": 40},
-            {"name": "Pioneer Premium Head Unit", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 12},
+            {"name": "Pioneer Premium Head Unit", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 12, "option": True},
             {"name": "Rear Spoiler", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 15, "option": True},
-            {"name": "Panoramic Roof Glass", "rarity": "Rare", "low": 100, "high": 250, "cost": 25},
+            {"name": "Panoramic Roof Glass", "rarity": "Rare", "low": 100, "high": 250, "cost": 25, "option": True},
             {"name": "TRD Parts (springs, exhaust bits)", "rarity": "Rare", "low": 80, "high": 225, "cost": 20},
         ],
     },
@@ -3093,7 +3096,7 @@ UNOBTANIUM_DB = {
         "make": "Hyundai",
         "year_range": (1997, 2008),
         "top_parts": [
-            {"name": "Rear Spoiler", "rarity": "Uncommon", "low": 50, "high": 130, "cost": 15},
+            {"name": "Rear Spoiler", "rarity": "Uncommon", "low": 50, "high": 130, "cost": 15, "option": True},
             {"name": "Infinity Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 130, "cost": 15, "option": True},
             {"name": "GT V6 6MT Parts (shifter, pedals)", "rarity": "Rare", "low": 80, "high": 225, "cost": 15, "trim": ["GT"]},
             {"name": "OEM Seats (pair)", "rarity": "Uncommon", "low": 80, "high": 200, "cost": 40},
@@ -3126,7 +3129,7 @@ UNOBTANIUM_DB = {
         "year_range": (2003, 2018),
         "top_parts": [
             {"name": "OEM Wheels (set)", "rarity": "Rare", "low": 250, "high": 600, "cost": 80},
-            {"name": "Bi-Xenon Headlights", "rarity": "Rare", "low": 150, "high": 400, "cost": 25},
+            {"name": "Bi-Xenon Headlights", "rarity": "Rare", "low": 150, "high": 400, "cost": 25, "option": True},
             {"name": "Brembo-Style Calipers (set)", "rarity": "Rare", "low": 200, "high": 500, "cost": 55},
         ],
     },
@@ -3319,8 +3322,8 @@ def _gap_rows(yr_min: int, yr_max: int, extra: list | None = None) -> list[dict]
 
 # Toyota Camry (7,600 cars; XV30 2002-06, XV40 2007-11, XV50 2012-17, XV70 2018+)
 _gap_extend("camry", parts=_gap_rows(2002, 2017, [
-    {"name": "Entune / Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "yr_min": 2012, "yr_max": 2017},
-    {"name": "Entune 3 Touchscreen Head Unit", "rarity": "Rare", "low": 150, "high": 350, "cost": 45, "yr_min": 2018, "yr_max": 2024},
+    {"name": "Entune / Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "yr_min": 2012, "yr_max": 2017, "option": True},
+    {"name": "Entune 3 Touchscreen Head Unit", "rarity": "Rare", "low": 150, "high": 350, "cost": 45, "yr_min": 2018, "yr_max": 2024, "option": True},
     {"name": "JBL Amp + Speakers", "rarity": "Uncommon", "low": 40, "high": 100, "cost": 15, "yr_min": 2015, "yr_max": 2017, "option": True},  # base row stops at 2014
     {"name": "Hybrid Battery Pack (test modules first)", "rarity": "Rare", "low": 150, "high": 400, "cost": 100, "yr_min": 2015, "yr_max": 2017, "trim": ["hybrid"]},
     {"name": "SE/XSE Rear Spoiler", "rarity": "Uncommon", "low": 50, "high": 110, "cost": 28, "yr_min": 2007, "yr_max": 2024, "option": True},
@@ -3412,8 +3415,8 @@ UNOBTANIUM_DB.update({
     "rogue": {
         "display": "Nissan Rogue", "make": "Nissan", "year_range": (2008, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "yr_min": 2017},
-            {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15, "yr_min": 2014},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "yr_min": 2017, "option": True},
+            {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15, "yr_min": 2014, "option": True},
             {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 15},
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
         ],
@@ -3429,9 +3432,9 @@ UNOBTANIUM_DB.update({
     "murano": {
         "display": "Nissan Murano", "make": "Nissan", "year_range": (2003, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "yr_min": 2015},
-            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20},
-            {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15, "yr_min": 2009},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "yr_min": 2015, "option": True},
+            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "option": True},
+            {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15, "yr_min": 2009, "option": True},
             {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 45, "high": 130, "cost": 15},
         ],
     },
@@ -3440,7 +3443,7 @@ UNOBTANIUM_DB.update({
         "top_parts": [
             {"name": "Tow Mirrors (pair)", "rarity": "Rare", "low": 80, "high": 200, "cost": 25, "option": True},  # new quality tow pairs ~$200-260 — 80% ceiling (2026-09)
             {"name": "Tailgate (straight)", "rarity": "Uncommon", "low": 100, "high": 280, "cost": 30},
-            {"name": "Rockford Fosgate Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20},
+            {"name": "Rockford Fosgate Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "option": True},
         ],
     },
     "armada": {
@@ -3467,7 +3470,7 @@ UNOBTANIUM_DB.update({
         "top_parts": [
             {"name": "3rd Row Seat", "rarity": "Uncommon", "low": 120, "high": 300, "cost": 35},
             {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15},
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "yr_min": 2018},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "yr_min": 2018, "option": True},
             {"name": "Rear Entertainment Screen", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 15, "option": True},
         ],
     },
@@ -3476,21 +3479,21 @@ UNOBTANIUM_DB.update({
         "top_parts": [
             {"name": "3rd Row Seat", "rarity": "Uncommon", "low": 120, "high": 300, "cost": 35},
             {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15},
-            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20},
+            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "option": True},
         ],
     },
     "terrain": {
         "display": "GMC Terrain", "make": "GMC", "year_range": (2010, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 400, "cost": 40, "yr_min": 2018},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 400, "cost": 40, "yr_min": 2018, "option": True},
             {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 15},
-            {"name": "Pioneer Amp + Speakers", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 20},
+            {"name": "Pioneer Amp + Speakers", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 20, "option": True},
         ],
     },
     "envoy": {
         "display": "GMC Envoy", "make": "GMC", "year_range": (2002, 2009),
         "top_parts": [
-            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 20},
+            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 20, "option": True},
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
             {"name": "Sunroof Motor + Glass", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "option": True},
         ],
@@ -3549,7 +3552,7 @@ UNOBTANIUM_DB.update({
     "lacrosse": {
         "display": "Buick LaCrosse", "make": "Buick", "year_range": (2005, 2019),
         "top_parts": [
-            {"name": "OEM HID/LED Headlights", "rarity": "Rare", "low": 150, "high": 350, "cost": 35, "yr_min": 2010},
+            {"name": "OEM HID/LED Headlights", "rarity": "Rare", "low": 150, "high": 350, "cost": 35, "yr_min": 2010, "option": True},
             {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
         ],
     },
@@ -3578,8 +3581,8 @@ UNOBTANIUM_DB.update({
     "verano": {
         "display": "Buick Verano", "make": "Buick", "year_range": (2012, 2017),
         "top_parts": [
-            {"name": "HID Headlights (pair)", "rarity": "Rare", "low": 120, "high": 300, "cost": 30},
-            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 20},
+            {"name": "HID Headlights (pair)", "rarity": "Rare", "low": 120, "high": 300, "cost": 30, "option": True},
+            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 20, "option": True},
         ],
     },
     "enclave": {
@@ -3587,25 +3590,25 @@ UNOBTANIUM_DB.update({
         "top_parts": [
             {"name": "3rd Row Seat", "rarity": "Uncommon", "low": 120, "high": 300, "cost": 35},
             {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15},
-            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20},
+            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "option": True},
         ],
     },
     "deville": {
         "display": "Cadillac DeVille", "make": "Cadillac", "year_range": (1994, 2005),
         "top_parts": [
-            {"name": "HID Headlights (pair)", "rarity": "Rare", "low": 100, "high": 280, "cost": 30, "yr_min": 2000},
-            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 20},
+            {"name": "HID Headlights (pair)", "rarity": "Rare", "low": 100, "high": 280, "cost": 30, "yr_min": 2000, "option": True},
+            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 20, "option": True},
             {"name": "Chrome Wheels (set)", "rarity": "Uncommon", "low": 100, "high": 300, "cost": 60},
         ],
     },
     "escalade": {
         "display": "Cadillac Escalade", "make": "Cadillac", "year_range": (1999, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 300, "high": 700, "cost": 60, "yr_min": 2015},
+            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 300, "high": 700, "cost": 60, "yr_min": 2015, "option": True},
             {"name": "3rd Row Seat", "rarity": "Uncommon", "low": 120, "high": 320, "cost": 35},
             # Power-retract steps optional on most Escalade years.
             {"name": "Power Retractable Running Boards", "rarity": "Epic", "low": 250, "high": 600, "cost": 40, "yr_min": 2007, "option": True},
-            {"name": "Bose/AKG Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 180, "cost": 25},
+            {"name": "Bose/AKG Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 180, "cost": 25, "option": True},
         ],
     },
     "pontiac g6": {
@@ -3623,7 +3626,7 @@ UNOBTANIUM_DB.update({
         "top_parts": [
             {"name": "GTP Supercharger Accessories (pulleys/brackets)", "rarity": "Rare", "low": 60, "high": 180, "cost": 20, "trim": ["GTP", "GXP"]},
             {"name": "Headlights (clear pair)", "rarity": "Uncommon", "low": 40, "high": 100, "cost": 20},
-            {"name": "Rear Spoiler", "rarity": "Uncommon", "low": 35, "high": 95, "cost": 15},
+            {"name": "Rear Spoiler", "rarity": "Uncommon", "low": 35, "high": 95, "cost": 15, "option": True},
         ],
     },
     "grand am": {
@@ -3637,7 +3640,7 @@ UNOBTANIUM_DB.update({
     "journey": {
         "display": "Dodge Journey", "make": "Dodge", "year_range": (2009, 2020),
         "top_parts": [
-            {"name": "Uconnect Touchscreen Head Unit", "rarity": "Uncommon", "low": 70, "high": 180, "cost": 40},
+            {"name": "Uconnect Touchscreen Head Unit", "rarity": "Uncommon", "low": 70, "high": 180, "cost": 40, "option": True},
             # Journey 3rd row optional (5-seat versions very common).
             {"name": "3rd Row Seat", "rarity": "Uncommon", "low": 100, "high": 260, "cost": 30, "option": True},
             {"name": "Headlights (clear pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 20},
@@ -3662,8 +3665,8 @@ UNOBTANIUM_DB.update({
     "dart": {
         "display": "Dodge Dart", "make": "Dodge", "year_range": (2013, 2016),
         "top_parts": [
-            {"name": "Uconnect 8.4 Touchscreen", "rarity": "Rare", "low": 100, "high": 250, "cost": 40},
-            {"name": "HID Headlights (pair)", "rarity": "Rare", "low": 100, "high": 280, "cost": 30},
+            {"name": "Uconnect 8.4 Touchscreen", "rarity": "Rare", "low": 100, "high": 250, "cost": 40, "option": True},
+            {"name": "HID Headlights (pair)", "rarity": "Rare", "low": 100, "high": 280, "cost": 30, "option": True},
             {"name": "Manual Shifter Assembly", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15, "manual": True},
         ],
     },
@@ -3677,9 +3680,9 @@ UNOBTANIUM_DB.update({
     "chrysler 300": {
         "display": "Chrysler 300", "make": "Chrysler", "year_range": (2005, 2023),
         "top_parts": [
-            {"name": "HID/LED Headlights (pair)", "rarity": "Rare", "low": 150, "high": 400, "cost": 35, "yr_min": 2011},
+            {"name": "HID/LED Headlights (pair)", "rarity": "Rare", "low": 150, "high": 400, "cost": 35, "yr_min": 2011, "option": True},
             {"name": "Chrome Grille", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 15},
-            {"name": "Uconnect 8.4 Touchscreen", "rarity": "Rare", "low": 100, "high": 250, "cost": 40, "yr_min": 2011},
+            {"name": "Uconnect 8.4 Touchscreen", "rarity": "Rare", "low": 100, "high": 250, "cost": 40, "yr_min": 2011, "option": True},
             {"name": "SRT Spoiler + Badging", "rarity": "Rare", "low": 80, "high": 220, "cost": 20, "trim": ["SRT"]},
         ],
     },
@@ -3695,9 +3698,9 @@ UNOBTANIUM_DB.update({
     "ford edge": {
         "display": "Ford Edge", "make": "Ford", "year_range": (2007, 2024),
         "top_parts": [
-            {"name": "SYNC 3 Touchscreen + APIM", "rarity": "Rare", "low": 100, "high": 260, "cost": 40, "yr_min": 2016},
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 420, "cost": 40, "yr_min": 2015},
-            {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15},
+            {"name": "SYNC 3 Touchscreen + APIM", "rarity": "Rare", "low": 100, "high": 260, "cost": 40, "yr_min": 2016, "option": True},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 420, "cost": 40, "yr_min": 2015, "option": True},
+            {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15, "option": True},
             {"name": "Panoramic Sunroof Glass", "rarity": "Uncommon", "low": 80, "high": 200, "cost": 30, "yr_min": 2011, "option": True},
         ],
     },
@@ -3709,14 +3712,14 @@ UNOBTANIUM_DB.update({
             {"name": "Heated Side Mirrors (pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 12, "option": True},
             # US Fiesta ST launched 2014 — row used to claim 2011+.
             {"name": "ST Recaro Seats (pair)", "rarity": "Epic", "low": 300, "high": 700, "cost": 75, "yr_min": 2014, "trim": ["ST"], "option": True},
-            {"name": "SYNC Touchscreen", "rarity": "Uncommon", "low": 60, "high": 160, "cost": 35, "yr_min": 2014},
+            {"name": "SYNC Touchscreen", "rarity": "Uncommon", "low": 60, "high": 160, "cost": 35, "yr_min": 2014, "option": True},
             {"name": "Manual Shifter Assembly", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15, "manual": True},
         ],
     },
     "navigator": {
         "display": "Lincoln Navigator", "make": "Lincoln", "year_range": (1998, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 250, "high": 600, "cost": 55, "yr_min": 2015},
+            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 250, "high": 600, "cost": 55, "yr_min": 2015, "option": True},
             {"name": "3rd Row Seat", "rarity": "Uncommon", "low": 120, "high": 300, "cost": 35},
             # Optional on Navigator until ~2018.
             {"name": "Power Running Boards", "rarity": "Epic", "low": 250, "high": 600, "cost": 40, "yr_min": 2007, "option": True},
@@ -3728,7 +3731,7 @@ UNOBTANIUM_DB.update({
     "sorento": {
         "display": "Kia Sorento", "make": "Kia", "year_range": (2003, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 420, "cost": 40, "yr_min": 2016},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 420, "cost": 40, "yr_min": 2016, "option": True},
             # Sorento sold in 5- and 7-seat configs — 3rd row optional.
             {"name": "3rd Row Seat", "rarity": "Uncommon", "low": 100, "high": 260, "cost": 30, "yr_min": 2011, "option": True},
             {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
@@ -3737,7 +3740,7 @@ UNOBTANIUM_DB.update({
     "sportage": {
         "display": "Kia Sportage", "make": "Kia", "year_range": (2005, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 400, "cost": 40, "yr_min": 2017},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 400, "cost": 40, "yr_min": 2017, "option": True},
             {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
         ],
@@ -3759,25 +3762,25 @@ UNOBTANIUM_DB.update({
     "forte": {
         "display": "Kia Forte", "make": "Kia", "year_range": (2010, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 150, "high": 380, "cost": 40, "yr_min": 2019},
-            {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 60, "high": 160, "cost": 35, "yr_min": 2014},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 150, "high": 380, "cost": 40, "yr_min": 2019, "option": True},
+            {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 60, "high": 160, "cost": 35, "yr_min": 2014, "option": True},
             {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
         ],
     },
     "santa fe": {
         "display": "Hyundai Santa Fe", "make": "Hyundai", "year_range": (2001, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 420, "cost": 40, "yr_min": 2017},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 420, "cost": 40, "yr_min": 2017, "option": True},
             # Infinity audio first offered on the 2007 CM Santa Fe — was claiming 2001+.
-            {"name": "Infinity Amp + Speakers", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 20, "yr_min": 2007},
+            {"name": "Infinity Amp + Speakers", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 20, "yr_min": 2007, "option": True},
             {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
-            {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15, "yr_min": 2013},
+            {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15, "yr_min": 2013, "option": True},
         ],
     },
     "tucson": {
         "display": "Hyundai Tucson", "make": "Hyundai", "year_range": (2005, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 400, "cost": 40, "yr_min": 2016},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 400, "cost": 40, "yr_min": 2016, "option": True},
             {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
         ],
@@ -3802,23 +3805,23 @@ UNOBTANIUM_DB.update({
         "display": "Mazda CX-9", "make": "Mazda", "year_range": (2007, 2024),
         "top_parts": [
             {"name": "3rd Row Seat", "rarity": "Uncommon", "low": 100, "high": 260, "cost": 30},
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 420, "cost": 40, "yr_min": 2016},
-            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 420, "cost": 40, "yr_min": 2016, "option": True},
+            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "option": True},
         ],
     },
     "cx-5": {
         "display": "Mazda CX-5", "make": "Mazda", "year_range": (2013, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 420, "cost": 40, "yr_min": 2016},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 420, "cost": 40, "yr_min": 2016, "option": True},
             {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
-            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20},
+            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "option": True},
         ],
     },
     "xc90": {
         "display": "Volvo XC90", "make": "Volvo", "year_range": (2003, 2024),
         "top_parts": [
             {"name": "3rd Row Seat", "rarity": "Uncommon", "low": 100, "high": 260, "cost": 30},
-            {"name": "Headlights (clear/xenon pair)", "rarity": "Rare", "low": 80, "high": 240, "cost": 25},
+            {"name": "Headlights (clear/xenon pair)", "rarity": "Rare", "low": 80, "high": 240, "cost": 25, "option": True},
             {"name": "Integrated Child Booster Seats", "rarity": "Rare", "low": 60, "high": 160, "cost": 15},
         ],
     },
@@ -3840,7 +3843,7 @@ UNOBTANIUM_DB.update({
     "c-class": {
         "display": "Mercedes-Benz C-Class", "make": "Mercedes-Benz", "year_range": (1994, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 250, "high": 600, "cost": 55, "yr_min": 2015},
+            {"name": "OEM LED Headlights", "rarity": "Epic", "low": 250, "high": 600, "cost": 55, "yr_min": 2015, "option": True},
             {"name": "Wood Trim Set (unbroken)", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 15},
             {"name": "AMG Trim + Badging", "rarity": "Rare", "low": 80, "high": 240, "cost": 20, "trim": ["AMG"]},
             {"name": "Side Mirrors (power fold, pair)", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20},
@@ -3849,7 +3852,7 @@ UNOBTANIUM_DB.update({
     "e-class": {
         "display": "Mercedes-Benz E-Class", "make": "Mercedes-Benz", "year_range": (1996, 2024),
         "top_parts": [
-            {"name": "OEM LED/Xenon Headlights", "rarity": "Epic", "low": 200, "high": 550, "cost": 55, "yr_min": 2010},
+            {"name": "OEM LED/Xenon Headlights", "rarity": "Epic", "low": 200, "high": 550, "cost": 55, "yr_min": 2010, "option": True},
             {"name": "Harman Kardon Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 170, "cost": 25, "option": True},
             {"name": "Wood Trim Set (unbroken)", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 15},
             {"name": "AMG Trim + Badging", "rarity": "Rare", "low": 80, "high": 240, "cost": 20, "trim": ["AMG"]},
@@ -3871,9 +3874,9 @@ UNOBTANIUM_DB.update({
     "compass": {
         "display": "Jeep Compass", "make": "Jeep", "year_range": (2007, 2024),
         "top_parts": [
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 150, "high": 380, "cost": 40, "yr_min": 2017},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 150, "high": 380, "cost": 40, "yr_min": 2017, "option": True},
             {"name": "Headlights (clear pair)", "rarity": "Uncommon", "low": 35, "high": 95, "cost": 18, "yr_max": 2016},
-            {"name": "Uconnect Touchscreen", "rarity": "Uncommon", "low": 70, "high": 180, "cost": 40, "yr_min": 2017},
+            {"name": "Uconnect Touchscreen", "rarity": "Uncommon", "low": 70, "high": 180, "cost": 40, "yr_min": 2017, "option": True},
         ],
     },
     # -- Toyota gaps --
@@ -3898,9 +3901,9 @@ UNOBTANIUM_DB.update({
     "mdx": {
         "display": "Acura MDX", "make": "Acura", "year_range": (2001, 2024),
         "top_parts": [
-            {"name": "OEM LED (Jewel Eye) Headlights", "rarity": "Epic", "low": 250, "high": 600, "cost": 55, "yr_min": 2014},
+            {"name": "OEM LED (Jewel Eye) Headlights", "rarity": "Epic", "low": 250, "high": 600, "cost": 55, "yr_min": 2014, "option": True},
             {"name": "3rd Row Seat", "rarity": "Uncommon", "low": 100, "high": 260, "cost": 30},
-            {"name": "ELS/Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 20},
+            {"name": "ELS/Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 20, "option": True},
             {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15, "yr_min": 2007},
         ],
     },
@@ -3914,7 +3917,7 @@ UNOBTANIUM_DB.update({
     "volvo s60": {
         "display": "Volvo S60", "make": "Volvo", "year_range": (2001, 2024),
         "top_parts": [
-            {"name": "Xenon/LED Headlights (pair)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30},
+            {"name": "Xenon/LED Headlights (pair)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30, "option": True},
             {"name": "R Trim Seats (pair)", "rarity": "Epic", "low": 200, "high": 500, "cost": 60, "trim": [" R", "T6 R"]},
             {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
         ],
@@ -3939,7 +3942,7 @@ UNOBTANIUM_DB.update({
         "display": "Chrysler Pacifica", "make": "Chrysler", "year_range": (2004, 2024),
         "top_parts": [
             {"name": "Power Sliding Door Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15, "yr_min": 2017},
-            {"name": "Uconnect Touchscreen", "rarity": "Rare", "low": 100, "high": 250, "cost": 40, "yr_min": 2017},
+            {"name": "Uconnect Touchscreen", "rarity": "Rare", "low": 100, "high": 250, "cost": 40, "yr_min": 2017, "option": True},
             # Optional on the 2004-08 Pacifica crossover (5/6-seat common); std on the 2017+
             # minivan — flag errs honest for the junkyard-age fleet.
             {"name": "3rd Row Seat", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 30, "option": True},
@@ -4183,7 +4186,7 @@ _split_generations("4runner", display="Toyota 4Runner", make="Toyota", gens=[
     ]},
     {"label": "5th gen", "years": (2010, 2024), "parts": [
         {"name": "TRD Pro Grille", "rarity": "Legendary", "low": 300, "high": 600, "cost": 40, "yr_min": 2014},
-        {"name": "OEM LED Headlights", "rarity": "Epic", "low": 400, "high": 800, "cost": 60, "yr_min": 2014},
+        {"name": "OEM LED Headlights", "rarity": "Epic", "low": 400, "high": 800, "cost": 60, "yr_min": 2014, "option": True},
         # KDSS moved here from the mis-gated 2003-2009 range — Trail/TRD Off-Road only.
         {"name": "KDSS Sway Bar Actuators", "rarity": "Legendary", "low": 200, "high": 500, "cost": 20, "trim": ["Trail", "TRD Off-Road", "TRD Pro"]},
         {"name": "Rear E-Locker Actuator Motor", "rarity": "Epic", "low": 200, "high": 450, "cost": 15, "trim": ["Trail", "TRD Off-Road", "TRD Pro"]},
@@ -4213,7 +4216,7 @@ _split_generations("tacoma", display="Toyota Tacoma", make="Toyota", gens=[
     ]},
     {"label": "3rd gen", "years": (2016, 2024), "parts": [
         {"name": "TRD Pro Grille", "rarity": "Legendary", "low": 200, "high": 450, "cost": 30},
-        {"name": "OEM LED Headlights", "rarity": "Epic", "low": 350, "high": 700, "cost": 50},
+        {"name": "OEM LED Headlights", "rarity": "Epic", "low": 350, "high": 700, "cost": 50, "option": True},
         {"name": "OEM Fender Flares (color-matched)", "rarity": "Epic", "low": 200, "high": 500, "cost": 30},
         {"name": "TRD Skid Plate", "rarity": "Epic", "low": 150, "high": 350, "cost": 25},
         {"name": "Tailgate (clean)", "rarity": "Rare", "low": 150, "high": 400, "cost": 30},
@@ -4255,15 +4258,15 @@ _split_generations("civic", display="Honda Civic", make="Honda", gens=[
     ]},
     {"label": "9th gen", "years": (2012, 2015), "parts": [
         {"name": "Si Seats (pair)", "rarity": "Epic", "low": 300, "high": 700, "cost": 50, "trim": ["Si"]},
-        {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "yr_min": 2014},
+        {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "yr_min": 2014, "option": True},
         {"name": "Power Side Mirror (heated)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 30},
         {"name": "Instrument Cluster", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 18},
         {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 22},
     ]},
     {"label": "10th/11th gen", "years": (2016, 2024), "parts": [
         {"name": "Si/Type R Seats (pair)", "rarity": "Epic", "low": 300, "high": 700, "cost": 50, "trim": ["Si", "Type R", "Type-R"]},
-        {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 35},
-        {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35},
+        {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 35, "option": True},
+        {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "option": True},
         {"name": "Power Side Mirror (heated)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 30},
         {"name": "Instrument Cluster", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 18},
     ]},
@@ -4308,16 +4311,16 @@ _split_generations("accord", display="Honda Accord", make="Honda", gens=[
         {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
     ]},
     {"label": "9th gen", "years": (2013, 2017), "parts": [
-        {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35},
+        {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "option": True},
         {"name": "Sport Front Lip", "rarity": "Rare", "low": 75, "high": 200, "cost": 12, "trim": ["Sport"]},
         {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 25},
         {"name": "Power Window Master Switch", "rarity": "Uncommon", "low": 35, "high": 110, "cost": 18},
         {"name": "Gauge Cluster / IPC", "rarity": "Uncommon", "low": 55, "high": 160, "cost": 20},
     ]},
     {"label": "10th/11th gen", "years": (2018, 2024), "parts": [
-        {"name": "OEM LED Headlights", "rarity": "Rare", "low": 300, "high": 550, "cost": 40},
+        {"name": "OEM LED Headlights", "rarity": "Rare", "low": 300, "high": 550, "cost": 40, "option": True},
         {"name": "Sport Front Lip", "rarity": "Rare", "low": 75, "high": 200, "cost": 12, "trim": ["Sport"]},
-        {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35},
+        {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "option": True},
         {"name": "Power Window Master Switch", "rarity": "Uncommon", "low": 35, "high": 110, "cost": 18},
     ]},
 ])
@@ -4342,7 +4345,7 @@ _split_generations("mustang", display="Ford Mustang", make="Ford", gens=[
     {"label": "S550/S650", "years": (2015, 2024), "parts": [
         {"name": "Recaro Seats (PP/GT350)", "rarity": "Epic", "low": 500, "high": 1200, "cost": 75, "trim": ["GT350", "GT500", "Shelby", "Mach 1"], "option": True},
         {"name": "GT Brembo Calipers (set)", "rarity": "Epic", "low": 300, "high": 600, "cost": 50, "trim": ["GT"]},
-        {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 40},
+        {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "option": True},
     ]},
 ])
 
@@ -4372,8 +4375,8 @@ _split_generations("f-150", display="Ford F-150", make="Ford",
         # Generation-fits: 13th-gen (15-20) and 14th-gen (21+) lights/grilles
         # don't interchange; 21+ LED assemblies (zone lighting, BLIS wiring)
         # pull noticeably more.
-        {"name": "OEM LED Headlights (13th gen)", "rarity": "Epic", "low": 300, "high": 600, "cost": 50, "yr_max": 2020},
-        {"name": "OEM LED Headlights (14th gen)", "rarity": "Epic", "low": 350, "high": 750, "cost": 55, "yr_min": 2021},
+        {"name": "OEM LED Headlights (13th gen)", "rarity": "Epic", "low": 300, "high": 600, "cost": 50, "yr_max": 2020, "option": True},
+        {"name": "OEM LED Headlights (14th gen)", "rarity": "Epic", "low": 350, "high": 750, "cost": 55, "yr_min": 2021, "option": True},
         {"name": "Power-Fold Tow Mirrors (pair)", "rarity": "Epic", "low": 500, "high": 1300, "cost": 40, "option": True},
         # Gen-2 Raptor arrived 2017 (no 15-16 Raptor); gen-3 grille differs.
         {"name": "Raptor Grille (gen 2)", "rarity": "Legendary", "low": 550, "high": 750, "cost": 25, "yr_min": 2017, "yr_max": 2020, "trim": ["Raptor"]},
@@ -4398,7 +4401,7 @@ _split_generations("silverado", display="Chevy Silverado", make="Chevrolet", gen
         {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 20},
     ]},
     {"label": "T1XX", "years": (2019, 2024), "parts": [
-        {"name": "OEM LED Headlights", "rarity": "Epic", "low": 300, "high": 600, "cost": 50},
+        {"name": "OEM LED Headlights", "rarity": "Epic", "low": 300, "high": 600, "cost": 50, "option": True},
         {"name": "Multi-Flex Tailgate Steps", "rarity": "Epic", "low": 200, "high": 500, "cost": 30},
         {"name": "Power Retractable Running Boards", "rarity": "Epic", "low": 250, "high": 600, "cost": 35, "option": True},
         {"name": "Power-Fold Tow Mirrors (pair)", "rarity": "Epic", "low": 300, "high": 520, "cost": 30, "option": True},  # new pairs $515 (AmericanTrucks 19-26) — 80% ceiling $412 displayed (2026-09)
@@ -4410,27 +4413,27 @@ _split_generations("sierra", display="GMC Sierra (Silverado twin)", make="GMC", 
         {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 20},
         {"name": "Tow Mirrors (manual, pair)", "rarity": "Uncommon", "low": 60, "high": 160, "cost": 25, "option": True},
         {"name": "Tailgate (straight)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30},
-        {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 175, "cost": 20},
+        {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 175, "cost": 20, "option": True},
     ]},
     {"label": "GMT900", "years": (2007, 2013), "parts": [
         {"name": "Power Fold Tow Mirrors (pair)", "rarity": "Rare", "low": 300, "high": 420, "cost": 30, "option": True},  # new quality aftermarket pairs ~$360-420 — 80% ceiling (2026-09)
         {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 20},
         {"name": "Denali Grille / Trim", "rarity": "Rare", "low": 100, "high": 300, "cost": 20, "trim": ["Denali"]},
-        {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 175, "cost": 20},
+        {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 175, "cost": 20, "option": True},
     ]},
     {"label": "K2XX", "years": (2014, 2018), "parts": [
-        {"name": "OEM LED Headlights", "rarity": "Epic", "low": 250, "high": 600, "cost": 50, "yr_min": 2016},
+        {"name": "OEM LED Headlights", "rarity": "Epic", "low": 250, "high": 600, "cost": 50, "yr_min": 2016, "option": True},
         {"name": "Power Fold Tow Mirrors (pair)", "rarity": "Rare", "low": 300, "high": 420, "cost": 30, "option": True},  # new power-fold pairs $410 (AmericanTrucks 14-18) — 80% ceiling (2026-09)
         {"name": "Tailgate (w/ camera)", "rarity": "Rare", "low": 150, "high": 400, "cost": 40},
         {"name": "Denali Grille / Trim", "rarity": "Rare", "low": 100, "high": 300, "cost": 20, "trim": ["Denali"]},
-        {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 175, "cost": 20},
+        {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 175, "cost": 20, "option": True},
     ]},
     {"label": "T1XX", "years": (2019, 2024), "parts": [
-        {"name": "OEM LED Headlights", "rarity": "Epic", "low": 250, "high": 600, "cost": 50},
+        {"name": "OEM LED Headlights", "rarity": "Epic", "low": 250, "high": 600, "cost": 50, "option": True},
         {"name": "MultiPro Tailgate Steps", "rarity": "Epic", "low": 200, "high": 500, "cost": 30},
         {"name": "Power Fold Tow Mirrors (pair)", "rarity": "Rare", "low": 300, "high": 520, "cost": 30, "option": True},  # new pairs $515 (AmericanTrucks 19-26) — 80% ceiling (2026-09)
         {"name": "Denali Grille / Trim", "rarity": "Rare", "low": 100, "high": 300, "cost": 20, "trim": ["Denali"]},
-        {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 175, "cost": 20},
+        {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 175, "cost": 20, "option": True},
     ]},
 ])
 
@@ -4475,13 +4478,13 @@ _split_generations("explorer", display="Ford Explorer", make="Ford", gens=[
     {"label": "5th gen", "years": (2011, 2019), "parts": [
         # 3rd row std on 2011+ Explorer — no option flag from here on.
         {"name": "3rd Row Seat", "rarity": "Rare", "low": 150, "high": 350, "cost": 30},
-        {"name": "SYNC / MyFord Touch Screen", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 45},
+        {"name": "SYNC / MyFord Touch Screen", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 45, "option": True},
         {"name": "Side Mirrors (power, pair)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
         {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
     ]},
     {"label": "6th gen", "years": (2020, 2024), "parts": [
         {"name": "3rd Row Seat", "rarity": "Rare", "low": 150, "high": 350, "cost": 30},
-        {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 40},
+        {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 40, "option": True},
         {"name": "Side Mirrors (power, pair)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
     ]},
 ])
@@ -4508,7 +4511,7 @@ _gap_extend("cr-v", parts=_gap_rows(2002, 2016, [
 ]))
 _gap_extend("rav4", parts=_gap_rows(2001, 2018, [
     {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 45, "high": 130, "cost": 22, "yr_min": 2001, "yr_max": 2018},  # LED row covers 2019+
-    {"name": "Entune / Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "yr_min": 2013, "yr_max": 2018},
+    {"name": "Entune / Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "yr_min": 2013, "yr_max": 2018, "option": True},
     {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15, "yr_min": 2013, "yr_max": 2018, "option": True},
     {"name": "JBL Amp + Speakers", "rarity": "Uncommon", "low": 40, "high": 100, "cost": 15, "yr_min": 2006, "yr_max": 2018, "option": True},
     {"name": "Sunroof Glass + Motor", "rarity": "Uncommon", "low": 60, "high": 140, "cost": 30, "yr_min": 2001, "yr_max": 2018, "option": True},
@@ -4552,14 +4555,14 @@ _gap_extend("4runner 2010-2024", parts=[
     {"name": "Sliding Rear Cargo Deck", "rarity": "Rare", "low": 150, "high": 350, "cost": 35, "option": True},
     {"name": "3rd Row Seat", "rarity": "Rare", "low": 120, "high": 300, "cost": 35, "option": True},
     {"name": "X-REAS Suspension Shocks (Limited, pair)", "rarity": "Rare", "low": 150, "high": 350, "cost": 20, "trim": ["Limited"]},
-    {"name": "Entune / Touchscreen Head Unit", "rarity": "Uncommon", "low": 80, "high": 200, "cost": 35, "yr_min": 2014, "yr_max": 2019},
+    {"name": "Entune / Touchscreen Head Unit", "rarity": "Uncommon", "low": 80, "high": 200, "cost": 35, "yr_min": 2014, "yr_max": 2019, "option": True},
 ])
 _gap_extend("tacoma 2005-2015", parts=[
     {"name": "Fender Flares (color-matched, PreRunner/4x4, set)", "rarity": "Rare", "low": 150, "high": 400, "cost": 40, "option": True},
     {"name": "Composite Bed Deck Rail System + Cleats", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 15, "option": True},
 ])
 _gap_extend("tacoma 2016-2024", parts=[
-    {"name": "Entune / Touchscreen Head Unit", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 35, "yr_min": 2016, "yr_max": 2023},
+    {"name": "Entune / Touchscreen Head Unit", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 35, "yr_min": 2016, "yr_max": 2023, "option": True},
     {"name": "Composite Bed Deck Rail System + Cleats", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 15, "option": True},
 ])
 # Option packages that were listed as if every truck had them.
@@ -4839,25 +4842,25 @@ _gap_extend("optima", parts=_per_gen([(2001, 2005), (2007, 2010)], [*_GAP_MECH, 
 
 _split_generations("grand cherokee", display="Jeep Grand Cherokee", make="Jeep", gens=[
     {"label": "ZJ/WJ", "years": (1993, 2004), "parts": [
-        {"name": "Transfer Case Shift Motor", "rarity": "Rare", "low": 75, "high": 200, "cost": 10},
+        {"name": "Transfer Case Shift Motor", "rarity": "Rare", "low": 75, "high": 200, "cost": 10, "drive": ["4wd", "awd"]},
         # RAISED from 150-350: WJ pairs sold $175-500 (forums/recyclers, 2026-09).
-        {"name": "Heated Leather Seats (pair)", "rarity": "Rare", "low": 175, "high": 450, "cost": 30, "yr_min": 1999},
+        {"name": "Heated Leather Seats (pair)", "rarity": "Rare", "low": 175, "high": 450, "cost": 30, "yr_min": 1999, "option": True},
     ]},
     {"label": "WK", "years": (2005, 2010), "parts": [
         # NOTE: no air suspension this gen — Quadra-Lift arrived with the 2011
         # WK2; the old entry wrongly claimed it from 2005.
-        {"name": "Transfer Case Shift Motor", "rarity": "Rare", "low": 75, "high": 200, "cost": 10},
-        {"name": "Heated Leather Seats (pair)", "rarity": "Rare", "low": 150, "high": 350, "cost": 30},
+        {"name": "Transfer Case Shift Motor", "rarity": "Rare", "low": 75, "high": 200, "cost": 10, "drive": ["4wd", "awd"]},
+        {"name": "Heated Leather Seats (pair)", "rarity": "Rare", "low": 150, "high": 350, "cost": 30, "option": True},
     ]},
     {"label": "WK2", "years": (2011, 2021), "parts": [
         # Quadra-Lift optional on most WK2 trims.
         {"name": "Air Suspension Compressor (Quadra-Lift)", "rarity": "Rare", "low": 100, "high": 250, "cost": 15, "option": True},
-        {"name": "Heated Leather Seats (pair)", "rarity": "Rare", "low": 150, "high": 350, "cost": 30},
-        {"name": "Transfer Case Shift Motor", "rarity": "Rare", "low": 75, "high": 200, "cost": 10},
+        {"name": "Heated Leather Seats (pair)", "rarity": "Rare", "low": 150, "high": 350, "cost": 30, "option": True},
+        {"name": "Transfer Case Shift Motor", "rarity": "Rare", "low": 75, "high": 200, "cost": 10, "drive": ["4wd", "awd"]},
     ]},
     {"label": "WL", "years": (2022, 2024), "parts": [
         {"name": "Air Suspension Compressor (Quadra-Lift)", "rarity": "Rare", "low": 100, "high": 250, "cost": 15, "option": True},
-        {"name": "Heated Leather Seats (pair)", "rarity": "Rare", "low": 150, "high": 350, "cost": 30},
+        {"name": "Heated Leather Seats (pair)", "rarity": "Rare", "low": 150, "high": 350, "cost": 30, "option": True},
     ]},
 ])
 
@@ -4945,11 +4948,11 @@ _split_generations("camaro", display="Chevy Camaro", make="Chevrolet", gens=[
     # T-top basis: used glass sets list/sell $75-300 (3rd gen) and $195-350
     # (4th gen); specialty retail singles run $450 (2026-09 search).
     {"label": "3rd gen", "years": (1982, 1992), "parts": [
-        {"name": "T-Top Glass Panels (pair)", "rarity": "Epic", "low": 150, "high": 350, "cost": 30},
+        {"name": "T-Top Glass Panels (pair)", "rarity": "Epic", "low": 150, "high": 350, "cost": 30, "option": True},
         {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
     ]},
     {"label": "4th gen", "years": (1993, 2002), "parts": [
-        {"name": "T-Top Glass Panels (pair)", "rarity": "Epic", "low": 250, "high": 450, "cost": 30},
+        {"name": "T-Top Glass Panels (pair)", "rarity": "Epic", "low": 250, "high": 450, "cost": 30, "option": True},
         {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
     ]},
     {"label": "5th gen", "years": (2010, 2015), "parts": [
@@ -4960,7 +4963,7 @@ _split_generations("camaro", display="Chevy Camaro", make="Chevrolet", gens=[
     {"label": "6th gen", "years": (2016, 2024), "parts": [
         {"name": "SS Brembo Calipers (set)", "rarity": "Epic", "low": 300, "high": 600, "cost": 50, "trim": ["SS", "ZL1", "Z28", "1LE"]},
         {"name": "Recaro Seats (pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 60, "trim": ["SS", "ZL1", "1LE"], "option": True},
-        {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 400, "cost": 40},
+        {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 400, "cost": 40, "option": True},
     ]},
 ])
 
@@ -5048,8 +5051,8 @@ UNOBTANIUM_DB.update({
     "lexus es": {
         "display": "Lexus ES", "make": "Lexus", "year_range": (1992, 2024),
         "top_parts": [
-            {"name": "Mark Levinson Amp/Speakers", "rarity": "Rare", "low": 150, "high": 350, "cost": 25, "yr_min": 2007},
-            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 40, "yr_min": 2013},
+            {"name": "Mark Levinson Amp/Speakers", "rarity": "Rare", "low": 150, "high": 350, "cost": 25, "yr_min": 2007, "option": True},
+            {"name": "OEM LED Headlights", "rarity": "Rare", "low": 250, "high": 500, "cost": 40, "yr_min": 2013, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 20, "yr_max": 2012},
         ],
     },
@@ -5058,7 +5061,7 @@ UNOBTANIUM_DB.update({
         "match": ["m-class", "ml250", "ml320", "ml350", "ml430", "ml500", "ml550", "ml55", "ml63"],
         "year_range": (1998, 2015),
         "top_parts": [
-            {"name": "Xenon/HID Headlights (pair)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30},
+            {"name": "Xenon/HID Headlights (pair)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30, "option": True},
             {"name": "Harman Kardon Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 170, "cost": 25, "option": True},
             # Optional accessory on the ML.
             {"name": "Running Boards (pair)", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 25, "option": True},
@@ -5072,11 +5075,11 @@ UNOBTANIUM_DB.update({
         "match": ["s-class", "s320", "s350", "s400", "s420", "s430", "s500", "s550", "s560", "s600", "s63", "s65"],
         "year_range": (1992, 2020),
         "top_parts": [
-            {"name": "Xenon/LED Headlights (pair)", "rarity": "Epic", "low": 200, "high": 550, "cost": 30},
+            {"name": "Xenon/LED Headlights (pair)", "rarity": "Epic", "low": 200, "high": 550, "cost": 30, "option": True},
             {"name": "Soft-Close Door Motors (each)", "rarity": "Rare", "low": 80, "high": 220, "cost": 20},
             {"name": "Airmatic Suspension Compressor", "rarity": "Rare", "low": 100, "high": 260, "cost": 25, "yr_min": 2000},
-            {"name": "COMAND Screen / Head Unit", "rarity": "Rare", "low": 100, "high": 300, "cost": 20, "yr_min": 2000},
-            {"name": "Harman Kardon / Burmester Amp", "rarity": "Rare", "low": 80, "high": 250, "cost": 25},
+            {"name": "COMAND Screen / Head Unit", "rarity": "Rare", "low": 100, "high": 300, "cost": 20, "yr_min": 2000, "option": True},
+            {"name": "Harman Kardon / Burmester Amp", "rarity": "Rare", "low": 80, "high": 250, "cost": 25, "option": True},
             {"name": "Front Seats (heated/vented, pair)", "rarity": "Rare", "low": 200, "high": 500, "cost": 60},
             # Distronic radar cruise was an option box even on the S.
             {"name": "Distronic Radar Module", "rarity": "Rare", "low": 100, "high": 280, "cost": 20, "yr_min": 2000, "option": True},
@@ -5086,7 +5089,7 @@ UNOBTANIUM_DB.update({
         "display": "Ford Flex", "make": "Ford", "year_range": (2009, 2019),
         "top_parts": [
             {"name": "3rd Row Seat", "rarity": "Uncommon", "low": 120, "high": 300, "cost": 35},
-            {"name": "SYNC / MyFord Touch Screen", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 45, "yr_min": 2011},
+            {"name": "SYNC / MyFord Touch Screen", "rarity": "Uncommon", "low": 100, "high": 250, "cost": 45, "yr_min": 2011, "option": True},
             {"name": "EcoBoost Turbo Intercooler (verify engine)", "rarity": "Rare", "low": 85, "high": 185, "cost": 25},
             {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15},
         ],
@@ -5109,7 +5112,7 @@ UNOBTANIUM_DB.update({
             {"name": "Xenon Headlights (pair)", "rarity": "Rare", "low": 150, "high": 350, "cost": 30, "option": True},
             {"name": "Convertible Top Hydraulic Pump", "rarity": "Rare", "low": 100, "high": 240, "cost": 25, "option": True},
             {"name": "Aero Front Bumper / Trim", "rarity": "Rare", "low": 100, "high": 300, "cost": 30, "trim": ["Aero", "Viggen"]},
-            {"name": "Leather Seats (pair)", "rarity": "Uncommon", "low": 80, "high": 220, "cost": 40},
+            {"name": "Leather Seats (pair)", "rarity": "Uncommon", "low": 80, "high": 220, "cost": 40, "option": True},
             {"name": "Headlights (clear pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 20},
         ],
     },
@@ -5130,7 +5133,7 @@ UNOBTANIUM_DB.update({
         "top_parts": [
             # Recycler-listed used units $75-345 (2026-09 search).
             {"name": "Convertible Top Motor/Pump", "rarity": "Rare", "low": 100, "high": 300, "cost": 20, "yr_min": 2000},
-            {"name": "JBL Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 20},
+            {"name": "JBL Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 20, "option": True},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 45, "high": 120, "cost": 20},
         ],
     },
@@ -5212,15 +5215,15 @@ UNOBTANIUM_DB.update({
         "display": "VW CC", "make": "Volkswagen",
         "match": ["volkswagen cc", "vw cc"], "year_range": (2009, 2017),
         "top_parts": [
-            {"name": "Xenon/LED Headlights (pair)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30},
+            {"name": "Xenon/LED Headlights (pair)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30, "option": True},
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
         ],
     },
     "acura rl": {
         "display": "Acura RL", "make": "Acura", "year_range": (1996, 2012),
         "top_parts": [
-            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 125, "high": 225, "cost": 30, "yr_min": 2005},
-            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20},
+            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 125, "high": 225, "cost": 30, "yr_min": 2005, "option": True},
+            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "option": True},
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
         ],
     },
@@ -5228,8 +5231,8 @@ UNOBTANIUM_DB.update({
         "display": "Infiniti M (M35/M45/M37/M56)", "make": "Infiniti",
         "match": ["m35", "m45", "m37", "m56"], "year_range": (2003, 2013),
         "top_parts": [
-            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 125, "high": 225, "cost": 30},
-            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20},
+            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 125, "high": 225, "cost": 30, "option": True},
+            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "option": True},
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
         ],
     },
@@ -5247,8 +5250,8 @@ UNOBTANIUM_DB.update({
     "srx": {
         "display": "Cadillac SRX", "make": "Cadillac", "year_range": (2004, 2016),
         "top_parts": [
-            {"name": "Xenon/HID Headlights (pair)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30},
-            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20},
+            {"name": "Xenon/HID Headlights (pair)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30, "option": True},
+            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "option": True},
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
         ],
     },
@@ -5256,8 +5259,10 @@ UNOBTANIUM_DB.update({
         "display": "Infiniti FX", "make": "Infiniti",
         "match": ["fx35", "fx45", "fx37", "fx50"], "year_range": (2003, 2013),
         "top_parts": [
-            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 125, "high": 225, "cost": 30},
-            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20},
+            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 125, "high": 225, "cost": 30, "yr_max": 2008, "option": True},
+            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 125, "high": 225, "cost": 30, "yr_min": 2009, "standard": "§32.3"},  # S51: HID standard (PARTS_GAPS §32.3)
+            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "yr_max": 2008, "option": True},
+            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "yr_min": 2009, "standard": "§32.3"},  # S51: Bose standard (PARTS_GAPS §32.3)
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
         ],
     },
@@ -5266,7 +5271,7 @@ UNOBTANIUM_DB.update({
         "match": ["qx56", "qx80"], "year_range": (2004, 2024),
         "top_parts": [
             {"name": "3rd Row Seat", "rarity": "Uncommon", "low": 120, "high": 300, "cost": 35},
-            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20},
+            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "option": True},
             {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15},
         ],
     },
@@ -5276,8 +5281,8 @@ UNOBTANIUM_DB.update({
         "display": "Hyundai Genesis Sedan", "make": "Hyundai",
         "match": ["hyundai genesis"], "year_range": (2009, 2016),
         "top_parts": [
-            {"name": "Lexicon Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 170, "cost": 25},
-            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 125, "high": 225, "cost": 30},
+            {"name": "Lexicon Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 170, "cost": 25, "option": True},
+            {"name": "OEM HID Headlights", "rarity": "Rare", "low": 125, "high": 225, "cost": 30, "option": True},
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
         ],
     },
@@ -5316,7 +5321,7 @@ UNOBTANIUM_DB.update({
         "display": "Volvo S80", "make": "Volvo",
         "match": ["s80"], "year_range": (1999, 2016),
         "top_parts": [
-            {"name": "Xenon/HID Headlights (pair)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30},
+            {"name": "Xenon/HID Headlights (pair)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30, "option": True},
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
         ],
     },
@@ -5324,8 +5329,8 @@ UNOBTANIUM_DB.update({
         "display": "Cadillac STS", "make": "Cadillac",
         "match": ["sts", "cadillac seville"], "year_range": (1992, 2011),
         "top_parts": [
-            {"name": "Xenon/HID Headlights (pair)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30, "yr_min": 2005},
-            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20},
+            {"name": "Xenon/HID Headlights (pair)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30, "yr_min": 2005, "option": True},
+            {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "option": True},
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
         ],
     },
@@ -6089,7 +6094,7 @@ _gap_extend("lexus es", parts=[
     *_per_gen([(1992, 1996)], [{**_GAP_AC, "option": True}]),
     *_per_gen([(1997, 2001), (2002, 2006)], [_GAP_AC]),
     *_per_gen([(1992, 1996), (1997, 2001)], [_SUNROOF]),
-    *_per_gen([(2002, 2006)], [{k: v for k, v in _SUNROOF.items() if k != "option"}]),
+    *_per_gen([(2002, 2006)], [{**{k: v for k, v in _SUNROOF.items() if k != "option"}, "standard": "§20.5"}]),
     *_per_gen([(1998, 2001)], [
         {"name": "Nakamichi Amp + Speakers", "rarity": "Uncommon", "low": 80, "high": 200, "cost": 24, "option": True},
     ]),
@@ -6288,7 +6293,7 @@ _gap_extend("sonata", parts=_per_gen([(1999, 2005)], [*_GAP_MECH, _SUNROOF]))
 # listings (all 2013) are the JX35, Infiniti's only JX (EPA 2013 menu).
 UNOBTANIUM_DB["infiniti qx60"]["match"] = ["qx60", "jx35", "infiniti jx"]
 _gap_extend("infiniti qx60", parts=_per_gen([(2013, 2020)], [
-    *_GAP_MECH, _AWD_COUPLING, {k: v for k, v in _SUNROOF.items() if k != "option"},
+    *_GAP_MECH, _AWD_COUPLING, {**{k: v for k, v in _SUNROOF.items() if k != "option"}, "standard": "§22.7"},
 ]))
 
 # Ford Escort (285 cars generic-only; 2nd gen 1991-96, 3rd gen 1997-2003,
@@ -6325,7 +6330,7 @@ _GAP_AC_PN = {**_GAP_AC, "name": "A/C Compressor (clutch spins free, match part 
 _AWD_REAR_UNIT = {"name": "AWD Rear Differential / Transfer Unit", "rarity": "Rare", "low": 90, "high": 220, "cost": 60, "drive": ["awd", "4wd"]}
 _HATCH_TAILS = {"name": "Hatchback Tail Lights (pair, uncracked)", "rarity": "Rare", "low": 55, "high": 140, "cost": 23, "body": ["hatchback"]}
 _SEDAN_TAILS = {"name": "Sedan Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15, "body": ["sedan"]}
-_SUNROOF_STD = {k: v for k, v in _SUNROOF.items() if k != "option"}
+_SUNROOF_STD = {**{k: v for k, v in _SUNROOF.items() if k != "option"}, "standard": "§26.1"}
 _GENERIC_LAMP_ROWS = [
     {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 20},
     {"name": "Side Mirrors (power, pair)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15, "yr_min": 1994},
@@ -7765,7 +7770,7 @@ PLATFORM_FAMILIES: dict[str, dict] = {
             {"part": "Transfer Case Shift Motor",
              "members": {"grand cherokee 2005-2010": (2005, 2010),
                          "commander": (2006, 2010)},
-             "copy_to": ["commander"],
+             "copy_to": ["commander"], "copy_gates": True,  # both sold in RWD and 4WD (PARTS_GAPS §32.5)
              "note": "WK/XK shared driveline; verify NV140 vs NV245 case"},
         ],
     },

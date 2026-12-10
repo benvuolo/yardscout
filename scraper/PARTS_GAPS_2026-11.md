@@ -3685,3 +3685,134 @@ narrowed, no row lost, no band or gate changed. Generic-only **11,949
 (3.55%) → 10,896 (3.23%)**; no entry unchanged at 12,228 (3.63%). New §31
 checks in `test_parts_gaps.py`; the §14 registry list names the five
 entries.
+
+## 32. Rule-3 audit: option parts behind car values (2026-12-10, `ops/parts.md` 12-10 items 1–2)
+
+Owner, 2026-12-10: "Yes to both, start the parts session", answering the
+hub's question "Should I start a parts session to check the option parts
+behind about 62,000 cars' values?" Follows §23.8.
+
+**Rule.** A row for a touchscreen or head unit, premium audio, HID / xenon /
+LED / laser lamps, leather seats or wheel, a spoiler or wing, or a sunroof /
+T-top / targa (CLAUDE.md rule 3) is one of:
+- `"option": True`: ships "if equipped" and adds $0 to ranking;
+- trim-gated (`"trim"`), as before;
+- `"standard": "§N"`: kept confirmed, because the section named quotes a
+  source that says it is standard on every car the row matches.
+
+When no source read here says the part is standard, it is flagged. That is
+the default, not a finding that the car lacks it.
+
+**Sources.** Only en.wikipedia.org (raw article text) could be read. The
+press and editorial hosts tried with a plain request (acuranews.com,
+hondanews.com, cars.com, autoblog.com, usa.infinitinews.com, truedelta.com,
+kiamedia.com) answered 403, and nothing was done to get around that
+(rule 2). Search-result summaries were not used as a basis.
+
+Rows are found by name (the regex is in `test_parts_gaps.py` §32). The
+Supra's "Anything — whole car is gold (… targa …)" is a whole-car note, not a
+rule-3 part, and is excluded by name.
+
+### 32.1 Flagged `option` (every rule-3 row without a basis)
+
+331 row literals in `junkyard_scraper.py` (156 distinct names) and one row
+in `parts_overlay.json` (LS 460 "AFS Xenon Headlight (each)") are now
+`option`. The biggest rows by cars whose top value came from them (12-10
+data), and what was read:
+
+| Entry | Row | Cars | Read (verbatim, en.wikipedia.org) |
+|---|---|---|---|
+| Chevrolet Impala | Heated Leather Front Seats (pair) | 3,967 | "Leather upholstery was standard on LTZ models and optional on LT models." (Chevrolet Impala) |
+| Hyundai Sonata | Bose/Infinity Amp + Speakers | 3,117 | "the Limited trim has an optional Infinity stereo"; "Additional options include … Infinity audio system (nine speakers)" (Hyundai Sonata) |
+| Chevrolet Cruze | MyLink Touchscreen | 2,997 | "GM's optional MyLink entertainment system became available." No source read says it is on every 2016–19 Cruze. |
+| Nissan Altima | Touchscreen / NissanConnect Unit | 2,938 | 2013–18: not stated. 2019+: "a standard 12.3-inch touchscreen in SL and SR VC-Turbo (optional in SV), replacing the previous 8-inch one" — the S is not named. |
+| Ford Fusion | Sony Audio Amp + Speakers | 2,858 | "The SEL was the upper-end model, with … 290 watt Sony 12 speaker surround sound" (Ford Fusion (Americas)) |
+| Dodge Journey | Uconnect Touchscreen Head Unit | 2,042 | Screen by trim not stated. |
+| Nissan Maxima | Bose Subwoofer + Amp | 1,986 | "a Bose Sound System on the GLE (optional on the SE)"; "The luxurious SL model came standard with … Bose stereo" |
+| Nissan Sentra | Touchscreen Head Unit | 1,945 | "NissanConnect which is standard on SV and SR grades." "All Sentra trims now come with a 12.3-inch center touchscreen" is the 2025+ car, outside the row. |
+| Chevrolet Equinox | MyLink Touchscreen (2013–17) | 1,720 | 2nd gen: "a seven-inch touch screen radio and backup camera are now standard on the 1LT trim in addition to the 2LT and LTZ trims" — not the LS. 2018+ is §32.2. |
+| Chrysler 200 | Uconnect Touchscreen | 1,706 | Not stated. |
+| Kia Optima | Infinity Audio + Amp | 1,434 | Not stated (Kia K5 article). |
+| Dodge Avenger | Touchscreen / Radio Bezel | 1,426 | Not stated. |
+| Jeep Grand Cherokee ZJ/WJ, WK, WK2 | Heated Leather Seats (pair) | 3,045 | already `option`; their new top part is §32.5. |
+| BMW 3 Series E90 | Harman Kardon / Logic7 Amp + Speakers | 1,237 | Not stated. |
+| Chevrolet Malibu | MyLink / Infotainment Screen (2013–19) | 1,234 | 2020+ is §32.2; earlier not stated. |
+| Dodge Charger | Alpine / Beats Amp + Speakers | 1,096 | Not stated (Dodge Charger (2006)). Item 2 of the 12-10 note. |
+| Ford Focus | SYNC 3 Touchscreen (8") | 1,046 | "SE models gain standard SYNC" (2013) — SYNC, not the 8" screen. |
+| Acura TL | OEM HID Headlights | 991 | Not stated in the article. A search summary cites a 2004 TL press kit saying HID was standard; the page answered 403 and was not read. |
+| Dodge Dart | HID Headlights (pair) | 897 | Not stated. The 12-10 note's "still confirmed" Dart row. |
+| Cadillac SRX | Xenon/HID Headlights (pair) | 896 | "the Driver Awareness package received Intellibeam headlights" (2014); HID by trim not stated. |
+| Chrysler 300 | HID/LED Headlights (pair) | 360 | Not stated. The 12-10 note's "still confirmed" 300/300C/300S row. |
+| Lexus ES | Mark Levinson Amp/Speakers | 286 | "Available new features included a 300-watt, 14-speaker Mark Levinson premium audio system" |
+| Lexus LS 400/430 | Nakamichi Amp + Speakers | 241 | Not stated for the LS. On the ES: "a 230 watt Nakamichi premium sound system … were options." |
+| Cadillac STS | Xenon/HID Headlights (pair) | 237 | "road-sensing HID Xenon headlights was optional with the 1SG trim for early 2004 models"; "Options previously limited to the V8 model (such as HID headlamps …) were available with the V6." |
+| Hyundai Genesis Sedan | OEM HID Headlights | 283 | Standard only on the 4.6: "The 4.6 now featured as standard equipment … adaptive front lighting system with HID headlights" |
+| Acura RL | OEM HID Headlights (2005–12) | 110 | 1999: "HID low-beam headlights became standard." For 2005–12, Canada: "The Elite Package added … Active Front Lighting System (AFS)"; standard HID on every 2005–12 car not stated. |
+| Nissan 300ZX | T-Top Panels (pair) | 52 | "All Z32s initially featured T-tops as standard" — "initially", and the row also spans the Z31. |
+| BMW 5 Series E60 | OEM Xenon Headlights (E60, pair) | 644 | "Other features available in the E60 initially included … Bi-Xenon headlights" |
+| Mercedes-Benz M-Class | Xenon/HID Headlights (pair) | 542 | 2006: "optional Active Curve-Illuminating Bi-Xenon headlights" |
+| Infiniti M, Volvo S80, Mini | xenon / HID rows | 368, 188, 432 | Not found in the Infiniti M, Volvo S80 and Mini Hatch articles. |
+| Acura TL 1999–2003 | Front Seats (leather, heated) | 288 | "The only option on the sedan was a CD-based navigation system" (1999) suggests the rest was standard but names neither leather nor heat; not used. |
+| Acura TSX | Front Seats (leather, heated) | 143 | US 2nd gen: leather is standard (§32.3), heating is not stated. |
+
+Every other flagged row (LED headlamps, iDrive / MMI / COMAND units,
+spoilers, Corvette / Camaro / Firebird / MR2 roof panels and the rest) has
+no standard basis read here.
+
+### 32.2 Standard touchscreens, by year (rows split)
+
+| Entry | Row | Years | Gate | Basis (verbatim, en.wikipedia.org) |
+|---|---|---|---|---|
+| `equinox` | MyLink Touchscreen | 2013–17 / 2018–24 | option / standard | Chevrolet Equinox, Third generation (2018): "The infotainment system features a seven-inch (on L/LS/LT/RS) or eight-inch diagonal (on LT/RS/Premier) touch-screen". Every 3rd-gen trim has one. |
+| `malibu` | MyLink / Infotainment Screen | 2013–19 / 2020–24 | option / standard | Chevrolet Malibu, 2019 mid-cycle refresh: "For the 2020 model year … All trim levels received the eight-inch Chevrolet Infotainment 3 systems as standard equipment, and the previous seven-inch touchscreen unit was discontinued." |
+
+### 32.3 Standard by model
+
+| Entry | Row | Years | Basis (verbatim, en.wikipedia.org) |
+|---|---|---|---|
+| `acura tsx` | OEM HID Headlights | 2009–14 standard; 2004–08 option | Acura TSX, second generation: "In the United States, the TSX came standard with luxury features like leather seat upholstery, dual-zone climate control, power driver's seat with memory, sunroof, Xenon headlights". Canada had a base trim with halogens; the yards are US. |
+| `infiniti fx` | OEM HID Headlights; Bose Amp + Speakers | 2009–13 standard; 2003–08 option | Infiniti QX70 (the FX), second generation, FX35/FX50, Equipment: "Standard comfort features include … a premium 11-speaker, 300 watt Bose stereo"; "Other standard features include … high-intensity discharge (HID) headlamps". The first generation's equipment is not stated, so 2003–08 is flagged. |
+| `del sol` | Targa Top (unleaky) | all | Honda CR-X del Sol: "a two-seater targa-top car manufactured by Honda from 1992 until 1998." Every car is a targa. |
+
+### 32.4 Rows that name both versions
+
+"OEM Headlight Assembly (E46 halogen/xenon, pair)" and "Headlight
+assemblies (pair, E70 xenon/halogen)" are the car's headlamp pair in either
+version. Every car has one, and the row does not claim xenon, so they stay
+confirmed (`"standard": "§32.4"`). Their bands were set for both versions
+(earlier sections).
+
+The three sunroof rows already sourced as standard now carry their
+section: Lexus ES XV30 2002–06 (§20.5), Infiniti QX60 2013–20 (§22.7) and
+Volvo S40 2009 (§26.1).
+
+### 32.5 Item 2: option rows that became the top part
+
+Rows outside rule 3's list that became a changed car's top part, and the
+three the hub named, get the same treatment.
+
+| Entry | Row | Change | Basis |
+|---|---|---|---|
+| `charger` | Power-Fold Mirrors (pair) | option | Not stated standard (hub-named). |
+| `durango` | Tow Hitch + Wiring Harness | option | A dealer/towing option; not stated standard (hub-named). |
+| `equinox` | Power Liftgate Motor | option | Chevrolet Equinox, 2nd gen: "an optional height-programmable power liftgate". |
+| `escape`, `rogue`, `murano`, `edge`, `santa fe`, `x1` | Power Liftgate Motor (+ Struts) | option | Not stated standard. |
+| `fusion` | Power Heated Mirrors (BSM, pair) | option | Blind-spot mirrors were package content; not stated standard. |
+| `camry` | BSM Side Mirror (heated, power fold) | option | Same. |
+| `grand cherokee` (all gens and the split ZJ/WJ, WK, WK2), `commander` (copied, `copy_gates`) | Transfer Case Shift Motor | `drive` ["4wd", "awd"] | ZJ: "The drivetrain choices included rear-wheel drive or four-wheel-drive." WJ: "Laredo 2WD". WK and WK2 layout: "rear-wheel drive or four-wheel drive". Commander (XK) layout: "Front-engine, rear-wheel drive / four-wheel drive". |
+| `bmw x3` | Transfer Case Actuator (common failure) | `drive` ["4wd", "awd"] | BMW X3: "A rear-wheel-drive sDrive28i model joined the X3 model line-up, marking the first non-xDrive BMW SAV to ever be sold in the United States." |
+
+Not changed (listed in `ops/parts.md`): the Focus DCT TCM (needs an
+automatic-transmission gate), the Altima "Headlights w/ LED Signature",
+the Chrysler 300 "Chrome Grille" and other trim-dependent rows that became
+top parts.
+
+### 32.6 Result
+
+RESULT_PLACEHOLDER
+
+**Tests.** `test_parts_gaps.py` §32 has three parts:
+- the guard: it fails when a row in a rule-3 category has none of `option`,
+  `trim` or a `standard` naming a section of this file;
+- the exact set of `standard` rows;
+- sample cars and the Grand Cherokee drive gate.

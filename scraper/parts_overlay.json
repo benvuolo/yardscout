@@ -597,6 +597,7 @@
    "parts": [
     {
      "name": "AFS Xenon Headlight (each)",
+     "option": true,
      "rarity": "Epic",
      "low": 150,
      "high": 400,

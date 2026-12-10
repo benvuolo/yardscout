@@ -1166,5 +1166,93 @@ check("§23.9 compact-name pattern", all(bool(js._COMPACT_GM_RE.search(s)) for s
 check("§23.9 chassis letter", [js._gm_chassis(v) for v in ("1GNCT18Z2K8100000", "1GNEK18K4RJ404378", "2GCEK19T0Y1", "JT3VN39W0K0100000", "")]
       == ["compact", "fullsize", "", "", ""], "")
 
+# §32 (rule 3) guard: a row in a rule-3 category (touchscreens / head units,
+# premium audio, HID / xenon / LED / laser lamps, leather, spoilers and wings,
+# sunroofs / T-tops / targas) must be "option" (ships "if equipped", $0 to
+# ranking), trim-gated, or carry "standard": "§N" naming the PARTS_GAPS section
+# whose quoted source says it is standard on every car the row matches.
+_RULE3 = re.compile(
+    r"touch ?screen|head unit|\bmylink\b|nissanconnect|uconnect|navigation|\bnav\b|\bsync\b|entune|infotainment|"
+    r"display screen|\bcue\b|\bmbux\b|idrive|\bmmi\b|comand|\buvo\b|starlink|\bmib\b|virtual cockpit|digital cockpit|"
+    r"\bbose\b|infinity|harman|\bjbl\b|\bsony\b|alpine|\bbeats\b|mark levinson|monsoon|rockford|dynaudio|b&o|bang|"
+    r"burmester|meridian|premium audio|premium sound|subwoofer|\bamp\b|amplifier|audio system|sound system|"
+    r"\bspeakers?\b|nakamichi|logic7|\belsb?\b|\bakg\b|krell|revel|mcintosh|\bb&w\b|lexicon|pioneer|"
+    r"\bhid\b|xenon|led headl|\bled\b.*headl|adaptive headl|laser|\bafs\b|"
+    r"leather|spoiler|\bwing\b|sunroof|moonroof|panoramic|sky ?roof|t-tops?|targa", re.I)
+# Not a rule-3 part, though the name says "targa": the Supra's whole-car note.
+_RULE3_NOT = {"Anything — whole car is gold (2JZ/7M, targa, interior)"}
+_gaps_text = (Path(__file__).resolve().parent / "PARTS_GAPS_2026-11.md").read_text()
+_gaps_secs = set(re.findall(r"^#{2,3} (\d+(?:\.\d+)?)[ .]", _gaps_text, re.M))
+_r3bad, _r3std, _seen = [], [], set()
+for _key, _e in js.UNOBTANIUM_DB.items():
+    if id(_e) in _seen:
+        continue
+    _seen.add(id(_e))
+    for _p in _e.get("top_parts", []):
+        if _p["name"] in _RULE3_NOT or not _RULE3.search(_p["name"]):
+            continue
+        _std = _p.get("standard")
+        if _std:
+            _r3std.append((_key, _p["name"], _std))
+            if not (isinstance(_std, str) and _std.startswith("§") and _std[1:] in _gaps_secs):
+                _r3bad.append((_key, _p["name"], "standard basis not a PARTS_GAPS section", _std))
+        elif not (_p.get("option") or _p.get("trim")):
+            _r3bad.append((_key, _p["name"], _p.get("yr_min"), _p.get("yr_max")))
+check("§32 rule-3 guard: every screen/audio/HID/leather/spoiler/sunroof row is option, trim-gated or 'standard' with a basis",
+      not _r3bad, str(_r3bad[:20]))
+check("§32 rule-3 'standard' rows are the sourced ones (no new one without a PARTS_GAPS section)",
+      {(k, n) for k, n, _ in _r3std} == {
+          ("malibu", "MyLink / Infotainment Screen"), ("equinox", "MyLink Touchscreen"),
+          ("bmw 3", "OEM Headlight Assembly (E46 halogen/xenon, pair)"), ("x5", "Headlight assemblies (pair, E70 xenon/halogen)"),
+          ("acura tsx", "OEM HID Headlights"), ("del sol", "Targa Top (unleaky)"), ("infiniti fx", "OEM HID Headlights"), ("infiniti fx", "Bose Amp + Speakers"), ("lexus es", "Sunroof Glass + Motor"),
+          ("volvo s40", "Sunroof Glass + Motor"), ("infiniti qx60", "Sunroof Glass + Motor")}, str(sorted(set(_r3std))))
+
+
+def _ts(year, make, model, name, decode=None):
+    p = parts(year, make, model, decode)
+    return p[name].get("trim_status", "") if name in p else "missing"
+
+
+_r3cases = [
+    # flagged: biggest rows first (§32.1)
+    (2010, "Chevrolet", "Impala", "Heated Leather Front Seats (pair)", "unconfirmed"),
+    (2012, "Hyundai", "Sonata", "Bose/Infinity Amp + Speakers", "unconfirmed"),
+    (2014, "Chevrolet", "Cruze", "MyLink Touchscreen", "unconfirmed"),
+    (2017, "Chevrolet", "Cruze", "MyLink Touchscreen", "unconfirmed"),
+    (2015, "Nissan", "Altima", "Touchscreen / NissanConnect Unit", "unconfirmed"),
+    (2010, "Ford", "Fusion", "Sony Audio Amp + Speakers", "unconfirmed"),
+    (2014, "Dodge", "Journey", "Uconnect Touchscreen Head Unit", "unconfirmed"),
+    (2015, "Dodge", "Dart", "HID Headlights (pair)", "unconfirmed"),
+    (2015, "Chrysler", "300", "HID/LED Headlights (pair)", "unconfirmed"),
+    (2007, "Acura", "TL", "OEM HID Headlights", "unconfirmed"),
+    (2005, "Pontiac", "Grand Prix", "Rear Spoiler", "unconfirmed"),
+    (2006, "Lexus", "ES 330", "Mark Levinson Amp/Speakers", "missing"),
+    (2010, "Lexus", "ES 350", "Mark Levinson Amp/Speakers", "unconfirmed"),
+    # standard with a quoted basis (§32.2-32.4)
+    (2019, "Chevrolet", "Equinox", "MyLink Touchscreen", ""),
+    (2015, "Chevrolet", "Equinox", "MyLink Touchscreen", "unconfirmed"),
+    (2021, "Chevrolet", "Malibu", "MyLink / Infotainment Screen", ""),
+    (2017, "Chevrolet", "Malibu", "MyLink / Infotainment Screen", "unconfirmed"),
+    (2011, "Acura", "TSX", "OEM HID Headlights", ""),
+    (2006, "Acura", "TSX", "OEM HID Headlights", "unconfirmed"),
+    (1995, "Honda", "Del Sol", "Targa Top (unleaky)", ""),
+    (2011, "Infiniti", "FX35", "OEM HID Headlights", ""),
+    (2006, "Infiniti", "FX35", "OEM HID Headlights", "unconfirmed"),
+    (2011, "Infiniti", "FX35", "Bose Amp + Speakers", ""),
+    # item 2 (§32.5): option rows that became the top part
+    (2016, "Dodge", "Charger", "Power-Fold Mirrors (pair)", "unconfirmed"),
+    (2009, "Dodge", "Charger", "Alpine / Beats Amp + Speakers", "unconfirmed"),
+    (2015, "Dodge", "Durango", "Tow Hitch + Wiring Harness", "unconfirmed"),
+    (2014, "Chevrolet", "Equinox", "Power Liftgate Motor", "unconfirmed"),
+    (2016, "Ford", "Fusion", "Power Heated Mirrors (BSM, pair)", "unconfirmed"),
+]
+_r3casebad = [(y, mk, mo, n, _ts(y, mk, mo, n), exp) for y, mk, mo, n, exp in _r3cases
+              if exp != "missing" and _ts(y, mk, mo, n) != exp]
+check("§32 sample cars: flagged rows 'if equipped', sourced standard rows confirmed", not _r3casebad, str(_r3casebad))
+_gc = [_ts(2003, "Jeep", "Grand Cherokee", "Transfer Case Shift Motor", d) for d in
+       ({"driveType": "4WD/4-Wheel Drive/4x4"}, {"driveType": "4x2"}, None)]
+check("§32.5 Grand Cherokee transfer-case motor: 4WD decode confirms, 2WD drops, none = 'if equipped'",
+      _gc == ["vin", "missing", "unconfirmed"], str(_gc))
+
 print("\n" + ("ALL PASS" if not failures else f"{len(failures)} FAILURES: {failures}"))
 sys.exit(1 if failures else 0)
