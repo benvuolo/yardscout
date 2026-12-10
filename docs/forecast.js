@@ -486,5 +486,77 @@
     }
   }
 
-  root.YSForecast = { summary: summary, words: words, mount: mount, _milesBetween: milesBetween, _mergeSpecs: mergeSpecs };
+  /* ---- the free email alert's offer (Growth, 2026-12-10) ----
+   * One line before the email field: the fold's own headline for the same
+   * query (summary + words, so the numbers and wording agree with the Alerts
+   * tab's fold), at the alert's distance. Near zero there (no counted yard,
+   * none or one in 8 weeks) it adds how far away the closest ones land.
+   *
+   * closest(data, q) pure: over every counted yard (the summary's rules: a
+   * place, list updating, MIN_COVERED_WEEKS covered) the nearest one with at
+   * least 2 of the car in the 8 weeks (`usual`, "usually") and the nearest
+   * with at least 1 (`one`), in miles, rounded UP to 10 so it never reads as
+   * nearer than it is. null for either when there is none. */
+  function closest(data, q) {
+    var lat = num(q.lat), lng = num(q.lng);
+    var index = data && data.index;
+    var out = { usual: null, one: null };
+    if (lat === null || lng === null || !index || !Array.isArray(index.yards)) return out;
+    var n = {};
+    var lo = num(q.yrMin), hi = num(q.yrMax);
+    modelRows(data.file, q.model).forEach(function (r) {
+      if ((lo !== null || hi !== null) && !(r[1] > 0)) return;
+      if (lo !== null && r[1] < lo) return;
+      if (hi !== null && r[1] > hi) return;
+      for (var w = 0; w < WEEKS; w++) n[r[0]] = (n[r[0]] || 0) + (r[2 + w] || 0);
+    });
+    var best = { usual: Infinity, one: Infinity };
+    index.yards.forEach(function (y, i) {
+      var c = n[i] || 0;
+      if (!c) return;
+      var ylat = num(y[1]), ylng = num(y[2]);
+      if (ylat === null || ylng === null || y[4] || !(y[3] >= MIN_COVERED_WEEKS)) return;
+      var d = milesBetween(lat, lng, ylat, ylng);
+      if (d < best.one) best.one = d;
+      if (c >= 2 && d < best.usual) best.usual = d;
+    });
+    var up = function (d) { return isFinite(d) ? Math.max(10, Math.ceil(d / 10) * 10) : null; };
+    out.usual = up(best.usual);
+    out.one = up(best.one);
+    return out;
+  }
+  /* Pure. The offer's line for a summary s (at the alert's radius) and the
+   * closest() result c: { line, low } or null when the fold would say
+   * nothing. low = near zero within the radius. */
+  function offerWords(s, q, c) {
+    var w = words(s, q);
+    if (!w) return null;
+    var low = s.status === 'no counted yard' || s.total <= 1;
+    var line = w.headline + '.';
+    if (low && c) {
+      var r = num(s.radiusMi);
+      var far = function (d) { return d !== null && (r === null || d > r); };
+      if (s.total === 1 && far(c.usual)) line += ' More often they land about ' + c.usual + ' mi away.';
+      else if (s.total !== 1 && far(c.usual)) line += ' The closest usually land about ' + c.usual + ' mi away.';
+      else if (s.total !== 1 && far(c.one)) line += ' The closest one in the last 8 weeks landed about ' + c.one + ' mi away.';
+    }
+    return { line: line, low: low, status: s.status, total: s.total, rate: s.rate, headline: w.headline };
+  }
+  /* Loads as the fold does and resolves to offerWords(...) or null (no data,
+   * offline, an error, a make with no history). Never rejects. */
+  function offer(ctx) {
+    try {
+      var q = ownQuery(query(ctx || {}));
+      if (!q.make || !q.model || summary({}, q).status === 'no place') return Promise.resolve(null);
+      return load(q.make).then(function (data) {
+        if (!data) return null;
+        return offerWords(summary(data, q), q, closest(data, q));
+      }).catch(function () { return null; });
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+  }
+
+  root.YSForecast = { summary: summary, words: words, mount: mount, offer: offer, offerWords: offerWords, closest: closest,
+    _milesBetween: milesBetween, _mergeSpecs: mergeSpecs };
 })(typeof window !== 'undefined' ? window : globalThis);
