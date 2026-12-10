@@ -546,3 +546,11 @@ rule 1).
   the Android notes; release-ios.yml with submit_only=true, build_number =
   the TestFlight build above, marketing_version 1.13.7, the iPhone notes;
   then play-status.yml and asc-status.yml.
+
+- 12-10 19:41 asc-status 48631063290: 1.13.7 (50) VALID, IN_BETA_TESTING
+  (Main Tester); App Store 1.13.5 READY_FOR_SALE; nothing submitted.
+  Gap (hub): the TestFlight beta app description (en-US) is placeholder
+  text, "Blah blah testing testing". Testers see it in TestFlight, and it
+  matters if the external "Friends" group is ever used. Fix the next time
+  App Store Connect is touched: set a one-line real description on
+  betaAppLocalizations. It is not a release and needs no review.

@@ -714,3 +714,33 @@ Measuring scripts (not committed; the scratchpad is session-only):
 - `cmp.py`: compares two runs.
 Both are described here so the next session can rebuild them in a few
 minutes.
+
+## 2026-12-10 19:40 (hub) First scan with the §32 audit: as measured
+
+Publish 15:25 (bfa67b70b, before the audit) vs 19:27 (ba6c4e96b, the first
+scan on 78f169cde), car by car over the 323,726 cars in both:
+- Value lower: 75,681 cars (avg $212 → $114; 1,855 to $0). Higher: 1 (below).
+  Same: 248,044, of which 26,985 had a row flagged that was not their top
+  part. All cars: $59.03M → $51.55M (the session measured $58.98M → $51.45M
+  on its own snapshot; 1,838 cars left and 1,614 arrived between the scans).
+- Every lower car has a changed row, and none changed year/make/model.
+- Changed rows, all of §32's kinds:
+  - 137,350 standard → "if equipped": screens, premium audio,
+    HID/LED/xenon lamps, leather seats and wheel, spoilers,
+    sunroof/panoramic/T-top/targa roofs, power liftgate, BSM and
+    power-fold mirrors, tow hitch, transfer case.
+  - 2,300 transfer-case rows VIN-confirmed 4WD ("vin", still counted).
+  - 885 transfer-case rows removed (VIN says 2WD).
+- Transfer-case changes are only on Grand Cherokee (1 Grand Cherokee L),
+  Commander and X3. They also hit 2 cars that Pull & Save (Spokane Valley)
+  lists as 2006 "Plymouth Commander": the VINs are Jeep Commanders, which
+  is matched by the VIN, as designed.
+- The 1 higher car ($135 → $190) is not the audit. Nevada Pic-A-Part
+  (Henderson) changed a 2001 GMC Jimmy's listing to "Blazer S10/Jimmy S15"
+  between the scans; no name rule changed. That name shows the Blazer entry,
+  which adds "Rear Cargo/Jump Seat".
+
+Follow-up for a parts session (not done): §23.9 says the twin label's rows
+"are the same parts", but the Jimmy entry has no "Rear Cargo/Jump Seat".
+So the same truck gains or loses that row with the yard's label. Decide
+with a stated basis: the row fits the twin Jimmy too, or neither compact.

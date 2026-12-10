@@ -4838,3 +4838,13 @@ ops/release.md ("1.13.7: INTERNAL tracks only").
   fully and the 11-20 ones from 11-30 (the 12-09 check had the same limit).
   Free-alert events now have their own usage-stats row (53d409bb7; the
   40-row funnel list cut them off). Details and a suggestion: ops/growth.md.
+- 19:40 scheduled check, first scan with the parts audit (19:27 publish
+  ba6c4e96b vs 15:25 bfa67b70b): as measured. 75,681 cars lower (avg $212
+  → $114), all cars $59.03M → $51.55M. Every changed row is a §32 kind, and
+  the transfer-case changes are only on Grand Cherokee, Commander and X3.
+  1 car higher, and not from the audit: Nevada Pic-A-Part relabeled a
+  2001 Jimmy as "Blazer S10/Jimmy S15", which shows the Blazer entry. Details
+  and a parts follow-up (Jimmy vs Blazer jump-seat row): ops/parts.md.
+  asc-status 48631063290: iPhone 1.13.7 (50) VALID in TestFlight (Main
+  Tester), App Store still 1.13.5, nothing submitted. Gap noted in
+  ops/release.md: TestFlight's beta description is placeholder text.
