@@ -561,3 +561,27 @@ Next for a parts session (the biggest accuracy gap found, not started):
    + Speakers", the Durango's "Tow Hitch + Wiring Harness".
 3. Still open from 12-09: the C/V Stow-N-Go rows (VIN body gate), ProMaster
    rows after 2021.
+
+## 2026-12-10 (hub) S-10 Blazer / S-15 Jimmy: no pickup rows, no K5 rows (PARTS_GAPS §23.9)
+
+Found while checking the 12-10 07:21 scan (ops/data.md). Done by the hub
+(owner: "Do everything you think"). Narrowing only, so nothing new is
+claimed.
+- The S-10 pickup entry no longer applies to names with "Blazer" or
+  "Jimmy" (`not_with`). Before, "Blazer S10/Jimmy S15", "Blazer S10" and
+  "S-10 Blazer" showed "Tailgate (straight)" and "Extended Cab Jump Seats".
+- The K5 / full-size Jimmy rows (`fullsize`, 1983-91) follow the VIN's 5th
+  letter: S/T drops them, C/K/R/V confirms them. With no GM VIN, an
+  S10/S15 name drops them, "full size"/K5 confirms, and a plain name gets
+  "if equipped".
+- Result on the 12-10 cars: 269 change, all Blazer/Jimmy names. Their
+  ranking values total $70,180 → $50,990. No other car changed.
+- Tests: test_parts_gaps §23.9.
+
+Left for a parts session:
+- "Rear Cargo/Jump Seat" and "Front Grille + Bezels" span the K5 and the
+  S-10 Blazer alike.
+- The S-10 pickup's ZR2 / front-clip rows may also fit the S-10 Blazer
+  (shared front clip; Blazer ZR2 from 1996). They need a basis before
+  either is claimed.
+- GMC "S-15" pickups (34 cars) match no entry.

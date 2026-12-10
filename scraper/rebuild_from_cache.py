@@ -36,6 +36,7 @@ def main() -> None:
     fields = data["fields"]
     yi, mki, mdi = fields.index("year"), fields.index("make"), fields.index("model")
     psi, mvi = fields.index("partSet"), fields.index("maxValue")
+    vni = fields.index("vin") if "vin" in fields else None
     vpic = data.get("vpic", {})
 
     part_sets: list[list[dict]] = []
@@ -54,7 +55,8 @@ def main() -> None:
             dec = {"trim": vp[0], "trimQuality": vp[1], "series": vp[2],
                    "driveType": vp[3]}
         matches = js.match_vehicle(row[yi] or 0, row[mki] or "", row[mdi] or "",
-                                   vin_decode=dec)
+                                   vin_decode=dec,
+                                   vin=(row[vni] or "") if vni is not None else "")
         if not matches:
             row[psi], row[mvi] = -1, 0
             continue

@@ -2595,8 +2595,9 @@ UNOBTANIUM_DB = {
         "make": "Chevrolet",
         "year_range": (1973, 2005),
         "top_parts": [
-            {"name": "K5 Removable Hardtop Parts", "rarity": "Legendary", "low": 200, "high": 600, "cost": 40, "yr_max": 1991},
-            {"name": "K5 Tailgate w/ Power Window", "rarity": "Legendary", "low": 200, "high": 500, "cost": 30, "yr_max": 1991},
+            # "fullsize": the K5 only, never a listing named S-10 Blazer (§23.9).
+            {"name": "K5 Removable Hardtop Parts", "rarity": "Legendary", "low": 200, "high": 600, "cost": 40, "yr_max": 1991, "fullsize": True},
+            {"name": "K5 Tailgate w/ Power Window", "rarity": "Legendary", "low": 200, "high": 500, "cost": 30, "yr_max": 1991, "fullsize": True},
             {"name": "Rear Cargo/Jump Seat", "rarity": "Rare", "low": 80, "high": 250, "cost": 20},
             {"name": "Front Grille + Bezels", "rarity": "Rare", "low": 60, "high": 175, "cost": 15},
         ],
@@ -2669,7 +2670,8 @@ UNOBTANIUM_DB = {
         "make": "GMC",
         "year_range": (1973, 2001),
         "top_parts": [
-            {"name": "Full-Size Hardtop/Tailgate Parts", "rarity": "Epic", "low": 150, "high": 450, "cost": 30, "yr_max": 1991},
+            # "fullsize": never a listing named S-15 Jimmy (§23.9).
+            {"name": "Full-Size Hardtop/Tailgate Parts", "rarity": "Epic", "low": 150, "high": 450, "cost": 30, "yr_max": 1991, "fullsize": True},
             {"name": "Front Grille + Bezels", "rarity": "Rare", "low": 60, "high": 175, "cost": 15},
         ],
     },
@@ -5016,6 +5018,10 @@ UNOBTANIUM_DB["econoline"]["match"] = [
     "ford e150", "ford e250", "ford e350"]
 # Chevy feeds spell it "S-10".
 UNOBTANIUM_DB["s10"]["match"] = ["s10", "s-10"]
+# "S-10 Blazer", "Blazer S10", "Blazer S10/Jimmy S15" are the S-10 Blazer /
+# S-15 Jimmy SUV, not the pickup: no pickup tailgate or extended-cab seats.
+# They take the Blazer / Jimmy rows. PARTS_GAPS §23.9 (hub, 2026-12-10).
+UNOBTANIUM_DB["s10"]["not_with"] = ["blazer", "jimmy"]
 # DTS is the DeVille's 2006-2011 successor — same parts market.
 UNOBTANIUM_DB["deville"]["match"] = ["deville", "dts"]
 UNOBTANIUM_DB["deville"]["display"] = "Cadillac DeVille / DTS"
@@ -16400,6 +16406,31 @@ def _kw_pattern(kw: str) -> re.Pattern:
     return pat
 
 
+# Rows flagged "fullsize" (K5 Blazer, full-size Jimmy) vs GM's compact
+# S-series (S-10 Blazer, S-15 Jimmy, from model year 1983). PARTS_GAPS §23.9.
+# A name that says S10/S-10/S15/S-15 is the compact.
+_COMPACT_GM_RE = re.compile(r"(?<![a-z0-9])s[\s-]?1[05](?![0-9])")
+# ... and one that says "full size" or K5 is the full-size truck
+# (Ace Pick-A-Part lists "BLAZER-JIMMY (full size)").
+_FULLSIZE_GM_RE = re.compile(r"full[\s-]?size|(?<![a-z0-9])k[\s-]?5(?![0-9])")
+_GM_COMPACT_FIRST_YEAR = 1983
+# GM light-truck VINs ([1-3]G..): the 5th character is the chassis line,
+# S/T the S-series, C/K/R/V the full-size trucks. On the published lots
+# (1983-94, 12-10) every compact pickup name read S or T (236) and every
+# full-size name C, K, R or V (750; 2 vans G).
+_GM_CHASSIS = {"S": "compact", "T": "compact",
+               "C": "fullsize", "K": "fullsize", "R": "fullsize", "V": "fullsize"}
+
+
+def _gm_chassis(vin: str) -> str:
+    """'compact' / 'fullsize' from a GM light-truck VIN's chassis letter;
+    '' when the VIN is not a 17-character [1-3]G VIN or the letter is neither."""
+    v = (vin or "").strip().upper()
+    if len(v) != 17 or v[0] not in "123" or v[1] != "G":
+        return ""
+    return _GM_CHASSIS.get(v[4], "")
+
+
 # Generic tokens that would false-hint an option part from a listing title
 # (e.g. "manual" in "F-150 5-speed manual" must not confirm manual tow mirrors).
 _OPTION_HINT_STOPWORDS = {
@@ -16557,6 +16588,11 @@ def _keyword_hits(haystack: str) -> list[tuple[str, dict]]:
         if hit is None:
             continue
         seen_entries.add(id(info))
+        # "not_with": words that make the name another vehicle ("s10" inside
+        # "S-10 Blazer" names the SUV, not the pickup). The entry then does
+        # not apply. PARTS_GAPS §23.9.
+        if any(_kw_pattern(k).search(haystack) for k in info.get("not_with") or ()):
+            continue
         hits.append((hit, info))
     return hits
 
@@ -16574,7 +16610,8 @@ def _matched_entries(year: int, hits: list[tuple[str, dict]]) -> list[tuple[str,
             if not any(kw != other and kw in other for other in matched_kws)]
 
 
-def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = None) -> list[dict]:
+def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = None,
+                  vin: str = "") -> list[dict]:
     """Match a vehicle against the unobtanium database, filtering parts by
     year range and trim requirements.  Attaches sell-channel info to each part.
 
@@ -16597,6 +16634,10 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
     When a USABLE decode names a different trim (and series doesn't match
     either), the part is excluded — that's the only case where we're confident
     the car doesn't have it. Ambiguous/empty decodes never gate parts.
+
+    Rows flagged "fullsize" (K5 Blazer, full-size Jimmy) are dropped for a
+    1983+ GM compact (`vin` chassis letter S/T; with no GM VIN, a name that
+    says S10/S15) and ship "if equipped" when neither tells (§23.9).
 
     Parts flagged "option": True are factory options whose presence no VIN
     decode or trim can confirm — they land "unconfirmed" even when the trim
@@ -16647,6 +16688,20 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
             if "yr_max" in p and year > p["yr_max"]:
                 continue
             trim_status = None
+            if p.get("fullsize") and year >= _GM_COMPACT_FIRST_YEAR:
+                # Full-size-only rows (K5 Blazer, full-size Jimmy), 1983-91,
+                # when the S-10 Blazer / S-15 Jimmy sold alongside: the VIN's
+                # chassis letter decides; with no GM VIN, a name that says
+                # S10/S-10/S15/S-15 is the compact, and a plain name ships the
+                # row "if equipped". PARTS_GAPS §23.9.
+                chassis = _gm_chassis(vin)
+                if not chassis:
+                    chassis = ("compact" if _COMPACT_GM_RE.search(model_lower)
+                               else "fullsize" if _FULLSIZE_GM_RE.search(model_lower) else "")
+                if chassis == "compact":
+                    continue
+                if not chassis:
+                    trim_status = "unconfirmed"
             if "trim" in p:
                 trims = [t.lower() for t in p["trim"]]
                 if _gate_hit(trims, model_lower):
@@ -28687,6 +28742,9 @@ def enrich_vehicles(
         v["_matches"] = match_vehicle(
             match_year, match_make, match_model,
             vin_decode=vin_dec,
+            # The VIN's own letters (GM chassis line, §23.9), unless it
+            # belongs to another vehicle.
+            vin="" if v.get("_vin_other_vehicle") else (v.get("vin") or ""),
         )
         if v["_matches"]:
             v["_max_value"] = max(m["max_value"] for m in v["_matches"])

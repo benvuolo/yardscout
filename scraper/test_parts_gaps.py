@@ -1103,5 +1103,68 @@ check("§23.8 Uconnect 8.4 (Charger, Challenger, Durango, Ram 4th gen) and Ram 1
 _lx = parts(2012, "Dodge", "Charger").get('Uconnect 8.4" Touchscreen', {})
 check("§23.8 the 2012 Charger's screen keeps its LX 11-14 interchange claim", bool(_lx.get("sharedWith")), str(_lx))
 
+# §23.9 (rule 3): a name that says S-10 Blazer / S-15 Jimmy is the SUV. It takes
+# no S-10 pickup rows (tailgate, extended-cab seats) and, in 1983-91, no K5 /
+# full-size Jimmy rows. Plain names and the pickups are unchanged.
+_PICKUP_ONLY = {"Tailgate (straight)", "Extended Cab Jump Seats"}
+_FULLSIZE = {"K5 Removable Hardtop Parts", "K5 Tailgate w/ Power Window", "Full-Size Hardtop/Tailgate Parts"}
+_suv = [(1998, "Chevrolet", "Blazer S10/Jimmy S15"), (1989, "Chevrolet", "Blazer S10/Jimmy S15"),
+        (2001, "GMC", "Blazer S10/Jimmy S15"), (1998, "Chevrolet", "Blazer S10"), (1988, "Chevrolet", "Blazer S10"),
+        (1989, "Chevrolet", "S-10 Blazer"), (1993, "Chevrolet", "S-10 Blazer"), (1990, "Chevrolet", "S10 Blazer"),
+        (1989, "GMC", "S-15 Jimmy"), (1987, "GMC", "S15 Jimmy"), (2001, "General Motors", "Blazer S10/Jimmy S15")]
+_suvbad = [(y, mk, mo, sorted(set(parts(y, mk, mo)) & (_PICKUP_ONLY | _FULLSIZE))) for y, mk, mo in _suv
+           if set(parts(y, mk, mo)) & (_PICKUP_ONLY | _FULLSIZE)]
+check("§23.9 S-10 Blazer / S-15 Jimmy names: no pickup rows, no full-size rows", not _suvbad, str(_suvbad))
+_suvnone = [(y, mk, mo) for y, mk, mo in _suv if mk != "GMC" and "Front Grille + Bezels" not in parts(y, mk, mo)]
+check("§23.9 they keep the Blazer rows (Front Grille + Bezels)", not _suvnone, str(_suvnone))
+_first = js.match_vehicle(1998, "Chevrolet", "Blazer S10/Jimmy S15")
+check("§23.9 the car's shown entry is the Blazer, not the S-10 pickup",
+      bool(_first) and "Blazer" in _first[0]["display"], str([m["display"] for m in _first]))
+_keep = [(1998, "Chevrolet", "S-10", "Tailgate (straight)"), (1989, "Chevrolet", "S-10", "Extended Cab Jump Seats"),
+         (1998, "GMC", "Sonoma", "Tailgate (straight)"), (1999, "Chevrolet", "S10 Pickup", "Tailgate (straight)")]
+_keepbad = [(y, mk, mo, n) for y, mk, mo, n in _keep if n not in parts(y, mk, mo)]
+check("§23.9 unchanged: S-10/Sonoma pickups keep the pickup rows", not _keepbad, str(_keepbad))
+
+
+def _fs(year, make, model, vin=""):
+    """Full-size row name -> trim_status ('' = confirmed) for one car."""
+    return {p["name"]: p.get("trim_status", "") for m in js.match_vehicle(year, make, model, vin=vin)
+            for p in m["top_parts"] if p["name"] in _FULLSIZE}
+
+
+_vincases = [
+    # (year, make, model, vin, expected {row: status}); VIN letter 5 = GM chassis line
+    (1989, "Chevrolet", "Blazer", "1GNCT18Z2K8100000", {}),                       # T: S-10 Blazer
+    (1988, "Chevrolet", "Blazer", "1GNCS18R7J8100000", {}),                       # S: S-10 Blazer
+    (1989, "Chevrolet", "Blazer", "1GNEV18K0KF100000",                            # V: K5
+     {"K5 Removable Hardtop Parts": "", "K5 Tailgate w/ Power Window": ""}),
+    (1986, "Chevrolet", "Blazer S10/Jimmy S15", "1G8EK18H1GF204761",              # K5 named S10 by the yard: VIN wins
+     {"K5 Removable Hardtop Parts": "", "K5 Tailgate w/ Power Window": "",       # (the name also hits the Jimmy entry:
+      "Full-Size Hardtop/Tailgate Parts": ""}),                                   #  same hardtop, K5/Jimmy 1976-91)
+    (1989, "Chevrolet", "Blazer", "",                                             # no VIN: "if equipped"
+     {"K5 Removable Hardtop Parts": "unconfirmed", "K5 Tailgate w/ Power Window": "unconfirmed"}),
+    (1979, "Chevrolet", "Blazer", "",                                             # before the S-10 Blazer: K5
+     {"K5 Removable Hardtop Parts": "", "K5 Tailgate w/ Power Window": ""}),
+    (1985, "GMC", "Jimmy", "", {"Full-Size Hardtop/Tailgate Parts": "unconfirmed"}),
+    (1985, "GMC", "Jimmy", "1GKEK18H0FF100000", {"Full-Size Hardtop/Tailgate Parts": ""}),
+    (1989, "GMC", "S-15 Jimmy", "1GKCT18Z0K0100000", {}),
+    (1989, "GMC", "Jimmy", "1GKCT18Z0K0100000", {}),                              # plain name, T VIN
+    (1989, "Chevrolet", "S-10 Blazer", "", {}),                                   # no VIN, the name says compact
+    (1987, "Chevrolet", "BLAZER-JIMMY (full size)", "",                            # no VIN, the name says full size
+     {"K5 Removable Hardtop Parts": "", "K5 Tailgate w/ Power Window": "", "Full-Size Hardtop/Tailgate Parts": ""}),
+    (1988, "Chevrolet", "K5 Blazer", "", {"K5 Removable Hardtop Parts": "", "K5 Tailgate w/ Power Window": ""}),
+    (1989, "Chevrolet", "Blazer", "JT3VN39W0K0100000",                            # not a GM VIN: as no VIN
+     {"K5 Removable Hardtop Parts": "unconfirmed", "K5 Tailgate w/ Power Window": "unconfirmed"}),
+]
+_vinbad = [(y, mk, mo, vin, _fs(y, mk, mo, vin), exp) for y, mk, mo, vin, exp in _vincases if _fs(y, mk, mo, vin) != exp]
+check("§23.9 K5 / full-size Jimmy rows, 1983-91: VIN letter 5 S/T drops them, C/K/R/V confirms, no GM VIN = name or 'if equipped'",
+      not _vinbad, str(_vinbad))
+_v89 = max(m["max_value"] for m in js.match_vehicle(1989, "Chevrolet", "Blazer"))
+check("§23.9 a VIN-less 1989 Blazer is not ranked on the K5 hardtop", _v89 < 400, str(_v89))
+check("§23.9 compact-name pattern", all(bool(js._COMPACT_GM_RE.search(s)) for s in ("blazer s10/jimmy s15", "s-10 blazer", "s15 jimmy", "s 10 blazer"))
+      and not any(js._COMPACT_GM_RE.search(s) for s in ("blazer", "k5 blazer", "s100", "jimmy", "es10")), "")
+check("§23.9 chassis letter", [js._gm_chassis(v) for v in ("1GNCT18Z2K8100000", "1GNEK18K4RJ404378", "2GCEK19T0Y1", "JT3VN39W0K0100000", "")]
+      == ["compact", "fullsize", "", "", ""], "")
+
 print("\n" + ("ALL PASS" if not failures else f"{len(failures)} FAILURES: {failures}"))
 sys.exit(1 if failures else 0)

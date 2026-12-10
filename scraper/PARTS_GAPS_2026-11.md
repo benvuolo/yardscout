@@ -2454,6 +2454,83 @@ label changes.
 **Tests.** `test_parts_gaps.py` §23.8: the five rows are "if equipped" for
 8 sample cars, and the 2012 Charger keeps its LX interchange claim.
 
+
+### 23.9 S-10 Blazer / S-15 Jimmy: no pickup rows, no K5 rows (rule 3) (2026-12-10, hub)
+
+Found while checking the 12-10 07:21 scan (Pull-N-Save renames, ops/data.md).
+Owner, 2026-12-10: "Do everything you think". Two wrong claims came from the
+name matcher. Nothing new is claimed: the rows these cars show now already
+matched them.
+
+1. **Pickup rows on the SUV.** The `s10` entry is the S-10 pickup
+   ("Tailgate (straight)", "Extended Cab Jump Seats", ZR2, front clip). It hit
+   every name containing "S10"/"S-10", and it comes first in DB order, so
+   "Blazer S10/Jimmy S15", "Blazer S10" and "S-10 Blazer" showed pickup rows.
+   It now carries `not_with: ["blazer", "jimmy"]` (read by `_keyword_hits`),
+   so those names take the Blazer / Jimmy entries.
+2. **K5 rows on the compact.** These rows applied to every 1983–91 Blazer or
+   Jimmy: "K5 Removable Hardtop Parts" and "K5 Tailgate w/ Power Window"
+   (`blazer`, yr_max 1991), and "Full-Size Hardtop/Tailgate Parts" (`jimmy`).
+   But the S-10 Blazer and S-15 Jimmy sold alongside the K5 from model year
+   1983 to 1991. The three rows are now flagged `fullsize`, and from 1983 on:
+   - **GM light-truck VIN:** the 5th character is the chassis line. S/T drops
+     the rows; C/K/R/V confirms them. A VIN of another vehicle
+     (`_vin_other_vehicle`) is not read.
+   - **No GM VIN:** a name that says S10/S-10/S15/S-15 drops them; "full
+     size" or K5 confirms them; a plain name ships them "if equipped" ($0).
+   - **Before 1983:** unchanged (there was no compact yet).
+
+**Basis.**
+- The names: an S-10 Blazer or S-15 Jimmy is the compact SUV; a tailgate
+  and an extended cab belong to a pickup body; "K5" names the full-size
+  Blazer.
+- The 5th VIN character on the published lots (12-10 07:21, 1983–94 GM
+  VINs):
+
+  | Names | Letter counts |
+  |---|---|
+  | Compact pickups (S-10, S-15, Sonoma) | S 179 / T 57 (1 other) |
+  | Full-size (Tahoe, Suburban, Yukon, C/K, Sierra/Silverado) | C 462 / K 268 / R 11 / V 9 (2 vans, G) |
+  | Names that say S-10 Blazer / S-15 Jimmy | T 30 / S 9, plus K 3 |
+  | Plain "Blazer"/"Jimmy" | T 40 / S 14 / K 10 / V 3 |
+
+  The 3 with K are full-size by year and series: two 1993–94 GMT400
+  Blazers and a 1986 K10 ("EK18H"). Foss U-Pull-It and EZ Pull N Pay filed
+  them under the compact name.
+- vPIC does not tell the two apart: both decode as model "Blazer", series
+  "1/2 Ton Nominal", SUV. So the VIN's letter or the name has to decide.
+
+**Result** (12-10 07:21 cars with cached decodes, through `match_vehicle`
+before and after): 269 cars change, all Blazer/Jimmy names.
+- 194 stop showing pickup rows (1992+ compact names; value unchanged).
+- 25 compact names from 1983–91 stop showing pickup rows and lose the K5
+  rows from their value.
+- 39 lose the K5 / full-size rows: 34 plain "Blazer" with S/T VINs, 4
+  "S-15 Jimmy", 1 plain "Jimmy".
+- 10 VIN-less plain names from 1983–91 keep the K5 rows "if equipped".
+- 1 keeps its K5 rows: the 1986 K5 at Foss, by its VIN. It now shows the
+  Blazer entry.
+- Ranking values of the changed cars total $70,180 → $50,990. No other car
+  changed (all the targeted names, plus a 1-in-97 sample of the rest).
+
+**Not changed.**
+- "Rear Cargo/Jump Seat" and "Front Grille + Bezels" span the K5 and the
+  S-10 Blazer alike. There is no basis to split them yet.
+- A Chevrolet "Blazer S10/Jimmy S15" also hits the GMC Jimmy entry, because
+  the label names both. It is never the shown entry, and its rows are the
+  same parts.
+- The S-10 pickup's ZR2 and front-clip rows may fit the S-10 Blazer too, but
+  they are not claimed without a basis.
+- GMC "S-15" pickups (34 cars) match no entry.
+
+**Tests.** `test_parts_gaps.py` §23.9:
+- the compact names get no pickup rows and no full-size rows, keep the
+  Blazer rows, and show the Blazer entry;
+- the pickups are unchanged;
+- 14 VIN/name cases;
+- the VIN-less 1989 Blazer is not ranked on the hardtop;
+- the chassis letter and the name patterns.
+
 ## 24. Sensors (2026-11-06, owner via hub: "have we paid attention to sensors?")
 
 Owner asked whether sensors were covered ("I know those can get expensive").

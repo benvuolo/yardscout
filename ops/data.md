@@ -1686,10 +1686,13 @@ published at 07:21 (`de6c41004`).
   - Not changed here: either way it moves names. The parts fix (next
     paragraph, ops/parts.md) comes first.
 - Parts error found while checking: names that say S-10 Blazer / S-15
-  Jimmy take the S-10 pickup rows (220 SUVs: "Tailgate (straight)",
-  "Extended Cab Jump Seats"). Their 1983-91 cars also take the K5 rows into
-  their ranking value. Hub fix and the open VIN part are in ops/parts.md
-  (12-10).
+  Jimmy took the S-10 pickup rows (220 SUVs: "Tailgate (straight)",
+  "Extended Cab Jump Seats"), and 1983-91 S-series Blazers took the K5
+  rows. Fixed by the hub (PARTS_GAPS §23.9, ops/parts.md 12-10).
+  - The fix reads the VIN's chassis letter and a name that says S10/S15 or
+    "full size".
+  - With it, the Pull-N-Save names (either way the flip goes) get the
+    right rows.
 
 ## 2026-12-10 (hub) Open: 5 cars published with no make
 
