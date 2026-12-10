@@ -454,3 +454,20 @@ was counted as customers: 12-06 had 17 first visits, 15 Pro sheet opens and
 "firebase.test.lab" and the web shell turns analytics off when it is "true"
 (docs/app.js analyticsOff); iPhone: skip counting in App Review/TestFlight
 sandbox builds. Needs a test in tools/test_android_* and funnel_counters_unit.
+
+## Google Play product requirements by 2027-02-15 (hub, 2026-12-10)
+
+Google Play's 12-09 developer update: from 2027-02-15 an app with more than
+10 MB of DEX code must reach 25% "optimization, shrinking and obfuscation"
+coverage (R8), and every app must keep memory under Play's P90 limits.
+Missing either can bring reduced visibility, update limits or paused
+installs.
+- DEX: the 1.13.6 (49) bundle carries 10.30 MB of DEX (classes.dex 8.80 MB +
+  classes2.dex 1.99 MB, from the release-android artifact). That is over the
+  line, and `android/app/build.gradle` has `minifyEnabled false`. The next
+  release needs R8 on (`minifyEnabled true`), with keep rules for the
+  Capacitor plugins registered in MainActivity and for Play Billing, then a
+  full checkout and push test on the internal track before anything goes
+  further (owner's "ship" as usual).
+- Memory: Play Console → Android vitals shows our P90. Not readable from
+  here; the web view holds about 327k cars in memory.
