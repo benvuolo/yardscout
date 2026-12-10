@@ -3829,6 +3829,9 @@ select { white-space: normal; height: auto; }
 .fa-line, .fa-car, .fa-fine { margin: 0; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
 .fa-line, .fa-car { font-size: var(--t-sm); }
 .fa-fine { font-size: var(--t-xs); }
+/* The forecast line in the free alert's offer (card, toast, Cars strip). */
+.fa-fc { margin: 0; font-size: var(--t-sm); line-height: 1.45; color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.fa-fc[hidden] { display: none; }
 .fa-form { display: flex; flex-direction: column; gap: var(--s2); margin: 0; }
 .fa-label { font-size: var(--t-sm); font-weight: 700; color: var(--text); }
 .fa-pick { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; border: 0; }

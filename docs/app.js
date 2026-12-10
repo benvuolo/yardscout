@@ -61,6 +61,10 @@ const FUNNEL_EVENTS = {
   // The confirmation click and the first email sent are counted by the API
   // (backend/src/free_email_alert.js), not here.
   'free-alert-shown': 'free-alert-shown', 'free-alert-asked': 'free-alert-asked',
+  // (2026-12-10) An offer whose forecast line said "near zero within the
+  // alert's distance" was on screen, once a visit (THE FORECAST IN THE FREE
+  // ALERT'S OFFER). A subset of the visits counted as 'free-alert-shown'.
+  'free-alert-low': 'free-alert-low',
   // The app card in the Cars list on a phone browser (2026-11-30, GET THE
   // APP AFTER THE FIRST CARS): came into view (once a visit), dismissed. Its
   // button is a store-link tap, store-click/<store>-cars, like every other.
@@ -12920,6 +12924,7 @@ function stripMailHtml(sc, nCars, r) {
     return `<div class="watch-strip strip-mail strip-falert" style="grid-column:1/-1;">${ICON.bell}
     <div class="mail-ask strip-ask">
       <span class="mail-line">${nCars ? 'Want the next one?' : 'None here right now.'} Free email alert for <strong>${escapeHtml(falertLabel(car))}</strong>: we email you when ${nCars ? 'another' : 'one'} is set out within ${falertRadiusMi(car)}&nbsp;mi${ofWhere}, usually the same day. One car, one address, no account.</span>
+      ${falertForecastSlotHtml(askZip ? null : falertForecastCtx(car, ownCenter()))}
       <form class="watch-zip-row mail-form strip-form" novalidate>
         ${zipField}<input type="email" class="watch-zip-input mail-email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"
           placeholder="Email" aria-label="Email address for the free email alert" maxlength="254" value="${escapeHtml(st ? st.email : '')}">
@@ -12957,6 +12962,7 @@ function stripMailHtml(sc, nCars, r) {
 function stripAskCount() {
   if (_stripFalertIO) { _stripFalertIO.disconnect(); _stripFalertIO = null; }
   const fa = document.querySelector('#live-grid .strip-falert');
+  if (fa) falertForecastFill(fa);
   if (fa && fa.querySelector('.mail-email') && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
       if (!entries.some(x => x.isIntersecting)) return;
@@ -13337,6 +13343,7 @@ function falertAskHtml(choices, email, picked) {
     <p class="fa-line">${lead} when one is set out within <span class="fa-r">${falertRadiusMi(cur.e)}</span>&nbsp;mi, usually the same day. One car, one address, no account.</p>
     <form class="fa-form" novalidate>
       ${car}
+      ${falertForecastSlotHtml(falertForecastCtx(cur.e, ownCenter()))}
       <div class="watch-zip-row">
         <input type="email" id="fa-email" class="watch-zip-input mail-email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"
           placeholder="Email" aria-label="Email address for the free email alert" maxlength="254" value="${escapeHtml(email != null ? email : (st ? st.email : ''))}">
@@ -13408,6 +13415,7 @@ function renderFreeAlert() {
   else if (offered && _falertMsg) html = `${falertHeadHtml('Free email alert')}<span class="watch-zip-msg fa-msg" role="status">${escapeHtml(_falertMsg)}</span>`;
   el.innerHTML = html;
   el.style.display = html ? '' : 'none';
+  falertForecastFill(el);
   if (focused) { const again = el.querySelector('#fa-email'); if (again) { try { again.focus({ preventScroll: true }); } catch (e) { /* older engines */ } } }
   if (_falertIO) { _falertIO.disconnect(); _falertIO = null; }
   // The ask, seen: counted once a visit, when it is actually on screen.
@@ -13542,12 +13550,92 @@ function falertToastPick(entries) {
 function falertToastHtml(e) {
   const st = recapState();
   return `<span class="mail-line">Free email alert for <strong>${escapeHtml(falertLabel(e))}</strong>: we email you when one is set out within ${falertRadiusMi(e)}&nbsp;mi, usually the same day. One car, one address, no account.</span>
+    ${falertForecastSlotHtml(falertForecastCtx(e, ownCenter()))}
     <form class="watch-zip-row mail-form fa-toast-form" novalidate>
       <input type="email" class="watch-zip-input mail-email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"
         placeholder="Email" aria-label="Email address for the free email alert" maxlength="254" value="${escapeHtml(st ? st.email : '')}">
       <button type="submit" class="btn btn-primary btn-sm">Email me</button>
     </form>
     <span class="watch-zip-msg mail-msg" role="status"></span>`;
+}
+/* ===== THE FORECAST IN THE FREE ALERT'S OFFER (2026-12-10, Growth) =====
+ * Owner's yes (12-10): none of the first 5 confirmed free alerts had a car
+ * within 50 mi in the days on record, while the same cars landed farther
+ * away. So wherever the alert is offered (the Alerts card, the watch toast,
+ * the Cars watch strip), one line before the email field says how often
+ * that car lands within the alert's distance (falertRadiusMi): the Alerts
+ * fold's own headline (YSForecast.summary + words, via YSForecast.offer), so
+ * a watch whose radius is 50 or less reads exactly as its fold. Near zero
+ * there (no counted yard, none or one in 8 weeks) it adds how far away the
+ * closest ones land (YSForecast.closest). The ask is unchanged below it.
+ * No forecast (no history for the make, offline, an error, no centre, a
+ * guessed place in the strip): no line, the offer exactly as before; a
+ * number is never guessed. Only real answers are kept, per query, for the
+ * visit (_falertFc), so a re-render shows the line at once.
+ * Counted: 'free-alert-low' (new, 2026-12-10), once a visit, when an offer
+ * showing the near-zero line is at least half on screen. The other
+ * free-alert events keep their meaning. */
+const _falertFc = new Map();
+let _falertLowIO = null;
+/** The forecast query for the alert on watch e: the fold's (watchForecastCtx)
+ * at the alert's distance, centred where the alert's copy is (e's own centre,
+ * else `center`, the visitor's own place). Filters the alert does not carry
+ * (trim, drive, "parts only") are left out, as the alert leaves them out.
+ * null when it cannot be asked. Pure (unit-tested). */
+function falertForecastCtx(e, center) {
+  if (!e || !e.make || !e.model) return null;
+  const c = (e.lat != null && e.lng != null) ? e : center;
+  if (!c || c.lat == null || c.lng == null) return null;
+  return watchForecastCtx({ make: e.make, model: e.model, yrMin: e.yrMin, yrMax: e.yrMax,
+    lat: Number(c.lat), lng: Number(c.lng), radiusMi: falertRadiusMi(e) });
+}
+/** The line's slot: filled at once from this visit's answer, else empty and
+ * hidden until falertForecastFill has one. Always one element, so the card
+ * can swap it when another car is picked. */
+function falertForecastSlotHtml(ctx) {
+  if (!ctx) return '<p class="fa-fc" hidden></p>';
+  const key = JSON.stringify(ctx), got = _falertFc.get(key);
+  return `<p class="fa-fc${got && got.low ? ' fa-fc-low' : ''}" data-fc="${escapeHtml(key)}"${got ? '' : ' hidden'}>${got ? escapeHtml(got.line) : ''}</p>`;
+}
+function falertForecastFill(root) {
+  if (!root) return;
+  root.querySelectorAll('.fa-fc[data-fc]').forEach(el => {
+    const key = el.dataset.fc;
+    const show = (got) => {
+      if (!got || !el.isConnected || el.dataset.fc !== key) return;
+      el.textContent = got.line;
+      el.classList.toggle('fa-fc-low', !!got.low);
+      el.hidden = false;
+      if (got.low) falertLowSeen(el);
+    };
+    if (_falertFc.has(key)) { show(_falertFc.get(key)); return; }
+    try {
+      if (!(window.YSForecast && typeof window.YSForecast.offer === 'function')) return;
+      Promise.resolve(window.YSForecast.offer(JSON.parse(key))).then(r => {
+        if (!r || typeof r.line !== 'string' || !r.line) return;
+        const got = { line: r.line, low: !!r.low };
+        _falertFc.set(key, got);
+        show(got);
+      }, () => {});
+    } catch (e) { /* the forecast must never break the offer */ }
+  });
+}
+let _falertLowDone = false;
+function falertLowSeen(el) {
+  if (_falertLowDone || !('IntersectionObserver' in window)) return;
+  try { if (sessionStorage.getItem('ys_falert_low') === '1') { _falertLowDone = true; return; } } catch (e) { /* memory only */ }
+  // The newest offer on screen is the one watched (a re-render replaces it).
+  if (_falertLowIO) { _falertLowIO.disconnect(); _falertLowIO = null; }
+  const box = el.closest('.mail-ask, #free-alert') || el;
+  const io = new IntersectionObserver((entries) => {
+    if (!entries.some(x => x.isIntersecting) || !el.isConnected || el.hidden) return;
+    io.disconnect();
+    if (_falertLowIO === io) _falertLowIO = null;
+    _falertLowDone = true;
+    if (onceThisVisit('ys_falert_low')) track('free-alert-low');
+  }, { threshold: 0.5 });
+  _falertLowIO = io;
+  io.observe(box);
 }
 /* The toast's offer and the Cars watch strip's (ONE-STEP MONDAY EMAIL IN THE
  * WATCH STRIP, "the free email alert comes first") both send through here:
@@ -13606,6 +13694,12 @@ async function falertTurnOff(el) {
       if (!sel || !r) return;
       const pick = falertChoices().find(x => String(x.i) === sel.value);
       if (pick) r.textContent = String(falertRadiusMi(pick.e));
+      // ...and the forecast line, of the car that is picked (none: no line).
+      const slot = card.querySelector('.fa-form .fa-fc');
+      if (slot) {
+        slot.outerHTML = falertForecastSlotHtml(pick ? falertForecastCtx(pick.e, ownCenter()) : null);
+        falertForecastFill(card);
+      }
     });
     card.addEventListener('click', (e) => {
       const act = e.target.closest('[data-act]');
@@ -13746,6 +13840,7 @@ function showWatchToast(label, opts = {}) {
     if (_promoStepAside && promo && localStorage.getItem('ys_app_promo') !== '1') promo.style.display = '';
     _promoStepAside = false;
   };
+  if (falertPick) falertForecastFill(el);
   el.classList.add('show');
   delete el.dataset.recapDone;
   clearTimeout(_watchToastTimer);
