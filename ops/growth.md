@@ -1604,3 +1604,138 @@ confirmation email, using the same forecast so the numbers agree.
   offer) would also catch the near-zero case: there, say how far the
   closest ones usually are before asking for an address, so nobody signs
   up for an alert that rarely fires.
+
+## 2026-12-10 Free-alert offer shows the forecast — branch `growth/falert-forecast-1210`, NOT merged
+
+Owner's yes 12-10 ("Yes, start the growth session") to the hub's suggestion:
+before asking for an email, say how often that car lands within the alert's
+distance, and where the closest ones land when that is near zero. Built on
+origin/main 48761c4. Branch head: 4532f47. Nothing merged, deployed,
+dispatched or released; no file in `ios/`, `android/`, `native/`,
+`fastlane/`, `scraper/`, `backend/src/`; no stored watch or
+`free_email_alerts` row touched (rule 6). Merging deploys the website only.
+
+**What the visitor sees.** One line, in the same place in all three asks:
+after the ask's sentence (card: after the car name or the car rows), right
+before the email field. The rest of each ask is word for word as before.
+The line is the Alerts fold's own headline (`YSForecast.words`, same
+`summary`), computed at the alert's distance (`falertRadiusMi`, at most 50),
+plus a full stop. So for a watch of 50 mi or less the line is exactly its
+fold's label with a "."; for a 100 mi watch the fold says 100 mi and the
+offer 50 mi (the alert's distance), same rules.
+
+| Case (within the alert's 50 mi, last 8 weeks) | Line |
+|---|---|
+| 1.5 or more a week | "About 9 a week land within 50 mi." |
+| 0.75 to 1.5 a week | "About one a week lands within 50 mi." |
+| less | "About one every 4 weeks lands within 50 mi." |
+| none, and somewhere a counted yard had 2+ | "None landed within 50 mi in the last 8 weeks. The closest usually land about 320 mi away." |
+| none, and only single cars elsewhere | "None landed within 50 mi in the last 8 weeks. The closest one landed about 100 mi away." |
+| exactly one, and a yard farther had 2+ | "Rare here: 1 landed within 50 mi in the last 8 weeks. More often they land about 140 mi away." |
+| no counted yard within 50 mi | "Not enough history near you yet. The closest usually land about 210 mi away." |
+| none anywhere | the headline alone, no distance |
+| no forecast: the make has no history, the files fail or are offline, a build mismatch, no centre, a whole make, or the strip under a guessed place (zip not known yet) | no line at all; the offer exactly as before |
+
+(Example numbers above are real: 4Runner 2003-09, RSX, RAV4 2016-18,
+Volvo S60, Civic at Phoenix / San Jose / Atlanta / Boise / Burlington on
+today's `docs/data/arrivals`.)
+
+"How far" = the nearest counted yard (the fold's rules: list updating, 2+
+covered weeks) with at least 2 of that car (model, years) in the 8 weeks;
+with none, the nearest with 1 ("The closest one landed"). Miles rounded UP
+to the next 10, so it is never nearer than it is and always past 50.
+"Near zero" = no counted yard, or 0 or 1 in 8 weeks within the distance.
+
+The ask stays in every case; the visitor can still sign up.
+
+**Where it comes from.** `docs/forecast.js` gains `YSForecast.offer(ctx)`
+(loads the same files as the fold, cached; resolves to `{ line, low }` or
+null, never rejects), `offerWords` and `closest` (pure). `docs/app.js`
+(block "THE FORECAST IN THE FREE ALERT'S OFFER"): `falertForecastCtx(e,
+center)` = the fold's `watchForecastCtx` at `falertRadiusMi`, centred where
+the alert's copy is (the watch's centre, else the visitor's own place). It
+drops trim / drive / "parts only", as the alert itself does (the fold hides
+itself for those watches, so there is nothing to disagree with). The slot is
+filled after render; answers are kept for the visit, so re-renders show the
+line at once. Only real answers are kept; a failure is retried at the next
+render. In the card, picking another car swaps the line.
+
+**Counting.** New event `free-alert-low`: an offer showing a near-zero line
+was at least half on screen, once a visit (`ys_falert_low`). Old events keep
+their meaning; `EVENTS_V` stays 5. The server takes the name as is (no allow-list), and the
+usage-stats row "free email alert events (14d…)" already selects
+`event LIKE 'free-alert%'`, so it appears there with no workflow change.
+Counts only. Not in the daily ops email's funnel table (that list is in
+`backend/src/ops_monitor.js`, the hub's file): see "For the hub" below.
+
+**Files.** `docs/app.js` (the web shell), `docs/forecast.js`,
+`docs/styles.css` (`.fa-fc`), `docs/sw.js` (`jh-v235`); new tests
+`backend/test/falert_forecast_unit.mjs`, `backend/test/falert_forecast_e2e.mjs`.
+
+**Tests.**
+All on branch head 4532f47, 2026-12-10, one at a time:
+- New: `falert_forecast_unit.mjs` 38 passed, 0 failed (wording for every
+  case, rounding, the fold equality, offer() on missing / offline / other
+  build, the counters, EVENTS_V 5). `falert_forecast_e2e.mjs` (Chromium)
+  45 passed, 0 failed. It covers four cases: the line shows (card, strip,
+  toast); near zero gives "The closest usually land about N mi away."
+  (card after picking the car, strip) and counts `free-alert-low` once; no
+  forecast (no history file; index failing) shows no number and the sign-up
+  still posts; the offer equals the watch's own fold label + "." for the
+  same 50 mi watch. Rule 6 is checked byte for byte.
+- Existing browser suites: `funnel_events_e2e` 172/0,
+  `free_email_alert_ui_e2e` 118/0, `cars_feed_e2e` 144/0,
+  `watch_forecast_e2e` 32/0, `forecast_e2e` 70/0, `strip_guess_e2e` 20/0,
+  `free_instant_e2e` 30/0, `recap_ask_e2e` 35/0, `pf_forecast_e2e` 38/0,
+  `no_gate_e2e` 78/0.
+- All 41 `backend/test/*_unit.mjs` exit 0 (including
+  `free_email_alert_client_unit` 75, `funnel_counters_unit` 199,
+  `app_card_unit` 28, `trial_sheet_unit` 48, `yard_list_unit` 24,
+  `app_version_unit` 11, `forecast_unit` 119).
+- Layout check `ui_no_truncation.mjs` with SCREENS =
+  alerts-falert-ask, alerts-falert-ask-one, feed-strip-falert,
+  watch-toast-falert, alerts (real arrivals data on disk): 120 checks, 0
+  failures.
+- Not run: the full `ui_no_truncation`, `tools/regress.sh`, the API e2e
+  scripts (`e2e-*.sh`). No Worker file changed, so `free_email_alert_unit`
+  and the free-alert e2e scripts were not needed.
+
+**Confirmation email: not done (item 3), next step.** Not clean enough to do
+here. The Worker has no arrivals data; repeating the line means either (a)
+the browser sends the sentence and the Worker puts client text into an email
+to any address typed in (a spam-content hole even with a strict pattern), or
+(b) the browser sends numbers and the Worker re-words them (a second copy of
+the wording to keep equal), or (c) the Worker fetches
+`yardscout.io/data/arrivals/index.json` and the make file (two subrequests,
+~1 MB index) and runs the same `summary`. Recommendation: (b) with a strict
+shape `{kind: 'rate'|'none'|'rare'|'thin', rate, total, closest, usual}`,
+numbers bounded, the Worker building the sentence from a shared word list
+tested against forecast.js's `offerWords` (one test feeding both). About a
+day's work including the e2e-email phase.
+
+**Decisions the owner may want to change.**
+1. The line is the fold's wording ("a week" / "one every N weeks"), not "a
+   month", so the two places agree word for word. Switching both to "a month"
+   is one change in `words()`, but it changes the Alerts fold and the Parts
+   card too.
+2. "Near zero" includes exactly one in 8 weeks ("Rare here: 1 …"), not only
+   none.
+3. "Usually" needs a yard with 2+ of that car in 8 weeks; distances are
+   rounded up to 10 mi.
+4. The line is semi-bold, same size as the ask's text.
+5. The strip under a guessed place shows no line (the watch's centre is the
+   zip the visitor has not typed yet).
+
+**For the hub (not this workstream's files).**
+- `backend/src/ops_monitor.js` funnel table: if wanted, a "Free alert
+  offered, near zero" row for `free-alert-low` (web only), next to "Free
+  alert offered".
+- Give it two weeks: with ~105 offers in 14 days, `free-alert-low / shown`
+  says how often the offer is for a car that rarely lands nearby, and
+  asked-per-shown for those visits says whether the line scares off or just
+  filters.
+
+**Suggestions.** (1) When the line is near zero, the ask could offer a
+wider free distance only if the owner wants that (it is a pricing rule; not
+built). (2) The 14-day quiet note could start with the same line, so the
+person hears the same numbers they saw when signing up.
