@@ -14,6 +14,10 @@
  *   store taps store-click + store-click/<store>-<place>, web only.
  *   store link one builder decides the store per platform (Android to
  *              Google Play, iPhone and iPad to the App Store).
+ *   test devs  the app shells ask their AppEnv plugin at launch whether this
+ *              is a store test device (Google's Test Lab, TestFlight, App
+ *              Review); events wait for the answer (4 s at most), then go
+ *              out or are dropped; only a real "yes" silences a phone.
  *   narrowing  narrow/<kind> (search box, Filters model / make only, trim
  *              filter, #cars= link): at most once per device per UTC day per
  *              kind, kinds independent, a new day counts again, storage that
@@ -42,9 +46,9 @@ function fn(name) {
   const end = lines.findIndex((l, i) => i > start && l === '}');
   return end < 0 ? null : lines.slice(start, end + 1).join('\n');
 }
-/* A top-level const: one line, or through the closing "};" / "];" line. */
+/* A top-level const (or let): one line, or through the closing "};" / "];" line. */
 function konst(name) {
-  const start = lines.findIndex(l => l.startsWith(`const ${name} = `));
+  const start = lines.findIndex(l => l.startsWith(`const ${name} = `) || l.startsWith(`let ${name} = `));
   if (start < 0) return null;
   if (/;\s*(\/\/.*)?$/.test(lines[start])) return lines[start];
   const end = lines.findIndex((l, i) => i > start && /^[}\]]\)?;/.test(l));
@@ -53,17 +57,19 @@ function konst(name) {
 
 const FNS = ['analyticsOff', 'sendEvent', 'track', 'zipEntryIsNew', 'pfSearchIsNew', 'paywallIsProspect',
   'pfSearchSignal', 'pfCountSearch', 'normalizePostal', 'setZipCenter', 'storeClickEvent', 'narrowDayIsNew', 'trackNarrow',
-  'checkoutFailClass', 'checkoutOutcomeOf', 'webCheckoutFailClass', 'productLoadFailClass', 'checkoutBegin', 'checkoutResume', 'checkoutEnd', 'billingCodeTag'];
+  'checkoutFailClass', 'checkoutOutcomeOf', 'webCheckoutFailClass', 'productLoadFailClass', 'checkoutBegin', 'checkoutResume', 'checkoutEnd', 'billingCodeTag',
+  'settleTestDevice', 'askTestDevice', 'postEvent'];
 const CONSTS = ['FUNNEL_EVENTS', 'REASON_EVENTS', 'ANALYTICS_OFF', 'EVENTS_V', '_pfCounted', 'PAYWALL_NOT_PROSPECT', 'NARROW_KINDS', '_narrowMem',
-  'CHECKOUT_OUTCOMES', 'CHECKOUT_FAIL_CLASSES'];
+  'CHECKOUT_OUTCOMES', 'CHECKOUT_FAIL_CLASSES', 'TEST_DEVICE_WAIT_MS', 'testDevice', 'heldEvents'];
 const parts = {};
 for (const n of CONSTS) { parts[n] = konst(n); check(`app.js has const ${n}`, !!parts[n]); }
 for (const n of FNS) { parts[n] = fn(n); check(`app.js has function ${n}`, !!parts[n]); }
 if (failures) { console.log(`\n${failures} FAILURES (cannot load the analytics code)`); process.exit(1); }
 
 /* One fake browser (or app shell) with the real analytics code loaded. */
-function boot({ hostname = 'yardscout.io', webdriver = false, native = false, android = false, storage = {}, brokenStorage = false, session = {} } = {}) {
+function boot({ hostname = 'yardscout.io', webdriver = false, native = false, android = false, storage = {}, brokenStorage = false, session = {}, appEnv = 'customer' } = {}) {
   const beacons = [];
+  const timers = [];
   const store = { ...storage };
   const sess = session;   // shared on purpose: one tab across a Stripe redirect is two boots
   const el = () => ({ style: {}, placeholder: '', value: '' });
@@ -80,7 +86,8 @@ function boot({ hostname = 'yardscout.io', webdriver = false, native = false, an
       : { getItem: (k) => (k in sess ? sess[k] : null), setItem: (k, v) => { sess[k] = String(v); }, removeItem: (k) => { delete sess[k]; } },
     document: { getElementById: el },
     fetch: async (url) => ({ ok: true, json: async () => ({ places: [{ latitude: '33.45', longitude: '-112.07' }] }) }),
-    setTimeout: () => 0,
+    setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; },
+    Promise,
     window: {},
   };
   vm.createContext(ctx);
@@ -95,9 +102,14 @@ function boot({ hostname = 'yardscout.io', webdriver = false, native = false, an
   `;
   new vm.Script(prelude + [...CONSTS.slice(0, 2), 'analyticsOff', ...CONSTS.slice(2), ...FNS.filter(n => n !== 'analyticsOff')].map(n => parts[n]).join('\n')
     + '\nglobalThis.__api = { analyticsOff, sendEvent, track, zipEntryIsNew, pfSearchIsNew, paywallIsProspect, pfCountSearch, setZipCenter, storeClickEvent, narrowDayIsNew, trackNarrow, ANALYTICS_OFF, EVENTS_V,'
-    + ' checkoutFailClass, checkoutOutcomeOf, webCheckoutFailClass, productLoadFailClass, checkoutBegin, checkoutResume, checkoutEnd, billingCodeTag, CHECKOUT_OUTCOMES, CHECKOUT_FAIL_CLASSES };',
+    + ' checkoutFailClass, checkoutOutcomeOf, webCheckoutFailClass, productLoadFailClass, checkoutBegin, checkoutResume, checkoutEnd, billingCodeTag, CHECKOUT_OUTCOMES, CHECKOUT_FAIL_CLASSES,'
+    + ' settleTestDevice, askTestDevice, TEST_DEVICE_WAIT_MS, testDevice: () => testDevice, held: () => heldEvents.length };',
   { filename: 'app.js (extract)' }).runInContext(ctx);
-  return { api: ctx.__api, beacons, store, sess, set: ctx.__set, events: () => beacons.map(b => b.e) };
+  // An app shell's AppEnv answer: 'customer' settles it at once (what the
+  // older checks below assume); 'manual' leaves it to the test.
+  if (native && appEnv === 'customer') ctx.__api.settleTestDevice(false);
+  const fireTimers = () => { const due = timers.splice(0); due.forEach(t => t.f()); return due.map(t => t.ms); };
+  return { api: ctx.__api, beacons, store, sess, set: ctx.__set, events: () => beacons.map(b => b.e), timers, fireTimers };
 }
 
 /* ---------- 1. the guard ---------- */
@@ -128,6 +140,99 @@ function boot({ hostname = 'yardscout.io', webdriver = false, native = false, an
   check('automated app shell (the e2e stubs) sends nothing', botApp.beacons.length === 0);
   check('no beacon carries anything but the event, the utm fields, the platform and the version',
     [...web.beacons, ...ios.beacons, ...and.beacons].every(b => Object.keys(b).sort().join() === 'cmp,e,med,p,src,v'), JSON.stringify(web.beacons[0]));
+}
+
+/* ---------- 1b. store test devices (2026-12-10, app 1.13.7) ----------
+ * Google Play's pre-launch report (Firebase Test Lab phones) and Apple's
+ * TestFlight / App Review are not customers. The app shells ask their AppEnv
+ * plugin at launch; events wait for the answer (at most 4 s), then go out or
+ * are dropped. Only a real "yes" silences a phone. */
+{
+  const tick = () => new Promise(r => setImmediate(r));
+  const plugin = (f) => ({ AppEnv: { testDevice: f } });
+  const shell = (opts = {}) => boot({ hostname: 'localhost', native: true, android: true, appEnv: 'manual', ...opts });
+
+  const web = boot();
+  check('test device: the web is decided at once and never waits', web.api.testDevice() === false);
+  web.api.track('first-visit');
+  check('test device: the web sends at once', web.beacons.length === 1);
+
+  // A customer's phone: events wait for the answer, then all go out in order.
+  const cust = shell();
+  check('test device: an app shell starts undecided', cust.api.testDevice() === null);
+  cust.api.askTestDevice(plugin(() => Promise.resolve({ testDevice: false })));
+  cust.api.track('first-visit'); cust.api.track('pro-lock/part-price');
+  check('test device: events wait for the answer', cust.beacons.length === 0 && cust.api.held() === 3, `${cust.beacons.length} sent, ${cust.api.held()} held`);
+  await tick();
+  check('test device: "no" sends the held events, in order',
+    JSON.stringify(cust.events()) === JSON.stringify(['first-visit', 'paywall', 'paywall/part-price']) && cust.beacons.every(b => b.p === 'android' && b.v === 5), JSON.stringify(cust.beacons));
+  cust.api.track('zip-entered');
+  check('test device: after "no" each event goes out at once', cust.events().length === 4 && cust.api.held() === 0);
+  const limits = cust.fireTimers();
+  check('test device: the time limit is 4 s and changes nothing after an answer', JSON.stringify(limits) === '[4000]' && cust.events().length === 4 && cust.api.testDevice() === false, JSON.stringify(limits));
+
+  // Google's test phone: nothing ever goes out.
+  const lab = shell();
+  lab.api.askTestDevice(plugin(() => Promise.resolve({ testDevice: true })));
+  lab.api.track('first-visit'); lab.api.track('iap-billing-code/purchase-6');
+  await tick();
+  lab.api.track('pro-lock/watch-limit'); lab.fireTimers();
+  check('test device: "yes" drops the held events and every later one', lab.beacons.length === 0 && lab.api.held() === 0 && lab.api.testDevice() === true, JSON.stringify(lab.events()));
+
+  // An iPhone in TestFlight or App Review gets the same answer from its plugin.
+  const tf = shell({ android: false });
+  tf.api.askTestDevice(plugin(() => Promise.resolve({ testDevice: true })));
+  tf.api.track('first-visit'); await tick();
+  check('test device: an iPhone test device sends nothing either', tf.beacons.length === 0);
+
+  // Only a real "yes" silences: anything else is a customer's phone, as before.
+  for (const [label, plugins] of [
+    ['no AppEnv plugin (an older shell)', {}],
+    ['no plugins object at all', undefined],
+    ['the call fails', plugin(() => Promise.reject(new Error('UNIMPLEMENTED')))],
+    ['the call throws', plugin(() => { throw new Error('boom'); })],
+    ['an answer that is not exactly true', plugin(() => Promise.resolve({ testDevice: 'true' }))],
+    ['an empty answer', plugin(() => Promise.resolve(null))],
+  ]) {
+    const b = shell();
+    b.api.track('first-visit');
+    b.api.askTestDevice(plugins);
+    await tick();
+    check(`test device: ${label} counts as a customer`, JSON.stringify(b.events()) === JSON.stringify(['first-visit']) && b.api.testDevice() === false, JSON.stringify(b.events()));
+  }
+
+  // No answer: after 4 s the phone counts as a customer's and what waited goes out.
+  const slow = shell();
+  slow.api.askTestDevice(plugin(() => new Promise(() => {})));
+  slow.api.track('first-visit'); await tick();
+  check('test device: no answer yet, nothing sent', slow.beacons.length === 0 && slow.api.held() === 1);
+  const waited = slow.fireTimers();
+  check('test device: 4 s without an answer sends the held events', JSON.stringify(waited) === '[4000]' && JSON.stringify(slow.events()) === JSON.stringify(['first-visit']));
+
+  // A "yes" that comes after the time limit still silences what follows.
+  const late = shell();
+  let answer;
+  late.api.askTestDevice(plugin(() => new Promise(r => { answer = r; })));
+  late.api.track('first-visit'); late.fireTimers();
+  answer({ testDevice: true }); await tick();
+  late.api.track('pro-lock/part-price');
+  check('test device: a late "yes" silences later events', JSON.stringify(late.events()) === JSON.stringify(['first-visit']) && late.api.testDevice() === true, JSON.stringify(late.events()));
+
+  // Asking twice changes nothing; the queue has a ceiling.
+  const twice = shell();
+  twice.api.askTestDevice(plugin(() => Promise.resolve({ testDevice: false }))); await tick();
+  twice.api.askTestDevice(plugin(() => Promise.resolve({ testDevice: true }))); await tick();
+  check('test device: a second ask after the answer is ignored', twice.api.testDevice() === false && twice.timers.length === 1);
+  const many = shell();
+  for (let i = 0; i < 80; i++) many.api.track('zip-entered');
+  check('test device: at most 50 events wait', many.api.held() === 50);
+
+  // Wiring in app.js: the shells ask once, at load, before the first count.
+  const ask = src.indexOf('\nif (IS_NATIVE && !ANALYTICS_OFF) askTestDevice(window.Capacitor && window.Capacitor.Plugins);\n');
+  const first = src.indexOf("track('first-visit')");
+  check('wiring: the app shells ask AppEnv at load, before first-visit is counted', ask > 0 && first > ask, `ask at ${ask}, first-visit at ${first}`);
+  check('wiring: askTestDevice is called nowhere else', (src.match(/askTestDevice\(/g) || []).length === 2);
+  check('wiring: every beacon leaves through postEvent', (src.match(/navigator\.sendBeacon\(EVENTS_API/g) || []).length === 1 && /^function postEvent\(body\) \{\n[^\n]*\n  if \(!\(navigator\.sendBeacon && navigator\.sendBeacon\(EVENTS_API/m.test(src));
 }
 
 /* ---------- 2. once-only counters ---------- */

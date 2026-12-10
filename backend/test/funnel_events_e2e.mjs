@@ -22,6 +22,9 @@
  *                         Purchases plugin's real answers (bought, cancelled,
  *                         pending, incomplete, each reject text -> its class),
  *                         and the store product failing to load per sheet open
+ *   store test devices    an app shell whose AppEnv plugin says "test device"
+ *                         (Google's Test Lab, TestFlight) sends nothing; one
+ *                         that says "no" counts as before
  *   web checkout          cancel return, 503 / error / unreachable, paid but
  *                         unconfirmed after the polling, bought: one end each,
  *                         across the Stripe redirect (stubbed /api/ent/)
@@ -62,7 +65,7 @@ const server = http.createServer((req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const LOCAL = `http://127.0.0.1:${server.address().port}/`;
 
-async function open(browser, { origin, native = null, automated = false, ua = UA_IOS, storage = null, ent = null }) {
+async function open(browser, { origin, native = null, automated = false, ua = UA_IOS, storage = null, ent = null, appEnv = null }) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, userAgent: ua, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const leaked = [];
@@ -92,7 +95,7 @@ async function open(browser, { origin, native = null, automated = false, ua = UA
     if (/yardscout-api/.test(u.hostname)) leaked.push(u.href);
     return route.abort();
   });
-  await page.addInitScript(({ native, automated, storage }) => {
+  await page.addInitScript(({ native, automated, storage, appEnv }) => {
     if (!automated) Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false, configurable: true });
     window.__beacons = [];
     navigator.sendBeacon = (url, blob) => { blob.text().then(t => { window.__beacons.push(JSON.parse(t)); if (window.__recBeacon) window.__recBeacon(t); }); return true; };
@@ -111,8 +114,12 @@ async function open(browser, { origin, native = null, automated = false, ua = UA
         Geolocation: { getCurrentPosition: async () => { throw new Error('x'); }, checkPermissions: async () => ({ location: 'prompt' }) },
         StatusBar: { setStyle: async () => {}, setBackgroundColor: async () => {} },
       } };
+      // Store test devices (2026-12-10): appEnv 'test' = Google's Test Lab
+      // phone / TestFlight, 'customer' = a customer's phone, null = a shell
+      // without the AppEnv plugin (the runs above).
+      if (appEnv) window.Capacitor.Plugins.AppEnv = { testDevice: async () => ({ testDevice: appEnv === 'test' }) };
     }
-  }, { native, automated, storage });
+  }, { native, automated, storage, appEnv });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 160)));
   await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
@@ -484,6 +491,28 @@ try {
     check(`${plat}: no store error text ever left the page`, secrets.every(s => !sent.includes(s.slice(0, 20))), secrets.find(s => sent.includes(s.slice(0, 20))));
     check(`${plat}: no page errors`, n.errors.length === 0, JSON.stringify(n.errors));
     await n.ctx.close();
+  }
+
+  /* ---------- store test devices: nothing counted (2026-12-10, app 1.13.7) ---------- */
+  for (const plat of ['android', 'ios']) {
+    const ua = plat === 'android' ? UA_ANDROID : UA_IOS;
+    const lab = await open(browser, { origin: 'https://localhost', native: plat, ua, appEnv: 'test' });
+    await enterZip(lab.page, '85003');
+    await lab.page.click('#pro-pill');
+    await lab.page.waitForFunction(() => /\$1\.99/.test(document.getElementById('iap-subscribe').textContent), null, { timeout: 10000 });
+    await lab.page.evaluate(() => document.getElementById('iap-subscribe').click());
+    const labEv = await lab.events();
+    check(`${plat} test device (AppEnv "yes"): first visit, zip, Pro sheet and checkout tap send nothing`,
+      labEv.length === 0 && lab.tabBeacons.length === 0 && await lab.page.evaluate(() => testDevice === true), JSON.stringify(labEv));
+    check(`${plat} test device: the app works as usual (cars listed, no page errors)`,
+      lab.errors.length === 0 && await lab.page.evaluate(() => document.querySelectorAll('#live-grid .car-card').length > 0), JSON.stringify(lab.errors));
+    await lab.ctx.close();
+    const cust = await open(browser, { origin: 'https://localhost', native: plat, ua, appEnv: 'customer' });
+    await enterZip(cust.page, '85003');
+    const custEv = await cust.events();
+    check(`${plat} customer's phone (AppEnv "no"): first visit and zip arrive, once each`,
+      count(custEv, 'first-visit') === 1 && count(custEv, 'zip-entered') === 1 && cust.errors.length === 0, JSON.stringify(custEv) + JSON.stringify(cust.errors));
+    await cust.ctx.close();
   }
 
   /* ---------- web checkout: how each attempt ends, across the Stripe redirect ---------- */

@@ -1,21 +1,22 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
+# YardScout keep rules for R8 (2026-12-10; R8 turned on in build.gradle for
+# Google Play's 2027-02-15 DEX rule).
 #
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Already kept by the libraries' own rules, so nothing is repeated here:
+#   - every Capacitor plugin class with all its members, by name
+#     (@capacitor/android ships "-keep public class * extends
+#     com.getcapacitor.Plugin { *; }"): our PurchasesPlugin, ReviewPlugin and
+#     AppEnvPlugin, and the npm plugins Capacitor loads by class name from
+#     assets/capacitor.plugins.json;
+#   - the web view bridge's @JavascriptInterface methods (Android's default
+#     proguard-android-optimize.txt);
+#   - Play Billing, Play Review and Firebase Messaging (their own AAR rules).
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Our own package is a few classes; keep it whole so the purchase and review
+# code reads the same in a crash trace as in the source, and no future change
+# to a library's rules can rename what the web shell calls.
+-keep class com.benvuolo.yardscout.** { *; }
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Readable crash traces: keep line numbers; the bundle carries the mapping
+# that turns renamed library frames back into names in Play Console.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

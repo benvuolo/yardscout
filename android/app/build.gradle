@@ -37,8 +37,16 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // R8 shrinking, optimization and obfuscation (2026-12-10): Google
+            // Play requires it from 2027-02-15 for apps over 10 MB of DEX
+            // (1.13.6 had 10.30 MB). Capacitor's own rules keep every plugin
+            // class and method by name (node_modules/@capacitor/android/
+            // capacitor/proguard-rules.pro); Play Billing, Play Review and
+            // Firebase ship theirs; proguard-rules.pro holds ours. The bundle
+            // carries the mapping file, so Play Console decodes crash traces.
+            // Compat mode, not full mode: android/gradle.properties.
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (keystorePropsFile.exists()) {
                 signingConfig signingConfigs.release
             }

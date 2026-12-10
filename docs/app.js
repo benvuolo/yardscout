@@ -148,15 +148,51 @@ const ANALYTICS_OFF = analyticsOff(location.hostname, navigator.webdriver, IS_NA
  * field. So "Monday email asked" falls and "Free alert offered" rises from
  * that day; weeks across it are not like for like on those two rows. */
 const EVENTS_V = 5;
+/* Store test devices never count (2026-12-10, app 1.13.7). Google Play's
+ * pre-launch report installs every Android upload on Firebase Test Lab
+ * phones and taps through the app: 1.13.6's run became 17 first visits, 15
+ * Pro sheet opens and 14 Play failure codes on 12-06. TestFlight and App
+ * Review run iPhone builds the same way. The app shells ask their AppEnv
+ * plugin once at launch (askTestDevice); until it answers, at most
+ * TEST_DEVICE_WAIT_MS, events wait in heldEvents, then go out or are
+ * dropped. Only a positive answer silences a device: no answer, an error, or
+ * a shell without the plugin counts as a customer, as before (a "yes" that
+ * comes after the time limit still silences what follows). The web never
+ * waits. */
+const TEST_DEVICE_WAIT_MS = 4000;
+let testDevice = IS_NATIVE ? null : false;   // null: the shell has not answered yet
+let heldEvents = [];
+function settleTestDevice(answer) {
+  if (answer === true) { testDevice = true; heldEvents = []; return; }
+  if (testDevice !== null) return;
+  testDevice = false;
+  const held = heldEvents;
+  heldEvents = [];
+  held.forEach(body => { try { postEvent(body); } catch (e) { /* analytics must never break the app */ } });
+}
+function askTestDevice(plugins, wait = TEST_DEVICE_WAIT_MS) {
+  if (testDevice !== null) return;
+  setTimeout(() => settleTestDevice(false), wait);
+  try {
+    const env = plugins && plugins.AppEnv;
+    if (!env || typeof env.testDevice !== 'function') { settleTestDevice(false); return; }
+    Promise.resolve(env.testDevice()).then(r => settleTestDevice(!!r && r.testDevice === true), () => settleTestDevice(false));
+  } catch (e) { settleTestDevice(false); }
+}
 function sendEvent(e) {
-  if (ANALYTICS_OFF) return;
+  if (ANALYTICS_OFF || testDevice === true) return;
   const body = JSON.stringify({ e, src: ATTRIB ? ATTRIB.src : '', cmp: ATTRIB ? ATTRIB.cmp : '', med: ATTRIB ? ATTRIB.med : '',
     p: IS_NATIVE ? (IS_ANDROID ? 'android' : 'ios') : 'web', v: EVENTS_V });
+  if (testDevice === null) { if (heldEvents.length < 50) heldEvents.push(body); return; }
+  postEvent(body);
+}
+function postEvent(body) {
   // text/plain keeps it a "simple" request (no CORS preflight, works from sendBeacon).
   if (!(navigator.sendBeacon && navigator.sendBeacon(EVENTS_API, new Blob([body], { type: 'text/plain' })))) {
     fetch(EVENTS_API, { method: 'POST', body, headers: { 'content-type': 'text/plain' }, keepalive: true }).catch(() => {});
   }
 }
+if (IS_NATIVE && !ANALYTICS_OFF) askTestDevice(window.Capacitor && window.Capacitor.Plugins);
 function track(event) {
   try {
     const [base, ...rest] = String(event).split('/');

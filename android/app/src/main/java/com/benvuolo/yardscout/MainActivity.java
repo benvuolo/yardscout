@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         // analog of iOS gotcha #2 (MainViewController.capacitorDidLoad).
         registerPlugin(PurchasesPlugin.class);
         registerPlugin(ReviewPlugin.class);
+        registerPlugin(AppEnvPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
