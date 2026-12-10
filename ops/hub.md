@@ -4794,3 +4794,16 @@ Two yeses, to the two questions in the 12:15 report:
    TestFlight with submit off). Nothing goes to Play production or App
    Store review until the owner says "ship". Contents and progress:
    ops/release.md.
+
+## 2026-12-10 16:23 UTC 1.13.7 dispatched to the internal tracks only
+
+Owner's yes (16:00). Built from 32b84be16; details and test results in
+ops/release.md ("1.13.7: INTERNAL tracks only").
+- Android: R8 on (DEX 2.05 MB in a local build, was 10.30 MB; Play's
+  2027-02-15 rule) and Google's pre-launch test phones no longer counted.
+  release-android run 48592163587, track internal, versionName 1.13.7.
+- iPhone: TestFlight and App Review devices no longer counted; Ram watch
+  and Pick-n-Pull rename fixes reach the app. release-ios run 48592169356,
+  submit=false (TestFlight only).
+- Nothing goes to Play production or App Store review until the owner says
+  "ship".

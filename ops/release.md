@@ -524,8 +524,16 @@ rule 1).
 - Owner test on a phone before "ship": the app opens and lists cars; the Pro
   sheet shows the price and checkout opens Google Play / the App Store; a
   watch alert arrives as a push.
+- Notes as dispatched: Android adds " The app is also a smaller download."
+  to the text above; iPhone has the text above only.
+- Android: run 48592163587 success on 32b84be16 (both test steps passed on
+  the runner; "Bundle DEX and R8 mapping": classes.dex 2.05 MB, mapping in
+  the bundle: yes; no size warning). Uploaded to internal as 1.13.7 (50);
+  bump committed to main. play-status run 48592926391: production 1.13.6
+  (49) completed (unchanged), internal 1.13.7 (50) completed.
+- iPhone: run 48592169356, submit=false (TestFlight only).
 - To ship (after the owner's "ship" only): release-android.yml with
-  version_name 1.13.7, version_code blank, track production, the same notes;
-  release-ios.yml with submit_only=true, build_number = the TestFlight build
-  below, marketing_version 1.13.7, the same notes; then play-status.yml and
-  asc-status.yml.
+  version_name 1.13.7, version_code blank (becomes 51), track production,
+  the Android notes; release-ios.yml with submit_only=true, build_number =
+  the TestFlight build above, marketing_version 1.13.7, the iPhone notes;
+  then play-status.yml and asc-status.yml.
