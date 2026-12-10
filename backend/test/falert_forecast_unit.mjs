@@ -90,8 +90,8 @@ check('fixture distances: Reno and Fresno are past 50 mi', RENO > 50 && FRESNO >
   // Only one anywhere: says that one, not "usually".
   const Qc = q('Corolla');
   const oc = F.offerWords(F.summary(data, Qc), Qc, F.closest(data, Qc));
-  check('near zero, only one anywhere: "The closest one in the last 8 weeks landed about N mi away."',
-    oc && oc.line === `None landed within 50 mi in the last 8 weeks. The closest one in the last 8 weeks landed about ${RENO} mi away.`, oc && oc.line);
+  check('near zero, only one anywhere: "The closest one landed about N mi away."',
+    oc && oc.line === `None landed within 50 mi in the last 8 weeks. The closest one landed about ${RENO} mi away.`, oc && oc.line);
   // One within the distance: the fold's "Rare here", then where more land.
   const Qm = q('Camry');
   const om = F.offerWords(F.summary(data, Qm), Qm, F.closest(data, Qm));

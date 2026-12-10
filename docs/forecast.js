@@ -12,6 +12,10 @@
  *   YSForecast.mount(el, ctx)     loads the files (once / on demand) and
  *                                 renders into el; resolves to the status, or
  *                                 null when it rendered nothing. Never throws.
+ *   YSForecast.offer(ctx)         the free email alert's offer line (the same
+ *                                 headline, plus how far away the closest
+ *                                 land when near zero); resolves to
+ *                                 { line, low, ... } or null. Never rejects.
  *
  * ctx = { make, model, year, yrMin, yrMax, lat, lng, radiusMi, where, place,
  * compact }. compact = true renders the small block (watch rows, see render).
@@ -538,7 +542,7 @@
       var far = function (d) { return d !== null && (r === null || d > r); };
       if (s.total === 1 && far(c.usual)) line += ' More often they land about ' + c.usual + ' mi away.';
       else if (s.total !== 1 && far(c.usual)) line += ' The closest usually land about ' + c.usual + ' mi away.';
-      else if (s.total !== 1 && far(c.one)) line += ' The closest one in the last 8 weeks landed about ' + c.one + ' mi away.';
+      else if (s.total !== 1 && far(c.one)) line += ' The closest one landed about ' + c.one + ' mi away.';
     }
     return { line: line, low: low, status: s.status, total: s.total, rate: s.rate, headline: w.headline };
   }
