@@ -471,3 +471,61 @@ installs.
   further (owner's "ship" as usual).
 - Memory: Play Console → Android vitals shows our P90. Not readable from
   here; the web view holds about 327k cars in memory.
+
+## 1.13.7: INTERNAL tracks only (Play internal, TestFlight) (hub, 2026-12-10)
+
+Owner 2026-12-10 16:00 UTC: "Yes to both, start the parts session" (yes to
+building the next release to the internal tracks only). Nothing goes to
+Play production or App Store review until the owner says "ship" (standing
+rule 1).
+
+- R8 on for Android (Google Play's 2027-02-15 rule above): `minifyEnabled
+  true` with `proguard-android-optimize.txt`, compat mode
+  (`android.enableR8.fullMode=false` in android/gradle.properties; full mode
+  can follow once 1.13.7 has run a week without new crashes).
+  `android/app/proguard-rules.pro` keeps our package whole and line numbers;
+  Capacitor's own rules keep every plugin class and method by name.
+  - Local unsigned build of this commit (AGP 8.13, same steps as the
+    workflow): DEX 2.05 MB (1.13.6: 10.30 MB), bundle 4.08 MB, mapping file
+    inside the bundle (Play Console uses it for crash traces), 94% of 3,484
+    classes renamed. Checked in the shrunk DEX: Purchases, Review, AppEnv and
+    the four npm plugins keep their class and method names and their
+    @CapacitorPlugin / @PluginMethod annotations; the bridge's postMessage,
+    Firebase Messaging's registrar, the push service and Play Billing's
+    purchase screen keep theirs. Not run on a phone here (no emulator in the
+    cloud container): the internal-track test below is that check.
+  - release-android.yml: new step "Bundle DEX and R8 mapping" prints the
+    sizes and warns when the mapping is missing or DEX passes 10 MB.
+- Store test devices not counted (the 12-08 item above): AppEnv plugin on
+  both shells. Android: `Settings.System` "firebase.test.lab" == "true"
+  (Firebase's documented check; Play's pre-launch report runs on Test Lab).
+  iPhone: the App Store receipt file is "sandboxReceipt" (TestFlight, App
+  Review); the plugin sits in MainViewController.swift so the Xcode project
+  needs no new file entry. The web shell holds its events until the answer
+  (4 s at most); only a "yes" drops them; no plugin, an error or no answer
+  counts as before. The website never waits.
+  - Tests: tools/test_android_app_env.py (new, 21 checks; also a step in
+    release-android.yml before the build), funnel_counters_unit 200 pass
+    (new "test device" group), funnel_events_e2e 172 pass (shells answering
+    yes and no), billing sim 19/19, offer choice / retry / gate all pass,
+    app_card, trial_sheet, app_version, yard_list, free_email_alert_client
+    units pass.
+  - How to tell it works: after the 1.13.7 internal upload, the daily email
+    should show no burst of Android first visits / Pro sheet opens / Play
+    codes like 12-06's (17 / 15 / 14 within hours of the 1.13.6 upload).
+- Also in this build (already live on the website): Ram watches catch Ram
+  pickups a yard lists under Dodge, 2011 Dakota both makes, a "Ram" watch
+  takes any Ram, series watches skip vans (d63f0bba0, c74b99497,
+  d6b303da8); Pick-n-Pull's renamed models mapped back (8a0230f37,
+  465f0341e). iPhone also gets the 12-06 checkout counters (eddfc5414).
+- Notes (en-US): "Watches now catch Ram pickups however a yard lists them
+  (Dodge or Ram, 2011 Dakota included), and cars at yards that renamed their
+  models still match. Smaller Android app."
+- Owner test on a phone before "ship": the app opens and lists cars; the Pro
+  sheet shows the price and checkout opens Google Play / the App Store; a
+  watch alert arrives as a push.
+- To ship (after the owner's "ship" only): release-android.yml with
+  version_name 1.13.7, version_code blank, track production, the same notes;
+  release-ios.yml with submit_only=true, build_number = the TestFlight build
+  below, marketing_version 1.13.7, the same notes; then play-status.yml and
+  asc-status.yml.

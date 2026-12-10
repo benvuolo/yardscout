@@ -76,6 +76,12 @@ jobs:
       - name: Android checkout simulation
         run: python3 tools/test_android_billing_sim.py
 
+      # Google's pre-launch test phones are not counted as customers (AppEnv
+      # plugin, 2026-12-10): the plugin on simulated phones + both shells
+      # registering it. A failure stops the release before the build.
+      - name: Store test-device check
+        run: python3 tools/test_android_app_env.py
+
       - name: Set version
         id: ver
         run: |
@@ -115,6 +121,30 @@ jobs:
           chmod +x android/gradlew
           cd android && ./gradlew bundleRelease --no-daemon
           ls -la app/build/outputs/bundle/release/
+
+      # R8 is on since 1.13.7 (2026-12-10): Google Play requires it from
+      # 2027-02-15 for apps over 10 MB of DEX. Prints the bundle's DEX sizes
+      # and confirms the mapping file rides inside the bundle (Play Console
+      # reads it to decode crash traces). A warning, not a stop.
+      - name: Bundle DEX and R8 mapping
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          aab = "android/app/build/outputs/bundle/release/app-release.aab"
+          with zipfile.ZipFile(aab) as z:
+              dex = [(i.filename, i.file_size) for i in z.infolist() if i.filename.endswith(".dex")]
+              names = set(z.namelist())
+          total = sum(n for _, n in dex)
+          for f, n in dex:
+              print(f"{f}: {n / 1e6:.2f} MB")
+          print(f"DEX total: {total / 1e6:.2f} MB (1.13.6 without R8: 10.30 MB)")
+          mapping = "BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map"
+          print("R8 mapping in the bundle:", "yes" if mapping in names else "NO")
+          if mapping not in names:
+              print("::warning::No R8 mapping in the bundle: is minifyEnabled still true in android/app/build.gradle?")
+          if total > 10e6:
+              print(f"::warning::DEX is {total / 1e6:.2f} MB, over Google Play's 10 MB line (R8 required from 2027-02-15)")
+          PY
 
       - name: Release notes file
         run: |
