@@ -614,3 +614,12 @@ Checked 2026-12-10 12:15 UTC (hub, scheduled): the 10:23 scan (run
     1500, Outback).
 - Totals: cars 326,017 → 325,953; valued 313,899 → 313,816; total value
   $59.31M → $59.11M. The rest is lot turnover.
+
+## 2026-12-10 16:00 UTC (hub) rule-3 option audit session started
+
+Owner said yes to the audit (hub, 12-10 16:00). Session
+session_016ZzJfJQo3kE9XzRkmdQztq owns it; it reads this file first and logs
+here. Scope: option parts confirmed without an option gate (the 12-10
+Uconnect entry's list), a new PARTS_GAPS section after §31, a guard test,
+before/after measured with VINs. The hub does not edit the parts tables
+while it runs.

@@ -4779,3 +4779,18 @@ checks passed; details in ops/parts.md.
 - Every Charger/Challenger/Durango/Ram Uconnect screen is "if equipped":
   970 cars' values fell, avg $405 → $238.
 - No other car's parts changed.
+
+## 2026-12-10 16:00 UTC owner: "Yes to both, start the parts session"
+
+Two yeses, to the two questions in the 12:15 report:
+1. Parts session for the rule-3 option audit: started,
+   session_016ZzJfJQo3kE9XzRkmdQztq ("Parts: rule-3 option audit
+   (2026-12-10)", tag `parts`). Brief: the open audit items in ops/parts.md
+   (12-10 Uconnect and Blazer entries), one PARTS_GAPS section after §31
+   with a stated basis per row, a guard test, before/after measured with
+   VINs on the published data, all parts tests plus regress before every
+   push. No app.js, backend, workflow, release or email work.
+2. Next app release built to the internal tracks only (Play internal,
+   TestFlight with submit off). Nothing goes to Play production or App
+   Store review until the owner says "ship". Contents and progress:
+   ops/release.md.
