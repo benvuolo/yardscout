@@ -1646,6 +1646,51 @@ and was published at 02:23 (`b4592bf50`). Results:
   - E2E test: PnP-style "F250" and "F 350".
   - Live from the next scan, about 05:23 UTC.
 
+Checked 2026-12-10 ~08:30 UTC (scheduled check). The 06:23 dispatch (run
+48486998697) ran `d63f0bba0`, which contains `8d3d63f1a`. It succeeded and
+published at 07:21 (`de6c41004`).
+- Super Duty: fixed.
+  - PnP now lists 114 Ford "F-250 Super Duty" and 51 "F-350 Super Duty",
+    all 2000+.
+  - Plain "F-250"/"F-350" remain for 112/18 pre-2000 trucks, plus 2 F-350s
+    from 2000+ that no decode settles.
+  - `pnp_merge_vin` 1,440 (1,275 + 165).
+- Other renames against the previous publish (`cee667cc2`, same ids): 55,
+  none from `8d3d63f1a` (the Pull-N-Save reader is not the PnP ingest).
+  - Pull-N-Save, 54 cars named "Blazer S10/Jimmy S15": 36 are now Chevrolet
+    "Blazer", 15 Chevrolet "S-10", and 3 (no VIN) make "General Motors".
+  - Nevada Pic-A-Part, 1 car: a 2001 GMC "Blazer S10/Jimmy S15" is now
+    "Jimmy". Not traced (one car).
+- Cause of the Pull-N-Save renames: `pns_resolve_make_model` (2026-11-07).
+  - Pull-N-Save files GM cars under "General Motors". The reader takes the
+    make from the one make that owns the model name in the previous
+    publish's models.json (10 cars or more).
+  - GMC's "Blazer S10/Jimmy S15" count went from 9 to 11 in the
+    models.json this scan read, so the name now has two owners.
+  - Rows with a decode now take the "vin" rule (decode make + decode
+    model). Rows without a VIN stay "General Motors", not pickable.
+  - It flips back whenever GMC drops under 10. It is 10 in this publish, so
+    the next scan keeps the new names. This is the background drift the
+    rename check measured (`RENAME_MIN_CARS` comment); 54 cars is under
+    the email's bar.
+- Effect: mostly for the better, so nothing was reverted.
+  - 15 of the 54 are S-10 pickups by VIN.
+  - The 1995+ Blazers now get the Blazer rows instead of pickup rows.
+  - Worse: 5 pre-1995 S-10 Blazers, now plain "Blazer", get the K5
+    full-size rows, and the 3 VIN-less cars lost their make.
+- Open for this workstream: make the GM-corporate rows stable.
+  - A decode that names a GM division should count as agreement (make =
+    the division).
+  - For VIN-less rows, the make should not depend on one make crossing 10
+    cars.
+  - Not changed here: either way it moves names. The parts fix (next
+    paragraph, ops/parts.md) comes first.
+- Parts error found while checking: names that say S-10 Blazer / S-15
+  Jimmy take the S-10 pickup rows (220 SUVs: "Tailgate (straight)",
+  "Extended Cab Jump Seats"). Their 1983-91 cars also take the K5 rows into
+  their ranking value. Hub fix and the open VIN part are in ops/parts.md
+  (12-10).
+
 ## 2026-12-10 (hub) Open: 5 cars published with no make
 
 Found while checking the Ram watch change. The 02:23 scan publishes 5 cars

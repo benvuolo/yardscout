@@ -4744,3 +4744,21 @@ $406 → $238; 41 to $0); they reach the list with the next scan. The audit
 behind it is in ops/parts.md: 62,175 of 312,934 valued cars are ranked by an
 option-type row (screens, premium audio, HID, leather, spoilers, sunroofs)
 that is not flagged. Recommended to the owner as a parts session.
+
+## 2026-12-10 ~08:30 UTC scheduled check: PnP Super Duty names (8d3d63f1a)
+
+The 06:23 scan (run 48486998697, on `d63f0bba0`) published at 07:21 (`de6c41004`).
+- Fixed: PnP shows 114 "F-250 Super Duty" and 51 "F-350 Super Duty"
+  (2000+). Plain F-250/F-350 remain only for pre-2000 trucks plus 2
+  undecoded F-350s.
+- `pnp_merge_vin` 1,440, as expected (1,275 + 165).
+- Not as expected: 55 other cars changed name, none from this fix.
+  - 54 are Pull-N-Save "Blazer S10/Jimmy S15". The cause is the Pull-N-Save
+    reader's make lookup (GMC's count of that name crossed 10 in models.json).
+  - 1 is a Nevada Pic-A-Part Jimmy.
+  - Details and the stable-make recommendation are in ops/data.md (12-10
+    check).
+  - Not reverted: most of the new names are the more accurate ones.
+- Found while checking: S-10 Blazer / S-15 Jimmy names take S-10 pickup
+  parts (220 SUVs). Their 1983-91 cars are also ranked on K5 full-size rows.
+  Fix and the open part are in ops/parts.md (12-10).
