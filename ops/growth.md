@@ -1739,3 +1739,21 @@ day's work including the e2e-email phase.
 wider free distance only if the owner wants that (it is a pricing rule; not
 built). (2) The 14-day quiet note could start with the same line, so the
 person hears the same numbers they saw when signing up.
+
+**Merged (hub, 12-10 21:50 UTC).** Reviewed on 4532f47 and merged as
+31ae3709a. Live at 21:51 (Pages run 48655930177): yardscout.io serves sw
+jh-v235, forecast.js `offer`, `.fa-fc`.
+- The hub's own runs on the branch:
+  - all 38 `backend/test/*_unit.mjs` exit 0 (there are 38, not 41);
+  - browser suites: falert_forecast_e2e 45/0, funnel_events,
+    free_email_alert_ui, watch_forecast (32), forecast 70/0, strip_guess
+    20/0, cars_feed, no_gate 78/0, recap_ask, free_instant 30/0,
+    pf_forecast 38/0;
+  - ui_no_truncation on the six free-alert screens (every width, theme
+    and text size): 144 checks, 0 failures.
+- The full ui_no_truncation run was cut by the hub's time limit. Its one
+  real failure (Cars filters, Pro with GPS: "Near me" in the ZIP field at
+  375 px with 200% text) fails the same way on main before the merge, so it
+  is not this branch. The hub fixes it separately.
+- Left for now: the ops-email row for `free-alert-low` (usage-stats has it).
+  Two-week read scheduled 12-24.

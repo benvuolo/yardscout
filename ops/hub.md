@@ -4877,3 +4877,15 @@ ops/release.md ("1.13.7: INTERNAL tracks only").
      submitted.
    - 1.13.7 (50) has an empty "What to Test"; suggestion in
      ops/release.md.
+- 21:50 growth/falert-forecast-1210 reviewed and merged (31ae3709a). Live
+  21:51: Pages run 48655930177; yardscout.io serves sw jh-v235, forecast.js
+  `offer`, `.fa-fc`. Review and test results: ops/growth.md (12-10 section,
+  "Merged"). The 23:00 check-in was cancelled (done early). Two-week read
+  scheduled 12-24 18:10 UTC (trig_01LPU9du3byrcW9bM2x5UG4Y).
+- Found by the full ui_no_truncation, and failing on main 60160e5 before the
+  merge too: Cars filters, Pro with GPS, the ZIP field's "Near me"
+  placeholder is cut at 375 px with 200% text (needs 129 px, has 104). The
+  field is `flex:1;min-width:0` beside the GPS button in a two-column cell.
+  This breaks the owner's 11-06 rule ("no words cut off"). Hub fix next.
+  Note: a full ui_no_truncation run takes over 25 min here; run it with
+  WIDTHS split, or in the background without a 25-min limit.
