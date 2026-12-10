@@ -623,3 +623,94 @@ here. Scope: option parts confirmed without an option gate (the 12-10
 Uconnect entry's list), a new PARTS_GAPS section after §31, a guard test,
 before/after measured with VINs. The hub does not edit the parts tables
 while it runs.
+
+## 2026-12-10 (parts session) Rule-3 option audit, items 1 and 2 (PARTS_GAPS §32)
+
+Started by the hub on the owner's go ("Yes to both, start the parts
+session"). Item 1 and item 2 of the 12-10 note are done. Bases are in
+PARTS_GAPS §32, and every quote is from en.wikipedia.org.
+
+**What changed**
+- **Flagged `option`:** every row for a touchscreen or head unit, premium
+  audio, HID / xenon / LED / laser lamps, leather, a spoiler or wing, or a
+  sunroof / T-top / targa that had no option flag, no trim gate and no
+  source saying it is standard.
+  - 331 row literals (156 names) in `junkyard_scraper.py`, and one overlay
+    row (LS 460 AFS).
+  - Included: the Dart HID and the Chrysler 300 HID/LED rows the hub had
+    left confirmed.
+- **Kept confirmed, with a quoted basis (`"standard": "§N"` on the row):**
+  - Equinox touchscreen 2018–24 (2013–17 flagged).
+  - Malibu screen 2020–24 (2013–19 flagged).
+  - TSX HID 2009–14 (2004–08 flagged).
+  - Infiniti FX HID and Bose 2009–13 (2003–08 flagged).
+  - del Sol targa.
+  - The E46 and E70 rows that name both halogen and xenon.
+  - The three sunroofs already sourced: ES XV30 §20.5, QX60 §22.7, S40 2009
+    §26.1.
+- **Item 2:**
+  - `option`: Charger power-fold mirrors; Durango tow hitch; power liftgate
+    on Equinox, Escape, Rogue, Murano, Edge, Santa Fe and X1; Fusion and
+    Camry BSM mirrors. The Charger Alpine/Beats amp was covered by item 1.
+  - `drive` ["4wd", "awd"]: the Grand Cherokee transfer-case motor (all
+    gens, and the Commander copy with `copy_gates`) and the X3 transfer-case
+    actuator. Both were sold in RWD.
+- **Guard test (`test_parts_gaps.py` §32):** it fails when a rule-3 row has
+  none of `option`, `trim` or a `standard` naming an existing PARTS_GAPS
+  section. It also pins the exact set of standard rows, and checks sample
+  cars and the Grand Cherokee drive gate.
+
+**Measured** (12-10 published cars, 325,564, base `bfa67b7` vs this change):
+- 76,965 cars change ranking value: avg $212 → $114, 1,904 to $0, none up.
+- Total value $58.98M → $51.45M.
+- Every part-list difference is in an audited row. No other car changed.
+- Breakdown: PARTS_GAPS §32.6.
+
+**Tests:** `test_parts_gaps`, `test_interchange`, `test_notable_trims` and
+`test_consensus_parts` all pass. `tools/regress.sh --quick`: 102 passed,
+1 failed. The failure is `backend/site-proxy/test/landed_count_unit.mjs`:
+"Cannot find package 'esbuild'". This container has no
+`backend/site-proxy/node_modules`, and this change touches nothing there.
+
+**Sources:** only Wikipedia's raw text could be read. acuranews,
+hondanews, cars.com, autoblog, infinitinews, truedelta and kiamedia
+answered 403 to a plain request; nothing was done to get around that. So
+most rows are flagged by the rule-3 default ("no basis that it is
+standard"), not because a source says the car lacks the part.
+
+**For the hub or owner to decide**
+1. **Value drop.** The values are honest, but lower: 77k cars lose about $98
+   on average. Value sorts and "parts value up to" lines will read lower
+   from the next scan.
+2. **Leads that would restore rows if a page can be read.**
+   - Acura TL HID 2004–14 (991 cars): a search summary cites the 2004 TL
+     press kit saying HID was standard; hondanews answered 403.
+   - Acura TL 1999–2003 heated leather (288): Wikipedia says the nav system
+     was "the only option", but names no seats.
+   - Cadillac SRX HID.
+   - Acura RL HID 2005–12.
+   If the owner allows another source (a readable press-kit archive), those
+   could go back to confirmed.
+
+**Left (not done)**
+- Item 2 rows outside this pass that became top parts:
+  - Focus "DCT Transmission Control Module" needs an automatic-only gate
+    (manual Focus cars exist); no such gate exists yet.
+  - Altima "Headlights w/ LED Signature (2016+)".
+  - Chrysler 300 "Chrome Grille" (trim-dependent).
+  - Volvo S60 heated mirrors.
+  - E-Class and C-Class wood trim.
+  - Pacifica power sliding door.
+- Power liftgate rows on other entries (Sequoia, Highlander, Yukon,
+  Traverse, Acadia, Enclave, MDX, Flex, QX56, Armada, X3): not top parts
+  for changed cars, so not checked. A wider option-category guard
+  (liftgate, BSM, tow, 3rd row) would be the next step.
+- Item 3 (C/V Stow-N-Go, ProMaster after 2021), MINI Clubman, and the S-10
+  Blazer items: not reached.
+
+Measuring scripts (not committed; the scratchpad is session-only):
+- `measure.py <scraper dir> <out.pkl>`: runs `match_vehicle` over
+  `inventory_live.json` with the gz decodes.
+- `cmp.py`: compares two runs.
+Both are described here so the next session can rebuild them in a few
+minutes.

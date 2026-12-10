@@ -3809,7 +3809,43 @@ top parts.
 
 ### 32.6 Result
 
-RESULT_PLACEHOLDER
+Measured on the 12-10 published data (325,564 cars, decodes from
+`vin_decodes.json.gz`, `vin=` passed), with origin/main `bfa67b7` and then
+this change, through `match_vehicle`:
+- **76,965 cars change ranking value**: average $212 → $114, 1,904 fall to
+  $0. None goes up. Total $58.98M → $51.45M.
+- 104,306 cars' part lists change, all of them only in the rows above
+  (status or window). No other row moved.
+
+By the row that was the car's top part before the change:
+
+| Group | Cars | Avg value before → after |
+|---|---|---|
+| touchscreens / head units | 25,487 | $191 → $116 |
+| premium audio | 16,425 | $172 → $103 |
+| HID / xenon / LED / laser lamps | 14,164 | $301 → $121 |
+| leather | 7,836 | $271 → $121 |
+| power liftgate (item 2) | 6,476 | $148 → $117 |
+| spoilers | 1,745 | $114 → $76 |
+| Durango tow hitch (item 2) | 1,729 | $195 → $110 |
+| BSM mirrors (item 2) | 1,456 | $135 → $110 |
+| Charger power-fold mirrors (item 2) | 696 | $275 → $110 |
+| sunroofs / T-tops / targas | 589 | $451 → $235 |
+| Grand Cherokee transfer-case motor (drive gate) | 201 | $150 → $110 |
+| X3 transfer-case actuator (drive gate) | 161 | $370 → $0 |
+
+The sourced standard rows still rank 1,227 cars:
+- ES sunroof: 465
+- QX60 sunroof: 220
+- TSX HID: 200
+- Equinox screen: 138
+- Malibu screen: 96
+- FX HID: 80
+- S40 sunroof: 14
+- del Sol targa: 14
+
+The cars' new top part is most often "Engine/Body Control Module (match
+part #)" or "ABS / ESC Pump + Module (match part #)".
 
 **Tests.** `test_parts_gaps.py` §32 has three parts:
 - the guard: it fails when a row in a rule-3 category has none of `option`,
