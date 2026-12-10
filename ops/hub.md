@@ -4912,3 +4912,7 @@ ops/release.md ("1.13.7: INTERNAL tracks only").
   fixes started 22:32; its result goes in the next entry.
   No app change, nothing deployed. The owner was told at about 22:00 that
   "Near me" was cut off; corrected in the next report.
+- 22:51 Full ui_no_truncation rerun with both fixes (34f129f0c), every
+  screen, width, theme and text size, as three width pairs: 992 checks
+  each, 2,976 in all, 0 failures (each pair is 16 checks more than before:
+  the long-listed screens now run instead of failing setup).
