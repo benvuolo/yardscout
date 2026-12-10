@@ -1617,3 +1617,29 @@ Still open (no rename made, PnP's name stays):
 Check on the next scan: `pnp_merge_vin` and `case_harmonized` in the
 FOREIGN_MAKE_STATS line; a "RENAMES: Pick-n-Pull" line marked ours
 (`39431a73b`, the chain-rename check, first live on the same scan).
+
+Checked 2026-12-10 03:00 UTC. The 01:23 scan ran `64a4d7c8c`, succeeded,
+and was published at 02:23 (`b4592bf50`). Results:
+- Counts: `pnp_merge_vin` 1,275. PnP still has 48,427 cars, the same as the
+  scan before. No `_pnpLabel` was published.
+- Names: Outback (378, none before 2000), ES 300/330/350 (121/24/38),
+  Civic Hybrid 117, Sierra 1500 216 (NEW SIERRA 0), xB 109, Rogue Select 35
+  and Santa Fe Sport 27, none in capitals.
+- Ram (§23.7): 4 Dodge "Ram C/V" and 4 Ram "C/V", all with the C/V rows. No
+  ProMaster has a pickup row, and 2022+ ProMasters have none. No Classic has
+  the 12" screen. No Ram Dakota has "Tailgate (clean)".
+- yard_health.json: `namingSha` 835536f45fcb. One Pick-n-Pull rename event:
+  1,393 of 48,427 cars, ours true. The log line reads "after our naming
+  code changed".
+- `case_harmonized` logged 599 rows, but only 121 published names changed
+  (118 PnP and 3 "OMNI" to "Omni" at BYOT, Cagle's and iPull-uPull). The
+  rest ended with the same published name as before, and no other name
+  changed between the two scans.
+- Missed: Super Duty. 0 F-250/F-350 renamed. Every other label was stamped,
+  but PnP's F-250/F-350 spelling is not ours (likely "F250"), so the label
+  was never stamped at ingest. The rule itself names 164 of them from the
+  VIN (113 F-250, 51 F-350).
+  - Fixed (this commit): ingest also tries the name as normalize_model
+    writes it.
+  - E2E test: PnP-style "F250" and "F 350".
+  - Live from the next scan, about 05:23 UTC.

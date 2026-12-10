@@ -4585,3 +4585,15 @@ Done after the answer (12-09, owner: "Yes, add the 14-day note, do what you thin
   - ops/interchange.md: the engine families' "Ram*" apps put 40 vans in
     pickup engine families.
 - regress --quick 103/103. Live with the first scan after the push.
+
+12-10 03:00 UTC, first scan with the 12-09 naming and Ram changes (01:23
+scan on `64a4d7c8c`, published 02:23):
+- Passed (details in ops/data.md):
+  - PnP names are taken from the VIN: 1,275 cars;
+  - the capitals fix changed 121 published names;
+  - the rename check flagged PnP with 1,393 cars, marked ours;
+  - every Ram check passed;
+  - PnP total unchanged at 48,427.
+- Missed and fixed: 164 F-250/F-350 Super Duty names. PnP spells those
+  labels differently from ours, so they were never stamped at ingest. Live
+  from about 05:23 UTC.

@@ -16997,9 +16997,16 @@ def _pnp_ingest_group(loc_data: dict, out: list[dict]) -> None:
         if isinstance(v.get("model"), str):
             v["model"] = _pnp_model_name(v.get("make") or "", v["model"], v.get("year"))
             # A merged name: remember it for resolve_pnp_merge (enrich time,
-            # where the VIN decode is in hand). Never published.
-            if ((v.get("make") or "").strip().lower(), v["model"].strip().upper()) in PNP_MERGE_LABELS:
-                v["_pnpLabel"] = v["model"].strip().upper()
+            # where the VIN decode is in hand). Never published. PnP's own
+            # spelling can differ from ours: its F-250s and F-350s were missed
+            # on the 12-10 01:23 scan (164 trucks) while every other label
+            # matched, so the name as normalize_model writes it counts too.
+            mk = (v.get("make") or "").strip().lower()
+            for label in (v["model"].strip().upper(),
+                          normalize_model(v["model"], v.get("make") or "").strip().upper()):
+                if (mk, label) in PNP_MERGE_LABELS:
+                    v["_pnpLabel"] = label
+                    break
         # Photo: the API's own imageName URL (Row52 CDN, watermark) as
         # an "n" code — owner exception 2026-11-06, see PHOTO POLICY at
         # EXTRAS_FILE. Published only while photo_sources.json "pnp" is on.

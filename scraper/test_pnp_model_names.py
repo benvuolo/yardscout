@@ -253,6 +253,11 @@ E2E = [  # (vin, PnP make, PnP model as PnP sends it, year, decode, expected mak
     ("WMWZC3C58BW000007", "MINI", "Cooper", 2011,
      dec("MINI", "Countryman", 2011, "", "Cooper", "Crossover Utility Vehicle [CUV]"), "MINI", "Countryman"),
     ("2T2HA31U26C000008", "Lexus", "RX", 2006, None, "Lexus", "RX"),
+    # PnP's own spelling of a merged name (its F-250s were missed on the 12-10
+    # 01:23 scan): the label is the name as normalize_model writes it.
+    ("1FTNW20S04E000011", "Ford", "F250", 2004, dec("FORD", "F-250", 2004, "F-Series", body=PICKUP),
+     "Ford", "F-250 Super Duty"),
+    ("1FDSF34L41E000012", "Ford", "F 350", 2001, dec("FORD", "F-350", 2001, body=PICKUP), "Ford", "F-350 Super Duty"),
     ("2C4RDGAG5CR000009", "Dodge", "RAM VAN", 2012, dec("DODGE", "Ram", 2012, "Cargo Van", body="Cargo Van"),
      "Dodge", "Ram C/V"),
     ("2C7WRAAG1DR000010", "Ram", "TRADESMAN", 2013, dec("RAM", "Cargo Van", 2013, body="Cargo Van"), "Ram", "C/V"),
@@ -263,7 +268,7 @@ js._pnp_ingest_group({"location": LOC, "vehicles": [dict(car(f"e{n}", mk, md, y)
                                                      for n, (v, mk, md, y, _d, _wm, _w) in enumerate(E2E)]}, rows)
 check("ingest stamps the merged label on every merged row",
       [r.get("_pnpLabel") for r in rows] == ["LEGACY", "LEGACY", "ES", "CIVIC", "NEW SIERRA", "SCION", "COOPER", "RX",
-                                             "RAM VAN", "TRADESMAN"],
+                                             "F-250", "F-350", "RAM VAN", "TRADESMAN"],
       [r.get("_pnpLabel") for r in rows])
 saved = (js._decode_vpic_unique_parallel, js.fetch_vpic_decode)
 js._decode_vpic_unique_parallel = lambda vins: [DEC.get(x) for x in vins]
