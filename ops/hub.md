@@ -4807,3 +4807,21 @@ ops/release.md ("1.13.7: INTERNAL tracks only").
   submit=false (TestFlight only).
 - Nothing goes to Play production or App Store review until the owner says
   "ship".
+- 16:39 both builds done. Android 1.13.7 (50) on the internal track
+  (play-status: production still 1.13.6 (49)). iPhone 1.13.7 (50) uploaded to
+  TestFlight, Apple processing; App Store still 1.13.5, nothing submitted.
+- Parts session (session_016ZzJfJQo3kE9XzRkmdQztq) finished its audit
+  (78f169cde, b078c89dd; PARTS_GAPS §32): 331 rule-3 rows flagged option,
+  a few kept standard with quoted bases, item-2 rows flagged, Grand Cherokee
+  / X3 transfer-case rows drive-gated. Measured: 76,965 cars lower, none
+  higher, total $58.98M → $51.45M. Hub re-ran test_parts_gaps, interchange,
+  notable trims, consensus: all pass; regress --quick 104/104. Live from the
+  18:23 scan; check scheduled 19:40 UTC (trig_01Eo8dZNDwx1pv3pj4eU5h9D).
+  Owner decision asked: may sessions read manufacturer press kits from an
+  archive copy to restore rows like Acura TL HID (991 cars)?
+- Gap noted (no action yet): every workflow uses actions on Node 20
+  (checkout@v4, setup-node@v4, setup-java@v4, upload-artifact@v4,
+  r0adkll/upload-google-play@v1.1.3); GitHub already forces Node 24 and
+  marks setup-java v4 deprecated. A small maintenance pass to the v5
+  actions, one workflow at a time with a status run, would keep releases
+  from breaking on GitHub's removal date.

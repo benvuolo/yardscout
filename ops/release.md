@@ -531,7 +531,13 @@ rule 1).
   the bundle: yes; no size warning). Uploaded to internal as 1.13.7 (50);
   bump committed to main. play-status run 48592926391: production 1.13.6
   (49) completed (unchanged), internal 1.13.7 (50) completed.
-- iPhone: run 48592169356, submit=false (TestFlight only).
+- iPhone: run 48592169356 success (waited 10 min for a Mac runner;
+  ARCHIVE SUCCEEDED with the AppEnv plugin, upload succeeded, submit step
+  skipped). Build 1.13.7 (50); bump 209df0f65. asc-status run 48595459310
+  (16:41, minutes after upload): build 50 not listed yet (Apple still
+  processing); App Store version still 1.13.5 READY_FOR_SALE, no new
+  version created. Apple's upload warning about the iOS 27 SDK (April 2027)
+  is the known item (reminder set for 2027-01-15).
 - To ship (after the owner's "ship" only): release-android.yml with
   version_name 1.13.7, version_code blank (becomes 51), track production,
   the Android notes; release-ios.yml with submit_only=true, build_number =
