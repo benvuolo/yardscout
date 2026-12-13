@@ -612,3 +612,26 @@ Scheduled check (trig_013ptBEMo3Ee6DWdDNMUP2kT). usage-stats run
   stages; a Worker allowlist entry, no schema change), so checks like this
   can say which build an error came from and how fast people update. Needs
   an app release; best in the one after 1.13.7.
+
+## 1.13.7: SHIP (owner 2026-12-13 ~16:25 UTC: "Update? Ship if you thinj")
+
+The owner left the call to the hub. The hub's call: iPhone now; Android once
+the R8 build has run on a device (it had only been checked by reading the
+shrunk DEX, and the owner's phone test of the internal build is not known to
+have happened). App shells unchanged since the 1.13.7 builds except version
+numbers (`git diff 32b84be16 -- android ios native capacitor.config.json
+package*.json`: build.gradle and project.pbxproj bumps only).
+- iPhone: release-ios 49135138999 (submit_only, build 50, marketing 1.13.7,
+  notes as in TestFlight: "Watches now catch Ram pickups however a yard
+  lists them (Dodge or Ram, 2011 Dakota included), and cars at yards that
+  renamed their models still match."). deliver: version 1.13.7 created,
+  metadata unchanged (no fastlane/metadata change since 11-17), the six
+  screenshots re-sent, build 50 selected, "Successfully submitted the app
+  for review" 16:38:26, automatic release on approval. asc-status
+  49135415165: 1.13.7 WAITING_FOR_REVIEW, build 50; 1.13.5 still on sale.
+  (TestFlight's version list also shows a "2.0" pre-release; not from this
+  run; not looked into.)
+- Android: new android-smoke.yml + tools/android_smoke.mjs (100a143e4): the
+  release APK, R8 as in the store build, on an API 35 emulator; every
+  plugin called from JavaScript, cars for a ZIP, logcat scanned. Run
+  49135403129. Production upload only if it passes.

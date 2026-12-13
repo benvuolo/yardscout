@@ -4937,3 +4937,32 @@ ops/release.md, "Android 1.13.6 checkout: the first week".)
   1.13.7 and say "ship" (clean counts without test phones); suggested
   counting launches by app version in the release after 1.13.7. 12-24
   check-in now also re-reads Android checkout.
+
+## 2026-12-13 ~16:25 UTC owner: "Update? Ship if you thinj"
+
+1. 1.13.7 ship, hub's call (details ops/release.md, "1.13.7: SHIP"):
+   iPhone submitted 16:38 (release-ios 49135138999), WAITING_FOR_REVIEW,
+   automatic release on approval. Android waits for an emulator run of the
+   R8 build (android-smoke.yml, run 49135403129), then production.
+2. Pick-n-Pull, all 48 yards unchanged since 12-10 11:24 (daily email's
+   "CHAIN FEED FROZEN" since 12-11): their side. One request to the
+   endpoint the scanner reads (www.picknpull.com/api/vehicle/search, SLC
+   84101, 25 mi): 1,071 cars, newest dateAdded 2026-12-09. One page load of
+   picknpull.com's own Check Inventory page (Playwright, no login): the page
+   calls the same endpoint and gets the same 1,071, newest 12-09. So the
+   public site shows what we show; nothing to change in the reader. The
+   site's main script names api.picknpull.com as its "micrositeApi" (Cash
+   for Junk Cars / Sell My Car forms, reCAPTCHA), not vehicle search.
+   The app marks a yard "List unchanged since …" after 3 business days
+   (Tuesday for 12-10); cars from frozen yards are held from New and
+   alerts at 10. Re-check in the 12-14 scans; if it lasts the week, a
+   short note to Pick-n-Pull is an option (owner's call: it is not about
+   listing them).
+3. Also in the 12-13 daily email: Meeks Pic-N-Pull - Martinsville missing
+   2 scans ("adapter failing?"); Your Part - Hinesville re-served since
+   12-12. Not looked into yet.
+4. No yard or vendor reply since 12-07 (inbox checked: daily emails,
+   Reddit digests, Google Play notices only). 297 live, 26 missing
+   (VinPlus 22, U-Pull-R 3, Meeks 1), 326,137 cars (16:21 scan).
+5. Owner-only reminder: Google Play trader status by 2027-02-01 (email
+   12-07, "Final Reminder").
