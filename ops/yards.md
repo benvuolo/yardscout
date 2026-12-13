@@ -1147,14 +1147,22 @@ Still refused at 19:52 UTC. If they answer with a pace, set
 
 ## 2026-12-13 17:05 UTC (hub) Two lists stopped moving on the yards' side; nothing to change in the readers
 
-- **Meeks Pic-N-Pull, Martinsville** (`meeks`): read every scan, 905 cars,
-  the same set for 68 scans since 2026-12-01 09:37 UTC. One read of their page
-  today: its stamp says "Updated: 12/13/26 1:30 am", but the newest set-out
-  date in its 905 rows is 2026-11-30. So the page is rebuilt nightly while the
-  list itself has not taken a car since 11-30. The app already shows "List
-  unchanged since". For this workstream to decide: a short note to the yard
-  (published address only, CLAUDE.md email rule) asking whether the inventory
-  page is still kept, if it is still flat on ~12-17.
+- **Meeks Pic-N-Pull, Martinsville** (`meeks`): two things at once.
+  1. Their list is flat: the same 905 cars since 2026-12-01 09:37 UTC. One
+     read of their page today (17:00 UTC, from a session, not a scan): its
+     stamp says "Updated: 12/13/26 1:30 am", but the newest set-out date in
+     its 905 rows is 2026-11-30. The page is rebuilt nightly; the list has
+     not taken a car since 11-30.
+  2. The scan cannot always reach them: of the last 5 scans, 12-12 23:33,
+     12-13 07:23 and 10:57 got `ConnectTimeoutError ... (connect
+     timeout=120)`; 03:23 and 15:23 read 905. On a failed read,
+     `STALE-KEEP GIVING UP` (frozen 65+ scans, cap 30) publishes 0, so the
+     yard drops out of the app for that scan and comes back on the next good
+     one ("MISSING YARD" in the 12-13 daily email).
+  Not a reader change (rule 2: no workarounds for a host that will not
+  answer). For this workstream to decide: one short note to the yard
+  (published address only, CLAUDE.md email rule) covering both, if the list
+  is still flat on ~12-17.
 - **Pick-n-Pull (all 48)**: frozen since 2026-12-10 11:24 UTC. Their own Check
   Inventory page calls the same `www.picknpull.com/api/vehicle/search` and gets
   the same 1,071 cars (SLC, 25 mi), newest 2026-12-09, so it is their feed, not
