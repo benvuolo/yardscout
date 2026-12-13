@@ -3852,3 +3852,61 @@ part #)" or "ABS / ESC Pump + Module (match part #)".
   `trim` or a `standard` naming a section of this file;
 - the exact set of `standard` rows;
 - sample cars and the Grand Cherokee drive gate.
+
+## 33. Mopar truck engine families: Ram pickups only (2026-12-13, hub; `ops/interchange.md` 2026-12-09)
+
+Accuracy fix under rule 3. It takes claims away and adds none. Before it,
+the engine-family apps `("Dodge|Ram", "Ram*", …)` in mopar-37 (2002-12),
+mopar-47 (2002-13), mopar-hemi57 (2003-24) and mopar-pentastar (2013-24)
+matched every Dodge-filed model whose name starts with "Ram". On the scan
+of 2026-12-13 20:21Z that put these in truck families they do not belong to:
+- 34 Ram Van / Ram Wagon B-vans (2002-03, Magnum engines, §23.6);
+- 4 Ram C/Vs (2012, a Grand Caravan with the 3.6);
+- 3 Ram ProMaster Citys (2016-17, a 2.4);
+- 188 Ram 2500/3500s and 2 chassis cabs (2002-12) in the 3.7 and 4.7
+  families.
+
+**Basis.** en.wikipedia.org/wiki/Ram_pickup (raw article text, read
+2026-12-13), third-generation engine table:
+- 1500: 3.7 PowerTech V6 2002-2008, 4.7 PowerTech V8 2002-2008, 5.9
+  Magnum 2002-03, 5.7 Hemi 2003-08;
+- 2500/3500: 5.7 Hemi, the Cummins diesels and the 8.0 V10;
+- chassis cab: the 5.7 Hemi (3500 only, 2007-09) and the 6.7 Cummins;
+- the fourth-generation text adds the 3.6 Pentastar to the 2013 Ram 1500.
+No 3.7, 4.7 or 3.6 appears on a 2500, 3500 or chassis cab.
+
+**Change.** `_ram_pickups(lo, hi, series, extra)` in `junkyard_scraper.py`
+writes the pickup spellings the feeds use:
+- always: "Ram", "Ram Pickup*", "Ram Truck*", "Ram Quad*", "Ram Ext*",
+  "Ram Crew*", "Ram Club*", "Ram Reg*";
+- plus "Ram 1*" (37, 47, pentastar) or "Ram 1*/2*/3*" (hemi57);
+- plus "Ram Mega*" (37, 47, hemi57) and "Ram Chassis*" (hemi57).
+
+The generic names stay in because the VIN decode settles which engine such a
+truck has. The same helper replaces "Ram*" in the verified groups:
+- mopar-47 and mopar-37 (evidence: Ram 1500);
+- mopar-magnum (evidence: Ram 1500/2500/3500);
+- mopar-hemi57 (evidence: "Ram 5.7").
+
+mopar-magnum's apps keep "Ram*" on purpose. The 1994-2001 B-vans have
+the 5.2/5.9 Magnum (§23.6 basis), so a van donor stays in the family as
+"likely", never "verified".
+
+**Effect** (lot cars of the 12-13 20:21Z scan, before vs after):
+- 231 cars in 30 year/make/model combos leave a family. No car joins one.
+- Nothing changes for a Ram 1500 or a generic pickup name.
+- Donor tiers against six Ram seekers: 380 pairs drop out, and 30 go from
+  verified to likely (the Magnum B-van and chassis-cab donors).
+- The app's matcher, run on the new payload, agrees with the scraper on all
+  1,358 Dodge/Ram/Chrysler/Jeep/Plymouth combos.
+
+Gap left, not a claim: make Ram "C/V" (2012-15, 33 lot cars) is in no
+family. It is a Grand Caravan with the 3.6 Pentastar. Adding it to
+mopar-pentastar beside the Grand Caravan needs its own stated basis.
+
+**Tests.** `test_interchange.py` §33 (5 checks):
+- vans never join a truck family;
+- 2500/3500 and chassis cab are hemi57 only;
+- 1500 and generic spellings keep their families;
+- the Magnum vans are likely, not verified;
+- no "Ram*" is left outside Magnum's apps.

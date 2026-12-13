@@ -6672,3 +6672,29 @@ engine families they do not have:
 Fix for the interchange workstream: exclude "Ram Van*", "Ram Wagon*",
 "Ram C/V", "Ram Promaster*" from those apps, or list the pickup names, and
 re-check the families' verified donors.
+
+## 2026-12-13 (hub) Done: "Ram*" apps name the Ram pickups (PARTS_GAPS §33)
+
+The fix asked for on 12-09 is in `junkyard_scraper.py`. Each family now
+lists the pickup spellings (`_ram_pickups`):
+- mopar-37, mopar-47, mopar-pentastar: 1500 only;
+- mopar-hemi57: 1500/2500/3500, Mega Cab and chassis cab;
+- the verified groups of 37, 47, hemi57 and Magnum get the same lists.
+mopar-magnum's apps keep "Ram*": the 1994-2001 B-vans do have the Magnum.
+
+On the 12-13 20:21Z scan, 231 lot cars leave families they never had, and
+no car joins one:
+- 34 B-vans, 4 C/V and 3 ProMaster City;
+- 190 Ram 2500/3500 and chassis cabs, out of the 3.7/4.7 families.
+30 Magnum van and chassis-cab donors go from verified to likely.
+
+Checks:
+- the app's matcher on the new payload agrees with the scraper on all 1,358
+  Mopar combos;
+- `test_interchange.py`: 5 new §33 checks, all passing;
+- all 51 `scraper/test_*.py` files exit 0.
+The next scan writes interchange.json, and the web and both apps read it
+from there; no app release is needed.
+
+Open: make Ram "C/V" (2012-15) is in no family. It is a Grand Caravan with the
+3.6, and joining it to mopar-pentastar needs a stated basis.

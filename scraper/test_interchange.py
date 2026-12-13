@@ -1153,6 +1153,46 @@ check("§23.6 HD donor never verified against a 1500 seeker",
       and _tier("gm-gen3-truck", "alternator", (2005, "Chevrolet", "Silverado 1500"),
                 (2004, "GMC", "Sierra 1500")) == "verified")
 
+# §33 (2026-12-13): the Mopar truck families named "Ram*", which also caught
+# the Dodge-filed Ram Van / Ram Wagon B-vans, the C/V and the ProMaster City
+# (40 lot cars on 12-09), and put Ram 2500/3500s in the 3.7/4.7 families.
+_vans = [(2002, "Dodge", "Ram Van"), (2003, "Dodge", "Ram Van 2500"),
+         (2002, "Dodge", "Ram Van 1500"), (2002, "Dodge", "Ram Wagon"),
+         (2012, "Dodge", "Ram C/V"), (2016, "Dodge", "Ram Promaster City"),
+         (2014, "Ram", "ProMaster 1500"), (2013, "Ram", "C/V")]
+check("§33 Ram vans (B-van, C/V, ProMaster) never join a Mopar truck engine family",
+      all(not _fam(*k) for k in _vans), str([(k, _fam(*k)) for k in _vans if _fam(*k)]))
+check("§33 Ram 2500/3500 and chassis cabs: 5.7 HEMI only, never the 3.7/4.7",
+      _fam(2005, "Dodge", "Ram 2500") == ["mopar-hemi57"]
+      and _fam(2008, "Dodge", "Ram 3500") == ["mopar-hemi57"]
+      and _fam(2008, "Dodge", "Ram Chassis Cab") == ["mopar-hemi57"])
+check("§33 Ram 1500 and generic pickup spellings keep their families",
+      _fam(2005, "Dodge", "Ram 1500") == ["mopar-37", "mopar-47", "mopar-hemi57"]
+      and _fam(2007, "Dodge", "Ram Pickup") == ["mopar-37", "mopar-47", "mopar-hemi57"]
+      and _fam(2004, "Dodge", "Ram 1500 Quad Cab") == ["mopar-37", "mopar-47", "mopar-hemi57"]
+      and _fam(2006, "Dodge", "Ram Pickup 1500 Series") == ["mopar-37", "mopar-47", "mopar-hemi57"]
+      and _fam(2010, "Dodge", "Ram Truck 1500") == ["mopar-37", "mopar-47", "mopar-hemi57"]
+      and _fam(2002, "Dodge", "Ram Quad Cab") == ["mopar-37", "mopar-47"]
+      and _fam(2016, "Dodge", "Ram 1500") == ["mopar-hemi57", "mopar-pentastar"]
+      and _fam(2015, "Ram", "1500") == ["mopar-hemi57", "mopar-pentastar"]
+      and _fam(2019, "Ram", "Ram15New") == ["mopar-hemi57", "mopar-pentastar"])
+check("§33 1994-2001 B-vans keep the Magnum family; a van donor is likely, never verified",
+      _fam(1998, "Dodge", "Ram Van") == ["mopar-magnum"]
+      and _fam(2000, "Dodge", "Ram Wagon") == ["mopar-magnum"]
+      and _tier("mopar-magnum", "alternator", (1997, "Dodge", "Ram 1500"),
+                (1998, "Dodge", "Ram Van")) == "likely"
+      and _tier("mopar-magnum", "alternator", (1997, "Dodge", "Ram 1500"),
+                (1996, "Dodge", "Ram 2500")) == "verified"
+      and _tier("mopar-47", "alternator", (2005, "Dodge", "Ram 1500"),
+                (2004, "Dodge", "Ram Pickup")) == "verified")
+check("§33 no Mopar truck family or verified group uses the bare 'Ram*' prefix but Magnum's apps",
+      not [(fid, a) for fid, f in js.ENGINE_FAMILIES.items() for a in f["apps"]
+           if a[1] == "Ram*" and fid != "mopar-magnum"]
+      and not [(fid, cat) for fid, f in js.ENGINE_FAMILIES.items()
+               for cat, p in f["parts"].items()
+               for g in ((p.get("verified") or {}).get("groups") or [])
+               for s in g if s[1] == "Ram*"])
+
 # --- Wheels (ops/interchange.md "Wheels") ---------------------------------
 import json
 import re

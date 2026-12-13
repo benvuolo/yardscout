@@ -10101,6 +10101,25 @@ _ALT_NOTE = ("match amperage, pulley and plug before buying — options "
              "packages used higher-amp units")
 _STR_NOTE = "match the part number — nose cone / tooth count can differ"
 
+# PARTS_GAPS §33 (2026-12-13, hub): the Mopar truck families name the Ram
+# PICKUP spellings the feeds use, not the "Ram*" prefix. That prefix also
+# caught the Ram Van / Ram Wagon B-vans (Magnum engines), the C/V (a Grand
+# Caravan cargo van, 3.6) and the ProMaster City (2.4) whenever a feed files
+# them under make Dodge with "Ram" in front: 40 lot cars on 2026-12-09
+# (ops/interchange.md). Generic names ("Ram", "Ram Pickup", cab styles) stay
+# in: the VIN decode settles which engine such a truck has. `series` keeps
+# the numbered trucks that had the engine ("1" = the 1500s: the 3.7, 4.7
+# and 3.6 never went into a 2500/3500).
+_RAM_PICKUP_NAMES = ("Ram", "Ram Pickup*", "Ram Truck*", "Ram Quad*",
+                     "Ram Ext*", "Ram Crew*", "Ram Club*", "Ram Reg*")
+
+
+def _ram_pickups(lo: int, hi: int, series: str = "1",
+                 extra: tuple = ()) -> list[tuple]:
+    pats = list(_RAM_PICKUP_NAMES) + [f"Ram {s}*" for s in series] + list(extra)
+    return [("Dodge|Ram", p, lo, hi) for p in pats]
+
+
 ENGINE_FAMILIES: dict[str, dict] = {
     # ------------------------------------------------------------- Toyota
     "toyota-22re": {
@@ -11230,7 +11249,10 @@ ENGINE_FAMILIES: dict[str, dict] = {
             ("Dodge", "Durango", 2011, 2024),
             ("Jeep", "Grand Cherokee", 2011, 2021),
             ("Jeep", "Wrangler", 2012, 2018),
-            ("Dodge|Ram", "Ram*", 2013, 2024),
+            # §33: Ram 1500 spellings, not "Ram*" (that caught the Dodge-
+            # filed ProMaster City, a 2.4). No Mega Cab: from 2013 it is
+            # 2500/3500 only.
+            *_ram_pickups(2013, 2024),
             # Ram-branded feeds carry make "Ram" with bare "1500" models —
             # the Ram* prefix can't reach those, so they get their own apps.
             ("Ram", "1500*", 2013, 2024),
@@ -11282,7 +11304,8 @@ ENGINE_FAMILIES: dict[str, dict] = {
             ("Jeep", "Grand Cherokee", 1999, 2009),
             ("Dodge", "Dakota", 2000, 2011),
             ("Dodge", "Durango", 2000, 2009),
-            ("Dodge|Ram", "Ram*", 2002, 2013),
+            # §33: Ram 1500 spellings (and the 2006-09 Mega Cab), not "Ram*"
+            *_ram_pickups(2002, 2013, extra=("Ram Mega*",)),
             ("Chrysler|Dodge", "Dodge 1500", 2002, 2008),  # feed alias
             ("Ram", "1500*", 2011, 2013),
             ("Jeep", "Commander", 2006, 2009),
@@ -11299,7 +11322,8 @@ ENGINE_FAMILIES: dict[str, dict] = {
         "apps": [
             ("Jeep", "Liberty", 2002, 2012),
             ("Dodge", "Dakota", 2004, 2011),
-            ("Dodge|Ram", "Ram*", 2002, 2012),
+            # §33: Ram 1500 spellings (and the 2006-09 Mega Cab), not "Ram*"
+            *_ram_pickups(2002, 2012, extra=("Ram Mega*",)),
             ("Ram", "1500*", 2011, 2012),
             ("Jeep", "Grand Cherokee", 2005, 2010),
             ("Dodge", "Nitro", 2007, 2011),
@@ -11355,7 +11379,11 @@ ENGINE_FAMILIES: dict[str, dict] = {
         "display": "Chrysler 5.7 HEMI V8",
         "engine": {"liters": [5.7], "cyl": 8},
         "apps": [
-            ("Dodge|Ram", "Ram*", 2003, 2024),
+            # §33: the 1500/2500/3500 pickups, Mega Cab and chassis cab
+            # spellings, not "Ram*" (that caught the B-vans, the C/V and
+            # the ProMaster City)
+            *_ram_pickups(2003, 2024, series="123",
+                          extra=("Ram Mega*", "Ram Chassis*")),
             ("Chrysler|Dodge", "Dodge 1500", 2003, 2008),  # feed alias
             ("Ram", "1500*", 2011, 2024),
             ("Ram", "2500*", 2011, 2024),
@@ -11382,6 +11410,9 @@ ENGINE_FAMILIES: dict[str, dict] = {
         "display": "Dodge Magnum 5.2/5.9 V8",
         "engine": {"liters": [5.2, 5.9], "cyl": 8},
         "apps": [
+            # §33: "Ram*" stays here on purpose: the 1994-2001 Ram Van /
+            # Ram Wagon B-vans did have the 5.2/5.9 Magnum (the verified
+            # groups below name only the pickups).
             ("Dodge|Ram", "Ram*", 1994, 2001),
             ("Chrysler|Dodge", "Dodge 1500", 1994, 2001),  # feed alias
             ("Dodge", "Dakota", 1992, 2003),
@@ -13236,7 +13267,8 @@ _ALT_VERIFIED: dict = {
             [("Dodge", "Durango", 2001, 2007),
              ("Jeep", "Grand Cherokee", 2005, 2006),
              ("Jeep", "Commander", 2006, 2009)],
-            [("Dodge|Ram", "Ram*", 2002, 2008)],
+            # §33: the evidence names the Ram 1500, not the vans
+            _ram_pickups(2002, 2008),
         ],
     },
     "mopar-37": {
@@ -13245,17 +13277,21 @@ _ALT_VERIFIED: dict = {
             [("Jeep", "Liberty", 2002, 2005),
              ("Jeep", "Grand Cherokee", 2005, 2006),
              ("Jeep", "Commander", 2006, 2010)],
-            [("Dodge|Ram", "Ram*", 2002, 2008)],
+            # §33: the evidence names the Ram 1500, not the vans
+            _ram_pickups(2002, 2008),
         ],
     },
     "mopar-magnum": {
         "evidence": "Lester 13354 (Denso 121000-3530, Chrysler 56027912) application list (maniacelectricmotors.com + aspwholesale.com, retrieved 2026-10-22): Dakota 1992-1998, Ram 1500/2500/3500 1994-1998, Durango 1998, Grand Cherokee 5.2/5.9 1993-1998, Ramcharger 1992-1993. Corroborated by Lester 13742 (Chrysler 56027913, 136A) with the same spans. Lester 13920/13914 (Bosch/Denso 136A, Chrysler 56028237) application table (dssautoparts.com): Ram 1999-2003, Durango 5.9 2001-2003.",
+        # §33: the evidence names the Ram 1500/2500/3500 pickups; the
+        # B-vans share the engine family (apps keep "Ram*") but are not
+        # named here, so a van donor stays "likely", never "verified".
         "groups": [
-            [("Dodge|Ram", "Ram*", 1994, 1998),
+            [*_ram_pickups(1994, 1998, series="123"),
              ("Dodge", "Dakota", 1992, 1998),
              ("Dodge", "Durango", 1998, 1998),
              ("Jeep", "Grand Cherokee", 1993, 1998)],
-            [("Dodge|Ram", "Ram*", 1999, 2001),
+            [*_ram_pickups(1999, 2001, series="123"),
              ("Dodge", "Durango", 2001, 2003)],
         ],
     },
@@ -13690,7 +13726,8 @@ _ALT_VERIFIED: dict = {
     },
     "mopar-hemi57": {
         "evidence": "TYC catalog PDF (wordwideparts.com, retrieved 2026-10-22): 2-11298 (Chrysler 5602869, Denso 7S) Ram 5.7 2007-2008.",
-        "groups": [[("Dodge|Ram", "Ram*", 2007, 2008)]],
+        # §33: "Ram 5.7": the pickups, not the ProMaster/C/V vans
+        "groups": [_ram_pickups(2007, 2008, series="123")],
     },
     # ================= 2026-10 PHASE A — enthusiast platforms ==============
     "toyota-4a": {
