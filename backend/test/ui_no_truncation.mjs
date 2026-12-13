@@ -635,23 +635,8 @@ const SCREENS = [
     await settle(page, 300);
     await page.evaluate(() => { const n = document.getElementById('first-run-note'); n.scrollIntoView({ block: 'center' }); });
   }, async (page) => { await page.evaluate(() => { localStorage.setItem('jh_honesty_ack', '1'); document.getElementById('first-run-note').style.display = 'none'; renderLive(); }); }],
-  // The one alert card in the feed (2026-11-16): for someone with no watch,
-  // after the first dozen cars. Watches are set aside for the screen.
-  ['feed-alert-card', async (page) => {
-    await tab(page, 'live');
-    await page.evaluate(() => {
-      window.__acWl = loadWatchlist();
-      saveWatchlist([]);
-      localStorage.removeItem('ys_alert_card_x');
-      _alertCardGone = false;
-      renderLive();
-      const c = document.getElementById('alert-card');
-      if (!c) throw new Error('no alert card in the feed');
-      if (c.querySelector('.pro-box')) throw new Error('a Pro prompt inside the alert card');
-      c.scrollIntoView({ block: 'center' });
-    });
-    await settle(page, 400);
-  }, async (page) => { await page.evaluate(() => { saveWatchlist(window.__acWl || []); window.__acWl = null; renderLive(); window.scrollTo(0, 0); }); }],
+  // The feed alert card was removed 2026-12-13 (growth/intent-alert-1213);
+  // the offer moved to the moments of intent (car-search-intent below).
   // The app card (2026-11-30): phone browsers only, after the second row of
   // tiles. This browser is not a phone, so the case says it is an iPhone.
   ['feed-app-card', async (page) => {
@@ -694,6 +679,37 @@ const SCREENS = [
     if (!(await page.isVisible('#car-search-note'))) throw new Error('no note for a model not in range');
     await page.evaluate(() => window.scrollTo(0, 0));
   }, carSearchOff],
+  // The alert at the moment of intent (2026-12-13): the box for a car the
+  // scan has with none in range (the longest such one-word-or-more model
+  // name, for the widest row), and the Parts tab's donor rows when a part
+  // search finds nothing in range.
+  ['car-search-intent', async (page) => {
+    await tab(page, 'live');
+    const q = await page.evaluate(() => {
+      const local = carSearchIndex(), nat = intentNationalIndex();
+      if (!nat) return null;
+      const c = nat.filter((e) => e.model && e.n >= 5 && !carSearchMatch(local, e.model, 8).length && intentMatch(nat, e.model).rows.length === 1)
+        .sort((a, b) => (b.make + b.model).length - (a.make + a.model).length)[0];
+      return c ? c.model : null;
+    });
+    if (!q) throw new Error('no car with none in range to search for');
+    await page.click('#car-search-input');
+    await page.fill('#car-search-input', q);
+    await settle(page, 300);
+    if (!(await page.isVisible('#car-search-suggest .cs-intent .intent-watch'))) throw new Error('no watch offer for ' + q);
+  }, carSearchOff],
+  ['parts-intent-donors', async (page) => {
+    await tab(page, 'parts');
+    await page.evaluate(() => {
+      const s = { year: 2004, make: 'Mercedes-Benz', model: 'Sprinter 2500 Long Wheelbase High Roof' };
+      document.getElementById('pf-results').innerHTML = '<div class="pf-empty">No donor cars within 50 mi right now.</div>' + pfNoneAskHtml(s, [
+        { make: 'Dodge', model: 'Sprinter 3500 Long Wheelbase High Roof', yrMin: 2003, yrMax: 2006, tier: 'verified' },
+        { make: 'Freightliner', model: 'Sprinter 2500 Long Wheelbase High Roof', yrMin: 2002, yrMax: 2006, tier: 'likely' },
+      ], 50);
+      document.querySelector('#pf-results .pf-none-ask').scrollIntoView({ block: 'center' });
+    });
+    await settle(page, 300);
+  }, async (page) => { await page.evaluate(() => { document.getElementById('pf-results').innerHTML = ''; window.scrollTo(0, 0); }); }],
   // Mobile-web store banner (shown on phones only; forced here for each store).
   ...['ios', 'android'].map(pl => ['app-promo-' + pl, async (page) => {
     await tab(page, 'live');

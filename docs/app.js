@@ -51,8 +51,9 @@ const FUNNEL_EVENTS = {
   // connection appears to come from (/geo), once per visit; and a zip or
   // "Use my location" then replacing that guess (see A PLACE FOR THIS VISIT).
   'first-view-guess': 'first-view-guess', 'guess-replaced': 'guess-replaced',
-  // The one alert card in the Cars feed (2026-11-16, feedPlaceAlertCard):
-  // came into view (once a visit), its button used, dismissed.
+  // The one alert card in the Cars feed (2026-11-16): came into view (once a
+  // visit), its button used, dismissed. Removed 2026-12-13 (0 taps in 63
+  // views); kept here so an old build's events still count.
   'alert-card-shown': 'alert-card-shown', 'alert-card': 'alert-card', 'alert-card-x': 'alert-card-x',
   // Free emailed alert on the web (2026-11-17, FREE EMAILED ALERT below):
   // the ask came into view (once a visit, wherever it was: the Alerts card,
@@ -5967,6 +5968,9 @@ function renderLive() {
     }
     document.getElementById('live-grid').innerHTML = (activeZipCoords ? watchStripHtml(0) : '')
       + `<div class="empty-state" style="grid-column:1/-1;">${msg}</div>`;
+    // THE ALERT AT THE MOMENT OF INTENT: the strip over an empty list.
+    const emptyStrip = document.querySelector('#live-grid > .watch-strip:not(.watching)');
+    if (emptyStrip) { emptyStrip.classList.add('strip-empty'); intentCount('strip-empty', 'shown'); }
     stripAskCount();
     stripForecastMount();
     return;
@@ -6030,7 +6034,6 @@ function renderLive() {
   feedObserve();
   feedPlaceNote();
   feedPlaceStrip();   // after the note, so the strip ends up ahead of it
-  feedPlaceAlertCard();
   feedPlaceAppCard(); // phone browsers: the app, after the second row
   feedPlaceSide();    // wide screens: the strip beside the list
   stripAskCount();
@@ -6087,76 +6090,15 @@ try {
   if (mq && mq.addEventListener) mq.addEventListener('change', onWide);
 } catch (e) { /* older browsers: the layout follows the next render */ }
 
-/* ---- One alert card in the feed (owner, 2026-11-16: "Yes add the alert
- * card"; alerts are the flagship) ----
- * For someone who is only scrolling and has no alert set: one card, after
- * the first dozen cars (a whole number of rows, at least three), that says
- * what an alert does and opens the Alerts form. Never with a watch saved,
- * never while a make or model is picked (the watch strip speaks there),
- * never again once dismissed (localStorage ys_alert_card_x). Counted when it
- * comes into view ('alert-card-shown', once a visit), when its button is
- * used ('alert-card') and when it is dismissed ('alert-card-x'). No Pro
- * prompt in it: the watch toast makes that offer after a watch exists. */
-const ALERT_CARD_AFTER = 12, ALERT_CARD_KEY = 'ys_alert_card_x';
-let _alertCardIO = null, _alertCardGone = false;
-function alertCardWanted() {
-  if (_alertCardGone || focusedCarKey || liveSinceOnly || liveWatchScope()) return false;
-  try { if (localStorage.getItem(ALERT_CARD_KEY) === '1') return false; } catch (e) { /* private mode: shown */ }
-  return loadWatchlist().length === 0;
-}
-function alertCardHtml() {
-  // Each line says only what happens for THIS visitor: the apps push; on
-  // the website a watch shows in Alerts (the toast then offers the Monday
-  // email or the app).
-  const line = IS_NATIVE
-    ? 'Tell us which and we’ll send a push when one lands near you.'
-    : 'Tell us which and we’ll watch every yard near you for it.';
-  return `<div class="alert-card" id="alert-card" style="grid-column:1/-1;" role="region" aria-label="Set an alert for a car">
-      ${ICON.bell}
-      <p><strong>Hunting one car?</strong> ${line}</p>
-      <button type="button" class="btn btn-primary alert-card-go">Set an alert</button>
-      <button type="button" class="alert-card-x" aria-label="Dismiss">&times;</button>
-    </div>`;
-}
-function feedPlaceAlertCard() {
-  if (!alertCardWanted()) return;
-  const grid = document.getElementById('live-grid');
-  const tiles = grid.querySelectorAll(':scope > .car-tile');
-  const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
-  // After whole rows: the first dozen cars, and at least three rows.
-  const after = Math.ceil(Math.max(ALERT_CARD_AFTER, 3 * cols) / cols) * cols;
-  if (tiles.length <= after) return;   // a short list: nothing to interrupt
-  tiles[after - 1].insertAdjacentHTML('afterend', alertCardHtml());
-  if (!('IntersectionObserver' in window)) return;
-  if (_alertCardIO) _alertCardIO.disconnect();
-  _alertCardIO = new IntersectionObserver((entries) => {
-    if (!entries.some(e => e.isIntersecting)) return;
-    _alertCardIO.disconnect();
-    if (onceThisVisit('ys_alert_card_seen')) track('alert-card-shown');
-  }, { threshold: 0.6 });
-  _alertCardIO.observe(document.getElementById('alert-card'));
-}
-document.getElementById('live-grid').addEventListener('click', (e) => {
-  const go = e.target.closest('.alert-card-go'), x = e.target.closest('.alert-card-x');
-  if (!go && !x) return;
-  e.preventDefault();
-  if (x) {
-    _alertCardGone = true;
-    try { localStorage.setItem(ALERT_CARD_KEY, '1'); } catch (err) { /* private mode: gone for this visit */ }
-    track('alert-card-x');
-    const card = document.getElementById('alert-card');
-    if (card) card.remove();
-    return;
-  }
-  track('alert-card');
-  jhOpenAlertsTab();
-  alertsAddOpen(true);   // folded for someone with watches (ALERTS TAB ORDER)
-  const mk = document.getElementById('alert-make');
-  if (mk) {
-    mk.scrollIntoView({ block: 'center' });
-    try { mk.focus({ preventScroll: true }); } catch (err) { /* older engines */ }
-  }
-});
+/* ---- The feed alert card is gone (2026-12-13, Growth) ----
+ * "Hunting one car? Set an alert", after the first dozen cars for a visitor
+ * with no watch and nothing picked (2026-11-16). Daily email, 7 days to
+ * 12-13: shown 63 times, "Set an alert" tapped 0 times, dismissed 0 times.
+ * It spoke to visitors who had not said what they wanted, and its button
+ * led to a form a tab away. The offer now sits where a visitor HAS said
+ * what they want and the list cannot show it (THE ALERT AT THE MOMENT OF
+ * INTENT). Its counters (alert-card-shown, alert-card, alert-card-x) stop
+ * with this build; ys_alert_card_x stays in browsers, unread. */
 
 /* ---- GET THE APP AFTER THE FIRST CARS (2026-11-30) ----
  * Daily report, Nov 23-29: of 110 first visits on the website, 24 entered a
@@ -6948,7 +6890,7 @@ function carSearchRender() {
         <span>${e.trim ? `${escapeHtml(e.make)} <strong>${escapeHtml(e.model)}</strong> &middot; <strong>${escapeHtml(e.trim)}</strong>` : e.model ? `${escapeHtml(e.make)} <strong>${escapeHtml(e.model)}</strong>` : `<strong>${escapeHtml(e.make)}</strong> &middot; all models`}</span>
         ${pro ? `<span class="csi-count">${e.n.toLocaleString()} ${e.n === 1 ? 'car' : 'cars'}</span>` : ''}
       </div>`).join('')
-      : empty(`No car called &ldquo;${escapeHtml(q)}&rdquo; ${r ? `within ${r}&nbsp;mi` : 'in the inventory'} right now. This box finds cars by make or model, e.g. &ldquo;Xterra&rdquo;. Looking for a part? Use the Parts tab.`);
+      : carSearchNoneHtml(q, r);   // THE ALERT AT THE MOMENT OF INTENT
   }
   box.innerHTML = html;
   box.style.display = '';
@@ -7031,12 +6973,12 @@ function applyCarsIntent() {
   const hit = carSearchFind(idx, c.make, c.model)
     || (c.model && carSearchFind(idx, c.make, canonicalModel(c.make, c.model)))
     || null;
-  const asked = `${c.make} ${c.model}`.trim();
   if (!hit) {
     // Nothing by that name in range: every car near the user, the box
-    // prefilled so a corrected spelling is one edit away.
-    const r = effectiveRadiusMi();
-    carSearchNote(`No ${escapeHtml(asked)} ${r ? `within ${r}&nbsp;mi` : 'in the inventory'} right now &mdash; showing every car near you.`);
+    // prefilled so a corrected spelling is one edit away, and the watch for
+    // that car when the scan has it elsewhere (THE ALERT AT THE MOMENT OF
+    // INTENT, link-none).
+    intentLinkNote(c);
     return;
   }
   // Years as the Years selects can hold them: the closest years in the list
@@ -7110,6 +7052,253 @@ function applyCarsIntent() {
   });
   document.getElementById('car-search-clear').addEventListener('click', carSearchClearAll);
   window.addEventListener('resize', carSearchFit);
+}
+
+/* ===== THE ALERT AT THE MOMENT OF INTENT (2026-12-13, Growth) =====
+ * Owner, 12-13: "I want this to be the obvious choice for anyone looking for
+ * parts or cars." The moment to offer the alert is when a visitor has said
+ * what they want and the list cannot show it right now. Daily email, 7 days
+ * to 12-13: 128 searches in the Cars box (127 a make or model) and the most
+ * searched cars were rare ones (Civic Hybrid, Tribute). A search for a car
+ * with none in range said "No car called <X> within N mi" and stopped; a
+ * #cars= link to one did the same in its note. Each such moment now offers
+ * the watch in one tap, for a car the scan actually has (data/models.json,
+ * or the whole loaded scan): never a name we made up.
+ *   search-none  the Cars search box: nothing in range matches, the scan
+ *                has the car elsewhere. Rows in the suggestion box, each
+ *                with a Watch button. Text that ends in a word no car name
+ *                carries ("f150 raptor") is matched without that word.
+ *   link-none    a #cars= link (model pages, landed pages, AI-assistant
+ *                links) to a car with none in range: the note keeps "showing
+ *                every car near you" and gains the Watch button.
+ *   strip-empty  the Cars watch strip over an empty list (Filters, a chip,
+ *                the box, a link, a yard filter): it already offered the
+ *                watch; it is now counted as this moment.
+ *   parts-none   a part search with no donor car in range: the watch on the
+ *                seeker's own generation (as before) and one Watch button for
+ *                each other donor model that same search already accepts
+ *                (pfPlan specs: the engine family's applications, catalog,
+ *                platform and aftermarket groups). No new fitment (rule 3).
+ * One tap makes the watch through addQuickWatch, as every other watch is
+ * made (free limit, zip, radius unchanged; stored watches are never edited,
+ * rule 6), then the watch toast says what this visitor gets: the apps the
+ * push, the website the free email alert (falertToastPick) or the Monday
+ * email, and its store link on a phone. The sentence beside the button says
+ * the same before the tap (intentDeliveryHtml).
+ * Counting (counts only; EVENTS_V stays 5): 'intent-ask/<path>-shown' the
+ * first time a visit sees that offer, 'intent-ask/<path>-used' the first
+ * time a visit taps it, each once a visit per path (onceThisVisit), with
+ * the platform as every event carries it. */
+var _intentRows = [];        // search-none rows on screen
+var _intentLink = null;      // link-none: the car the note offers
+var _intentNat = null, _intentNatOf = null;
+function intentCount(path, what) {
+  if (!onceThisVisit('ys_intent_' + path + '_' + what)) return;
+  try { sendEvent('intent-ask/' + path + '-' + what); } catch (e) { /* analytics must never break the app */ }
+}
+/* Every make + model in the scan (models.json until the whole scan is in),
+ * as carSearchMatch entries, the names canonical as the Cars lists hold
+ * them. null while nothing is known yet (models.json is then asked for). */
+function intentNationalIndex() {
+  if (!watchNames && !liveComplete) loadWatchNames();
+  const src = watchNameIndex();
+  if (!src || !Object.keys(src).length || (!watchNames && !liveComplete)) return null;
+  if (_intentNat && _intentNatOf === src) return _intentNat;
+  const makes = new Map(), pairs = new Map();
+  for (const [make, models] of Object.entries(src)) {
+    if (!make || JUNK_MAKES.has(make.toLowerCase())) continue;
+    for (const [raw, n] of Object.entries(models || {})) {
+      makes.set(make, (makes.get(make) || 0) + (+n || 0));
+      if (!raw || isNoPickModel(make, raw)) continue;
+      const model = canonicalModel(make, raw);
+      const k = make + '\u0000' + model;
+      const p = pairs.get(k);
+      if (p) p.n += +n || 0; else pairs.set(k, { make, model, n: +n || 0 });
+    }
+  }
+  const alts = (mk) => { const own = carSearchSquash(mk); return Object.keys(MAKE_ALIASES).filter(a => a !== own && MAKE_ALIASES[a] === mk); };
+  _intentNat = [
+    ...[...makes.entries()].map(([make, n]) => ({ make, model: '', n, alts: alts(make) })),
+    ...[...pairs.values()].map(p => ({ ...p, alts: alts(p.make) })),
+  ];
+  _intentNatOf = src;
+  return _intentNat;
+}
+/** Pure: the cars a search names in `idx` (carSearchMatch entries): the whole
+ * text first, then without its last words, one at a time, so "f150 raptor"
+ * finds the F-150. -> { rows (at most `limit`), dropped (the words left out) }. */
+function intentMatch(idx, q, limit = 3) {
+  const words = String(q || '').trim().split(/\s+/).filter(Boolean);
+  for (let k = words.length; k >= 1; k--) {
+    const rows = carSearchMatch(idx, words.slice(0, k).join(' '), limit);
+    if (rows.length) return { rows, dropped: words.slice(k).join(' ') };
+  }
+  return { rows: [], dropped: '' };
+}
+/** What the visitor gets from the watch, said before the tap. oneModel:
+ * the watch is one model (the free email alert covers one car). */
+function intentDeliveryHtml(r, oneModel) {
+  const where = r ? ` within ${r}&nbsp;mi` : (isPro() ? ' anywhere' : ' near you');
+  if (isPro()) return `Get alerted when one lands${where}.`;
+  if (IS_NATIVE) return `Get pinged when one lands${where}.`;
+  if (oneModel && falertAskOpen() && loadWatchlist().length < FREE_WATCH_LIMIT) {
+    return `Watch it free, and get a free email when one is set out within ${r ? Math.min(r, FREE_EMAIL_ALERT_RADIUS_MI) : FREE_EMAIL_ALERT_RADIUS_MI}&nbsp;mi.`;
+  }
+  return `Watch it free: new ones show in Alerts${hasRecapChannel() ? ' and your Monday email' : ''}.`;
+}
+function intentCarLabel(c) {
+  const yrs = c.yrMin || c.yrMax ? `${c.yrMin || ''}–${c.yrMax || ''} ` : '';
+  return yrs + `${c.make} ${c.model || ''}`.trim();
+}
+function intentWatchedHtml() { return `<span class="intent-watching">${ICON.check} Watching</span>`; }
+function intentButtonHtml(c, i) {
+  return hasWatchFor(c.make, c.model || '') ? intentWatchedHtml()
+    : `<button type="button" class="btn btn-primary btn-sm intent-watch" data-i="${i}" aria-label="Watch for a ${escapeHtml(intentCarLabel(c))}">Watch</button>`;
+}
+/** The search box's answer when nothing in range matches q. */
+function carSearchNoneHtml(q, r) {
+  _intentRows = [];
+  const plain = `<div class="compare-suggest-empty">No car called &ldquo;${escapeHtml(q)}&rdquo; ${r ? `within ${r}&nbsp;mi` : 'in the inventory'} right now. This box finds cars by make or model, e.g. &ldquo;Xterra&rdquo;. Looking for a part? Use the Parts tab.</div>`;
+  const idx = intentNationalIndex();
+  if (!idx) {
+    // models.json on its way: ask again once it is in, if the box still shows q.
+    const p = loadWatchNames();
+    if (p && p.then) p.then(() => {
+      const input = document.getElementById('car-search-input');
+      if (watchNames && document.activeElement === input && input.value.trim() === q) carSearchRender();
+    });
+    return plain;
+  }
+  const m = intentMatch(idx, q);
+  if (!m.rows.length) return plain;
+  _intentRows = m.rows.map(e => ({ make: e.make, model: e.model || '' }));
+  const one = _intentRows.length === 1 ? _intentRows[0] : null;
+  const head = one
+    ? `No <strong>${escapeHtml(intentCarLabel(one))}</strong> ${r ? `within ${r}&nbsp;mi` : 'near you'} right now.`
+    : `None of these ${r ? `within ${r}&nbsp;mi` : 'near you'} right now.`;
+  const dropped = m.dropped ? ` <span class="intent-dropped">(&ldquo;${escapeHtml(m.dropped)}&rdquo; is not a model name: the watch covers every one.)</span>` : '';
+  const rows = _intentRows.map((c, i) => `<div class="intent-row"><span class="intent-car">${escapeHtml(c.make)}${c.model ? ` <strong>${escapeHtml(c.model)}</strong>` : ' &middot; all models'}</span>${intentButtonHtml(c, i)}</div>`).join('');
+  intentCount('search-none', 'shown');
+  return `<div class="intent-ask cs-intent" role="group" aria-label="Watch for a car not near you">
+      <p class="intent-line">${head} ${intentDeliveryHtml(r, _intentRows.some(c => c.model))}${dropped}</p>
+      ${rows}
+    </div>`;
+}
+/** One tap: the watch, then the toast (what the visitor gets). */
+function intentWatch(c, path, retry) {
+  intentCount(path, 'used');
+  const label = intentCarLabel(c);
+  const res = addQuickWatch(c.make, c.model || '', c.yrMin || null, c.yrMax || null, 'intent-' + path);
+  if (res === 'added') { renderAlerts(); checkAndNotify(); showWatchToast(label); }
+  else if (res === 'exists') showWatchToast(label, { manage: true });
+  else if (res === 'limit') openUpgradeSheet('watch-limit');
+  else if (res === 'no-zip') askZipForWatch(label, retry);
+  return res;
+}
+/** link-none: the note under the box for a #cars= car with none in range. */
+function intentLinkNoteHtml(c, r) {
+  const asked = `${c.make} ${c.model}`.trim();
+  const base = `No ${escapeHtml(asked)} ${r ? `within ${r}&nbsp;mi` : 'in the inventory'} right now &mdash; showing every car near you.`;
+  _intentLink = null;
+  const idx = intentNationalIndex();
+  if (!idx) return null;   // not known yet
+  const hit = carSearchFind(idx, c.make, c.model) || (c.model && carSearchFind(idx, c.make, canonicalModel(c.make, c.model)));
+  if (!hit) return base;
+  _intentLink = { make: hit.make, model: hit.model || '', yrMin: c.yrMin || null, yrMax: c.yrMax || null };
+  intentCount('link-none', 'shown');
+  return `<span class="intent-ask intent-link">${base} ${intentDeliveryHtml(r, !!_intentLink.model)} ${intentButtonHtml(_intentLink, 0)}</span>`;
+}
+function intentLinkNote(c) {
+  const r = effectiveRadiusMi();
+  const html = intentLinkNoteHtml(c, r);
+  if (html != null) { carSearchNote(html); return; }
+  carSearchNote(`No ${escapeHtml(`${c.make} ${c.model}`.trim())} ${r ? `within ${r}&nbsp;mi` : 'in the inventory'} right now &mdash; showing every car near you.`);
+  const note = document.getElementById('car-search-note');
+  const shown = note.innerHTML;
+  const p = loadWatchNames();
+  if (p && p.then) p.then(() => {
+    if (!watchNames || note.innerHTML !== shown) return;   // the note moved on
+    const h = intentLinkNoteHtml(c, r);
+    if (h != null) carSearchNote(h);
+  });
+}
+{
+  const box = document.getElementById('car-search-suggest');
+  // mousedown would blur the box and hide it before the click lands.
+  box.addEventListener('mousedown', (e) => { if (e.target.closest('.intent-watch')) e.preventDefault(); });
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('.intent-watch');
+    if (!b) return;
+    e.preventDefault();
+    const c = _intentRows[+b.dataset.i];
+    if (!c) return;
+    const res = intentWatch(c, 'search-none', () => intentWatch(c, 'search-none'));
+    if (res === 'added' || res === 'exists') b.outerHTML = intentWatchedHtml();
+  });
+  document.getElementById('car-search-note').addEventListener('click', (e) => {
+    const b = e.target.closest('.intent-watch');
+    if (!b || !_intentLink) return;
+    e.preventDefault();
+    const c = _intentLink;
+    const res = intentWatch(c, 'link-none', () => intentWatch(c, 'link-none'));
+    if (res === 'added' || res === 'exists') b.outerHTML = intentWatchedHtml();
+  });
+  // strip-empty: a tap on the strip's watch or email button over an empty list.
+  document.getElementById('live-grid').addEventListener('click', (e) => {
+    if (e.target.closest('.watch-strip.strip-empty .btn-primary, .watch-strip.strip-empty .strip-just-watch')) intentCount('strip-empty', 'used');
+  }, true);
+  // parts-none: a tap on a watch in the empty part search.
+  document.getElementById('pf-results').addEventListener('click', (e) => {
+    if (e.target.closest('.pf-none-ask .pf-watch-btn')) intentCount('parts-none', 'used');
+    const b = e.target.closest('.pf-donor-watch');
+    if (!b) return;
+    e.preventDefault();
+    const c = { make: b.dataset.make, model: b.dataset.model, yrMin: +b.dataset.ymin || null, yrMax: +b.dataset.ymax || null };
+    const res = intentWatch(c, 'parts-none', () => intentWatch(c, 'parts-none'));
+    if (res === 'added' || res === 'exists') b.outerHTML = intentWatchedHtml();
+  }, true);
+}
+/** Pure: the donor models of an empty part search worth a Watch button:
+ * specs (pfPlan's {make, model, yrMin, yrMax, tier}) less the seeker's own
+ * model (its own button is above), one row per model with its year
+ * windows joined where they touch, Verified first, then the most years.
+ * -> [{make, model, yrMin, yrMax, tier}] (at most `limit`), and how many
+ * more there were. */
+function pfDonorWatchList(specs, s, limit = 4) {
+  const own = (sp) => canonicalMake(sp.make) === canonicalMake(s.make) && carSearchSquash(sp.model) === carSearchSquash(s.model);
+  const by = new Map();
+  for (const sp of specs || []) {
+    if (!sp || !sp.make || !sp.model || own(sp)) continue;
+    const k = canonicalMake(sp.make) + '\u0000' + sp.model;
+    const list = by.get(k) || [];
+    list.push({ make: canonicalMake(sp.make), model: sp.model, yrMin: sp.yrMin, yrMax: sp.yrMax, tier: sp.tier });
+    by.set(k, list);
+  }
+  const out = [];
+  for (const list of by.values()) {
+    list.sort((a, b) => a.yrMin - b.yrMin);
+    let cur = null;
+    for (const w of list) {
+      if (cur && w.yrMin <= cur.yrMax + 1) {
+        cur.yrMax = Math.max(cur.yrMax, w.yrMax);
+        if (w.tier === 'verified') cur.tier = 'verified';
+      } else { cur = { ...w }; out.push(cur); }
+    }
+  }
+  out.sort((a, b) => ((a.tier === 'verified' ? 0 : 1) - (b.tier === 'verified' ? 0 : 1))
+    || ((b.yrMax - b.yrMin) - (a.yrMax - a.yrMin)) || `${a.make} ${a.model}`.localeCompare(`${b.make} ${b.model}`) || a.yrMin - b.yrMin);
+  return { rows: out.slice(0, limit), more: Math.max(0, out.length - limit) };
+}
+/** parts-none: the own-generation watch (pfWatchHtml) and the donor rows. */
+function pfNoneAskHtml(s, specs, radius) {
+  const own = pfWatchHtml(s);
+  const d = pfDonorWatchList(specs, s);
+  if (!own && !d.rows.length) return '';
+  intentCount('parts-none', 'shown');
+  const rows = d.rows.map(c => `<div class="intent-row"><span class="intent-car">${escapeHtml(`${c.yrMin}–${c.yrMax}`)} ${escapeHtml(c.make)} <strong>${escapeHtml(c.model)}</strong></span>${hasWatchFor(c.make, c.model) ? intentWatchedHtml()
+    : `<button type="button" class="btn btn-line btn-sm pf-donor-watch" data-make="${escapeHtml(c.make)}" data-model="${escapeHtml(c.model)}" data-ymin="${c.yrMin}" data-ymax="${c.yrMax}" aria-label="Watch for a ${escapeHtml(`${c.yrMin}–${c.yrMax} ${c.make} ${c.model}`)}">Watch</button>`}</div>`).join('');
+  const donors = d.rows.length ? `<div class="intent-ask pf-donor-ask"><p class="intent-line">Other donor model${d.rows.length + d.more === 1 ? '' : 's'} for this part, none ${radius ? `within ${radius}&nbsp;mi` : 'in range'} right now. ${intentDeliveryHtml(radius, true)}</p>${rows}${d.more ? `<p class="intent-more">and ${d.more} more donor model${d.more === 1 ? '' : 's'}.</p>` : ''}</div>` : '';
+  return `<div class="pf-none-ask">${own}${donors}</div>`;
 }
 document.getElementById('live-filter-year-min').addEventListener('change', () => {
   // Keep the range sane: from > to snaps "to" up to match.
@@ -11479,7 +11668,7 @@ function pfRunSearch() {
   const nVer = rows.filter(r => r.tier === 'verified').length;
   const nSame = rows.filter(r => r.src === 'same-engine').length;
   if (!rows.length) {
-    out.innerHTML = `<div class="pf-empty">No donor cars for a ${s.year} ${escapeHtml(s.make)} ${escapeHtml(s.model)} ${escapeHtml(pfCat.label.toLowerCase())} within ${radius ? radius + ' mi' : 'range'} right now. Yards rotate stock weekly &mdash; widen the search area, or watch for one below.</div>${pfPlanStart([], s, radius, [], pfChosenFam, 0, specs)}${pfWatchHtml(s)}`;
+    out.innerHTML = `<div class="pf-empty">No donor cars for a ${s.year} ${escapeHtml(s.make)} ${escapeHtml(s.model)} ${escapeHtml(pfCat.label.toLowerCase())} within ${radius ? radius + ' mi' : 'range'} right now. Yards rotate stock weekly &mdash; widen the search area, or watch for one below.</div>${pfPlanStart([], s, radius, [], pfChosenFam, 0, specs)}${pfNoneAskHtml(s, specs, radius)}`;
     pfPlanAfterRender();
     pfRenderTiles(); pfRevealResults();
     return;
