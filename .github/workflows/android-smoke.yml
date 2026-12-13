@@ -24,18 +24,21 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 50
-    # The emulator's own graphics crash under the app's WebView: runs
-    # 49135403129 and 49137399311 (API 35 and 34) all lost the emulator
-    # process 2-40 s after the WebView started drawing, after host-side
-    # "Failed to find ColorBuffer" errors, with plenty of host memory and no
-    # app crash in logcat. Two ways round it, side by side; R8's output is the
-    # same in both, so one clean pass proves the shrunk app runs:
+    # The emulator's host-side graphics hang under the app's WebView: runs
+    # 49135403129, 49137399311 and 49138342619 (API 35 and 34, with and
+    # without Vulkan) all lost the emulator. The guest's log stops ~2 s after
+    # the WebView starts drawing (host-side "Failed to find ColorBuffer" just
+    # before), and the emulator process exits ~60 s later, which is what its
+    # hang watchdog does. Host memory was fine, logcat had no app crash, and
+    # the app's screen was up in ~3 s every time. Ways round it, side by side;
+    # R8's output is the same in all, so one clean pass proves the shrunk app
+    # runs:
     #  - sw-render: this test copy only sets android:hardwareAccelerated=
-    #    "false", so the WebView draws on the CPU and never reaches the
-    #    emulator's GPU path. (A manifest attribute; R8 keeps and renames
-    #    exactly the same code.)
-    #  - no-vulkan: the store APK unchanged, the emulator started without
-    #    Vulkan, the usual way round gfxstream crashes.
+    #    "false", so the WebView draws on the CPU. (A manifest attribute; R8
+    #    keeps and renames exactly the same code.)
+    #  - guest-gpu: the APK as built, rendering done inside Android
+    #    (-gpu guest), so the host renderer is never used.
+    #  - sw-guest: both.
     strategy:
       fail-fast: false
       matrix:
@@ -43,11 +46,15 @@ jobs:
           - variant: sw-render
             api: 35
             sw_render: "true"
-            gpu_flags: ""
-          - variant: no-vulkan
+            gpu: swiftshader_indirect
+          - variant: guest-gpu
             api: 35
             sw_render: "false"
-            gpu_flags: "-feature -Vulkan"
+            gpu: guest
+          - variant: sw-guest
+            api: 35
+            sw_render: "true"
+            gpu: guest
     steps:
       - uses: actions/checkout@v4
 
@@ -82,7 +89,10 @@ jobs:
           printf 'storeFile=%s\nstorePassword=smoketest\nkeyAlias=smoke\nkeyPassword=smoketest\n' \
             "$HOME/yardscout-android/smoke.jks" > ~/yardscout-android/keystore.properties
           chmod +x android/gradlew
-          cd android && ./gradlew assembleRelease --no-daemon
+          cd android
+          # One retry: run 49138342619 lost a build to Maven Central answering
+          # "Could not find" for kotlin-stdlib 2.2.0 that a minute earlier it had.
+          ./gradlew assembleRelease --no-daemon || { echo "build failed; retrying once in 30 s"; sleep 30; ./gradlew assembleRelease --no-daemon; }
           ls -la app/build/outputs/apk/release/
           test -f app/build/outputs/mapping/release/mapping.txt && echo "R8 mapping present: the APK is shrunk"
 
@@ -102,7 +112,7 @@ jobs:
           arch: x86_64
           ram-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot ${{ matrix.gpu_flags }}
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -no-snapshot
           script: node tools/android_smoke.mjs android/app/build/outputs/apk/release/app-release.apk smoke-out
 
       # Why an emulator stopped, if one did: the host's memory and the
