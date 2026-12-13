@@ -5097,3 +5097,35 @@ Merge notes for the hub: both branches touch the web app's main script, in
 different blocks; merge one, rebase the other, rerun both suites; bump the
 service worker cache once at merge. Neither touches the store apps until
 the owner's next "ship".
+
+## 2026-12-13 23:55 UTC hub: Ram engine families fixed; store ratings now visible
+
+1. Accuracy, PARTS_GAPS §33 (commit 0b499c38b).
+   - The Mopar truck engine families named "Ram*". That also matched the
+     Dodge-filed Ram Van/Wagon B-vans, the C/V and the ProMaster City, and
+     put 2500/3500s in the 1500-only 3.7/4.7 families.
+   - They now list the pickup spellings.
+   - On the 12-13 20:21Z scan, 231 lot cars leave families they never
+     had, and none join. Nothing changes for a 1500 or a generic pickup
+     name.
+   - The app's matcher agrees with the scraper on all 1,358 Mopar combos.
+   - All 51 scraper test files pass. It goes live with the first scan after
+     the push, the one starting about 03:23Z on 12-14. A reminder at 05:10Z
+     checks the published interchange.json (task #48).
+2. Store ratings: tools/store_ratings.py, run by asc-status.yml and
+   play-status.yml (commits d09ab9fdf, be76fcd7d). Counts and averages
+   only. Runs 49180168303, 49180170104 and 49180279901 succeeded.
+   - App Store (US, public): 4.2 average from 5 ratings, all on 1.13.5.
+     Written reviews in all storefronts: 1 (5 stars, in the last 30 days).
+   - Google Play: no ratings report in the reports bucket. It holds 27
+     files under stats/, all installs and store_performance, so the
+     account can read statistics and Play has written no ratings file.
+     The reviews API shows 0 written reviews in the last 7 days.
+   - Against that: the daily email counted 7 rating prompts on iPhone and
+     12 on Android in the week to 12-12. The stores decide whether their
+     card appears and never tell the app. Android's ReviewPlugin does
+     call launchReviewFlow after requestReviewFlow.
+   - Next (hub): a ratings line in the daily email, so the trend shows
+     without a dispatch (store-subscribers.yml JSON plus one line in
+     ops_monitor). The owner can see Play's own rating count in Play
+     Console.
