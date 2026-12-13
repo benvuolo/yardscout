@@ -7769,6 +7769,54 @@ function yardChainName(location) {
   return i > 0 ? location.slice(0, i) : location;
 }
 
+/* ---------- "LKQ <city>" finds Pick Your Part (seo/answer-pages-1213) ----------
+ * LKQ's stores are named "Pick Your Part - <town>" here, but people type
+ * "LKQ <town>": a coverage request on 2026-12-13 asked for "Lkq Wichita
+ * kansas", a yard we already list. So the yard-name searches (the Yards tab
+ * search box and the request-a-yard "already tracked?" check) also match
+ * "lkq" for those yards, and a yard's full state name ("kansas" for KS).
+ * The Yards tab search matches every typed word, in any order, and when no
+ * yard inside the distance matches, it names the tracked yards farther out
+ * that do (as the request form already does) instead of only "No yards
+ * match". Only matching changes: yard names, watches and alerts keep the
+ * data name (CLAUDE.md rule 6). Used by getYardsView, renderYards and
+ * coveredYardMatches. */
+const YARD_STATE_FULL = (() => {
+  const o = {};
+  ('AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvania|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming|DC District of Columbia|AB Alberta|BC British Columbia|MB Manitoba|ON Ontario|QC Quebec|SK Saskatchewan')
+    .split('|').forEach(s => { o[s.slice(0, 2)] = s.slice(3); });
+  return o;
+})();
+/** Extra words a yard answers to in a name search ('' when none). */
+function yardSearchAliases(location, state) {
+  return [/^pick your part\s*-/i.test(String(location || '').trim()) ? 'lkq' : '', YARD_STATE_FULL[state] || '']
+    .filter(Boolean).join(' ').toLowerCase();
+}
+/** Yards tab search: the whole text, or every word of it, in the yard's name,
+ *  city, state or aliases. q is already trimmed and lower-cased. */
+function yardTextMatches(y, q) {
+  const hay = [y.location, y.city, y.state, yardSearchAliases(y.location, y.state)].join(' ').toLowerCase();
+  if (hay.includes(q)) return true;
+  const w = q.split(/[^a-z0-9]+/).filter(Boolean);
+  return w.length > 1 && w.every(t => hay.includes(t));
+}
+/** "No yards match" for the Yards tab, naming matching yards outside the
+ *  distance (nearest first, at most 5) with a button to see their cars. */
+function yardsNoMatchHtml(view) {
+  const q = (document.getElementById('yards-search').value || '').trim().toLowerCase();
+  const chain = document.getElementById('yards-filter-chain').value;
+  const state = document.getElementById('yards-filter-state').value;
+  const inRange = new Set(view.inRange);
+  const far = q ? view.yards.filter(y => !inRange.has(y) && yardTextMatches(y, q)
+    && (!chain || yardChainName(y.location) === chain) && (!state || y.state === state)).slice(0, 5) : [];
+  const r = effectiveRadiusMi();
+  return '<div class="empty-state" style="grid-column:1/-1;"><h3>No yards match</h3>' + (far.length
+    ? `<p>Not within your ${r ? r + ' mi ' : ''}distance, but we track ${far.length === 1 ? 'it' : 'these'}:</p><ul class="yr-covered-list">${far.map(y =>
+      `<li><strong>${escapeHtml(y.location)}</strong>${y.city || y.state ? ', ' + escapeHtml([y.city, y.state].filter(Boolean).join(', ')) : ''}${y.dist != null ? ` &mdash; ${Math.round(y.dist).toLocaleString()} mi` : ''}. <button type="button" class="pfc-ask yr-view" data-loc="${escapeHtml(y.location)}">See its cars</button></li>`).join('')}</ul>`
+    : '<p>Try a different name, or clear the chain/state filters above.</p>') + '</div>';
+}
+/* ---------- end "LKQ <city>" ---------- */
+
 /** One source of truth for "the yards you're looking at": distance-sorted
  *  directory, radius cap, then this tab's chain/state/text filters. The yard
  *  grid, the part type-ahead, and the cross-yard price compare all read the
@@ -7793,7 +7841,7 @@ function getYardsView() {
   let shown = inRange;
   if (chain) shown = shown.filter(y => yardChainName(y.location) === chain);
   if (state) shown = shown.filter(y => y.state === state);
-  if (q) shown = shown.filter(y => (y.location + ' ' + y.city + ' ' + y.state).toLowerCase().includes(q));
+  if (q) shown = shown.filter(y => yardTextMatches(y, q));   // "LKQ <city>" block above
   return { yards, allCount, radius, inRange, shown, filtered: !!(chain || state || q) };
 }
 
@@ -7930,7 +7978,8 @@ function renderYards() {
         setRadius('');
       });
     } else {
-      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;"><h3>No yards match</h3><p>Try a different name, or clear the chain/state filters above.</p></div>';
+      grid.innerHTML = yardsNoMatchHtml(view);   // "LKQ <city>" block: names matching yards farther out
+      grid.querySelectorAll('.yr-view').forEach(b => b.addEventListener('click', () => viewYardInLive(b.dataset.loc)));
     }
     return;
   }
@@ -8923,7 +8972,7 @@ function coveredYardMatches(name, where) {
   const out = [];
   m.yards.forEach((y, i) => {
     if (!y[0] || !(m.yardCount[i] > 0) || yardDormant(y[0])) return;
-    const have = new Set([...yrWords(y[0]), ...yrWords(y[1]), ...yrWords(y[2])]);
+    const have = new Set([...yrWords(y[0]), ...yrWords(y[1]), ...yrWords(y[2]), ...yrWords(yardSearchAliases(y[0], y[2]))]);   // "LKQ <city>" block
     const nameHit = nameW.every(t => have.has(t))
       || (nameW.join('').length >= 5 && yrWords(y[0]).join('').includes(nameW.join('')));
     if (!nameHit || !cityW.every(t => have.has(t))) return;
