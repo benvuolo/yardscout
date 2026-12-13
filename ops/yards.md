@@ -1144,3 +1144,18 @@ of the 14 yard companies; the owner offered to look for an address.
 Address supplied by the owner on 11-24. Draft id `r2188196380699157980`.
 Still refused at 19:52 UTC. If they answer with a pace, set
 `VINPLUS_MIN_HOURS` / `VINPLUS_YARDS_PER_SCAN` to it (`ops/data.md`).
+
+## 2026-12-13 17:05 UTC (hub) Two lists stopped moving on the yards' side; nothing to change in the readers
+
+- **Meeks Pic-N-Pull, Martinsville** (`meeks`): read every scan, 905 cars,
+  the same set for 68 scans since 2026-12-01 09:37 UTC. One read of their page
+  today: its stamp says "Updated: 12/13/26 1:30 am", but the newest set-out
+  date in its 905 rows is 2026-11-30. So the page is rebuilt nightly while the
+  list itself has not taken a car since 11-30. The app already shows "List
+  unchanged since". For this workstream to decide: a short note to the yard
+  (published address only, CLAUDE.md email rule) asking whether the inventory
+  page is still kept, if it is still flat on ~12-17.
+- **Pick-n-Pull (all 48)**: frozen since 2026-12-10 11:24 UTC. Their own Check
+  Inventory page calls the same `www.picknpull.com/api/vehicle/search` and gets
+  the same 1,071 cars (SLC, 25 mi), newest 2026-12-09, so it is their feed, not
+  our reader (details in `ops/hub.md`, 2026-12-13 ~16:25 UTC).
