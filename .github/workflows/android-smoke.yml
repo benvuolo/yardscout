@@ -24,6 +24,14 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    # Two Android versions side by side. R8's output is the same on both, so
+    # one clean pass proves the shrunk app runs. Two copies also mean one
+    # emulator failing (run 49135403129: the emulator itself went away 40 s
+    # after the app opened) does not leave the question open.
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 34]
     steps:
       - uses: actions/checkout@v4
 
@@ -64,19 +72,35 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run it on an emulator
+      - name: Run it on an emulator (Android API ${{ matrix.api }})
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
+          ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: node tools/android_smoke.mjs android/app/build/outputs/apk/release/app-release.apk smoke-out
 
+      # Why an emulator stopped, if one did: the host's memory and the
+      # kernel's out-of-memory record, and the emulator's own crash reports.
+      - name: Host diagnostics
+        if: always()
+        run: |
+          mkdir -p smoke-out
+          {
+            echo "== free -m"; free -m
+            echo "== df -h /"; df -h /
+            echo "== kernel log (memory, kills, emulator)"
+            sudo dmesg -T 2>/dev/null | grep -iE "out of memory|oom|killed process|qemu|emulator|segfault" | tail -n 40 || true
+            echo "== emulator crash reports"; ls -la /tmp/android-runner 2>/dev/null || echo "none"
+          } | tee smoke-out/host.txt
+          cp -r /tmp/android-runner smoke-out/emulator-crash 2>/dev/null || true
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-smoke
+          name: android-smoke-api${{ matrix.api }}
           path: smoke-out/
           if-no-files-found: warn

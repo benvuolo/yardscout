@@ -24,8 +24,8 @@
  * row to the live database). Writes results.json, logcat.txt and screen.png
  * to <out-dir>. Exit 1 on any failure.
  */
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [apk, out = 'smoke-out'] = process.argv.slice(2);
@@ -39,17 +39,38 @@ const NOT_THERE = /not implemented|unimplemented|no such method|method not found
 
 mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 64 << 20 });
+// stderr is kept in the thrown error, not printed: a stopped emulator would
+// otherwise fill the log with "device offline".
+const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
 const fails = [];
 const notes = [];
 const results = {};
 const fail = (m) => { fails.push(m); console.log('FAIL ' + m); };
 const ok = (m) => console.log('ok   ' + m);
 
+// The log is streamed to logcat.txt as it happens, so it survives the
+// emulator itself stopping (run 49135403129: the emulator went away 40 s
+// after the app opened, and the log went with it).
+const LOGCAT = join(out, 'logcat.txt');
+let logcatProc = null;
+let logcatFd = null;
+function startLogcat() {
+  logcatFd = openSync(LOGCAT, 'w');
+  logcatProc = spawn('adb', ['logcat', '-v', 'time'], { stdio: ['ignore', logcatFd, logcatFd] });
+  logcatProc.on('error', (e) => notes.push('logcat stream: ' + e.message));
+}
+
 function finish() {
+  let emulatorUp = true;
+  try { emulatorUp = adb('get-state').trim() === 'device'; } catch { emulatorUp = false; }
+  if (!emulatorUp) fail('the emulator itself stopped during the test (the emulator, not the app; see the host diagnostics step)');
+  if (logcatProc) { try { logcatProc.kill(); } catch { /* gone */ } }
+  if (logcatFd !== null) { try { closeSync(logcatFd); } catch { /* closed */ } }
   let log = '';
-  try { log = adb('logcat', '-d', '-v', 'time'); } catch (e) { notes.push('logcat: ' + e.message); }
-  writeFileSync(join(out, 'logcat.txt'), log);
+  try { log = readFileSync(LOGCAT, 'utf8'); } catch (e) { notes.push('logcat: ' + e.message); }
+  if (!log && emulatorUp) {
+    try { log = adb('logcat', '-d', '-v', 'time'); writeFileSync(LOGCAT, log); } catch (e) { notes.push('logcat dump: ' + e.message); }
+  }
   // A crash, or something R8 removed that a library looks up by name.
   const ours = /io\.yardscout|com\.benvuolo|getcapacitor|billingclient|com\.android\.billingclient|firebase|com\.google\.android\.play/i;
   const lines = log.split('\n');
@@ -64,12 +85,14 @@ function finish() {
       else notes.push('logcat (not ours): ' + l.trim());
     }
   });
-  try {
-    if (!adb('shell', 'pidof', PKG).trim()) fail('the app is no longer running at the end');
-  } catch { fail('the app is no longer running at the end'); }
-  try {
-    writeFileSync(join(out, 'screen.png'), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64 << 20 }));
-  } catch (e) { notes.push('screenshot: ' + e.message); }
+  if (emulatorUp) {
+    try {
+      if (!adb('shell', 'pidof', PKG).trim()) fail('the app is no longer running at the end');
+    } catch { fail('the app is no longer running at the end'); }
+    try {
+      writeFileSync(join(out, 'screen.png'), execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64 << 20 }));
+    } catch (e) { notes.push('screenshot: ' + e.message); }
+  }
   writeFileSync(join(out, 'results.json'), JSON.stringify({ fails, notes, results }, null, 2));
   notes.forEach((n) => console.log('note ' + n));
   console.log(fails.length ? `\n${fails.length} failure(s)` : '\nALL PASS');
@@ -81,6 +104,7 @@ adb('install', '-r', apk);
 ok('installed ' + apk);
 adb('shell', 'settings', 'put', 'system', 'firebase.test.lab', 'true');
 adb('logcat', '-c');
+startLogcat();
 adb('shell', 'am', 'start', '-W', '-n', `${PKG}/${ACTIVITY}`);
 let pid = '';
 for (let i = 0; i < 30 && !pid; i++) {
@@ -90,27 +114,21 @@ for (let i = 0; i < 30 && !pid; i++) {
 if (!pid) { fail('the app is not running after launch'); finish(); }
 ok('running, pid ' + pid);
 
-// 2. Attach to its WebView (debugging is on in this test build only).
-adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${pid}`);
-let target = null;
-for (let i = 0; i < 60 && !target; i++) {
-  try {
-    const list = await (await fetch('http://127.0.0.1:9222/json')).json();
-    target = list.find((t) => t.type === 'page' && t.webSocketDebuggerUrl) || null;
-  } catch { /* socket not open yet */ }
-  if (!target) await sleep(1000);
-}
-if (!target) { fail('no WebView to attach to (is WebView debugging on in this build?)'); finish(); }
-ok('attached to ' + target.url);
-
-const ws = new WebSocket(target.webSocketDebuggerUrl);
-await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('devtools socket failed')); });
+// 2. Attach to its WebView (debugging is on in this test build only). The
+// connection can close under us (a reload, or the page moving to a new
+// renderer); then it is opened again, the app's process looked up afresh,
+// and the call retried. Every call has a time limit, so nothing waits
+// forever (run 49135403129 hung on a closed connection and showed nothing).
+let ws = null;
+let wsClosed = 'not connected';
 let seq = 0;
+let reconnects = 0;
+let forwardedPid = '';
 const pending = new Map();
 const jsErrors = [];
-ws.onmessage = (ev) => {
+function onMessage(ev) {
   const m = JSON.parse(ev.data);
-  if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); return; }
+  if (m.id && pending.has(m.id)) { const f = pending.get(m.id); pending.delete(m.id); f(m); return; }
   if (m.method === 'Runtime.exceptionThrown') {
     const d = m.params.exceptionDetails;
     jsErrors.push((d.exception && d.exception.description) || d.text);
@@ -118,26 +136,126 @@ ws.onmessage = (ev) => {
   if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
     jsErrors.push('console.error: ' + m.params.args.map((a) => (a.value !== undefined ? a.value : a.description)).join(' '));
   }
-};
-const send = (method, params = {}) => new Promise((r) => { const id = ++seq; pending.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
-const js = async (expression) => {
-  const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-  if (r.error) throw new Error(r.error.message);
+}
+function dropPending(why) {
+  for (const f of pending.values()) f({ error: { message: why } });
+  pending.clear();
+}
+async function connect() {
+  const deadline = Date.now() + 120000;
+  while (Date.now() < deadline) {
+    let now = '';
+    try { now = adb('shell', 'pidof', PKG).trim(); } catch { /* not running */ }
+    if (now && now !== forwardedPid) {
+      if (forwardedPid) notes.push(`the app's process changed: ${forwardedPid} -> ${now}`);
+      try { adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${now}`); forwardedPid = now; } catch { /* retry */ }
+    }
+    let target = null;
+    if (forwardedPid) {
+      try {
+        const list = await (await fetch('http://127.0.0.1:9222/json', { signal: AbortSignal.timeout(5000) })).json();
+        target = list.find((t) => t.type === 'page' && t.webSocketDebuggerUrl) || null;
+      } catch { /* socket not open yet */ }
+    }
+    if (target) {
+      const s = new WebSocket(target.webSocketDebuggerUrl);
+      const opened = await new Promise((res) => {
+        s.onopen = () => res(true);
+        s.onerror = () => res(false);
+        setTimeout(() => res(false), 10000);
+      });
+      if (opened) {
+        ws = s;
+        wsClosed = null;
+        s.onmessage = onMessage;
+        s.onclose = (ev) => {
+          if (ws !== s) return;
+          wsClosed = `devtools connection closed (code ${ev.code})`;
+          dropPending(wsClosed);
+        };
+        const en = await send('Runtime.enable', {}, 15000);
+        if (!en.error) return target.url;
+      }
+      try { s.close(); } catch { /* already closed */ }
+    }
+    await sleep(1000);
+  }
+  return null;
+}
+function send(method, params = {}, ms = 90000) {
+  return new Promise((r) => {
+    if (wsClosed || !ws) { r({ error: { message: wsClosed || 'not connected' } }); return; }
+    const id = ++seq;
+    const timer = setTimeout(() => {
+      if (pending.has(id)) { pending.delete(id); r({ error: { message: `${method}: no answer in ${ms} ms` } }); }
+    }, ms);
+    pending.set(id, (m) => { clearTimeout(timer); r(m); });
+    try { ws.send(JSON.stringify({ id, method, params })); } catch (e) { pending.delete(id); clearTimeout(timer); r({ error: { message: e.message } }); }
+  });
+}
+// One evaluation. A closed connection or a page that reloaded mid-call comes
+// back as { again } so the caller can wait for the shell and retry.
+const RELOADED = /context was destroyed|navigated or closed|Cannot find context/i;
+async function evalOnce(expression, ms) {
+  const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, ms);
+  if (r.error) return (wsClosed || RELOADED.test(r.error.message)) ? { again: r.error.message } : { error: r.error.message };
   if (r.result.exceptionDetails) {
     const d = r.result.exceptionDetails;
-    throw new Error((d.exception && d.exception.description) || d.text);
+    return { error: (d.exception && d.exception.description) || d.text };
   }
-  return r.result.result.value;
-};
-await send('Runtime.enable');
-
-let ready = false;
-for (let i = 0; i < 60 && !ready; i++) {
-  try { ready = await js(`!!(window.Capacitor && document.readyState === 'complete' && typeof renderLive === 'function')`); } catch { /* reloading */ }
-  if (!ready) await sleep(1000);
+  return { value: r.result.result.value };
 }
-if (!ready) { fail('the web shell did not finish loading'); finish(); }
-ok('web shell loaded');
+async function reattach() {
+  reconnects++;
+  notes.push(`reconnect ${reconnects}: ${wsClosed}`);
+  if (reconnects > 5) throw new Error('the WebView kept closing the devtools connection (' + wsClosed + ')');
+  if (!(await connect())) throw new Error('could not reconnect to the WebView (' + wsClosed + ')');
+}
+const READY = `!!(window.Capacitor && document.readyState === 'complete' && typeof renderLive === 'function')`;
+async function waitReady(ms = 300000) {
+  const deadline = Date.now() + ms;
+  while (Date.now() < deadline) {
+    if (wsClosed) await reattach();
+    const r = await evalOnce(READY, 15000);
+    if (r.value) return true;
+    if (r.error || r.again) results.lastReadyError = r.error || r.again;
+    await sleep(1000);
+  }
+  return false;
+}
+async function js(expression, ms = 90000) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (wsClosed) await reattach();
+    const r = await evalOnce(expression, ms);
+    if (r.error) throw new Error(r.error);
+    if (!r.again) return r.value;
+    // The page went away mid-call: attach again if needed, wait for the
+    // shell to load, and ask again. Noted, so a reload is never silent.
+    notes.push('the page reloaded or closed during a check: ' + r.again);
+    if (wsClosed) await reattach();
+    if (!(await waitReady())) throw new Error('the web shell did not load again (' + (results.lastReadyError || 'no answer') + ')');
+  }
+  throw new Error('the WebView kept closing the devtools connection');
+}
+
+try {
+  const url = await connect();
+  if (!url) { fail('no WebView to attach to (is WebView debugging on in this build?)'); finish(); }
+  ok('attached to ' + url);
+
+  if (!(await waitReady())) { fail('the web shell did not finish loading (' + (results.lastReadyError || 'no answer') + ')'); finish(); }
+  ok('web shell loaded');
+  await checks();
+} catch (e) {
+  fail('the check stopped: ' + e.message);
+}
+results.reconnects = reconnects;
+results.jsErrors = jsErrors;
+if (jsErrors.length) notes.push(`${jsErrors.length} JavaScript error(s) while attached: ` + jsErrors.slice(0, 5).join(' | '));
+try { if (ws) ws.close(); } catch { /* closed */ }
+finish();
+
+async function checks() {
 
 // 3. Every plugin the app uses, called the way the app calls it.
 try {
@@ -159,10 +277,10 @@ try {
     calls['StatusBar.getInfo'] = await t(() => P.StatusBar.getInfo());
     return { platform: C.getPlatform(), productId: id,
       available: Object.fromEntries(${JSON.stringify(PLUGINS)}.map((n) => [n, C.isPluginAvailable(n)])), calls };
-  })()`);
+  })()`, 300000);   // nine calls of up to 25 s each, with room to spare
 } catch (e) {
   fail('plugin calls threw: ' + e.message);
-  finish();
+  return;
 }
 const p = results.plugins;
 if (p.platform !== 'android') fail('platform is ' + p.platform);
@@ -196,8 +314,4 @@ if (cards) ok(`${cards} car cards for ${ZIP}`); else fail(`no car cards for ${ZI
 results.cards = cards;
 try { await js(`(() => { const g = document.getElementById('live-grid'); if (g) g.scrollIntoView(); return true; })()`); } catch { /* cosmetic */ }
 await sleep(2000);
-
-results.jsErrors = jsErrors;
-if (jsErrors.length) notes.push(`${jsErrors.length} JavaScript error(s) while attached: ` + jsErrors.slice(0, 5).join(' | '));
-ws.close();
-finish();
+}
