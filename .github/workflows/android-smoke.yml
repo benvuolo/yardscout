@@ -24,37 +24,31 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 50
-    # The emulator's host-side graphics hang under the app's WebView: runs
-    # 49135403129, 49137399311 and 49138342619 (API 35 and 34, with and
-    # without Vulkan) all lost the emulator. The guest's log stops ~2 s after
-    # the WebView starts drawing (host-side "Failed to find ColorBuffer" just
-    # before), and the emulator process exits ~60 s later, which is what its
-    # hang watchdog does. Host memory was fine, logcat had no app crash, and
-    # the app's screen was up in ~3 s every time. Ways round it, side by side;
-    # R8's output is the same in all, so one clean pass proves the shrunk app
-    # runs:
+    # The emulator's default software GPU (gfxstream + SwiftShader) hangs
+    # under the app's WebView: runs 49135403129, 49137399311 and 49138342619
+    # (API 35 and 34, with and without Vulkan) all lost the emulator ~60 s
+    # after the WebView started drawing (its hang watchdog). Run 49139389753
+    # found two set-ups that hold, kept here side by side (R8's output is the
+    # same in both):
+    #  - guest-gpu: the APK as built; -gpu guest, which this system image
+    #    turns into the lavapipe renderer.
     #  - sw-render: this test copy only sets android:hardwareAccelerated=
-    #    "false", so the WebView draws on the CPU. (A manifest attribute; R8
-    #    keeps and renames exactly the same code.)
-    #  - guest-gpu: the APK as built, rendering done inside Android
-    #    (-gpu guest), so the host renderer is never used.
-    #  - sw-guest: both.
+    #    "false", so the WebView draws on the CPU, on the default GPU mode.
+    #    (A manifest attribute; R8 keeps and renames exactly the same code.)
+    # Both reached every plugin call in 49139389753, and both showed the R8
+    # bug that run found (permission calls answering nothing).
     strategy:
       fail-fast: false
       matrix:
         include:
-          - variant: sw-render
-            api: 35
-            sw_render: "true"
-            gpu: swiftshader_indirect
           - variant: guest-gpu
             api: 35
             sw_render: "false"
             gpu: guest
-          - variant: sw-guest
+          - variant: sw-render
             api: 35
             sw_render: "true"
-            gpu: guest
+            gpu: swiftshader_indirect
     steps:
       - uses: actions/checkout@v4
 

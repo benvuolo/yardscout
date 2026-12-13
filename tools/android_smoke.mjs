@@ -19,6 +19,10 @@
  *     method or no answer is a failure.
  *  4. The Firebase Test Lab setting is on, so AppEnv must answer
  *     testDevice: true, and nothing the app does here is counted.
+ *  5. Permissions (granted with adb first, so no dialog): PushNotifications
+ *     and Geolocation check and request must answer "granted", and a
+ *     location must come back. In 1.13.7 build 50 R8 had removed Capacitor's
+ *     permission code and checkPermissions answered nothing.
  *
  * Nothing is purchased and push is not registered (that would add a device
  * row to the live database). Writes results.json, logcat.txt and screen.png
@@ -103,6 +107,12 @@ function finish() {
 adb('install', '-r', apk);
 ok('installed ' + apk);
 adb('shell', 'settings', 'put', 'system', 'firebase.test.lab', 'true');
+// Grant what a person would allow, so the permission calls answer without a
+// dialog, and give the emulator a GPS fix (San Jose, by the test ZIP).
+for (const perm of ['android.permission.POST_NOTIFICATIONS', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION']) {
+  try { adb('shell', 'pm', 'grant', PKG, perm); } catch (e) { notes.push(`pm grant ${perm}: ${e.message.split('\n')[0]}`); }
+}
+try { adb('emu', 'geo', 'fix', '-121.886', '37.338'); } catch (e) { notes.push('geo fix: ' + e.message.split('\n')[0]); }
 adb('logcat', '-c');
 startLogcat();
 adb('shell', 'am', 'start', '-W', '-n', `${PKG}/${ACTIVITY}`);
@@ -272,8 +282,13 @@ try {
     calls['Purchases.isEntitled'] = await t(() => P.Purchases.isEntitled({ productId: id }));
     calls['Purchases.getPurchaseToken'] = await t(() => P.Purchases.getPurchaseToken({ productId: id }));
     calls['Review.requestReview'] = await t(() => P.Review.requestReview());
+    // Permissions were granted with adb before launch, so these answer
+    // without a dialog, through the same code that asks a real person.
     calls['PushNotifications.checkPermissions'] = await t(() => P.PushNotifications.checkPermissions());
+    calls['PushNotifications.requestPermissions'] = await t(() => P.PushNotifications.requestPermissions());
     calls['Geolocation.checkPermissions'] = await t(() => P.Geolocation.checkPermissions());
+    calls['Geolocation.requestPermissions'] = await t(() => P.Geolocation.requestPermissions());
+    calls['Geolocation.getCurrentPosition'] = await t(() => P.Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 20000, maximumAge: 0 }));
     calls['StatusBar.getInfo'] = await t(() => P.StatusBar.getInfo());
     return { platform: C.getPlatform(), productId: id,
       available: Object.fromEntries(${JSON.stringify(PLUGINS)}.map((n) => [n, C.isPluginAvailable(n)])), calls };
@@ -287,12 +302,28 @@ if (p.platform !== 'android') fail('platform is ' + p.platform);
 if (!p.productId) fail('IAP_PRODUCT_ID not found in the shell');
 for (const n of PLUGINS) { if (p.available[n]) ok(`plugin ${n} registered`); else fail(`plugin ${n} not registered`); }
 for (const [name, r] of Object.entries(p.calls)) {
-  const said = r.ok ? JSON.stringify(r.v) : `${r.code} ${r.e}${r.data ? ' ' + JSON.stringify(r.data) : ''}`;
+  // A call that resolves with no value comes back without "v".
+  const said = r.ok ? (r.v === undefined ? '(nothing)' : JSON.stringify(r.v)) : `${r.code} ${r.e}${r.data ? ' ' + JSON.stringify(r.data) : ''}`;
   if (!r.ok && (r.code === 'TIMEOUT' || r.code === 'UNIMPLEMENTED' || NOT_THERE.test(r.e))) fail(`${name}: ${said}`);
-  else ok(`${name} answered: ${said.slice(0, 200)}`);
+  else ok(`${name} answered: ${String(said).slice(0, 200)}`);
 }
 const env = p.calls['AppEnv.testDevice'];
 if (!(env.ok && env.v && env.v.testDevice === true)) fail('AppEnv.testDevice did not say true on a Test Lab phone');
+// Permissions, granted before launch. An empty answer means Capacitor could
+// not read the plugin's @CapacitorPlugin permission list: R8 removed it in
+// 1.13.7 build 50 (alerts and "Near me" could not ask for permission).
+const perm = (name, key) => {
+  const r = p.calls[name];
+  if (!(r.ok && r.v && r.v[key] === 'granted')) fail(`${name} should answer ${key}: granted, answered ${r.ok ? (r.v === undefined ? 'nothing' : JSON.stringify(r.v)) : r.e}`);
+};
+perm('PushNotifications.checkPermissions', 'receive');
+perm('PushNotifications.requestPermissions', 'receive');
+perm('Geolocation.checkPermissions', 'location');
+perm('Geolocation.requestPermissions', 'location');
+const pos = p.calls['Geolocation.getCurrentPosition'];
+if (pos.ok && pos.v && pos.v.coords && typeof pos.v.coords.latitude === 'number') {
+  ok(`a location came back: ${pos.v.coords.latitude.toFixed(3)}, ${pos.v.coords.longitude.toFixed(3)}`);
+} else fail('Geolocation.getCurrentPosition gave no location: ' + (pos.ok ? JSON.stringify(pos.v) : pos.e));
 const info = p.calls['App.getInfo'];
 if (info.ok) results.version = `${info.v.version} (${info.v.build})`;
 
