@@ -7170,8 +7170,12 @@ function carSearchNoneHtml(q, r) {
     return plain;
   }
   const m = intentMatch(idx, q);
-  if (!m.rows.length) return plain;
-  _intentRows = m.rows.map(e => ({ make: e.make, model: e.model || '' }));
+  // A car that IS in range is never offered as "none here" (text cut back to
+  // "forester" from "forester xt" when Foresters are near but no XT).
+  const local = carSearchIndex();
+  const away = m.rows.filter(e => !carSearchFind(local, e.make, e.model));
+  if (!away.length) return plain;
+  _intentRows = away.map(e => ({ make: e.make, model: e.model || '' }));
   const one = _intentRows.length === 1 ? _intentRows[0] : null;
   const head = one
     ? `No <strong>${escapeHtml(intentCarLabel(one))}</strong> ${r ? `within ${r}&nbsp;mi` : 'near you'} right now.`

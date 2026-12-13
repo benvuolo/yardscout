@@ -161,6 +161,12 @@ try {
     const g = await page.evaluate(() => ({ ask: !!document.querySelector('#car-search-suggest .cs-intent'), text: document.getElementById('car-search-suggest').innerText.replace(/\s+/g, ' ') }));
     ok(!g.ask && /No car called .zzqxvw. within 50 mi right now/.test(g.text), 'the old message, no offer', g);
     ok(!(await sent(page)).some((e) => e.startsWith('intent-ask/')), 'nothing counted', await sent(page));
+    // A car that is in range is never offered as "none here": "civic zzqx"
+    // cut back to "civic" finds Civics near 95112.
+    const near = await page.evaluate(() => carSearchIndex().some((e) => e.make === 'Honda' && e.model === 'Civic'));
+    await typeSearch(page, 'civic zzqx');
+    const cz = await page.evaluate(() => ({ ask: !!document.querySelector('#car-search-suggest .cs-intent'), text: document.getElementById('car-search-suggest').innerText.replace(/\s+/g, ' ') }));
+    ok(near && !cz.ask && /No car called/.test(cz.text), 'a car in range, cut back to from the text: no "none here" offer', cz);
 
     console.log('3. intentMatch (pure)');
     const m = await page.evaluate(() => {
