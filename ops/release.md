@@ -650,3 +650,18 @@ package*.json`: build.gradle and project.pbxproj bumps only).
   each end with the right result (the last in ~2 min, exit 1, files
   written). Workflow: API 35 and API 34 side by side, 4 GB emulators, host
   memory / kernel OOM log / emulator crash reports kept. Run 49137399311.
+- Run 49137399311: both emulators died again, and this time the check said
+  so and kept the evidence. API 34: app installed, running (pid 2463),
+  MainActivity displayed in 3.4 s, WebView renderer started (WebView 113);
+  host-side "Failed to find ColorBuffer: 62 / Failed to bind to texture:
+  invalid color buffer" as it started drawing; logcat (streamed) ends 2 s
+  later, emulator gone. API 35: attached, web shell loaded 4 s after launch,
+  emulator gone right after (logcat ends 17:02:50). Host: 11 GB free, no
+  OOM kill in the kernel log, disk 78 GB free. No FATAL, no missing class
+  or method in either logcat. An app cannot take down the emulator process;
+  the emulator's software GPU path (gfxstream + SwiftShader Vulkan, emulator
+  37.3.10) can. Not an app result either way.
+- 20b86c5cb: two ways round it, both API 35. sw-render: this test copy only
+  sets android:hardwareAccelerated="false" (WebView draws on the CPU; a
+  manifest attribute, so R8 keeps and renames the same code). no-vulkan:
+  the store APK as built, emulator with -feature -Vulkan. Run 49138342619.
