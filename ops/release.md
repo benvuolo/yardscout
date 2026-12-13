@@ -756,3 +756,30 @@ package*.json`: build.gradle and project.pbxproj bumps only).
 - After it is live: watch the `push-enabled` and `gps-used` counts in the
   usage stats for a few days (both need the permission code build 50 lost;
   only the internal track had build 50).
+
+## Android production: emulator test first, staged rollout (owner 2026-12-13: "Yes, do what you think")
+
+- `release-android.yml`, `track=production`: job `emulator-test` calls
+  `android-smoke.yml` (guest-gpu set-up) on `github.sha`; `build-upload`
+  then checks out that same commit and runs only if the test passed. No
+  pass, no upload. `skip_emulator_test` + `skip_reason`: the owner's
+  explicit say-so only (an emulator outage); the run summary shows it.
+- `rollout` input, default 20: the upload goes to that percent of users
+  (status inProgress, userFraction). 100 = everyone at once, as before.
+  docs/app-version.json keeps a staged release under `android.pending`; the
+  in-app update card is not shown for it.
+- `play-rollout.yml` (tools/play_rollout.py, offline tests
+  tools/test_play_rollout.py, 39 pass): show / raise / complete / halt /
+  resume. Complete sets `android.latest` (the 48 h review wait counts from
+  the upload). Routine: next day, look at play-status, the daily email and
+  the usage stats, then complete. Halt is always allowed.
+- The emulator test's build reads the data files from GitHub Pages
+  (benvuolo.github.io/yardscout/) instead of yardscout.io, because the
+  zone's bot check answers GitHub's runners "403, cf-mitigated: challenge"
+  at random (run 49140511250 lost its car list to it). Store builds are
+  unchanged.
+- Not testable without a release: the production path of
+  `release-android.yml` (it needs a "ship"). Checked: actionlint 1.7.12 on
+  all three workflows (it validates the call's inputs), the rollout tool's
+  offline tests, the data-address swap on a stand-in file, and a manual
+  `android-smoke.yml` run plus `play-rollout.yml action=show` (below).

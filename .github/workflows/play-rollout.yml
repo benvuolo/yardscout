@@ -1,0 +1,78 @@
+# Move a staged Android release on Google Play production (2026-12-13).
+# release-android.yml uploads production releases to a share of users first
+# (default 20%); this raises the share, completes it (everyone), halts it, or
+# resumes it, and keeps docs/app-version.json in step (the in-app "Update
+# available" banner waits until a release reaches everyone).
+#
+#   show       read-only: what the production track holds
+#   raise      percent = the new share (more than now, less than 100)
+#   complete   everyone (give version_code to be sure which release)
+#   halt       no new installs of it; phones that have it keep it
+#   resume     a halted release goes on (percent optional)
+#
+# Raise and complete are for a release the owner said "ship" to; halt is
+# always allowed. Script and offline test: tools/play_rollout.py,
+# tools/test_play_rollout.py.
+name: Play rollout
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "show, raise, complete, halt or resume"
+        type: choice
+        options: [show, raise, complete, halt, resume]
+        default: show
+      percent:
+        description: "raise / resume: the share of users, in percent (1-99)"
+        default: ""
+      version_code:
+        description: "Optional: the staged release's versionCode, to be sure which one"
+        default: ""
+
+permissions:
+  contents: write
+
+# Never at the same time as a release upload.
+concurrency:
+  group: release-android
+  cancel-in-progress: false
+
+jobs:
+  rollout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - run: pip install -q google-auth requests
+
+      - name: Rollout tool check
+        run: python3 tools/test_play_rollout.py
+
+      - name: Play production (${{ inputs.action }})
+        env:
+          SA_RAW: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          ACTION: ${{ inputs.action }}
+          PERCENT: ${{ inputs.percent }}
+          CODE: ${{ inputs.version_code }}
+        run: python3 tools/play_rollout.py "$ACTION" --percent "$PERCENT" --code "$CODE"
+
+      - name: Commit docs/app-version.json
+        if: ${{ inputs.action != 'show' }}
+        env:
+          ACTION: ${{ inputs.action }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- docs/app-version.json; then echo "docs/app-version.json unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/app-version.json
+          git commit -m "chore(release): Android rollout $ACTION (docs/app-version.json)"
+          for attempt in 1 2 3 4; do
+            git -c rebase.autoStash=true pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 10
+          done
+          echo "::error::could not push docs/app-version.json"; exit 1

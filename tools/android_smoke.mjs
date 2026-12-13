@@ -24,9 +24,11 @@
  *     location must come back. In 1.13.7 build 50 R8 had removed Capacitor's
  *     permission code and checkPermissions answered nothing.
  *
- * results.json also lists every request to yardscout.io the WebView made
- * while attached (status, or the error), and when no cars show, what a fetch
- * from inside the page gets and whether the app's own retry loads them.
+ * results.json also lists every data request the WebView made while
+ * attached (status, or the error), and when no cars show, what a fetch from
+ * inside the page gets and whether the app's own retry loads them. The test
+ * build reads its data from GitHub Pages, not yardscout.io (see
+ * android-smoke.yml: Cloudflare's bot check refuses GitHub's runners).
  *
  * Nothing is purchased and push is not registered (that would add a device
  * row to the live database). Writes results.json, logcat.txt and screen.png
@@ -140,14 +142,15 @@ let reconnects = 0;
 let forwardedPid = '';
 const pending = new Map();
 const jsErrors = [];
-// Requests for the app's data (yardscout.io), as the WebView saw them: the
-// status, or the error text when one failed. Run 49140511250 showed
-// "Couldn't load inventory" with no JavaScript error (the app catches it),
-// so this is how the next run says why.
+// Requests for the app's data, as the WebView saw them: the status, or the
+// error text when one failed. Run 49140511250 showed "Couldn't load
+// inventory" with no JavaScript error (the app catches it): Cloudflare's bot
+// check had refused the runner. The test build now reads the data from
+// GitHub Pages (android-smoke.yml); requests to either host are listed.
 const net = [];
 const netUrl = new Map();
-const NET_OF_INTEREST = /yardscout\.io\//;
-const shortUrl = (u) => String(u).replace(/^https:\/\/yardscout\.io\//, '').slice(0, 120);
+const NET_OF_INTEREST = /^https:\/\/(yardscout\.io|benvuolo\.github\.io\/yardscout)\//;
+const shortUrl = (u) => String(u).replace(NET_OF_INTEREST, (m, host) => (host === 'yardscout.io' ? '' : 'pages:')).slice(0, 120);
 function onNetwork(m) {
   const p = m.params;
   if (m.method === 'Network.requestWillBeSent') {
@@ -427,8 +430,9 @@ async function whyNoCards() {
       };
       out.manifest = await probe(typeof INV_MANIFEST_URL !== 'undefined' ? INV_MANIFEST_URL : 'https://yardscout.io/data/inv/manifest.json');
       out.meta = await probe(typeof INVENTORY_META_URL !== 'undefined' ? INVENTORY_META_URL : 'https://yardscout.io/data/inventory_meta.json');
-      out.resources = performance.getEntriesByType('resource').filter((e) => /yardscout\\.io\\//.test(e.name)).slice(-30)
-        .map((e) => ({ url: e.name.replace(/^https:\\/\\/yardscout\\.io\\//, '').slice(0, 100), status: e.responseStatus, bytes: e.transferSize, ms: Math.round(e.duration) }));
+      const ours = /^https:\\/\\/(yardscout\\.io|benvuolo\\.github\\.io\\/yardscout)\\//;
+      out.resources = performance.getEntriesByType('resource').filter((e) => ours.test(e.name)).slice(-30)
+        .map((e) => ({ url: e.name.replace(ours, '').slice(0, 100), status: e.responseStatus, bytes: e.transferSize, ms: Math.round(e.duration) }));
       return out;
     })()`, 120000);
     const d = results.dataProbe;

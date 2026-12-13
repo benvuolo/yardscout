@@ -6,7 +6,7 @@ workflow run`) instead of a Mac session:
 
 | Workflow | Does | Where it lands |
 |---|---|---|
-| **Release Android** (`.github/workflows/release-android.yml`) | stage → `cap sync android` → bump `versionCode`/`versionName` → signed `bundleRelease` → upload | Play **internal** track by default, **production** on request (status *completed*, release notes from the input) |
+| **Release Android** (`.github/workflows/release-android.yml`) | production only: the emulator test on the same commit (`android-smoke.yml`, must pass) → stage → `cap sync android` → bump `versionCode`/`versionName` → signed `bundleRelease` → upload | Play **internal** track by default (everyone on it); **production** on request, to `rollout` percent of users first (default 20), the rest with **Play rollout** |
 | **Release iOS** (`.github/workflows/release-ios.yml`) | stage → `cap sync ios` → bump `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` → archive → upload | **TestFlight**; with `submit=true` it also creates the App Store version, sets What's New, attaches the build and submits for review (auto-release on approval) |
 
 Both commit the version bump back to `main`, so source always matches the
@@ -14,6 +14,7 @@ store. The web app needs nothing: pushing `main` deploys it.
 
 ```bash
 gh workflow run release-android.yml -f version_name=1.10 -f track=internal -f notes="..."
+gh workflow run play-rollout.yml -f action=complete -f version_code=52   # staged production release -> everyone
 gh workflow run release-ios.yml -f marketing_version=1.10 -f notes="..." -f submit=false
 ```
 
@@ -81,6 +82,37 @@ for the archive step). The API key is used for the upload.
    the same version/build and `submit=true`, or submit from App Store
    Connect.
 
+## Android production: emulator test, then a staged rollout (2026-12-13)
+
+Owner, 2026-12-13 ("Yes, do what you think"), after the emulator test caught
+1.13.7 build 50 unable to ask for permissions (R8):
+
+1. **Emulator test first.** `release-android.yml` with `track=production`
+   first runs `android-smoke.yml` (the R8 release build on an Android 15
+   emulator: it opens, shows cars, every native plugin answers, notification
+   and location permission work) on `github.sha`, then builds and uploads
+   that same commit. A failed test means no upload; the run's artifacts
+   (`android-smoke-guest-gpu`: results.json, logcat, screenshot) say why.
+   `skip_emulator_test` exists for the owner's explicit say-so only (an
+   emulator outage), with `skip_reason` filled in; the run summary shows it.
+2. **A share of users first.** `rollout` (default `20`) sends the release
+   to that percent of Android users (Play status *inProgress*). `100` = to
+   everyone at once, as before. While staged, `docs/app-version.json` holds
+   it under `android.pending`; the in-app "Update available" card is not
+   shown for it (people outside the share could not get it yet).
+3. **Then everyone,** usually the next day, after a look at
+   `play-status.yml`, the daily email and the usage stats:
+   `play-rollout.yml` with `action=complete` (and `version_code`). It sets
+   `android.latest`; the update card's 48 h review wait counts from the
+   upload. `action=raise` with `percent` goes up in steps; `action=halt`
+   stops a bad release spreading (phones that have it keep it: fix forward
+   with a new versionCode); `action=resume` undoes a halt; `action=show`
+   only reads. Script and offline tests: `tools/play_rollout.py`,
+   `tools/test_play_rollout.py`.
+
+Raise and complete are part of a release the owner said "ship" to; halting
+is always allowed.
+
 ## Numbers
 
 - Android `versionCode` must always increase (blank = current + 1);
@@ -97,8 +129,8 @@ back to the foreground (`backend/src/app_version.js`):
 - **"Update available" card** — automatic. iOS shows it once a newer version
   is live on the App Store (`app-store-version.yml` checks App Store Connect
   every 2 h and records it in `docs/app-version.json`; run it by hand to skip
-  the wait); Android 48 h after a production upload (`release-android.yml`
-  records it). Dismissible, once per version.
+  the wait); Android 48 h after a production upload reaches everyone (`release-android.yml`
+  records it for a 100% upload, `play-rollout.yml` when a staged one completes). Dismissible, once per version.
 - **Required update** — manual. Edit `docs/app-version.json` on GitHub and set
   `min.ios` / `min.android` to the oldest version still allowed (e.g. `"1.13"`),
   optionally with a `message`. Apps below it show a full-screen "Update
@@ -110,7 +142,6 @@ back to the foreground (`backend/src/app_version.js`):
 
 - Screenshots/metadata other than release notes (`appstore-assets/`,
   `play-assets/` are updated by hand in the consoles).
-- Rollout percentages (Android goes to 100% of the chosen track).
 - Any change to the keystore or certificates — losing the Android upload
   key means a Play support ticket, so the keystore stays only in the secret
   and in `~/yardscout-android/` on the Mac.

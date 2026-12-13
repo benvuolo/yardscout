@@ -2,6 +2,18 @@
 # Google Play (internal testing by default, production on request) — the
 # replacement for the by-hand Gradle build + Play Console clicking.
 #
+# Production uploads (owner, 2026-12-13: "Yes, do what you think"):
+#  - run the emulator test first (android-smoke.yml, the R8 build on an
+#    emulator) on the very commit that is then built and uploaded; no pass,
+#    no upload. It caught a build that could not ask for permissions
+#    (1.13.7 build 50). skip_emulator_test only on the owner's explicit
+#    say-so, with skip_reason filled in; the run then says so.
+#  - roll out in stages: `rollout` percent of users first (default 20), the
+#    rest later with play-rollout.yml (raise, complete, or halt). 100 = everyone
+#    at once. The in-app "Update available" banner (docs/app-version.json
+#    "android.latest") is only set when a release reaches everyone; until then
+#    the release waits there as "android.pending".
+#
 # Needs these repository secrets (see RELEASING.md for where each comes from):
 #   ANDROID_KEYSTORE_BASE64     the upload keystore (.jks), base64
 #   ANDROID_KEYSTORE_PASSWORD   its store password
@@ -30,6 +42,16 @@ on:
       notes:
         description: "Release notes (en-US)"
         required: true
+      rollout:
+        description: "Production only: percent of users who get it first (1-100). 100 = everyone at once. Raise later with play-rollout.yml"
+        default: "20"
+      skip_emulator_test:
+        description: "Production only, owner's explicit say-so only: upload without the emulator test (fill in skip_reason)"
+        type: boolean
+        default: false
+      skip_reason:
+        description: "Why the emulator test is skipped (required with skip_emulator_test)"
+        default: ""
 
 permissions:
   contents: write
@@ -46,12 +68,77 @@ env:
   RELEASE_NOTES: ${{ github.event.inputs.notes }}
 
 jobs:
+  # The R8 release build on an emulator (tools/android_smoke.mjs): installs,
+  # opens, shows cars, every native plugin answers, permissions work. Same
+  # commit as the upload below (github.sha: main's head when this was
+  # dispatched). Production only.
+  emulator-test:
+    if: ${{ inputs.track == 'production' && !inputs.skip_emulator_test }}
+    uses: ./.github/workflows/android-smoke.yml
+    with:
+      ref: ${{ github.sha }}
+      only: guest-gpu
+
   build-upload:
+    needs: emulator-test
+    # Internal uploads skip the test; production needs a pass, or the owner's
+    # skip with a reason (checked again in the first step).
+    if: >-
+      ${{ !cancelled() && (needs.emulator-test.result == 'success'
+      || (needs.emulator-test.result == 'skipped'
+          && (inputs.track != 'production' || inputs.skip_emulator_test))) }}
     runs-on: ubuntu-latest
     steps:
+      - name: Release plan
+        id: plan
+        env:
+          TRACK: ${{ inputs.track }}
+          ROLLOUT: ${{ inputs.rollout }}
+          SKIP: ${{ inputs.skip_emulator_test }}
+          SKIP_REASON: ${{ inputs.skip_reason }}
+          TEST_RESULT: ${{ needs.emulator-test.result }}
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          track = os.environ["TRACK"]
+          raw = os.environ["ROLLOUT"].strip() or "20"
+          skip = os.environ["SKIP"] == "true"
+          reason = os.environ["SKIP_REASON"].strip()
+          out = open(os.environ["GITHUB_OUTPUT"], "a")
+          summary = open(os.environ["GITHUB_STEP_SUMMARY"], "a")
+          if track != "production":
+              if skip:
+                  print("::notice::skip_emulator_test only applies to production; nothing skipped")
+              out.write("status=completed\nfraction=\npercent=100\n")
+              summary.write(f"Track **{track}**: everyone on the track (no staged rollout, no emulator test).\n")
+              sys.exit(0)
+          if skip:
+              if not reason:
+                  print("::error::skip_emulator_test needs skip_reason (the owner's say-so, in a few words)")
+                  sys.exit(1)
+              print(f"::warning::Production upload WITHOUT the emulator test. Reason given: {reason}")
+              summary.write(f"**Emulator test skipped.** Reason given: {reason}\n\n")
+          else:
+              summary.write(f"Emulator test: **{os.environ['TEST_RESULT']}** (android-smoke, guest-gpu).\n\n")
+          if not re.fullmatch(r"\d{1,3}(\.\d+)?", raw) or not (0 < float(raw) <= 100):
+              print(f"::error::rollout must be a percent from 1 to 100, got {raw!r}")
+              sys.exit(1)
+          pct = float(raw)
+          if pct >= 100:
+              out.write("status=completed\nfraction=\npercent=100\n")
+              summary.write("Rollout: **everyone** at once.\n")
+          else:
+              frac = round(pct / 100, 4)
+              out.write(f"status=inProgress\nfraction={frac}\npercent={pct:g}\n")
+              summary.write(f"Rollout: **{pct:g}%** of users first. Raise or complete it with play-rollout.yml; "
+                            "the in-app update banner waits until it reaches everyone.\n")
+          PY
+
+      # The commit the emulator test passed (github.sha), not whatever main
+      # holds by now: what was tested is what is uploaded.
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.sha }}
 
       - uses: actions/setup-node@v4
         with:
@@ -81,6 +168,11 @@ jobs:
       # registering it. A failure stops the release before the build.
       - name: Store test-device check
         run: python3 tools/test_android_app_env.py
+
+      # The staged-rollout bookkeeping (docs/app-version.json) used after the
+      # upload, tested offline before anything is built.
+      - name: Rollout tool check
+        run: python3 tools/test_play_rollout.py
 
       - name: Set version
         id: ver
@@ -173,14 +265,17 @@ jobs:
           print("service account:", obj["client_email"])
           PY
 
-      - name: Upload to Google Play (${{ github.event.inputs.track }})
+      # Staged: status inProgress with userFraction (Google's documented
+      # staged rollout); everyone: status completed, no fraction.
+      - name: Upload to Google Play (${{ inputs.track }}, ${{ steps.plan.outputs.percent }}%)
         uses: r0adkll/upload-google-play@v1.1.3
         with:
           serviceAccountJson: ${{ runner.temp }}/play-sa.json
           packageName: io.yardscout.app
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
-          track: ${{ github.event.inputs.track }}
-          status: completed
+          track: ${{ inputs.track }}
+          status: ${{ steps.plan.outputs.status }}
+          userFraction: ${{ steps.plan.outputs.fraction }}
           releaseName: ${{ steps.ver.outputs.name }} (${{ steps.ver.outputs.code }})
           whatsNewDirectory: whatsnew
 
@@ -190,6 +285,11 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
 
       - name: Commit version bump
+        env:
+          TRACK: ${{ inputs.track }}
+          PERCENT: ${{ steps.plan.outputs.percent }}
+          VNAME: ${{ steps.ver.outputs.name }}
+          VCODE: ${{ steps.ver.outputs.code }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -197,21 +297,19 @@ jobs:
           git add android/app/build.gradle
           # Production uploads feed the in-app "Update available" banner
           # (backend/src/app_version.js holds it back 48 h for Play review).
-          if [ "${{ github.event.inputs.track }}" = "production" ]; then
-            python3 - "${{ steps.ver.outputs.name }}" <<'PY'
-          import json, sys, datetime
-          p = "docs/app-version.json"
-          d = json.load(open(p))
-          d.setdefault("android", {})
-          d["android"]["latest"] = sys.argv[1]
-          d["android"]["releasedAt"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-          json.dump(d, open(p, "w"), indent=2); open(p, "a").write("\n")
-          PY
+          # Only a release that reaches everyone sets "latest"; a staged one
+          # waits as "pending" until play-rollout.yml completes it.
+          if [ "$TRACK" = "production" ]; then
+            python3 tools/play_rollout.py record-upload --name "$VNAME" --code "$VCODE" --percent "$PERCENT"
             git add docs/app-version.json
           fi
-          git commit -m "chore(release): Android versionCode ${{ steps.ver.outputs.code }} / ${{ steps.ver.outputs.name }} (${{ github.event.inputs.track }})"
+          staged=""
+          if [ "$TRACK" = "production" ] && [ "$PERCENT" != "100" ]; then staged=", ${PERCENT}% rollout"; fi
+          git commit -m "chore(release): Android versionCode $VCODE / $VNAME ($TRACK$staged)"
+          # The checkout is the tested commit, not a branch: rebase the bump
+          # onto main as it is now and push it there.
           for attempt in 1 2 3 4; do
-            git -c rebase.autoStash=true pull --rebase origin main && git push && exit 0
+            git -c rebase.autoStash=true pull --rebase origin main && git push origin HEAD:main && exit 0
             sleep 10
           done
           echo "::error::could not push the version bump"; exit 1

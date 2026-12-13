@@ -8,20 +8,66 @@
 # key, and WebView debugging switched on so the check can call the app's
 # JavaScript. The emulator carries the Firebase Test Lab setting, so the app
 # counts nothing. Nothing is uploaded, committed or published.
+#
+# Since 2026-12-13 (owner: "Yes, do what you think") release-android.yml runs
+# this before every Play production upload, on the same commit, and uploads
+# only if it passes (one set-up, guest-gpu). Run by hand it tries both.
+#
+# The test build reads the data files from GitHub Pages
+# (benvuolo.github.io/yardscout/, the origin yardscout.io serves them from,
+# same files, same open CORS header) instead of yardscout.io: the zone's bot
+# check answers GitHub's runners "403, cf-mitigated: challenge" at random,
+# which emptied the car list in run 49140511250 and would block releases for
+# nothing. The store build is not changed.
 name: Android smoke test
 
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "One set-up only (guest-gpu or sw-render); blank = both"
+        default: ""
+  workflow_call:
+    inputs:
+      ref:
+        description: "Commit to build and test (the release passes the commit it will upload)"
+        type: string
+        default: ""
+      only:
+        description: "One set-up only; blank = both"
+        type: string
+        default: "guest-gpu"
 
 permissions:
   contents: read
 
-concurrency:
-  group: android-smoke
-  cancel-in-progress: false
-
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          setups = [
+              {"variant": "guest-gpu", "api": 35, "sw_render": "false", "gpu": "guest"},
+              {"variant": "sw-render", "api": 35, "sw_render": "true", "gpu": "swiftshader_indirect"},
+          ]
+          only = os.environ.get("ONLY", "").strip()
+          pick = [s for s in setups if not only or s["variant"] == only]
+          if not pick:
+              raise SystemExit(f"::error::no set-up named {only!r} (guest-gpu or sw-render)")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("matrix=" + json.dumps({"include": pick}) + "\n")
+          print("set-ups:", ", ".join(s["variant"] for s in pick))
+          PY
+
   smoke:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 50
     # The emulator's default software GPU (gfxstream + SwiftShader) hangs
@@ -37,20 +83,14 @@ jobs:
     #    (A manifest attribute; R8 keeps and renames exactly the same code.)
     # Both reached every plugin call in 49139389753, and both showed the R8
     # bug that run found (permission calls answering nothing).
+    # The set-ups are listed in the plan job above.
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - variant: guest-gpu
-            api: 35
-            sw_render: "false"
-            gpu: guest
-          - variant: sw-render
-            api: 35
-            sw_render: "true"
-            gpu: swiftshader_indirect
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
 
       - uses: actions/setup-node@v4
         with:
@@ -66,6 +106,16 @@ jobs:
         run: |
           npm ci
           ./native/stage.sh
+          # Data from GitHub Pages in this test build only (see the top of
+          # this file). Stops if the line is not found, so a renamed constant
+          # cannot quietly send the test back to yardscout.io.
+          node -e "
+            const fs = require('fs'), f = 'native/www/app.js', s = fs.readFileSync(f, 'utf8');
+            const from = \"const DATA_BASE = IS_NATIVE ? 'https://yardscout.io/' : '';\";
+            const to = \"const DATA_BASE = IS_NATIVE ? 'https://benvuolo.github.io/yardscout/' : '';\";
+            if (s.split(from).length !== 2) { console.error('::error::DATA_BASE line not found once in ' + f); process.exit(1); }
+            fs.writeFileSync(f, s.replace(from, to));
+            console.log('test build reads data from https://benvuolo.github.io/yardscout/');"
           node -e "const fs=require('fs'),f='capacitor.config.json',c=JSON.parse(fs.readFileSync(f,'utf8'));c.android=Object.assign({},c.android,{webContentsDebuggingEnabled:true});fs.writeFileSync(f,JSON.stringify(c,null,2))"
           npx cap sync android
           grep -n "webContentsDebuggingEnabled" android/app/src/main/assets/capacitor.config.json
@@ -90,10 +140,10 @@ jobs:
           ls -la app/build/outputs/apk/release/
           test -f app/build/outputs/mapping/release/mapping.txt && echo "R8 mapping present: the APK is shrunk"
 
-      # One request from this runner to the data server, for comparison with
-      # what the app inside the emulator gets (run 49140511250: "Couldn't load
-      # inventory" there). The emulator's traffic leaves through this runner.
-      - name: Data server as this runner sees it
+      # One request from this runner to yardscout.io, for the record: when it
+      # says "cf-mitigated: challenge", that is why the test build reads its
+      # data from GitHub Pages (see the top of this file).
+      - name: yardscout.io as this runner sees it
         run: |
           mkdir -p smoke-out
           curl -sS -o /dev/null -D - --max-time 30 https://yardscout.io/data/inv/manifest.json 2>&1 \
