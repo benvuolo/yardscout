@@ -683,3 +683,34 @@ package*.json`: build.gradle and project.pbxproj bumps only).
   Capacitor.
 - 31803e520: run 49139389753, all API 35: sw-render, guest-gpu (APK as
   built, -gpu guest), sw-guest (both); the build retries once.
+- Run 49139389753: all three emulators held (guest-gpu: the image turned
+  -gpu guest into lavapipe; sw-render on the default GPU mode). Every plugin
+  registered; App, AppEnv (testDevice: true), Purchases (billingCode 3,
+  "billing isn't available": no Play Store on the image, the right answer),
+  Review and StatusBar answered. **PushNotifications.checkPermissions and
+  Geolocation.checkPermissions answered nothing** (the test then stopped on
+  its own bug: an empty answer broke its report line).
+- **Why (R8 bug in 1.13.7 build 50, internal track only).** The 1.13.7-50
+  bundle (release-android 48592163587 artifact) has Capacitor's annotation
+  types renamed (CapacitorPlugin -> j1.b, Permission -> j1.c, ...) with the
+  plugins' permission lists intact, but `PluginHandle` has no annotation
+  field left and `Plugin.getPermissionStates()` is compiled to "log
+  'missing @CapacitorPlugin annotation', return an empty map". Also gutted:
+  `getPermissionStringsForAliases` (same), `isPermissionDeclared` (always
+  false), `requestPermissions` (straight to the legacy path),
+  `requestAllPermissions` (returns without answering the call: the JS
+  promise never settles). R8 saw no class implementing @CapacitorPlugin
+  (Android makes annotation objects at runtime) and decided the stored
+  annotation was always null. Effect on phones: turning on alerts and "Near
+  me" could not ask for permission (hang or no-op). Capacitor's own rules
+  keep plugin classes, not its annotation types. iPhone unaffected.
+- Fix 955c5d40a: `-keep class com.getcapacitor.** { *; }` (classes,
+  interfaces, annotation types) in proguard-rules.pro. The smoke test now
+  grants notification and location permission with adb and requires check
+  and request to answer "granted" for both plugins, and a location to come
+  back. Dry-run locally both ways (fixed: pass; empty answers: 4 failures).
+  Run 49140511250 (guest-gpu, sw-render). Production only if it passes,
+  as a new build (versionCode 51) from a commit whose app files match it.
+- Recommendation (release workstream): make production uploads run this
+  emulator test first (a job the upload `needs`), so an R8 or plugin change
+  cannot reach Play production untested again.
