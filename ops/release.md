@@ -665,3 +665,21 @@ package*.json`: build.gradle and project.pbxproj bumps only).
   sets android:hardwareAccelerated="false" (WebView draws on the CPU; a
   manifest attribute, so R8 keeps and renames the same code). no-vulkan:
   the store APK as built, emulator with -feature -Vulkan. Run 49138342619.
+- Run 49138342619: no-vulkan attached, shell loaded 2 s after launch, then
+  the emulator went the same way (no output, no crash dump; netsim logs
+  show only the emulator's stream closing). sw-render never ran: Gradle got
+  "Could not find org.jetbrains.kotlin:kotlin-stdlib:2.2.0" (and
+  commons-io, httpmime) from Maven Central, which served them a minute
+  earlier to the other job. Pattern across all runs: guest logcat stops
+  ~2 s after the WebView starts drawing (host "Failed to find ColorBuffer"
+  just before, API 34), emulator process gone ~60 s later: the emulator's
+  hang watchdog timing. The app's map is WebGL (MapLibre) but only drawn
+  when the yards map is opened, not at launch.
+- Seen in passing (not R8, not a blocker): the WebView console shows
+  "Error injecting safe area CSS: TypeError: Cannot read properties of null
+  (reading 'style')" twice at launch, from Capacitor's native side. The shell
+  uses `env(safe-area-inset-*)`, not Capacitor's injected variables, so
+  nothing on screen depends on it. Worth a look by whoever next upgrades
+  Capacitor.
+- 31803e520: run 49139389753, all API 35: sw-render, guest-gpu (APK as
+  built, -gpu guest), sw-guest (both); the build retries once.
