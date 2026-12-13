@@ -629,9 +629,24 @@ package*.json`: build.gradle and project.pbxproj bumps only).
   screenshots re-sent, build 50 selected, "Successfully submitted the app
   for review" 16:38:26, automatic release on approval. asc-status
   49135415165: 1.13.7 WAITING_FOR_REVIEW, build 50; 1.13.5 still on sale.
-  (TestFlight's version list also shows a "2.0" pre-release; not from this
-  run; not looked into.)
+  (TestFlight's version list also shows a "2.0" pre-release: the stray one
+  the owner already expired, `ops/hub.md`; App Store Connect keeps listing
+  expired version numbers. Nothing to do.)
 - Android: new android-smoke.yml + tools/android_smoke.mjs (100a143e4): the
   release APK, R8 as in the store build, on an API 35 emulator; every
   plugin called from JavaScript, cars for a ZIP, logcat scanned. Run
   49135403129. Production upload only if it passes.
+- Run 49135403129: no result. The app installed, ran (pid 2008) and the
+  check attached to its WebView at https://localhost/; 40 s later the
+  emulator itself was gone (teardown's `adb emu kill`: "could not connect
+  to TCP port 5554"), the devtools connection closed with a call
+  outstanding, and Node quit (exit 13, unsettled await) before writing
+  anything. Not an app failure, and not a pass either.
+- d44928614: the check now times every call, re-attaches after a closed
+  connection, waits out a page reload (noted, never silent), streams logcat
+  from launch so it survives an emulator crash, and says plainly when the
+  emulator, not the app, stopped. Dry-run locally against the web shell with
+  a stand-in adb: normal, page reload, page replaced and emulator-gone cases
+  each end with the right result (the last in ~2 min, exit 1, files
+  written). Workflow: API 35 and API 34 side by side, 4 GB emulators, host
+  memory / kernel OOM log / emulator crash reports kept. Run 49137399311.
