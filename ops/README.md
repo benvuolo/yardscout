@@ -15,6 +15,14 @@ is blocked, what is next). The owner's standing rules are in `/CLAUDE.md`.
 | Release | `ops/release.md` | version bump, build, store submission | owner says "ship" |
 | Reddit replies | `ops/reddit.md` | drafting replies to comments on the owner's posts (drafts only) | owner says "check Reddit" |
 | Design | `ops/design.md` | redesign exploration (branch `design/redesign-2026-11`), prototypes, review artifact; no production files until the owner approves a direction | owner ask |
+| Search pages (SEO) | `ops/seo.md` | `backend/site-proxy` rendered pages, routes and their tests, sitemap, llms.txt, `docs/404.html`, the search-facing `docs/index.html` head | owner ask |
+| Growth | `ops/growth.md` | funnel counters, Pro sheet, watch/alert entry paths, email capture | owner ask |
+
+Builder sessions running (2026-12-13, owner's "Yes"; at most two at a time,
+business plan): SEO session_016ZzJfLrQUDECT3Jq9qP5p1 on
+`seo/answer-pages-1213`, Growth session_016ZzJfHRVSAojrfqEPtAeSj on
+`growth/intent-alert-1213`. The hub reviews and merges (`ops/hub.md`
+2026-12-13 23:29).
 
 Brief for a new session (paste as the first message):
 

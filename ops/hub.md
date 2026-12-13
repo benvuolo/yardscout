@@ -5059,3 +5059,41 @@ Plan, in the order it moves "obvious choice" most:
    c. Hub: the app version on the counters, so a bad release shows by
       version.
 At most two builder sessions at a time (business plan).
+
+## 2026-12-13 23:29 UTC owner: "Yes" (start the two builder sessions)
+
+Two builder sessions started from this hub, both on origin/main, each on its
+own branch. The hub reviews, tests and merges; each puts its handover in its
+ops file on main.
+
+| Session | Workstream | Branch | Brief |
+|---|---|---|---|
+| session_016ZzJfLrQUDECT3Jq9qP5p1 | SEO (`ops/seo.md`) | `seo/answer-pages-1213` | model x state answer pages (`/landed/<make>/<model>/<state>`, threshold so none is thin, sitemap); llms.txt with counts from the data; "LKQ Pick Your Part" on page titles plus an "lkq" alias in the app's yard search (no yard renamed in data, rule 6); AI-crawler reach check, owner steps if Cloudflare settings matter |
+| session_016ZzJfHRVSAojrfqEPtAeSj | Growth (`ops/growth.md`) | `growth/intent-alert-1213` | audit every "say what I want" path (search box, Filters, chips, links, empty part search, yard filter; free/Pro; web/apps), close the gaps with a one-tap alert offer, rework or drop the feed alert card, counters per path |
+
+What I found before writing the briefs (so neither session rebuilds what is
+there):
+- The rating ask the owner approved already exists: the in-app rating prompt
+  (1.12.11) fires after a car opened from a watch alert and on a third day of
+  use, native only, once per 120 days. The 12-13 daily email counts 7 on
+  iPhone and 12 on Android in 7 days. Growth only adds the split by reason
+  to usage-stats. The hub adds store rating counts (#46) so we can see if it
+  moves the stores' numbers.
+- The Cars tab already offers a one-tap watch strip on an empty list ("None
+  here right now. Get pinged when one <car> lands within N mi."), but only
+  while a make is picked in Filters (liveWatchScope reads the Filters make).
+  Whether every search-box route sets it is the first thing growth checks.
+- The feed alert card: shown 63, tapped 0 in the week to 12-12.
+- Free email alert (web): offered 50, 2 addresses, 1 confirmed.
+- The empty part search ("No cars within N mi carrying ...") offers no
+  alert.
+- "Pick Your Part - Wichita" is listed; the 30-day coverage request "Lkq
+  Wichita kansas" means the name did not match. The chain's brand is "LKQ
+  Pick Your Part".
+- Model pages are live (387 pages across 40 makes, scan 12-13 20:21Z);
+  ops/seo.md still says "not merged" (the SEO session corrects it).
+
+Merge notes for the hub: both branches touch the web app's main script, in
+different blocks; merge one, rebase the other, rerun both suites; bump the
+service worker cache once at merge. Neither touches the store apps until
+the owner's next "ship".
