@@ -122,3 +122,9 @@ jobs:
               except Exception: detail = r.text[:200]
               print(f"provisioning API: HTTP {r.status_code} — {detail[:200]}")
           PY
+      - uses: actions/checkout@v4
+      # Counts and averages only (public repo: no review text or names).
+      # The public US lookup, then the written reviews' stars by period
+      # (ops/hub.md 2026-12-13: is the in-app rating prompt working?).
+      - name: Ratings
+        run: python3 tools/store_ratings.py apple

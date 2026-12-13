@@ -16,7 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: pip install -q google-auth requests
+      - uses: actions/checkout@v4
+      - run: pip install -q google-auth requests pyjwt cryptography
       - name: Read tracks
         env:
           SA_RAW: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -95,3 +96,11 @@ jobs:
                       elig = of.get("targeting", {})
                       print(f"    offer {of.get('offerId')}: state={of.get('state')} phases=[{'; '.join(phases)}] targeting={list(elig.keys()) or 'developer-determined'}")
           PY
+      - name: Ratings (counts and averages only)
+        # The monthly ratings report in the Play reports bucket (all-time
+        # average) and the last 7 days of written reviews by star. Public
+        # repo: no review text or names are read into the output.
+        env:
+          PLAY_SA_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_REPORTS_BUCKET: ${{ vars.PLAY_REPORTS_BUCKET || secrets.PLAY_REPORTS_BUCKET }}
+        run: python3 tools/store_ratings.py google
