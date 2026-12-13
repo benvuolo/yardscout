@@ -4966,3 +4966,26 @@ ops/release.md, "Android 1.13.6 checkout: the first week".)
    (VinPlus 22, U-Pull-R 3, Meeks 1), 326,137 cars (16:21 scan).
 5. Owner-only reminder: Google Play trader status by 2027-02-01 (email
    12-07, "Final Reminder").
+
+## 2026-12-13 ~18:00 UTC Android 1.13.7 shipped to Play production (hub's call, owner's "Ship if you thinj")
+
+1. The emulator test of the R8 release build (android-smoke.yml) caught a
+   real bug in 1.13.7 build 50 (internal track only): R8 had removed
+   Capacitor's permission code, so turning on alerts and "Near me" could
+   not ask for permission. Fix 955c5d40a (keep rule). Run 49142246801 on
+   155163151: ALL PASS on both emulator setups (plugins, permissions
+   granted, a location, 40 cars for 95112). Details: ops/release.md,
+   "1.13.7: SHIP".
+2. The earlier "Couldn't load inventory" on the emulator (run 49140511250)
+   was Cloudflare's bot check refusing GitHub's runner (`403,
+   cf-mitigated: challenge` on yardscout.io/data/), not the app. Known
+   since 10-27. Real phones are not normally challenged; people on VPNs or
+   data-center networks can be, and the app cannot pass a challenge.
+   Suggested to the owner: count how often the app shows "Couldn't load
+   inventory" (per platform) to learn whether real people hit it.
+3. release-android 49142891172: 1.13.7 versionCode 51, production, from the
+   tested commit. Uploaded bundle checked (permission code intact).
+   play-status 49143265330: production 1.13.7 (51), completed, 100%, Google
+   review pending.
+4. iPhone: asc-status 49142296073 at 17:44: 1.13.7 build 50
+   WAITING_FOR_REVIEW (submitted 16:38), automatic release on approval.

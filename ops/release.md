@@ -714,3 +714,45 @@ package*.json`: build.gradle and project.pbxproj bumps only).
 - Recommendation (release workstream): make production uploads run this
   emulator test first (a job the upload `needs`), so an R8 or plugin change
   cannot reach Play production untested again.
+- Run 49140511250 (955c5d40a, guest-gpu and sw-render): **the fix works.**
+  PushNotifications check and request `{"receive":"granted"}`, Geolocation
+  check and request `{"coarseLocation":"granted","location":"granted"}`.
+  Two failures, both on the test's side: getCurrentPosition timed out
+  (a balanced-power request; the emulator has GPS only, no Wi-Fi or cell
+  location), and no cars for 95112, the screen showing "Couldn't load
+  inventory" with no JavaScript error (the app catches it).
+- 155163151: the test records every request to yardscout.io the WebView
+  makes (status, or the error and CORS reason), and when no cars show, a
+  fetch from inside the page, the app's state and the app's own retry. It
+  asks for a high-accuracy location after a fresh GPS fix. The workflow
+  makes one request from the runner to compare. Dry-run locally three ways
+  (local data; data from yardscout.io: 40 cars; yardscout.io blocked: the
+  probe and the four failed requests reported).
+- Run 49142246801 (155163151): **ALL PASS on both** (guest-gpu, sw-render).
+  Every plugin answers; permissions granted; location 37.338, -121.886; 40
+  cars for 95112. The runner's own request for
+  yardscout.io/data/inv/manifest.json: `HTTP 403, cf-mitigated: challenge`.
+  In sw-render the app's /geo, yard_health, model_lifespan and sale_events
+  requests were refused the same way (net::ERR_FAILED,
+  MissingAllowOriginHeader: the challenge page carries no CORS header)
+  while the manifest and shards came through. So run 49140511250's empty
+  list was Cloudflare's bot check refusing a datacenter machine (known since
+  10-27: backend/src/comps.js, grant-pro.yml), not the app. A later run can
+  fail the same way; the notes then name the refused requests.
+- **17:49 UTC: release-android 49142891172 dispatched**, 1.13.7, versionCode
+  51 (current + 1), track production, from 155163151: the tested commit,
+  main's head at dispatch, so the app files are the ones that passed. Notes
+  as body_android_ship (Ram watches, renamed models, smaller download).
+- Run succeeded 17:53: DEX 2.11 MB (build 50: 2.05; the keep rule adds
+  Capacitor's core back), R8 mapping in the bundle, Play edit committed.
+  The uploaded bundle (artifact yardscout-1.13.7-51.aab) read with
+  androguard: the annotation types keep their names
+  (com.getcapacitor.annotation.CapacitorPlugin, Permission, ...),
+  PluginHandle has its pluginAnnotation field again, Plugin's permission
+  methods have their real bodies, and both plugins carry their permission
+  lists. play-status 49143265330: **production 1.13.7 (51), status
+  completed, rollout 100%** (Google review pending); internal still 1.13.7
+  (50), which internal testers no longer get (51 is higher).
+- After it is live: watch the `push-enabled` and `gps-used` counts in the
+  usage stats for a few days (both need the permission code build 50 lost;
+  only the internal track had build 50).
