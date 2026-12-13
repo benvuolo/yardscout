@@ -90,6 +90,16 @@ jobs:
           ls -la app/build/outputs/apk/release/
           test -f app/build/outputs/mapping/release/mapping.txt && echo "R8 mapping present: the APK is shrunk"
 
+      # One request from this runner to the data server, for comparison with
+      # what the app inside the emulator gets (run 49140511250: "Couldn't load
+      # inventory" there). The emulator's traffic leaves through this runner.
+      - name: Data server as this runner sees it
+        run: |
+          mkdir -p smoke-out
+          curl -sS -o /dev/null -D - --max-time 30 https://yardscout.io/data/inv/manifest.json 2>&1 \
+            | grep -iE '^(HTTP/|content-type|access-control-allow-origin|cf-mitigated|cf-cache-status|server:)|curl' \
+            | tee smoke-out/runner-data.txt || true
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

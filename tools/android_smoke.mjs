@@ -24,6 +24,10 @@
  *     location must come back. In 1.13.7 build 50 R8 had removed Capacitor's
  *     permission code and checkPermissions answered nothing.
  *
+ * results.json also lists every request to yardscout.io the WebView made
+ * while attached (status, or the error), and when no cars show, what a fetch
+ * from inside the page gets and whether the app's own retry loads them.
+ *
  * Nothing is purchased and push is not registered (that would add a device
  * row to the live database). Writes results.json, logcat.txt and screen.png
  * to <out-dir>. Exit 1 on any failure.
@@ -136,9 +140,36 @@ let reconnects = 0;
 let forwardedPid = '';
 const pending = new Map();
 const jsErrors = [];
+// Requests for the app's data (yardscout.io), as the WebView saw them: the
+// status, or the error text when one failed. Run 49140511250 showed
+// "Couldn't load inventory" with no JavaScript error (the app catches it),
+// so this is how the next run says why.
+const net = [];
+const netUrl = new Map();
+const NET_OF_INTEREST = /yardscout\.io\//;
+const shortUrl = (u) => String(u).replace(/^https:\/\/yardscout\.io\//, '').slice(0, 120);
+function onNetwork(m) {
+  const p = m.params;
+  if (m.method === 'Network.requestWillBeSent') {
+    if (NET_OF_INTEREST.test(p.request.url)) netUrl.set(p.requestId, p.request.url);
+    return;
+  }
+  const url = (p.response && p.response.url) || netUrl.get(p.requestId);
+  if (!url || !NET_OF_INTEREST.test(url) || net.length >= 80) return;
+  if (m.method === 'Network.responseReceived') {
+    const h = Object.fromEntries(Object.entries(p.response.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
+    net.push({ at: new Date().toISOString().slice(11, 19), url: shortUrl(url), status: p.response.status,
+      type: h['content-type'] || '', cors: h['access-control-allow-origin'] || '(none)',
+      cf: h['cf-mitigated'] || h['cf-cache-status'] || '', from: p.response.fromServiceWorker ? 'sw' : (p.response.fromDiskCache ? 'disk' : 'net') });
+  } else if (m.method === 'Network.loadingFailed') {
+    net.push({ at: new Date().toISOString().slice(11, 19), url: shortUrl(url), failed: p.errorText,
+      canceled: !!p.canceled, blocked: p.blockedReason || '', corsError: (p.corsErrorStatus && p.corsErrorStatus.corsError) || '' });
+  }
+}
 function onMessage(ev) {
   const m = JSON.parse(ev.data);
   if (m.id && pending.has(m.id)) { const f = pending.get(m.id); pending.delete(m.id); f(m); return; }
+  if (m.method && m.method.startsWith('Network.')) { onNetwork(m); return; }
   if (m.method === 'Runtime.exceptionThrown') {
     const d = m.params.exceptionDetails;
     jsErrors.push((d.exception && d.exception.description) || d.text);
@@ -184,7 +215,11 @@ async function connect() {
           dropPending(wsClosed);
         };
         const en = await send('Runtime.enable', {}, 15000);
-        if (!en.error) return target.url;
+        if (!en.error) {
+          const ne = await send('Network.enable', { maxTotalBufferSize: 1 << 20, maxResourceBufferSize: 1 << 16 }, 15000);
+          if (ne.error) notes.push('Network.enable: ' + ne.error.message);
+          return target.url;
+        }
       }
       try { s.close(); } catch { /* already closed */ }
     }
@@ -262,12 +297,25 @@ try {
 results.reconnects = reconnects;
 results.jsErrors = jsErrors;
 if (jsErrors.length) notes.push(`${jsErrors.length} JavaScript error(s) while attached: ` + jsErrors.slice(0, 5).join(' | '));
+results.net = net;
+const netBad = net.filter((n) => n.failed || n.status >= 400);
+if (netBad.length) {
+  notes.push(`${netBad.length} data request(s) failed: ` + netBad.slice(0, 6).map((n) => n.url + ' ' + (n.failed
+    ? n.failed + (n.corsError ? ' ' + n.corsError : '') + (n.blocked ? ' ' + n.blocked : '')
+    : n.status + (n.cf ? ' cf:' + n.cf : ''))).join(' | '));
+}
 try { if (ws) ws.close(); } catch { /* closed */ }
 finish();
 
 async function checks() {
 
 // 3. Every plugin the app uses, called the way the app calls it.
+// A fresh GPS fix just before the calls: the emulator's GPS has no position
+// until one is sent, and the one sent before launch can be gone by now.
+for (let i = 0; i < 3; i++) {
+  try { adb('emu', 'geo', 'fix', '-121.886', '37.338'); } catch (e) { notes.push('geo fix: ' + e.message.split('\n')[0]); }
+  await sleep(1000);
+}
 try {
   results.plugins = await js(`(async () => {
     const C = window.Capacitor, P = C.Plugins;
@@ -288,11 +336,14 @@ try {
     calls['PushNotifications.requestPermissions'] = await t(() => P.PushNotifications.requestPermissions());
     calls['Geolocation.checkPermissions'] = await t(() => P.Geolocation.checkPermissions());
     calls['Geolocation.requestPermissions'] = await t(() => P.Geolocation.requestPermissions());
-    calls['Geolocation.getCurrentPosition'] = await t(() => P.Geolocation.getCurrentPosition({ enableHighAccuracy: false, timeout: 20000, maximumAge: 0 }));
+    // High accuracy, unlike the app's own call: the emulator has GPS only,
+    // no Wi-Fi or cell location, so a balanced-power request times out there
+    // (run 49140511250). The plugin code that answers is the same.
+    calls['Geolocation.getCurrentPosition'] = await t(() => P.Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 30000, maximumAge: 0 }), 40000);
     calls['StatusBar.getInfo'] = await t(() => P.StatusBar.getInfo());
     return { platform: C.getPlatform(), productId: id,
       available: Object.fromEntries(${JSON.stringify(PLUGINS)}.map((n) => [n, C.isPluginAvailable(n)])), calls };
-  })()`, 300000);   // nine calls of up to 25 s each, with room to spare
+  })()`, 360000);   // twelve calls of up to 25-40 s each, with room to spare
 } catch (e) {
   fail('plugin calls threw: ' + e.message);
   return;
@@ -343,6 +394,55 @@ for (let i = 0; i < 90 && !cards; i++) {
 }
 if (cards) ok(`${cards} car cards for ${ZIP}`); else fail(`no car cards for ${ZIP} after 90 s`);
 results.cards = cards;
+if (!cards) await whyNoCards();
 try { await js(`(() => { const g = document.getElementById('live-grid'); if (g) g.scrollIntoView(); return true; })()`); } catch { /* cosmetic */ }
 await sleep(2000);
+}
+
+// No cars: say why. What the app holds, what yardscout.io answers to a fetch
+// from inside this WebView, and whether the app's own retry (the call behind
+// "Refresh data") then loads them. The failure stands either way: a person
+// would have seen "Couldn't load inventory" first.
+async function whyNoCards() {
+  try {
+    results.dataProbe = await js(`(async () => {
+      const probe = async (u) => {
+        const t0 = performance.now();
+        try {
+          const r = await fetch(u, { cache: 'no-store' });
+          const txt = await r.text();
+          return { status: r.status, type: r.type, bytes: txt.length, ct: r.headers.get('content-type'), head: txt.slice(0, 80), ms: Math.round(performance.now() - t0) };
+        } catch (e) { return { error: String((e && e.message) || e), ms: Math.round(performance.now() - t0) }; }
+      };
+      const sess = (s) => s ? { shown: !!s.shown, done: !!s.done, stopped: !!s.stopped, failed: s.failed ? String(s.failed.message || s.failed).slice(0, 200) : null } : null;
+      const g = document.getElementById('live-grid');
+      const out = {
+        origin: location.origin, onLine: navigator.onLine, ua: navigator.userAgent,
+        dataBase: typeof DATA_BASE !== 'undefined' ? DATA_BASE : '(none)',
+        liveLoaded: typeof liveLoaded !== 'undefined' ? liveLoaded : '(none)',
+        scrapedAt: typeof liveScrapedAt !== 'undefined' ? liveScrapedAt : '(none)',
+        inv: typeof _inv !== 'undefined' ? sess(_inv) : '(none)',
+        invNext: typeof _invNext !== 'undefined' ? sess(_invNext) : '(none)',
+        grid: g ? g.innerText.replace(/\\s+/g, ' ').slice(0, 200) : '(no grid)',
+      };
+      out.manifest = await probe(typeof INV_MANIFEST_URL !== 'undefined' ? INV_MANIFEST_URL : 'https://yardscout.io/data/inv/manifest.json');
+      out.meta = await probe(typeof INVENTORY_META_URL !== 'undefined' ? INVENTORY_META_URL : 'https://yardscout.io/data/inventory_meta.json');
+      out.resources = performance.getEntriesByType('resource').filter((e) => /yardscout\\.io\\//.test(e.name)).slice(-30)
+        .map((e) => ({ url: e.name.replace(/^https:\\/\\/yardscout\\.io\\//, '').slice(0, 100), status: e.responseStatus, bytes: e.transferSize, ms: Math.round(e.duration) }));
+      return out;
+    })()`, 120000);
+    const d = results.dataProbe;
+    const said = (r) => r.error ? 'error ' + r.error : `${r.status} ${r.ct || ''} ${r.bytes} bytes`;
+    notes.push(`data probe: online ${d.onLine}, loaded ${d.liveLoaded}, manifest ${said(d.manifest)}, meta ${said(d.meta)}; screen: ${d.grid}`);
+  } catch (e) { notes.push('data probe: ' + e.message); }
+  try {
+    await js(`(async () => { try { await loadLiveInventory({ quiet: false }); } catch (e) { /* shown on screen */ } return true; })()`, 240000);
+    let again = 0;
+    for (let i = 0; i < 60 && !again; i++) {
+      try { again = await js(`document.querySelectorAll('#live-grid .car-card').length`); } catch { /* re-rendering */ }
+      if (!again) await sleep(1000);
+    }
+    results.retryCards = again;
+    notes.push(again ? `the app's own retry (Refresh data) then showed ${again} cards` : "the app's own retry (Refresh data) showed no cards either");
+  } catch (e) { notes.push('retry: ' + e.message); }
 }
