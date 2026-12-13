@@ -4989,3 +4989,73 @@ ops/release.md, "Android 1.13.6 checkout: the first week".)
    review pending.
 4. iPhone: asc-status 49142296073 at 17:44: 1.13.7 build 50
    WAITING_FOR_REVIEW (submitted 16:38), automatic release on approval.
+
+## 2026-12-13 ~21:00 UTC owner: "Yes, do what you think. I want this to be the obvious choice for anyone looking for parts or cars."
+
+Done (the three suggestions it approved):
+1. Emulator test before every Play production upload: release-android.yml
+   calls android-smoke.yml on the same commit; no pass, no upload
+   (c4d6d08e8). Manual run 49158955753: both set-ups ALL PASS, data from
+   GitHub Pages. Details ops/release.md.
+2. Staged Android rollouts: 20% by default, then play-rollout.yml
+   complete (or raise / halt / resume). First real use at the next Android
+   "ship". show run 49158958010 OK.
+3. "Couldn't load inventory" per platform (a743293e9): web live (sw
+   jh-v236, Pages + Workers deploys green), apps from the release after
+   1.13.7. Daily email row "Inventory didn't load" and an open issue at 3+
+   visits and 10% on one platform with the device online.
+
+Where it stands (12-13, usage-stats 49160706192 and the 20:21 scan):
+- Reach: 391 first visits in 14 days, about 28 a day (web 220, iPhone 88,
+  Android 83); target 40. chatgpt.com is the biggest tagged source (56
+  first visits; they search, set watches, open the Pro sheet); Reddit
+  4runner-3rdgen 6. 5 new app installs with alerts on in 14 days; 19
+  devices active in 7 days; 120 watches (4Runner 15, Tacoma 6).
+- Coverage: 323 yards in the scan; 227 changed their list within 3 days.
+  Pick-n-Pull's 48 frozen since 12-10 (their feed; the app marks stale
+  lists); 22 VinPlus yards out since 11-22 (provider refuses); about 10
+  more 14+ days. The sweep found no missing location in the big chains.
+  Left: 13 small candidates (one yard each, several stale), 11 blocked
+  (terms or bot check: outreach only), 10 with no online list.
+- Yard requests from users, 30 days: 4. "LKQ, Wichita" is already listed
+  as Pick Your Part - Wichita (people know the chain as LKQ).
+- Paying: 11 (App Store 4 + 1 trial, Play 6, web 1); target 12-15.
+- Accuracy open: Ram vans, C/V and Promaster matched into pickup engine
+  families (40 cars, ops/interchange.md 12-09); 288 held interchange
+  groups waiting for the owner's checklist since 11-09.
+
+Plan, in the order it moves "obvious choice" most:
+1. Be found where people ask (reach is the gap).
+   a. Owner: a Search Console screenshot (Performance, Queries and Pages,
+      28 days); without it the page work is guessing.
+   b. SEO session (needs the owner's yes): pages that answer what people
+      ask Google and ChatGPT, e.g. "<model> at junkyards in <state>" under
+      the model pages; an llms.txt that says what YardScout covers; "LKQ"
+      found as Pick Your Part.
+   c. Owner: community posts from the drafts (Reddit is the one channel
+      that has worked).
+2. Every yard, fresh.
+   a. Owner: one call to VinPlus/TexN for the 22 yards, (972) 944-7489.
+   b. Hub: Pick-n-Pull; if still frozen ~12-17, one note to its
+      published contact.
+   c. Yards, next monthly sweep: the candidates with live lists; Davie
+      needs a person to look (its robots.txt turns AI agents away).
+3. Right answers for parts.
+   a. Hub, next: the Ram van engine-family fix (accuracy first).
+   b. Parts session, later: most-searched parts without rows; Internet
+      Archive press kits (owner question open).
+   c. Owner: the held interchange checklist, or say to drop it.
+4. The habit.
+   a. Growth session (needs the owner's yes): offer the alert when a
+      search finds nothing near (12-09 item 4); ask for a store rating
+      after an alert leads to a car.
+   b. Hub: store ratings (count and average only) in asc-status and
+      play-status.
+5. Dependable.
+   a. Next app release (1.13.8, owner's "ship"): the load counter in the
+      apps, staged at 20%.
+   b. Owner, optional: the Play Developer Reporting API, for crash rates
+      before completing a staged rollout.
+   c. Hub: the app version on the counters, so a bad release shows by
+      version.
+At most two builder sessions at a time (business plan).

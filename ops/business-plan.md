@@ -105,3 +105,14 @@ prices first), a lifetime deal.
 working count of where each one came from. If the Grassroots Motorsports reply
 and the r/4Runner post both fall flat, change the message before adding
 channels.
+
+## Update 2026-12-13: "the obvious choice for anyone looking for parts or cars" (owner)
+
+Against the targets: about 28 new visitors a day (14-day average), 5 new
+app installs with alerts on in 14 days, 11 paying. Coverage is near the
+limit of what can be read under the standing rules (323 yards; the gaps
+are feeds that stopped on the yards' or providers' side). So the order is:
+be found (search and AI assistants: chatgpt.com is the biggest tagged
+source), keep every yard fresh, right answers for parts, then the alert
+habit. The plan, the evidence and who does what: `ops/hub.md`, 2026-12-13
+~21:00 UTC.
