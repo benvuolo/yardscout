@@ -55,6 +55,12 @@ yards = [
     ["Unused Yard", "Nowhere", "TX", 30.0, -97.0, None, None],
     ["Calgary Pick-a-Part", "Calgary", "AB", 51.0, -114.0, None, None],
     ["Stateless U-Pull", "", "", None, None, None, None],
+    ["Yard KS", "Wichita", "KS", None, None, None, None],        # 5
+    ["Yard NE", "Omaha", "NE", None, None, None, None],          # 6
+    ["Yard OK", "Tulsa", "OK", None, None, None, None],          # 7
+    ["Yard IA", "Des Moines", "IA", None, None, None, None],     # 8
+    ["Yard BC", "Surrey", "BC", None, None, None, None],         # 9
+    ["Yard KS 2", "Topeka", "KS", None, None, None, None],       # 10
 ]
 vehicles = []
 vpic = {}
@@ -90,6 +96,22 @@ add(703, "OB4", 2008, "Subaru", "Outback", "7", today, 0, ["2.5i, XT", "usable",
 add(704, "OB5", 2008, "Subaru", "Outback", "7", today, 0, ["non XT", "usable", "", "", ""])
 for i in range(MIN - 5):
     add(800 + i, f"OBOLD{i}", 2008, "Subaru", "Outback", "7", old, 1)
+# Honda Civic: state-page thresholds. KS 25 on the lots (two yards) -> page;
+# NE 24 -> none; OK 4 set out this week -> none; IA 5 this week -> page;
+# BC (a Canadian province) over the lot threshold -> never a state page.
+SMIN = js.LANDED_STATE_MIN_ON_LOTS
+SWEEK = js.LANDED_STATE_MIN_WEEK
+for i in range(SMIN):
+    add(4000 + i, f"CVKS{i}", 2004, "Honda", "Civic", "8", old, 5 if i < SMIN - 3 else 10)
+for i in range(SMIN - 1):
+    add(4100 + i, f"CVNE{i}", 2004, "Honda", "Civic", "8", old, 6)
+for i in range(SWEEK - 1):
+    add(4200 + i, f"CVOK{i}", 2004, "Honda", "Civic", "8", today, 7)
+for i in range(SWEEK):
+    add(4300 + i, f"CVIA{i}", 2004, "Honda", "Civic", "8", today, 8)
+for i in range(MIN - SMIN - (SMIN - 1) - (SWEEK - 1) - SWEEK):
+    add(4400 + i, f"CVBC{i}", 2004, "Honda", "Civic", "8", old, 9)
+
 # Blank model and a no-pick name: never a page however many.
 for i in range(MIN):
     add(2000 + i, "", 2000, "Ford", "", "1", today, 0)
@@ -118,6 +140,7 @@ with tempfile.TemporaryDirectory() as tmp:
     idx = json.loads((Path(tmp) / "landed" / "index.json").read_text())
     nissan = json.loads((Path(tmp) / "landed" / "nissan.json").read_text())
     subaru = json.loads((Path(tmp) / "landed" / "subaru.json").read_text())
+    honda = json.loads((Path(tmp) / "landed" / "honda.json").read_text())
     # Payload without notableTrims (a scan from before the field): the
     # writer derives the table from modelYears the way the scan does.
     p2 = dict(payload)
@@ -125,8 +148,8 @@ with tempfile.TemporaryDirectory() as tmp:
     js._write_landed_models_json(p2)
     nissan2 = json.loads((Path(tmp) / "landed" / "nissan.json").read_text())
 
-check("one file per make plus the index; stale make file removed", files == ["index.json", "nissan.json", "subaru.json"], files)
-check("summary counts", info == {"makes": 2, "models": 3}, info)
+check("one file per make plus the index; stale make file removed", files == ["honda.json", "index.json", "nissan.json", "subaru.json"], files)
+check("summary counts", info == {"makes": 3, "models": 4, "statePages": 6}, info)
 models = {m["model"]: m for m in nissan["models"]}
 check("Xterra (MIN on lots) and Frontier (WEEK this week) get pages; Cube does not",
       sorted(models) == ["Frontier", "Xterra"], sorted(models))
@@ -161,7 +184,27 @@ check("no notableTrims in the payload: derived from modelYears (no crash)", isin
 
 check("index: thresholds stated", idx["minOnLots"] == MIN and idx["minWeek"] == WEEK and idx["days"] == js.LANDED_DAYS)
 check("index: models with pages, most on the lots first",
-      idx["makes"]["Nissan"]["models"] == [["Xterra", "xterra", MIN, 5], ["Frontier", "frontier", WEEK, WEEK]], idx["makes"]["Nissan"])
+      [m[:4] for m in idx["makes"]["Nissan"]["models"]] == [["Xterra", "xterra", MIN, 5], ["Frontier", "frontier", WEEK, WEEK]], idx["makes"]["Nissan"])
+
+# State pages (/landed/<make>/<model>/<state>)
+check("index: state thresholds stated", idx["stateMinOnLots"] == SMIN and idx["stateMinWeek"] == SWEEK)
+st_of = {(mk, m[0]): m[4] for mk, e in idx["makes"].items() for m in e["models"]}
+check("state page: on-lots threshold (Xterra AZ); MO 3 on lots + 1 this week, AB Canadian -> none",
+      st_of[("Nissan", "Xterra")] == ["AZ"], st_of[("Nissan", "Xterra")])
+check("state page: week threshold alone (Frontier MO, 10 this week, 10 on lots)", st_of[("Nissan", "Frontier")] == ["MO"])
+check("state page: both ways, A-Z (Outback AZ by week, MO by lots)", st_of[("Subaru", "Outback")] == ["AZ", "MO"])
+check("state page: boundaries (KS 25 yes, NE 24 no, OK 4 this week no, IA 5 yes, BC province no)",
+      st_of[("Honda", "Civic")] == ["IA", "KS"], st_of[("Honda", "Civic")])
+cv = honda["models"][0]
+named = {honda["yards"][y][0]: n for y, n in cv["lots"]}
+check("lots: every yard holding one, with its count",
+      named == {"Yard KS": SMIN - 3, "Yard NE": SMIN - 1, "Yard OK": SWEEK - 1, "Yard IA": SWEEK,
+                "Yard BC": MIN - SMIN - (SMIN - 1) - (SWEEK - 1) - SWEEK, "Yard KS 2": 3}, named)
+check("lots: most first", [n for _, n in cv["lots"]] == sorted((n for _, n in cv["lots"]), reverse=True))
+check("lots: sum equals on-the-lots total when every yard is known", sum(n for _, n in cv["lots"]) == cv["total"])
+check("lots: Xterra counts the stateless yard per yard (not by state)",
+      sum(n for _, n in x["lots"]) == x["total"] and sum(x["states"].values()) == x["total"] - 1)
+check("make file: no private _statePages key", all("_statePages" not in m for m in honda["models"] + nissan["models"]))
 check("index: make slug and totals", idx["makes"]["Nissan"]["slug"] == "nissan" and idx["makes"]["Nissan"]["recentCount"] == 5 + WEEK)
 check("index: scan time carried", idx["scrapedAt"] == payload["scrapedAt"] and nissan["scrapedAt"] == payload["scrapedAt"])
 
