@@ -1,0 +1,82 @@
+# Run the Android release build on an emulator before it goes to Google Play
+# production (2026-12-13). R8 shrinks and renames the app's Java code since
+# 1.13.7; this proves the shrunk app still opens, shows cars, and that every
+# native plugin still answers from JavaScript (tools/android_smoke.mjs).
+#
+# The build follows release-android.yml (same staging, same R8 settings) with
+# two differences, both for this test only: an APK signed with a throwaway
+# key, and WebView debugging switched on so the check can call the app's
+# JavaScript. The emulator carries the Firebase Test Lab setting, so the app
+# counts nothing. Nothing is uploaded, committed or published.
+name: Android smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install JS deps + stage the web shell (WebView debugging on, this test build only)
+        run: |
+          npm ci
+          ./native/stage.sh
+          node -e "const fs=require('fs'),f='capacitor.config.json',c=JSON.parse(fs.readFileSync(f,'utf8'));c.android=Object.assign({},c.android,{webContentsDebuggingEnabled:true});fs.writeFileSync(f,JSON.stringify(c,null,2))"
+          npx cap sync android
+          grep -n "webContentsDebuggingEnabled" android/app/src/main/assets/capacitor.config.json
+
+      - name: Build the release APK (R8 as in the store build; throwaway signing key)
+        run: |
+          set -euo pipefail
+          mkdir -p ~/yardscout-android
+          keytool -genkeypair -keystore ~/yardscout-android/smoke.jks -alias smoke -keyalg RSA -keysize 2048 \
+            -validity 2 -storepass smoketest -keypass smoketest -dname "CN=YardScout smoke test"
+          printf 'storeFile=%s\nstorePassword=smoketest\nkeyAlias=smoke\nkeyPassword=smoketest\n' \
+            "$HOME/yardscout-android/smoke.jks" > ~/yardscout-android/keystore.properties
+          chmod +x android/gradlew
+          cd android && ./gradlew assembleRelease --no-daemon
+          ls -la app/build/outputs/apk/release/
+          test -f app/build/outputs/mapping/release/mapping.txt && echo "R8 mapping present: the APK is shrunk"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run it on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: node tools/android_smoke.mjs android/app/build/outputs/apk/release/app-release.apk smoke-out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-smoke
+          path: smoke-out/
+          if-no-files-found: warn
