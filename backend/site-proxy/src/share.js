@@ -1657,3 +1657,71 @@ async function priceSitemapUrls(idx) {
   return sitemapUrl('/prices') + chains.map((c, i) => sitemapUrl(`/prices/${c.slug}`)
     + (books[i] ? [...books[i].yards.keys()].filter((loc) => idx.byLoc.has(loc) && ownPriceList(books[i], loc)).map((loc) => sitemapUrl(`/prices/${c.slug}/${slugify(loc)}`)).join('') : '')).join('');
 }
+
+/* ---------- /llms.txt (seo/answer-pages-1213) ----------
+ * A plain-text summary for AI assistants and answer engines, in the
+ * llmstxt.org shape: "# name", a "> " summary, short paragraphs, then "## "
+ * sections of "- [title](url): note" links. Every count comes from the data
+ * files the pages already read (junkyards.json, landed/index.json) at render
+ * time; nothing is hard-coded. No "best", no ratings, no fitment claim. */
+/** Yard-name prefix ("Pick-n-Pull" in "Pick-n-Pull - Fresno"), '' for none. */
+const yardBrand = (loc) => { const i = String(loc || '').indexOf(' - '); return i > 0 ? loc.slice(0, i).trim() : ''; };
+/** Chains = yard-name prefixes shared by two or more tracked yards, most yards first. */
+export function chainsOf(yards) {
+  const n = new Map();
+  for (const y of yards) { const b = yardBrand(y.loc); if (b) n.set(b, (n.get(b) || 0) + 1); }
+  return [...n.entries()].filter(([, k]) => k >= 2).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+/** The chain name a page shows: LKQ's stores are named "Pick Your Part - <town>" in the data. */
+const chainLabel = (b) => (b === 'Pick Your Part' ? 'LKQ Pick Your Part' : b);
+
+export async function renderLlmsTxt() {
+  const [idx, midx] = await Promise.all([junkyardIndex().catch(() => null), modelIndex().catch(() => null)]);
+  const txt = (body, status = 200, extra = {}) => new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': `public, max-age=${status === 200 ? 3600 : 60}`, ...extra } });
+  if (!idx || !idx.all.length) return txt('# YardScout\n\n> Briefly unavailable: the inventory data could not be read. Try again in a minute.\n', 503);
+  const states = [...idx.states.values()];
+  const us = states.filter((s) => s.country === 'US'), ca = states.filter((s) => s.country === 'CA');
+  const cars = sumOf(idx.all, 'cars'), week = sumOf(idx.all, 'week');
+  const chains = chainsOf(idx.all);
+  const inChains = chains.reduce((k, [, n]) => k + n, 0);
+  const where = `${plural(us.length, 'US state')}${ca.length ? ` and ${plural(ca.length, 'Canadian province')}` : ''}`;
+  const stamp = fmtStamp(idx.scrapedAt);
+  // Example pages, picked from the data: the state with the most yards, its
+  // biggest metro, the yard with the most cars, the model with the most cars.
+  const topState = us.slice().sort((a, b) => b.yards.length - a.yards.length || b.cars - a.cars)[0] || states[0];
+  const city = topState && [...topState.cities.values()].filter((c) => !c.alias && c.yards.length).sort((a, b) => b.yards.length - a.yards.length || b.cars - a.cars || a.name.localeCompare(b.name))[0];
+  const topYard = idx.all.slice().sort((a, b) => b.cars - a.cars || a.loc.localeCompare(b.loc))[0];
+  const makes = midx ? Object.entries(midx.makes).sort((a, b) => b[1].total - a[1].total) : [];
+  const modelPages = makes.reduce((k, [, e]) => k + (e.models || []).length, 0);
+  const statePages = makes.reduce((k, [, e]) => k + (e.models || []).reduce((j, r) => j + modelStatesOf(r[4]).length, 0), 0);
+  const [mk, me] = makes[0] || [];
+  const mrow = me && me.models[0];
+  const srow = me && me.models.find((r) => modelStatesOf(r[4]).length);
+  const scode = srow && modelStatesOf(srow[4]).sort((a, b) => a.localeCompare(b))[0];
+  const usedChains = new Set(idx.all.map((y) => priceChainFor(y.loc)).filter(Boolean));
+  const priceChain = PRICE_CHAINS.find((c) => usedChains.has(c));
+  const L = [];
+  L.push('# YardScout', '');
+  L.push(`> YardScout lists the cars on the lots of ${plural(idx.all.length, 'self-service ("you pull it") junkyard')} in ${where}, from each yard's own published inventory, refreshed about every 4 hours. For a car it shows which parts to pull, with the yard's own published part prices where the yard publishes them, and it can alert you when a make and model you want is set out near you.`, '');
+  L.push(`Coverage as of ${stamp}: ${cars.toLocaleString()} cars on the lots, ${week.toLocaleString()} set out in the last ${idx.days} days, ${plural(idx.all.length, 'yard')} in ${where}. ${plural(chains.length, 'chain name')} ${chains.length === 1 ? 'is' : 'are'} shared by two or more tracked yards (${inChains.toLocaleString()} yards in all); the other ${(idx.all.length - inChains).toLocaleString()} are independent yards or a chain's only tracked yard. Only yards that publish their inventory online can be listed.`, '');
+  if (chains.length) L.push(`Chains, by tracked yards: ${chains.map(([b, n]) => `${chainLabel(b)} ${n}`).join(', ')}.`, '');
+  L.push(`Open a search in the app: ${SITE}/#cars=Make|Model${mrow ? ` (for example ${SITE}/#cars=${encodeURIComponent(mk)}|${encodeURIComponent(mrow[0])})` : ''}. ${SITE}/#watch=Make|Model opens an alert for that model.`, '');
+  L.push('What it does not do: it does not guarantee that a part fits a given car (check the part number and the car before you pull), it does not sell or ship parts, and a car on a list may already be crushed or moved: call the yard before a long drive.', '');
+  L.push('## Pages', '');
+  L.push(`- [Junkyards by state](${SITE}/junkyards): every tracked yard in ${where}, with cars on each lot`);
+  if (topState) L.push(`- [Junkyards in ${topState.name}](${SITE}/junkyards/${topState.slug}): a state page (${plural(topState.yards.length, 'yard')}, ${topState.cars.toLocaleString()} cars)`);
+  if (topState && city) L.push(`- [Junkyards in ${city.name}, ${topState.name}](${SITE}/junkyards/${topState.slug}/${city.slug}): a city page, yards in and near the city`);
+  if (topYard) L.push(`- [${topYard.loc} inventory](${SITE}/yard/${slugify(topYard.loc)}): a yard page, its cars by make and model and its newest arrivals`);
+  L.push(`- [All covered yards](${SITE}/yards): one page, by state, with a form to ask for a yard`);
+  L.push(`- [What landed this week](${SITE}/landed): cars set out in the last ${idx.days} days, by make`);
+  if (mk) L.push(`- [${mk} arrivals this week](${SITE}/landed/${me.slug}): a make page`);
+  if (mrow) L.push(`- [${mk} ${mrow[0]} junkyard inventory](${SITE}/landed/${me.slug}/${mrow[1]}): a model page, every one set out this week by state and yard (${modelPages.toLocaleString()} model pages)`);
+  if (srow && scode) L.push(`- [${mk} ${srow[0]} at junkyards in ${STATE_NAMES[scode]}](${SITE}/landed/${me.slug}/${srow[1]}/${scode.toLowerCase()}): a model in one state, on the lots and set out this week, by yard (${statePages.toLocaleString()} such pages)`);
+  L.push(`- [Yard price lists](${SITE}/prices): each chain's own published part prices`);
+  if (priceChain) L.push(`- [${priceChain.label} price list](${SITE}/prices/${priceChain.slug}): a chain's price list`);
+  L.push('', '## Optional', '');
+  L.push(`- [Sitemap](${SITE}/sitemap.xml): every indexable page`);
+  L.push(`- [iPhone app](${IOS_URL})`);
+  L.push(`- [Android app](${PLAY_URL})`);
+  return txt(L.join('\n') + '\n', 200, idx.scrapedAt && httpDate(idx.scrapedAt) ? { 'last-modified': httpDate(idx.scrapedAt) } : {});
+}

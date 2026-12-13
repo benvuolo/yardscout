@@ -18,7 +18,7 @@ const UPSTREAM = 'https://benvuolo.github.io/yardscout';
 // Lives here (not in yardscout-api) so the web app talks same-origin.
 import { handleEntitlements } from './entitlements.js';
 // Server-rendered share pages (/car/<vin>, /yard/<slug>) — see share.js.
-import { renderCarPage, renderYardPage, renderSitemap, renderYardsPage, renderLandedPage, renderLandedModelPage, renderLandedModelStatePage, renderJunkyardsPage, renderPricesPage, IOS_URL, PLAY_URL } from './share.js';
+import { renderCarPage, renderYardPage, renderSitemap, renderYardsPage, renderLandedPage, renderLandedModelPage, renderLandedModelStatePage, renderJunkyardsPage, renderLlmsTxt, renderPricesPage, IOS_URL, PLAY_URL } from './share.js';
 // GET /geo: the visitor's approximate area, for the first view (see geo.js).
 import { geoResponse } from './geo.js';
 
@@ -33,6 +33,7 @@ function renderedRoute(pathname) {
   // robots.txt has always named. Same body.
   if (pathname === '/sitemap.xml' || pathname === '/sitemap-yards.xml') return () => renderSitemap();
   if (/^\/yards\/?$/.test(pathname)) return () => renderYardsPage();
+  if (pathname === '/llms.txt') return () => renderLlmsTxt();
   m = pathname.match(/^\/landed(?:\/([^/]+))?\/?$/);
   if (m) return () => renderLandedPage(m[1] || '');
   m = pathname.match(/^\/landed\/([^/]+)\/([^/]+)\/?$/);
