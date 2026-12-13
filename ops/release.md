@@ -783,3 +783,52 @@ package*.json`: build.gradle and project.pbxproj bumps only).
   all three workflows (it validates the call's inputs), the rollout tool's
   offline tests, the data-address swap on a stand-in file, and a manual
   `android-smoke.yml` run plus `play-rollout.yml action=show` (below).
+- Manual `android-smoke.yml` run 49158955753 on c4d6d08e8 (both set-ups,
+  the first run through the new plan job and the GitHub Pages data swap):
+  **ALL PASS** on guest-gpu and sw-render. 40 cars for the zip, a GPS fix
+  (37.338, -121.886), every data request answered 200 by GitHub Pages
+  (`pages:` in the net list). The runner's own request to
+  yardscout.io/data/ was challenged again (`403, cf-mitigated:
+  challenge`), so the swap is needed. Known limit of the test build: `/geo`
+  (the "where does this connection appear to be" guess) is served only by
+  the yardscout.io edge Worker, so in the test build it goes to Pages and
+  404s; the app then asks for a zip, as it does whenever /geo fails. The
+  store builds are unchanged.
+- play-rollout.yml `action=show`, run 49158958010: tests pass, "Play now:
+  1.13.7 (51) status=completed rollout=100%".
+
+## "Couldn't load inventory", counted (2026-12-13, hub; owner: "Yes, do what you think")
+
+- docs/app.js (COULDN'T LOAD INVENTORY, COUNTED): each page load (an app
+  launch or a web visit) sends one `inv-load/<outcome>` for its FIRST
+  inventory load: `ok`, or `failed-<why>` when the Cars list showed
+  "Couldn't load inventory" (why: `offline`, `http-<status>`, `bad-data`,
+  `network`, `app-error`). A later refresh in the same page load is not
+  counted. The web counts from this push (sw jh-v236); the apps from the
+  release after 1.13.7 (they carry the web code of their build).
+- A real WebView cannot read a Cloudflare challenge page (no CORS header),
+  so a bot-check refusal counts as `network`, the same as a dropped
+  connection on a phone that says it is online. `http-403` means the host
+  answered 403 with CORS headers (not Cloudflare's challenge).
+- Daily ops email (backend/src/ops_monitor.js): funnel row "Inventory
+  didn't load" per platform (a dash where no build counted a visit in the 7
+  days), a note with the 7-day figures and reasons in words, and an OPEN
+  ISSUE `inv-load-failed:<platform>` when yesterday at least 3 visits, and
+  10% of that platform's counted visits, opened to the error with the
+  device online.
+- When the open issue fires: (1) which reason? `network` on one app
+  platform points at the yardscout.io zone's bot check (Bot Fight Mode /
+  "Block AI bots", ops/hub.md 11-14) or the edge Worker; `http-5xx` at
+  GitHub Pages or the edge; `bad-data` at a scan that published a broken
+  file; `app-error` at our own code (look at the last shell change). (2)
+  One request to https://yardscout.io/data/inv/manifest.json from a
+  workstation, and usage-stats ("inventory load per visit") for the days
+  around it. No bypass of the bot check from our side (rule 2): the fix is
+  a setting the owner changes, or the data served from a host that does
+  not challenge.
+- Tests: backend/test/inv_load_counter_unit.mjs (43 checks: the real app
+  code in a vm, the wiring, the email row / note / issue thresholds, and
+  the whole daily report on SQLite) and backend/test/inv_load_e2e.mjs (21,
+  Chromium: web ok / 503 / unreachable / offline, a reload counts again, a
+  refresh does not; the Android shell ok / 403 / refused). Also run: all 39
+  backend unit files exit 0; funnel_events_e2e 172 PASS, 0 FAIL.

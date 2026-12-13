@@ -672,6 +672,10 @@ function nameList(items, fmt) {
 
 const FUNNEL_ROWS = [
   ['first-visit', 'First visits'],
+  // Visits that opened to "Couldn't load inventory" (2026-12-13, docs/app.js
+  // COULDN'T LOAD INVENTORY, COUNTED). A dash: no build on that platform
+  // counted it in the 7 days (invLoadNote says which builds do).
+  ['inv:failed', "Inventory didn't load"],
   // First view from the /geo guess (2026-11-16): cars shown with nothing
   // typed, then how many replaced the guess with their own zip or location.
   ['first-view-guess', 'Saw cars from a guess'], ['zip-entered', 'Entered a zip'], ['guess-replaced', 'Guess then corrected'],
@@ -710,13 +714,87 @@ const FUNNEL_NA = { 'store-click': ['ios', 'android'], 'review-prompt': ['web'],
   // The web has no store sheet (no pending / incomplete / product load); the
   // apps have no Stripe return to confirm.
   'co:pending': ['web'], 'co:incomplete': ['web'], 'co:product-failed': ['web'], 'co:unconfirmed': ['ios', 'android'] };
-const funnelCell = (u, k, p) => {
+export const funnelCell = (u, k, p) => {
   if ((FUNNEL_NA[k] || []).includes(p)) return null;
   // Outcome rows exist only for a platform with a build that reports them.
   if (OUTCOME_ROWS.has(k) && !(u.funnelV4 || {})[p]) return null;
+  // The inventory row: only where a build counted any visit's first load.
+  if (k === 'inv:failed' && !(((u.funnel || {})['inv:all'] || {}).by || {})[p]) return null;
   const f = u.funnel[k];
   return (f && f.by && f.by[p]) || { yesterday: 0, week: 0 };
 };
+
+/* "Couldn't load inventory" (2026-12-13). Builds from that day on send one
+ * inv-load/<outcome> per visit (an app launch or a web page load) for its
+ * first inventory load: 'ok', or 'failed-<why>' when the Cars list showed
+ * "Couldn't load inventory" (why: offline, http-<status>, bad-data, network,
+ * app-error). loadUsage rolls them up as funnel['inv:all'] (every counted
+ * visit), funnel['inv:failed'] and invWhy[platform][why] = {yesterday, week}. */
+export const INV_LOAD_PREFIX = 'inv-load/';
+// An open issue: yesterday, on one platform, at least this many visits and
+// this share of them opened to the error for a reason other than the device
+// being offline.
+export const INV_ISSUE_MIN = 3;
+export const INV_ISSUE_SHARE = 0.1;
+export function invWhyLabel(why) {
+  const m = /^http-(\d{3})$/.exec(why);
+  if (m) return `HTTP ${m[1]}`;
+  return { offline: 'device offline', network: 'network or blocked', 'bad-data': 'unreadable file', 'app-error': 'app error' }[why] || why;
+}
+/** {platform: {visits, failed, why: {why: n}}} for one column ('yesterday' | 'week'),
+ * only for platforms where a build counted at least one visit in the 7 days. */
+export function invLoadCounts(u, col = 'week') {
+  const out = {};
+  const all = ((u && u.funnel) || {})['inv:all'], failed = ((u && u.funnel) || {})['inv:failed'];
+  for (const [p] of FUNNEL_PLATFORMS) {
+    const a = all && all.by && all.by[p];
+    if (!a) continue;
+    const f = (failed && failed.by && failed.by[p]) || {};
+    const why = {};
+    for (const [k, c] of Object.entries(((u.invWhy || {})[p]) || {})) if (c && c[col]) why[k] = c[col];
+    out[p] = { visits: a[col] || 0, failed: f[col] || 0, why };
+  }
+  return out;
+}
+const whyList = (why) => Object.entries(why).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  .map(([k, n]) => `${invWhyLabel(k)} ${fmtInt(n)}`).join(', ');
+/** The note under the funnel: what the row counts, 7 d per platform with the reasons. */
+export function invLoadNote(u) {
+  const c = invLoadCounts(u, 'week');
+  const bits = FUNNEL_PLATFORMS.filter(([p]) => c[p]).map(([p, name]) => {
+    const x = c[p], why = whyList(x.why);
+    return `${name} ${fmtInt(x.failed)} of ${fmtInt(x.visits)} visit${x.visits === 1 ? '' : 's'}${why ? ` (${why})` : ''}`;
+  });
+  let s = 'Inventory didn\'t load: visits whose first load of the car list failed and showed "Couldn\'t load inventory"'
+    + ' (an app launch or a web page load, counted once)';
+  s += bits.length ? `. 7 d: ${bits.join(' · ')}.` : '.';
+  const off = FUNNEL_PLATFORMS.filter(([p]) => !c[p]).map(([, name]) => name);
+  if (off.length) {
+    s += ` A dash for ${off.join(' and ')}: no build that counts it reported in the 7 days`
+      + `${off.some((n) => n !== 'Web') ? ' (the apps count it from the release after 1.13.7)' : ''}.`;
+  }
+  return s;
+}
+/** Open issues: a platform where yesterday at least INV_ISSUE_MIN visits, and
+ * INV_ISSUE_SHARE of its counted visits, opened to the error with the device
+ * online (an offline phone is not ours to fix). */
+export function invLoadConditions(u) {
+  if (!u || u.error) return [];
+  const c = invLoadCounts(u, 'yesterday');
+  const out = [];
+  for (const [p, name] of FUNNEL_PLATFORMS) {
+    const x = c[p];
+    if (!x || !x.visits) continue;
+    const online = { ...x.why };
+    delete online.offline;
+    const n = x.failed - (x.why.offline || 0);
+    if (n < INV_ISSUE_MIN || n / x.visits < INV_ISSUE_SHARE) continue;
+    out.push({ id: 'inv-load-failed:' + p,
+      title: `${name}: ${fmtInt(n)} of ${fmtInt(x.visits)} visits yesterday opened to "Couldn't load inventory" with the device online`
+        + `${whyList(online) ? ` (${whyList(online)})` : ''}. Check that the data loads on ${name} (ops/release.md 2026-12-13)` });
+  }
+  return out;
+}
 const shortDay = (day) => new Date(day + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / DAY);
 
@@ -758,6 +836,7 @@ export function funnelNotes(u) {
   oc += '. "No result" is those builds\' taps minus the ends they reported (app closed, tab left at the payment page).';
   if (off.length) oc += ` A dash for ${off.join(' and ')}: no build that reports it yet${off.some((n) => n !== 'Web') ? ' (the apps: after the next store release)' : ''}.`;
   notes.push(oc);
+  notes.push(invLoadNote(u));
   return notes;
 }
 const STORE_NAMES = { appstore: 'App Store', play: 'Google Play' };
@@ -994,6 +1073,7 @@ async function loadUsage(env, now) {
   const sum = (rows, k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
   // funnel[event] = totals + .by[platform], exactly as reported per platform.
   const funnel = {};
+  const invWhy = {};   // platform -> why -> {yesterday, week} (inv-load/failed-<why>)
   const addFunnel = (key, e) => {
     const f = funnel[key] || (funnel[key] = { yesterday: 0, week: 0, by: {} });
     const b = f.by[e.platform] || (f.by[e.platform] = { yesterday: 0, week: 0 });
@@ -1012,6 +1092,18 @@ async function loadUsage(env, now) {
       addFunnel(o.startsWith('failed-') ? 'co:failed' : `co:${o}`, e);
       addFunnel('co:ended', e);
     } else if (ev.startsWith(PRODUCT_FAIL_PREFIX)) addFunnel('co:product-failed', e);
+    else if (ev.startsWith(INV_LOAD_PREFIX)) {
+      // How each counted visit's first inventory load went (invLoadCounts).
+      addFunnel('inv:all', e);
+      const o = ev.slice(INV_LOAD_PREFIX.length);
+      if (o.startsWith('failed-')) {
+        addFunnel('inv:failed', e);
+        const why = o.slice(7) || 'unknown';
+        const byP = invWhy[e.platform] || (invWhy[e.platform] = {});
+        const c = byP[why] || (byP[why] = { yesterday: 0, week: 0 });
+        c.yesterday += e.yesterday || 0; c.week += e.week || 0;
+      }
+    }
   }
   // "No result": v4 taps minus recorded ends, per platform and column (never below 0).
   {
@@ -1051,6 +1143,7 @@ async function loadUsage(env, now) {
     funnel,
     funnelV2,
     funnelV4,
+    invWhy,
     window: { yesterday, weekAgo, today },
     storeTaps: { total: storeTotal, byStore: ranked(storeBy.store, 'store'), byPlace: ranked(storeBy.place, 'place') },
     sources: sources.map((r) => ({ source: r.source, n: r.n })),
@@ -1466,6 +1559,8 @@ export async function buildDailyReport(env, { now = Date.now(), storeSnapshot = 
     }
   }
   conds.push(...renameConditions(yardHealth, now));
+  // Visits that opened to "Couldn't load inventory" yesterday (invLoadConditions).
+  conds.push(...invLoadConditions(usage));
   if (watchCheck && !watchCheck.error && watchCheck.newlyOrphaned.length) {
     const o = watchCheck.newlyOrphaned;
     conds.push({ id: 'watch-orphans', title: `${o.length} watched name${o.length === 1 ? '' : 's'} stopped matching any car since yesterday: ${o.slice(0, 4).map((w) => `${w.make} ${w.model}`.trim()).join(', ')}${o.length > 4 ? ` +${o.length - 4} more` : ''}` });

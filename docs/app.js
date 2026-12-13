@@ -118,6 +118,9 @@ const REASON_EVENTS = {
   // response number behind an Android failure (billingCodeTag below), so the
   // daily numbers can tell a phone offline (12) from Play unavailable (2, 3).
   'iap-billing-code': 'iap-billing-code',
+  // inv-load/<outcome> (2026-12-13): how the first inventory load of a visit
+  // went, 'ok' or 'failed-<why>' (COULDN'T LOAD INVENTORY, COUNTED below).
+  'inv-load': 'inv-load',
 };
 // Local copies and automated browsers never count: the e2e tests run this
 // exact bundle from 127.0.0.1 and were posting real-looking first visits and
@@ -1819,6 +1822,40 @@ function invBustQuery(scan, now) {
  *   entry must show the alerted car), true keeps a background refresh
  *   unobtrusive (resume self-heal). Default: quiet iff data was already on
  *   screen (the original behavior). */
+/* ===== COULDN'T LOAD INVENTORY, COUNTED (2026-12-13, hub) =====
+ * The first emulator runs of Android 1.13.7 opened to "Couldn't load
+ * inventory": yardscout.io's bot check had answered the data requests with a
+ * challenge page the app cannot read. Nothing said how often real visits see
+ * that screen, or on which platform. Now each page load (an app launch or a
+ * web visit) counts how its FIRST inventory load went, once:
+ * inv-load/ok when car data went on screen (from the cache or the network),
+ * inv-load/failed-<why> when the empty state in _loadLiveInventory was shown
+ * instead. A later refresh in the same page load is not counted, so failed /
+ * (ok + failed) is the share of visits that opened to the error. <why>:
+ *   offline        the device said it had no connection
+ *   http-<status>  the data host answered with an error status
+ *   bad-data       the file arrived but did not parse
+ *   network        anything else: no answer, or an answer the browser would
+ *                  not hand over (a bot-check page without CORS headers)
+ *   app-error      the data arrived and parsed, and putting it on screen
+ *                  threw (our bug, not the connection)
+ * The daily ops email shows it per platform (backend/src/ops_monitor.js,
+ * "Inventory didn't load"). An anonymous daily +1 like every other counter;
+ * store test devices and automated browsers send nothing (sendEvent). */
+let _invOutcomeCounted = false;
+function invLoadFailWhy(e, online) {
+  if (online === false) return 'offline';
+  const st = e ? Number(e.status) : NaN;
+  if (Number.isInteger(st) && st >= 100 && st <= 599) return 'http-' + st;
+  if (e && e.name === 'SyntaxError') return 'bad-data';
+  return 'network';
+}
+function invCountOutcome(outcome) {
+  if (_invOutcomeCounted) return;
+  _invOutcomeCounted = true;
+  track('inv-load/' + outcome);
+}
+
 async function _loadLiveInventory({ fresh = false, quiet = null, scan = null } = {}) {
   // Price lists no longer gate first paint: each loads when a yard in view
   // first needs it, and the cards fill their price lines in when it lands
@@ -1831,6 +1868,7 @@ async function _loadLiveInventory({ fresh = false, quiet = null, scan = null } =
     try {
       const raw = await YSApi.fetchInventory();
       applyInventory(raw);
+      invCountOutcome('ok');
       return;
     } catch (e) {
       console.log('API inventory failed, falling back to static:', e && e.message);
@@ -1841,7 +1879,8 @@ async function _loadLiveInventory({ fresh = false, quiet = null, scan = null } =
   // background (see RADIUS-FIRST INVENTORY below). Falls through to the
   // full file exactly as before when no shard manifest is published.
   try {
-    if (await loadShardedInventory({ fresh, quiet, scan })) return;
+    // true: car data is on screen (or a quiet refresh of what is on screen).
+    if (await loadShardedInventory({ fresh, quiet, scan })) { invCountOutcome('ok'); return; }
   } catch (e) { /* any shard-path surprise: the full file still works */ }
   loadVehicleExtrasFile();
 
@@ -1861,11 +1900,13 @@ async function _loadLiveInventory({ fresh = false, quiet = null, scan = null } =
           const raw = await hit.json();
           applyInventory(raw);
           shownScrapedAt = raw.scrapedAt || 'unknown';
+          invCountOutcome('ok');
         }
       }
     }
   } catch (e) { /* cached copy unreadable — fall through to network */ }
 
+  let applying = false;   // the data arrived; an error from here on is ours, not the network's
   try {
     // 'reload' bypasses the HTTP cache outright (alert entry — the push
     // proves a newer scan is published); 'no-cache' is a conditional
@@ -1887,16 +1928,19 @@ async function _loadLiveInventory({ fresh = false, quiet = null, scan = null } =
     }
     const resp = await fetch(INVENTORY_URL + (fresh ? invBustQuery(scan) : ''),
       fresh ? { cache: 'reload' } : (shownScrapedAt ? { cache: 'no-cache' } : {}));
-    if (!resp.ok) throw new Error('not found');
+    if (!resp.ok) { const err = new Error('not found'); err.status = resp.status; throw err; }
     // Write-through and parse concurrently; the cache write used to block
     // parsing for the full disk write.
     const putP = cache ? cache.put(INVENTORY_URL, resp.clone()).catch(() => { /* quota */ }) : null;
     const raw = await resp.json();
     if (putP) await putP;
     if (shownScrapedAt && (raw.scrapedAt || 'unknown') === shownScrapedAt) return; // nothing new
+    applying = true;
     applyInventory(raw, { quiet: quiet != null ? quiet : !!shownScrapedAt });
+    invCountOutcome('ok');
   } catch (e) {
     if (shownScrapedAt) return; // cached data already on screen — stay quiet
+    invCountOutcome('failed-' + (applying ? 'app-error' : invLoadFailWhy(e, navigator.onLine)));
     liveLoaded = false;
     document.getElementById('live-stats-bar').innerHTML = '';
     document.getElementById('live-grid').innerHTML = `

@@ -1762,3 +1762,13 @@ jh-v235, forecast.js `offer`, `.fa-fc`.
   ops/hub.md, 12-10 22:35.
 - Left for now: the ops-email row for `free-alert-low` (usage-stats has it).
   Two-week read scheduled 12-24.
+
+**From the hub (2026-12-13): a new per-visit counter, not a funnel event.**
+`inv-load/<outcome>` (docs/app.js COULDN'T LOAD INVENTORY, COUNTED;
+REASON_EVENTS 'inv-load'): one beacon per page load for its first
+inventory load, `ok` or `failed-<why>`. EVENTS_V stays 5 (no counting-rule
+change for the funnel). Your suites filter by kind and still pass
+(funnel_events_e2e 172/0 on the change). The daily-email row and the open
+issue are the hub's (ops_monitor.js); details in ops/release.md. If the
+scorecard ever wants a reliability line, `inv-load/*` per platform is the
+source.
