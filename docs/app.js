@@ -7174,7 +7174,9 @@ function carSearchNoneHtml(q, r) {
   // "forester" from "forester xt" when Foresters are near but no XT).
   const local = carSearchIndex();
   const away = m.rows.filter(e => !carSearchFind(local, e.make, e.model));
-  if (!away.length) return plain;
+  // Text cut back to a name that IS in range ("civic zzqx" -> Civic): the
+  // car they meant is near, so no near-namesake (Civic Del Sol) is offered.
+  if (!away.length || (m.dropped && away.length < m.rows.length)) return plain;
   _intentRows = away.map(e => ({ make: e.make, model: e.model || '' }));
   const one = _intentRows.length === 1 ? _intentRows[0] : null;
   const head = one
