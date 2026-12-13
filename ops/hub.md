@@ -4916,3 +4916,24 @@ ops/release.md ("1.13.7: INTERNAL tracks only").
   screen, width, theme and text size, as three width pairs: 992 checks
   each, 2,976 in all, 0 failures (each pair is 16 checks more than before:
   the long-listed screens now run instead of failing setup).
+
+## 2026-12-13 16:10 UTC scheduled check: Android checkout, first week after 1.13.6
+
+(trig_013ptBEMo3Ee6DWdDNMUP2kT; usage-stats 49132515408; details in
+ops/release.md, "Android 1.13.6 checkout: the first week".)
+- 12-07 to 12-13: 22 Pro sheet opens, 1 Subscribe tap (backed out at
+  Google's sheet), 0 failed checkouts. Price loaded on every open except 5 on
+  12-10, the 1.13.7 internal upload day (visits normal, so the new
+  test-phone check mostly worked; the 5 may be one phone it missed).
+- Before (11-14 to 12-06): 13 taps, 8 failed, price not loaded 39 times on
+  7 of 23 days, most on Play upload days.
+- Stores (12-11): Google Play 6 active (4 on 11-26), App Store 4 paid + 1
+  trial; iPhone trials started 12-07 and 12-12.
+- Also seen: the first free email alert about an arriving car went out 12-11
+  (free-alert-first-email 1); free-alert-low 7 since that line went live
+  12-10 21:51 (offers shown, 14 days: 106; the 12-24 check-in reads both).
+- Scans healthy: every run since 12-12 13:23 succeeded; 15:23 in progress.
+- Recommendation to the owner: nothing to change on Android checkout; test
+  1.13.7 and say "ship" (clean counts without test phones); suggested
+  counting launches by app version in the release after 1.13.7. 12-24
+  check-in now also re-reads Android checkout.

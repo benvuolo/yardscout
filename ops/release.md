@@ -563,3 +563,52 @@ rule 1).
   Next (suggestion, not done): build 1.13.7 (50) has an empty "What to Test".
   release-ios.yml could set it from the release notes on each TestFlight
   upload (betaBuildLocalizations whatsNew), so testers see what changed.
+
+## Android 1.13.6 checkout: the first week (hub, 2026-12-13)
+
+Scheduled check (trig_013ptBEMo3Ee6DWdDNMUP2kT). usage-stats run
+49132515408 (12-13 16:12 UTC; 12-13 is a part day). Android only, counts.
+
+- After, 12-07 to 12-13 (1.13.6 on production since 12-06 18:23): 26 first
+  visits, 22 Pro sheet opens, 1 Subscribe tap (12-09, backed out at
+  Google's sheet: checkout-end/cancelled), 0 failed, 0 incomplete, 0
+  bought or trial in the app. Price not loaded 5 times, all on 12-10:
+  network 3 (Play code -3, timeout, x3), store-unavailable 2 (Play code 3,
+  billing unavailable, x2). The other six days the price loaded on every
+  open (16 of 16).
+- Before, same report, 11-14 to 12-06 (the 30-day window now starts 11-13):
+  13 taps: 3 bought, 1 trial (12-04), 8 failed (network 3,
+  store-unavailable 3, store 2), 1 incomplete. Price not loaded 39 times
+  (store-unavailable 20, network 15, store 4), on 7 of the 23 days. That is
+  the 12-06 baseline (11 taps, 6 failed, 27 price failures, run
+  47676571886) plus the 12-06 evening test-phone run (2 failed taps, 12
+  price failures).
+- 12-10 is the day 1.13.7 (50) went to Play internal (~16:30 UTC), the first
+  build that does not count Firebase Test Lab phones. First visits that day:
+  6 (12-08: 7, 12-09: 6), not a burst like 12-06 (17, two uploads) or 12-01
+  (17). So the check silenced most of the pre-launch run, if not all. The 5
+  failed price loads could be one test phone without the "firebase.test.lab"
+  setting (a robot opening the sheet five times looks exactly like this) or
+  a customer whose phone can't reach Play billing. Day counts can't tell
+  them apart. The next Android upload is the test.
+- Not visible: how many Android users run 1.13.6. Events carry no app
+  version. Billing codes come only from 1.13.6 and later and only when
+  something fails, so the 12-10 five are 1.13.6 or 1.13.7 and the other
+  days say nothing.
+- Store counts (store-subscribers 49069002149, as of 12-11): Google Play 6
+  active (4 on 11-26), none in a free trial by the report's 7-day bound.
+  The app counted no Android purchase after 11-23, only the 12-02
+  "incomplete" (one person, two "already connecting" errors first) and the
+  12-04 trial. The likeliest +2 are those two: the trial converting, and
+  the 12-02 payment going through after the app lost Google's answer (the
+  case 1.13.6 fixes). Not provable from counts. App Store: 4 paid + 1 in
+  trial (Start Introductory Offer 12-07; another $0 subscription unit on
+  12-12; the app counted iPhone trials on 12-07 and 12-12).
+- Verdict: no Android checkout failures since the fix, and prices load.
+  One tap in a week says little about purchases either way. Nothing to
+  change. Re-check folded into the 12-24 check-in (trig_01LPU9du3byrcW9bM2x5UG4Y).
+- Gap (suggestion, not done): count launches by app version (e.g. one
+  `app-version/<v>` event per launch, from the version the native build
+  stages; a Worker allowlist entry, no schema change), so checks like this
+  can say which build an error came from and how fast people update. Needs
+  an app release; best in the one after 1.13.7.
