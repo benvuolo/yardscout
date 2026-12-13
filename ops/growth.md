@@ -1772,3 +1772,187 @@ change for the funnel). Your suites filter by kind and still pass
 issue are the hub's (ops_monitor.js); details in ops/release.md. If the
 scorecard ever wants a reliability line, `inv-load/*` per platform is the
 source.
+
+## 2026-12-13 The alert at the moment of intent — branch `growth/intent-alert-1213`, NOT merged
+
+Hub brief 12-13 (owner's "Yes"; goal: "the obvious choice for anyone looking
+for parts or cars"). Built on origin/main 5ea9a63. Pushed for the hub to
+review; nothing merged, deployed, dispatched or released; `docs/sw.js` not
+bumped (the hub bumps it at merge). No stored watch or `free_email_alerts`
+row touched (rule 6); no file in `backend/src/`, `ios/`, `android/`,
+`native/`, `fastlane/`, `scraper/`.
+
+### 1. Audit: every way a visitor says what they want, and what they saw when it was not there (main 5ea9a63)
+
+"Gap" = the visitor named a car and was offered no watch.
+
+| Path | What shows when it isn't there now | Alert offered (before → now) | Counter |
+|---|---|---|---|
+| Search box, a make in range | suggestion "Make · all models"; the pick sets Filters' make (carSearchSetFilter), so the strip shows | yes, the strip (make-wide watch; web: Monday email) | `narrow/search`; `email-asked` |
+| Search box, a model / make + model in range | suggestion; the pick sets make + model; strip with forecast | yes, the strip (web free: the free email alert ask) | `narrow/search`; `free-alert-shown` |
+| Search box, a notable trim ("forester xt") in range | trim row; the pick sets make, model, trim | yes, the strip (watches the model, not the trim) | `narrow/search-trim` |
+| Search box, alias ("chevy", "vw", "f150", "4 runner") | same as the make/model rows (aliases and squashing match) | as above | as above |
+| **Search box, a car the scan has with none in range ("civic hybrid", "tribute")** | "No car called X within N mi right now…" and nothing else | **no → yes: a row per car (up to 3) with Watch** | **`intent-ask/search-none-shown/-used`** |
+| Search box, words past the model ("f150 raptor"), the model not in range | "No car called…" | **no → yes**: matched without the trailing words, row says "(raptor is not a model name: the watch covers every one)" | `search-none` |
+| Search box, words past a model that IS in range ("forester xt", no XT near) | "No car called…" | no (unchanged; the cut-back model is in range, so "none here" would be false). Gap, see Suggestions | — |
+| Search box, misspelling ("camary") / text that names no car | "No car called…" | no (unchanged: we do not guess a car) | — |
+| Search box, typed but not picked | the list unchanged; the box goes back to the filter's label on blur | n/a (nothing picked) | — |
+| Search box, no location yet | "Enter your zip above, then search the cars near you." | no (unchanged; see Suggestions) | — |
+| Filters (make, model) | lists only makes/models in range, so the list is never empty from these alone | yes, the strip | `narrow/filters-*` |
+| Filters + years or a yard that leave the list empty | "No matches. Try adjusting your filters." + the strip on top ("None here right now. Get pinged when one X lands…") | yes (already); **now counted** | **`intent-ask/strip-empty-shown/-used`** |
+| A yard filter with no make | "No matches" | no (no car named) | — |
+| Radius empties the list ("No covered yards within N mi") | closest yard + "Widen radius to include it" + nationwide (kept) + the strip if a make is picked | yes when a make is picked | `strip-empty` |
+| Chips | built from the cars in view, never empty | yes, the strip | `narrow/chip` |
+| `#cars=` link (model pages, /landed pages, AI-assistant referrals), car in range | filters applied, strip | yes, the strip | `narrow/link` |
+| **`#cars=` link, car not in range** | box prefilled, note "No X within N mi right now — showing every car near you." | **no → yes: the note gains Watch (the link's years kept)** | **`intent-ask/link-none-shown/-used`** |
+| `#cars=` link, no location yet | zip card names the car; applies once a zip is in | after the zip, as above | `narrow/link` |
+| **Part search (a car), no donor within the distance** (`pf-empty`) | "No donor cars … widen the search area, or watch for one below" + the plan card "No donor cars within N mi" + Watch on the seeker's own generation | own generation only → **also each other donor model the search already names** (up to 4 rows, Watch each, with that model's years) | **`intent-ask/parts-none-shown/-used`** |
+| Part browse (no car: a spotted part or an engine), nothing in range | "No cars within N mi carrying/listing …" | no (no car named; a watch would need us to pick one) | — |
+| Part search, no interchange data for the car/engine | "We'd rather show nothing than guess" + coverage request | n/a (a data gap, not an empty lot) | coverage requests |
+| Feed, nothing picked | the alert card after 12 cars | **removed** (see 3) | `alert-card*` stop |
+
+Free vs Pro, web vs apps — what the offer says before the tap
+(`intentDeliveryHtml`), and what the tap gives (the watch toast, unchanged):
+
+| Visitor | Line beside Watch | After the tap |
+|---|---|---|
+| Apps, free | "Get pinged when one lands within N mi." | watch made; toast asks to turn on notifications if off (free instant push, as today) |
+| Pro (web or apps) | "Get alerted when one lands within N mi." | watch made |
+| Web free, one model, the free email alert open (`falertAskOpen`, list has room) | "Watch it free, and get a free email when one is set out within ≤50 mi." | watch made; the toast asks for the email (free email alert, with the forecast line) |
+| Web free, a whole make, or the alert already used/declined | "Watch it free: new ones show in Alerts[ and your Monday email]." | watch made; the toast offers the Monday email (and the store link on a phone) as today |
+
+Every route that picks a car sets the Filters make select
+(`carSearchPick`/`applyCarsIntent` → `carSearchSetFilter`), so
+`liveWatchScope` sees it. Two notes: a trim pick's strip watches the model,
+not the trim; a yard filter's empty strip says "within N mi", not "at this
+yard" (the watch is by distance).
+
+### 2. What changed (`docs/app.js` block THE ALERT AT THE MOMENT OF INTENT, `docs/styles.css` `.intent-*`)
+
+- **search-none.** Nothing in range matches: the text is matched against
+  every make and model in the scan (`data/models.json`, or the whole loaded
+  scan; canonical names as the Cars lists hold them; junk makes and no-pick
+  models left out), then without its last words one at a time. Up to 3 rows,
+  each "Make **Model**" + Watch ("Watching" when already watched). A row for
+  a car that is in range is never shown. models.json still loading: the old
+  message, re-drawn when it arrives if the box still shows the same text.
+- **link-none.** The note keeps its words and gains the line and Watch for
+  the link's car (its years too) when the scan has it.
+- **strip-empty.** The strip over an empty list was already the offer; it
+  is now marked `.strip-empty` and counted.
+- **parts-none.** Below the own-generation watch: "Other donor models for
+  this part, none within N mi right now." and one row per donor model from
+  the search's own specs (`pfDonorWatchList`: own model out, windows of one
+  model joined only where they touch, Verified first, then the widest; 4
+  rows + "and N more"). No new fitment (rule 3).
+- **One tap** = `addQuickWatch` (free limit → upgrade sheet; no zip → the
+  toast's zip field; source `intent-<path>`), then `showWatchToast`.
+- Nearest-yard help and "Widen radius" untouched.
+
+### 3. The feed alert card: removed
+
+7 days to 12-13: shown 63, "Set an alert" 0, dismissed 0. Zero taps AND
+zero dismissals means it was scrolled past, not considered. It spoke to
+visitors who had not named a car, and its button led to a form on another
+tab. In the same week 128 visitors used the search box (127 a make or
+model): the intent is there, at the box. So the card is gone (code, CSS,
+its test screen) and the offer sits at the moments in the table above.
+`FUNNEL_EVENTS` keeps the three `alert-card*` names so an old app build's
+events still count; they fall to zero on the web at merge and in the apps
+with the next release. `ys_alert_card_x` stays in browsers, unread.
+
+### 4. Counting
+
+`intent-ask/<path>-shown` the first time a visit sees that offer,
+`intent-ask/<path>-used` the first time a visit taps it (any of its
+buttons; on the strip: Watch, Email me, or "or just watch it here"), each
+once a visit per path (`onceThisVisit`, sessionStorage), sent with the
+platform like every event. Paths: `search-none`, `link-none`,
+`strip-empty`, `parts-none`. Counts only. `EVENTS_V` stays 5 (no change to
+what an existing event means; `alert-card*` simply stop). The server takes
+the names as they are (no allow-list).
+
+`.github/workflows/usage-stats.yml` gains two rows:
+- "in-app rating prompts by reason and platform (14d)":
+  `review-prompt/alert-car` vs `review-prompt/third-day`, 14 d and 7 d.
+- "alert at the moment of intent, per path and platform (14d and 7d)":
+  `intent-ask/%`, with the first day seen.
+
+### For the hub
+
+- `backend/src/ops_monitor.js` (yours), if wanted in the daily email, one
+  row under the funnel table, web / iOS / Android, each "yesterday / 7 d":
+  `Alert offered where the list had none: shown S · used U` with
+  S = sum of `intent-ask/%-shown`, U = sum of `intent-ask/%-used`, and a
+  line under it: `by path (7 d, all platforms): search box S/U · link S/U ·
+  empty list S/U · part search S/U`. SQL (7 d, per platform):
+  `SELECT platform, substr(event, 12) k, SUM(n) n FROM events_daily WHERE
+  day >= date('now','-6 day') AND event LIKE 'intent-ask/%' GROUP BY
+  platform, k`.
+- Rating prompts by reason, same table: `Rating prompts: alert-car A ·
+  third-day D` (iOS / Android; dash for web) from `review-prompt/<reason>`.
+- The "Alert card in the feed" line, wherever it is printed
+  (`backend/src/scorecard.js` ALERT_CARD_EVENTS reads it for the weekly
+  scorecard), will read 0 from the merge day; drop it or label it "removed
+  12-13". Not changed here (only if I must).
+- Merge: bump `docs/sw.js`. The apps get this with the next release the
+  owner ships (rule 1).
+
+### Tests
+
+Run one at a time in this container, 2026-12-13, docs/data as of the 12-13
+scan.
+
+- **New suite, `intent_alert_e2e.mjs`: 51 passed, 0 failed.** It covers
+  all four paths, the wording for the apps, Pro and the website, the pure
+  matching (`intentMatch`, `pfDonorWatchList`), that the card is gone, and
+  rule 6 byte for byte.
+- Browser suites from the brief:
+  - funnel_events_e2e 172/0. The first run in the batch timed out loading
+    the page (`waitForFunction` 120 s, at `open`). It passed alone.
+  - free_email_alert_ui_e2e ALL PASS.
+  - cars_feed_e2e 136/0. Section 12 now checks that no card appears, at
+    three sizes, and that nothing is counted for it.
+  - watch_forecast_e2e 32/0, forecast_e2e 70/0, strip_guess_e2e 20/0,
+    free_instant_e2e 30/0.
+  - recap_ask_e2e, inv_load_e2e: ALL PASS.
+  - pf_forecast_e2e 38/0, no_gate_e2e 78/0, falert_forecast_e2e 45/0.
+- Also run: car_search_e2e ALL PASS, tab_retap_e2e ALL PASS. tab_retap's
+  "same car in place" check no longer needs a card above the car.
+- All 39 `backend/test/*_unit.mjs` files exit 0. Two failed on the first
+  run because of this change, and each test was updated:
+  - `app_card_unit` checked the wiring "after the alert card"; it now
+    checks "after the watch strip": 28/0.
+  - `pf_guards_unit` builds `pfRunSearch` from extracted functions, and
+    `pfNoneAskHtml` was missing. It is now a stub returning the
+    own-generation watch: ALL PASS.
+- `ui_no_truncation`: new screens `car-search-intent` and
+  `parts-intent-donors`, plus `car-search-note`, `car-search` and
+  `results`. Six widths, light and dark, 100% and 200% text: 120 checks,
+  0 failures. The `feed-alert-card` screen is removed.
+- Not run: the full `ui_no_truncation`, `tools/regress.sh`, and the API
+  e2e scripts (no Worker file changed).
+
+### Suggestions
+
+1. **A trim with none near, the model near** ("forester xt"): today the box
+   says "No car called…". It could offer the model's own suggestion row
+   ("Subaru Forester, no XT near right now") so the pick and the strip
+   follow. Small change in carSearchRender; not built (no alert gap: the
+   model's strip offers the watch once picked).
+2. **Search before a zip**: the box says "Enter your zip above". With the
+   national names it could offer the same row; the tap already asks the zip
+   in the toast (`askZipForWatch`). Not built: the first visit's zip card
+   is the focus there and a second ask beside it may compete.
+3. **Misspellings**: a one-letter-off match ("camary" → Camry) only among
+   national names, shown as "Did you mean". Not built: a guess is a guess;
+   worth it only if the box's "No car called" count stays high.
+4. Give the counters two weeks (about 128 searches a week) before judging;
+   `search-none-used / shown` is the number to watch, against the old card's
+   0 of 63.
+
+**Handover (2026-12-13).** Branch `growth/intent-alert-1213`, head 8e52ec1,
+pushed, NOT merged (the text above is copied here from the branch). To merge:
+review, bump `docs/sw.js`, merge; the website gets it at once, the apps with
+the next release the owner ships. Rows for the daily email are under "For the
+hub" above (ops_monitor.js is the hub's file). Suggested two-week read: 12-27.
