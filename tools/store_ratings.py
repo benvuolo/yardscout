@@ -233,7 +233,14 @@ def google_report(sa_json: str, bucket_raw: str, package: str) -> dict:
             break
     name = pick_ratings_report(names, package)
     if not name:
-        return {"error": f"no ratings overview report in the bucket ({len(names)} files under stats/ratings/)"}
+        # Tell "Play has no ratings report yet" from "this account sees no
+        # statistics at all" (a permission): count everything under stats/.
+        r = requests.get(f"https://storage.googleapis.com/storage/v1/b/{bucket}/o", headers=H, timeout=30,
+                         params={"prefix": "stats/", "fields": "items(name)", "maxResults": 1000})
+        under = [i["name"] for i in r.json().get("items", [])] if r.status_code == 200 else []
+        kinds = sorted({n.split("/")[1] for n in under if n.count("/") >= 2})
+        return {"error": f"no ratings overview report in the bucket ({len(names)} files under stats/ratings/; "
+                         f"{len(under)} under stats/" + (f": {', '.join(kinds)}" if kinds else "") + ")"}
     r = requests.get(f"https://storage.googleapis.com/storage/v1/b/{bucket}/o/{quote(name, safe='')}",
                      headers=H, params={"alt": "media"}, timeout=60)
     if r.status_code != 200:
