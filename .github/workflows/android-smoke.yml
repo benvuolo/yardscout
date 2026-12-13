@@ -24,14 +24,30 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 50
-    # Two Android versions side by side. R8's output is the same on both, so
-    # one clean pass proves the shrunk app runs. Two copies also mean one
-    # emulator failing (run 49135403129: the emulator itself went away 40 s
-    # after the app opened) does not leave the question open.
+    # The emulator's own graphics crash under the app's WebView: runs
+    # 49135403129 and 49137399311 (API 35 and 34) all lost the emulator
+    # process 2-40 s after the WebView started drawing, after host-side
+    # "Failed to find ColorBuffer" errors, with plenty of host memory and no
+    # app crash in logcat. Two ways round it, side by side; R8's output is the
+    # same in both, so one clean pass proves the shrunk app runs:
+    #  - sw-render: this test copy only sets android:hardwareAccelerated=
+    #    "false", so the WebView draws on the CPU and never reaches the
+    #    emulator's GPU path. (A manifest attribute; R8 keeps and renames
+    #    exactly the same code.)
+    #  - no-vulkan: the store APK unchanged, the emulator started without
+    #    Vulkan, the usual way round gfxstream crashes.
     strategy:
       fail-fast: false
       matrix:
-        api: [35, 34]
+        include:
+          - variant: sw-render
+            api: 35
+            sw_render: "true"
+            gpu_flags: ""
+          - variant: no-vulkan
+            api: 35
+            sw_render: "false"
+            gpu_flags: "-feature -Vulkan"
     steps:
       - uses: actions/checkout@v4
 
@@ -52,6 +68,10 @@ jobs:
           node -e "const fs=require('fs'),f='capacitor.config.json',c=JSON.parse(fs.readFileSync(f,'utf8'));c.android=Object.assign({},c.android,{webContentsDebuggingEnabled:true});fs.writeFileSync(f,JSON.stringify(c,null,2))"
           npx cap sync android
           grep -n "webContentsDebuggingEnabled" android/app/src/main/assets/capacitor.config.json
+          if [ "${{ matrix.sw_render }}" = "true" ]; then
+            sed -i 's|<application|<application android:hardwareAccelerated="false"|' android/app/src/main/AndroidManifest.xml
+            grep -n 'android:hardwareAccelerated="false"' android/app/src/main/AndroidManifest.xml
+          fi
 
       - name: Build the release APK (R8 as in the store build; throwaway signing key)
         run: |
@@ -72,15 +92,17 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run it on an emulator (Android API ${{ matrix.api }})
+      - name: Run it on an emulator (Android API ${{ matrix.api }}, ${{ matrix.variant }})
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SMOKE_VARIANT: ${{ matrix.variant }}
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           ram-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot ${{ matrix.gpu_flags }}
           script: node tools/android_smoke.mjs android/app/build/outputs/apk/release/app-release.apk smoke-out
 
       # Why an emulator stopped, if one did: the host's memory and the
@@ -101,6 +123,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-smoke-api${{ matrix.api }}
+          name: android-smoke-${{ matrix.variant }}
           path: smoke-out/
           if-no-files-found: warn

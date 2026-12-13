@@ -44,7 +44,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
 const fails = [];
 const notes = [];
-const results = {};
+const results = { variant: process.env.SMOKE_VARIANT || '' };
 const fail = (m) => { fails.push(m); console.log('FAIL ' + m); };
 const ok = (m) => console.log('ok   ' + m);
 
