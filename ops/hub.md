@@ -5218,3 +5218,29 @@ the owner's next "ship".
     call ahead. At 10 business days it holds their cars out of Newest
     arrivals.
   - No contact made: a note to them waits on the owner's yes.
+
+## 2026-12-14 ~05:40 UTC owner: "Sure, are we over 300 yards yet? Should I make another Reddit post? Almost at $100 MrR"
+
+- **"Sure"** = yes to the Pick-n-Pull note if still frozen on 12-17.
+  Address marketing@picknpull.com, from their own Contact Us page
+  (customer service has no address). Draft in ops/yard-outreach-drafts.md
+  section I. Scheduled check trig_01REPas6shD4oedKKjFwk3BW at 12-17
+  16:20 UTC: send only if still frozen, log it, tell the owner. The same
+  check looks at Meeks Martinsville (ops/yards.md 12-13 17:05).
+- **Yards (03:56Z data):** 297 have cars, out of 323 tracked. 26 are
+  missing for reasons on their side: VinPlus 22 (refusing every search
+  since 11-22), U-Pull-R 3 (captcha), Meeks Martinsville 1 (timeouts).
+  The count was 307 on 11-23, before the VinPlus yards dropped. VinPlus
+  back would make about 319. Two quiet yards (over 30 days) are left out
+  of the app's headline count. Levers: the owner's call to TexN,
+  (972) 944-7489; this month's new-yard sweep (offered to the owner).
+- **Reddit:** recommended yes, in a new community. XJ Cherokee 1984-2001:
+  41 set out in 7 days in 21 states and provinces, 21 confirmed 4x4, 435
+  on the lots. `tools/landed_post.py Jeep Cherokee --years 1984-2001
+  --label "XJ"` works (no Grand Cherokees). Rebuild it right before the
+  owner posts. Other counts the same morning: Tundra 2000-06 33 in 15
+  states; E46-era 3 Series 75 in 22; Xterra 92 (posted 11-12); 4Runner
+  43 (posted 11-20).
+- **MRR:** no numbers checked. The lever named is the next app release,
+  which carries the watch offer and the rating ask that are live on the
+  website.
