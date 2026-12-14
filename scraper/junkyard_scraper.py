@@ -24109,7 +24109,26 @@ def fetch_ario_legacy_inventory() -> list[dict]:
 _ARIO_YMS_RE = re.compile(
     r"^https://tlcgcwhkzwvdbdoceyse\.supabase\.co/storage/v1/object/public/yms-inventory-images/"
     r"([a-z0-9-]{3,80})/([A-Za-z0-9]{1,24})/([0-9]{10,16}_[0-9]{1,3})\.jpg$")
-_ARIO_PAULS_RE = re.compile(r"^https://d1vnbry5hm94g5\.cloudfront\.net/((?:[A-Z0-9]{3}/){4}[A-Z0-9])\.jpg$")
+# 2026-12-14 photo audit: Paul's CDN paths also come with 2-character
+# segments (DeMotte: ".../6G/Y7/FL/5O/J.jpg"), which the 3-character pattern
+# missed; both lengths are the same CDN and the same yard photos.
+_ARIO_PAULS_RE = re.compile(r"^https://d1vnbry5hm94g5\.cloudfront\.net/((?:[A-Z0-9]{2,3}/){4}[A-Z0-9])\.jpg$")
+# 2026-12-14 photo audit: two yards' image_url is neither YMS storage nor
+# Paul's CDN, so they published no photo. Each is accepted only for its own
+# yard, as the full URL (photo sources "ario_aero_own" and "ario_samson_live"):
+#   Aero Auto Parts: the yard's OWN site, aeroautosalvage.com/inventoryphotos/
+#     STK#######.jpeg (~240 KB; robots.txt allows all).
+#   Samson Auto Salvage: Ario's live storage, inventory-images/{Samson's own
+#     organisation folder}/{item}/main/{file}.jpg (~130 KB): the yard's listing
+#     photos, the same kind as YMS storage. Another org's folder is refused.
+_ARIO_OWN_PHOTO_URL_RES = {
+    "aero-auto-parts-llc-shreveport-la": re.compile(
+        r"^https://aeroautosalvage\.com/inventoryphotos/STK\d{3,9}\.jpeg$"),
+    "samson-auto-salvage": re.compile(
+        r"^https://zqfzqcyteuemzbnwtmcr\.supabase\.co/storage/v1/object/public/inventory-images/"
+        r"67aded0f-437f-4b46-9b93-494c2189b58f/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+        r"/main/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$"),
+}
 
 
 def _ario_photo_code(image_url, slug: str) -> str:
@@ -24120,6 +24139,9 @@ def _ario_photo_code(image_url, slug: str) -> str:
     m = _ARIO_PAULS_RE.match(first)
     if m:
         return "c" + m.group(1)
+    own = _ARIO_OWN_PHOTO_URL_RES.get(slug)
+    if own and own.match(first):
+        return first
     return ""
 
 
