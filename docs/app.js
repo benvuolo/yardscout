@@ -7301,7 +7301,13 @@ function pfNoneAskHtml(s, specs, radius) {
   const d = pfDonorWatchList(specs, s);
   if (!own && !d.rows.length) return '';
   intentCount('parts-none', 'shown');
-  const rows = d.rows.map(c => `<div class="intent-row"><span class="intent-car">${escapeHtml(`${c.yrMin}–${c.yrMax}`)} ${escapeHtml(c.make)} <strong>${escapeHtml(c.model)}</strong></span>${hasWatchFor(c.make, c.model) ? intentWatchedHtml()
+  // Hub review (2026-12-14): each donor row says how sure the fit is, as
+  // the result rows do (pfTierChip): a Likely row is never an unqualified
+  // donor (rule 3). specs carry 'verified' | 'likely' only.
+  const tierNote = (c) => (c.tier === 'verified'
+    ? '<span class="intent-tier is-verified">Verified fit</span>'
+    : '<span class="intent-tier">Likely fit &mdash; check the part number</span>');
+  const rows = d.rows.map(c => `<div class="intent-row"><span class="intent-car">${escapeHtml(`${c.yrMin}–${c.yrMax}`)} ${escapeHtml(c.make)} <strong>${escapeHtml(c.model)}</strong>${tierNote(c)}</span>${hasWatchFor(c.make, c.model) ? intentWatchedHtml()
     : `<button type="button" class="btn btn-line btn-sm pf-donor-watch" data-make="${escapeHtml(c.make)}" data-model="${escapeHtml(c.model)}" data-ymin="${c.yrMin}" data-ymax="${c.yrMax}" aria-label="Watch for a ${escapeHtml(`${c.yrMin}–${c.yrMax} ${c.make} ${c.model}`)}">Watch</button>`}</div>`).join('');
   const donors = d.rows.length ? `<div class="intent-ask pf-donor-ask"><p class="intent-line">Other donor model${d.rows.length + d.more === 1 ? '' : 's'} for this part, none ${radius ? `within ${radius}&nbsp;mi` : 'in range'} right now. ${intentDeliveryHtml(radius, true)}</p>${rows}${d.more ? `<p class="intent-more">and ${d.more} more donor model${d.more === 1 ? '' : 's'}.</p>` : ''}</div>` : '';
   return `<div class="pf-none-ask">${own}${donors}</div>`;

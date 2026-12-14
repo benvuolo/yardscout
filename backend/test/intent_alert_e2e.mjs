@@ -260,11 +260,15 @@ try {
       document.getElementById('pf-results').innerHTML = '<div class="pf-empty">No donor cars …</div>' + pfNoneAskHtml(s, [
         { make: 'Ford', model: 'Explorer', yrMin: 2002, yrMax: 2005, tier: 'likely' },
         { make: 'Mazda', model: 'B4000', yrMin: 2001, yrMax: 2004, tier: 'verified' },
+        { make: 'Mercury', model: 'Mountaineer', yrMin: 2002, yrMax: 2005, tier: 'likely' },
       ], 50);
     });
-    const r = await page.evaluate(() => { const a = document.querySelector('#pf-results .pf-none-ask'); return { own: !!a.querySelector('.pf-watch-btn'), rows: [...a.querySelectorAll('.pf-donor-ask .intent-row')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()), line: (a.querySelector('.pf-donor-ask .intent-line') || {}).innerText || '' }; });
-    ok(r.own && r.rows.length === 1 && /2001.2004 Mazda B4000/.test(r.rows[0]), 'own-generation watch kept, one donor row', r);
-    ok(/Other donor model for this part, none within 50/.test(r.line), 'says none in range', r.line);
+    const r = await page.evaluate(() => { const a = document.querySelector('#pf-results .pf-none-ask'); return { own: !!a.querySelector('.pf-watch-btn'), rows: [...a.querySelectorAll('.pf-donor-ask .intent-row')].map((x) => x.innerText.replace(/\s+/g, ' ').trim()), tiers: [...a.querySelectorAll('.pf-donor-ask .intent-row .intent-tier')].map((x) => x.textContent.trim()), line: (a.querySelector('.pf-donor-ask .intent-line') || {}).innerText || '' }; });
+    ok(r.own && r.rows.length === 2 && /2001.2004 Mazda B4000/.test(r.rows[0]) && /2002.2005 Mercury Mountaineer/.test(r.rows[1]), 'own-generation watch kept, two donor rows, Verified first', r);
+    // Rule 3 (hub review 2026-12-14): every donor row says how sure the fit
+    // is; a Likely row never reads as an unqualified donor.
+    ok(r.tiers.length === 2 && r.tiers[0] === 'Verified fit' && /^Likely fit — check the part number$/.test(r.tiers[1]), 'each donor row names its fit (Verified / Likely: check the part number)', r.tiers);
+    ok(/Other donor models for this part, none within 50/.test(r.line), 'says none in range', r.line);
     ok(count(await sent(page), 'intent-ask/parts-none-shown') === 1, 'counted shown', await sent(page));
     await page.click('#pf-results .pf-donor-watch');
     await page.waitForTimeout(300);

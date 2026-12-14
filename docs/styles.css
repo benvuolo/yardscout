@@ -3779,6 +3779,9 @@ select { white-space: normal; height: auto; }
 .intent-dropped { color: var(--text-dim); }
 .intent-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); padding: var(--s1) 0; font-size: 0.8125rem; }
 .intent-car { flex: 1 1 10em; min-width: 0; overflow-wrap: anywhere; }
+/* How sure the donor fit is, under the car (as the result rows' tier chips). */
+.intent-tier { display: block; margin-top: 2px; font-size: var(--t-xs); line-height: 1.35; color: var(--text-dim); }
+.intent-tier.is-verified { color: var(--text); font-weight: 700; }
 .intent-row .btn, .intent-link .btn { flex: none; min-height: var(--tap); }
 .intent-watching { flex: none; display: inline-flex; align-items: center; gap: 0.3em; color: var(--text-dim); font-size: 0.8125rem; }
 .intent-link .btn { margin-left: var(--s2); vertical-align: middle; }
