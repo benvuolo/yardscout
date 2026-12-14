@@ -31063,7 +31063,18 @@ def build_inventory_json_payload(vehicles: list[dict], only_matches: bool) -> di
 # carry cap is hit.
 STALE_KEEP_FLOOR = 0.40      # carry forward when a yard returns <40% of its previous count
 STALE_KEEP_MIN_PREV = 25     # ignore tiny yards (legit fluctuation, not failure signal)
-STALE_KEEP_MAX_SCANS = 30    # stop carrying after ~30 consecutive frozen scans (~5 days @4h)
+STALE_KEEP_MAX_SCANS = 30    # fallback only: when a yard's last good read time is unknown
+# 2026-12-14 (Data's item 9 of 11-24, assigned to the yards session by the
+# hub): give up carrying a yard STALE_KEEP_MAX_HOURS after its LAST GOOD READ,
+# not after N scans with an unchanged list. Route 34 (342 cars, list unchanged
+# since 12-06) was dropped by the scan-count cap 4 h after a good read, and it
+# vanished from 7 of 22 publishes. A list's age still shows through listState
+# (stale/frozen) and the app's "we have not been able to read it since ..."
+# sentence. Last good read = the health file's listReadAt; when that is
+# absent the yard was read in the PREVIOUS scan (the health writer leaves it
+# out then), so the previous publish's scrapedAt. A carried or missing entry
+# with no listReadAt has no known read time: the scan-count cap applies.
+STALE_KEEP_MAX_HOURS = 120   # ~5 days, as before for an active yard
 # A yard that collapses while at least this share of its previous ids shows
 # up under ANOTHER yard name in the fresh scan was renamed upstream; carrying
 # the old name would publish every car twice (see apply_stale_keep).
@@ -31308,6 +31319,26 @@ def _rename_log(prev_file: dict, now: str, naming_sha: str) -> tuple[list[dict],
     return fresh, fresh + kept
 
 
+def _stale_keep_last_read(h: dict, prev_scraped_at) -> str | None:
+    """When a yard was last read in full, from its yard_health entry: its
+    listReadAt; absent, the previous scan if that scan read it (not carried,
+    not missing); else unknown (None)."""
+    if h.get("listReadAt"):
+        return h["listReadAt"]
+    if h.get("carried") or h.get("missingScans"):
+        return None
+    return prev_scraped_at or None
+
+
+def _hours_between(a: str, b: str) -> float | None:
+    try:
+        ta = datetime.fromisoformat(str(a).replace("Z", "+00:00"))
+        tb = datetime.fromisoformat(str(b).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return (tb - ta).total_seconds() / 3600
+
+
 def apply_stale_keep(payload: dict, extras: dict) -> None:
     """Compare the fresh payload against the last published LIVE_FILE and carry
     forward any yard that vanished or collapsed below STALE_KEEP_FLOOR of its
@@ -31388,12 +31419,22 @@ def apply_stale_keep(payload: dict, extras: dict) -> None:
                   f"dropping the old name instead of publishing duplicates",
                   file=sys.stderr)
             continue
-        frozen = int((health.get(name) or {}).get("unchangedScans", 0))
-        if frozen >= STALE_KEEP_MAX_SCANS:
-            print(f"  ⚠️  STALE-KEEP GIVING UP: {name} — frozen for {frozen} scans "
-                  f"(cap {STALE_KEEP_MAX_SCANS}); publishing the fetched count ({nc}) as-is",
-                  file=sys.stderr)
-            continue
+        h = health.get(name) or {}
+        last_read = _stale_keep_last_read(h, prev.get("scrapedAt"))
+        hours = _hours_between(last_read, payload.get("scrapedAt")) if last_read else None
+        if hours is not None:
+            if hours >= STALE_KEEP_MAX_HOURS:
+                print(f"  ⚠️  STALE-KEEP GIVING UP: {name} — not read for {hours:.0f} h "
+                      f"(last good read {last_read}; cap {STALE_KEEP_MAX_HOURS} h); "
+                      f"publishing the fetched count ({nc}) as-is", file=sys.stderr)
+                continue
+        else:
+            frozen = int(h.get("unchangedScans", 0))
+            if frozen >= STALE_KEEP_MAX_SCANS:
+                print(f"  ⚠️  STALE-KEEP GIVING UP: {name} — last good read unknown, frozen for "
+                      f"{frozen} scans (cap {STALE_KEEP_MAX_SCANS}); publishing the fetched "
+                      f"count ({nc}) as-is", file=sys.stderr)
+                continue
         to_carry.append(name)
 
     _CARRIED_YARDS.clear()
