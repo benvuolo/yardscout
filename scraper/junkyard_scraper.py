@@ -24109,7 +24109,26 @@ def fetch_ario_legacy_inventory() -> list[dict]:
 _ARIO_YMS_RE = re.compile(
     r"^https://tlcgcwhkzwvdbdoceyse\.supabase\.co/storage/v1/object/public/yms-inventory-images/"
     r"([a-z0-9-]{3,80})/([A-Za-z0-9]{1,24})/([0-9]{10,16}_[0-9]{1,3})\.jpg$")
-_ARIO_PAULS_RE = re.compile(r"^https://d1vnbry5hm94g5\.cloudfront\.net/((?:[A-Z0-9]{3}/){4}[A-Z0-9])\.jpg$")
+# 2026-12-14 photo audit: Paul's CDN paths also come with 2-character
+# segments (DeMotte: ".../6G/Y7/FL/5O/J.jpg"), which the 3-character pattern
+# missed; both lengths are the same CDN and the same yard photos.
+_ARIO_PAULS_RE = re.compile(r"^https://d1vnbry5hm94g5\.cloudfront\.net/((?:[A-Z0-9]{2,3}/){4}[A-Z0-9])\.jpg$")
+# 2026-12-14 photo audit: two yards' image_url is neither YMS storage nor
+# Paul's CDN, so they published no photo. Each is accepted only for its own
+# yard, as the full URL (photo sources "ario_aero_own" and "ario_samson_live"):
+#   Aero Auto Parts: the yard's OWN site, aeroautosalvage.com/inventoryphotos/
+#     STK#######.jpeg (~240 KB; robots.txt allows all).
+#   Samson Auto Salvage: Ario's live storage, inventory-images/{Samson's own
+#     organisation folder}/{item}/main/{file}.jpg (~130 KB): the yard's listing
+#     photos, the same kind as YMS storage. Another org's folder is refused.
+_ARIO_OWN_PHOTO_URL_RES = {
+    "aero-auto-parts-llc-shreveport-la": re.compile(
+        r"^https://aeroautosalvage\.com/inventoryphotos/STK\d{3,9}\.jpeg$"),
+    "samson-auto-salvage": re.compile(
+        r"^https://zqfzqcyteuemzbnwtmcr\.supabase\.co/storage/v1/object/public/inventory-images/"
+        r"67aded0f-437f-4b46-9b93-494c2189b58f/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+        r"/main/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$"),
+}
 
 
 def _ario_photo_code(image_url, slug: str) -> str:
@@ -24120,6 +24139,9 @@ def _ario_photo_code(image_url, slug: str) -> str:
     m = _ARIO_PAULS_RE.match(first)
     if m:
         return "c" + m.group(1)
+    own = _ARIO_OWN_PHOTO_URL_RES.get(slug)
+    if own and own.match(first):
+        return first
     return ""
 
 
@@ -24681,6 +24703,27 @@ def _upas_get(session: "requests.Session", path: str):
         return None
 
 
+# Photos (2026-12-14 photo audit): the yard's detail record lists its own
+# photos on static.u-pullandsave.com ({uuid}.jpg, with small/ medium/ large/
+# copies; the original is ~3.8 MB, medium ~145 KB, large ~530 KB). The first
+# image's uuid is kept in the cache as "img" ("" = the car has none) and
+# published as "g{uuid}" (photo source "upas": medium on cards, large in the
+# viewer; the original is never linked).
+_UPAS_IMG_RE = re.compile(r"^https://static\.u-pullandsave\.com/"
+                          r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jpg$")
+
+
+def _upas_detail_record(d: dict) -> dict:
+    imgs = sorted((i for i in (d.get("images") or []) if isinstance(i, dict)),
+                  key=lambda i: (i.get("displayOrder") is None, i.get("displayOrder") or 0))
+    m = _UPAS_IMG_RE.match(str(imgs[0].get("image") or "")) if imgs else None
+    return {
+        "vin": str(d.get("VIN") or "").strip().upper(),
+        "date": str(d.get("YardLocationDT") or "")[:10],
+        "img": m.group(1) if m else "",
+    }
+
+
 def _upas_pair_key(make: str, model: str) -> str:
     return f"{make.strip().upper()}|{model.strip().upper()}"
 
@@ -24734,10 +24777,7 @@ def fetch_upas_inventory() -> list[dict]:
             if mk.strip() and md.strip() and d.get("modelYear"):
                 pairs.setdefault(_upas_pair_key(mk, md),
                                  [mk.strip(), md.strip(), int(d["modelYear"])])
-            details[str(vid)] = {
-                "vin": str(d.get("VIN") or "").strip().upper(),
-                "date": str(d.get("YardLocationDT") or "")[:10],
-            }
+            details[str(vid)] = _upas_detail_record(d)
         max_id = recent_max
     elif not max_id:
         max_id = recent_max
@@ -24761,14 +24801,15 @@ def fetch_upas_inventory() -> list[dict]:
 
     # Backfill details (VIN + yard date) for live ids the cache doesn't know —
     # bounded per scan; rows ship without VIN/date until their turn comes.
-    missing = [vid for vid in sorted(live) if str(vid) not in details]
+    # 2026-12-14: cars cached before photos were read (no "img" key) are
+    # re-read too, after the unknown ids, within the same per-scan cap.
+    missing = ([vid for vid in sorted(live) if str(vid) not in details]
+               + [vid for vid in sorted(live, reverse=True)
+                  if str(vid) in details and "img" not in details[str(vid)]])
     for vid in missing[:UPAS_DETAIL_BACKFILL_CAP]:
         d = _upas_get(session, f"/api/vehicles/{vid}")
         if d:
-            details[str(vid)] = {
-                "vin": str(d.get("VIN") or "").strip().upper(),
-                "date": str(d.get("YardLocationDT") or "")[:10],
-            }
+            details[str(vid)] = _upas_detail_record(d)
     if len(missing) > UPAS_DETAIL_BACKFILL_CAP:
         print(f"  [UPAS] {len(missing) - UPAS_DETAIL_BACKFILL_CAP} detail "
               f"backfills deferred to later scans", file=sys.stderr)
@@ -24809,6 +24850,7 @@ def fetch_upas_inventory() -> list[dict]:
             "row": str(v.get("yardRow") if v.get("yardRow") is not None else "").strip(),
             "dateAdded": str(det.get("date") or ""),
             **({"_color": color} if color else {}),
+            **({"_photo": "g" + det["img"]} if det.get("img") else {}),
             "_location": yard["name"],
             "_city": yard["city"],
             "_state": yard["state"],
@@ -26872,6 +26914,14 @@ AUTOLISTING_SITES: dict[str, dict] = {
 }
 
 
+# Card photo (2026-12-14 photo audit): the listing card's preview image is the
+# yard's own listing photo on the plugin's ImageKit account (the same account
+# Weller's cards use), ~60 KB. Code "k{VIN folder}/{file}" so the app credits
+# the source "luckys", not Weller's (the app takes the first matching source).
+_AUTOLISTING_PHOTO_RE = re.compile(
+    r"^https://ik\.imagekit\.io/rm8xun1iy5t/([A-Za-z0-9]{1,20}/[A-Za-z0-9_-]{1,80}\.(?:jpg|jpeg|png|webp))$")
+
+
 def fetch_autolisting_site(source: str) -> list[dict]:
     """One AUTOLISTING_SITES yard: paged server-rendered listing cards."""
     import html as html_mod
@@ -26938,6 +26988,9 @@ def fetch_autolisting_site(source: str) -> list[dict]:
             color = spec.get("exterior-color", "")
             if color:
                 v["_color"] = color.title()
+            pm = _AUTOLISTING_PHOTO_RE.match((_WELLER_IMG_RE.search(body) or [None, ""])[1] or "")
+            if pm:
+                v["_photo"] = "k" + pm.group(1)
             vehicles.append(v)
         page_n += 1
     if expected and len(vehicles) < expected * AUTOLISTING_MIN_SHARE:

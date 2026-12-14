@@ -75,7 +75,19 @@ try:
     check("no row on these cards, none invented", all(r["row"] == "" for r in rows))
     check("every car has a VIN and a date; ids unique",
           all(len(r["vin"]) == 17 and r["dateAdded"] for r in rows) and len(by) == len(rows))
-    check("no photo taken", all("_photo" not in r for r in rows))
+    # Photos (2026-12-14 photo audit): the card's own preview image, as a "k"
+    # code that resolves through the "luckys" source, never through Weller's.
+    photos = [r["_photo"] for r in rows if r.get("_photo")]
+    check("cards with a preview image get a 'k' photo code (7 + 3 in the fixtures)",
+          len(photos) == 10 and all(p.startswith("k") and "/" in p for p in photos), photos[:3])
+    import json as _json
+    import re as _re
+    _src = _json.loads((Path(__file__).resolve().parent / "photo_sources.json").read_text())["sources"]
+    _first = next((k for k, s in _src.items() if s.get("enabled")
+                   for p in s["patterns"] if _re.fullmatch(p["code"], photos[0])), None) if photos else None
+    check("a Lucky's code is credited to the 'luckys' source (first match in the file)",
+          _first == "luckys", _first)
+    check("cards without a preview image get no code (2 of 12)", len(rows) - len(photos) == 2, len(rows) - len(photos))
     check("yard, source, pin (Census match for 1981 Alpine Ave NW)",
           all(r["_location"] == "Lucky's Self Serve - Grand Rapids" and r["_state"] == "MI"
               and r["_source"] == "luckys" for r in rows)

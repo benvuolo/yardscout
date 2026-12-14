@@ -5315,3 +5315,35 @@ the owner's next "ship".
   shell change.
 - After the next scan: check that the 3 yards appear, then run
   `gen_yard_site_links.py` and bump sw.js.
+
+## 2026-12-14 ~06:58 UTC hub: yards photo audit merged (the yards' own photos for 5 more yards)
+
+- Branch `yards/photos-1214` (4 commits, rebased on main) merged `--no-ff`.
+  It answers the owner's "opening the app and seeing no photos" from the
+  supply side. About 3,500 more cars get a photo:
+  - Lucky's Self Serve (1,871 cars): the listing card's own image. New
+    source `luckys` with its own code, so the credit says Lucky's and not
+    Weller's (same ImageKit account).
+  - U-Pull and Save, Pontiac (1,157): photos from each car's record on the
+    yard's own API. Medium size on cards, large in the viewer; the 3.8 MB
+    original is never linked. It fills in over about 6 scans, within the
+    existing cap of 200 detail reads a scan, 1.5 s apart.
+  - Samson (361): Samson's own folder in Ario's storage.
+  - Aero (109): the yard's own site.
+  - Paul's DeMotte: the CDN pattern was widened.
+- Review: each new photo code matches only its own source (checked
+  against every source in photo_sources.json). Every URL is the yard's own
+  host, or its inventory vendor's storage for that yard only. No resize
+  service was added. Nothing probes Harry's. Ace was not read (its
+  robots.txt names AI agents).
+- Tests: all 56 `scraper/test_*.py` pass on the merged tree, and
+  `photo_policy_unit` passes.
+- Open:
+  - Lucky's photos are portrait. `PHOTO_ASPECT` in app.js needs `luckys`;
+    the hub adds it with the "Coming <day>" change.
+  - Pull-N-Save (7 yards, about 11k cars) has real photos, but the
+    owner's 11-07 pause on scanner image checks stands. The yards
+    session suggests the browser hide their known "no image" PNG instead,
+    so the scanner never fetches images. That is the owner's call.
+  - Before a second listing-card site is added, the yards session should
+    key the `k` photo code by site, so a new site isn't credited to Lucky's.

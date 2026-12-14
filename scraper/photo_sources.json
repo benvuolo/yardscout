@@ -59,6 +59,20 @@
       ],
       "note": "Weller's own ImageKit account rm8xun1iy5t."
     },
+    "luckys": {
+      "enabled": true,
+      "label": "Photo: Lucky's Self Serve",
+      "host": "ik.imagekit.io",
+      "onCards": true,
+      "patterns": [
+        {
+          "code": "^k([A-Za-z0-9]{1,20}/[A-Za-z0-9_-]{1,80}\\.(?:jpg|jpeg|png|webp))$",
+          "card": "https://ik.imagekit.io/rm8xun1iy5t/{1}",
+          "large": "https://ik.imagekit.io/rm8xun1iy5t/{1}"
+        }
+      ],
+      "note": "Lucky's own listing photos on the listing plugin's ImageKit account (the account Weller's cards use too); ~60 KB JPEG (added 2026-12-14)."
+    },
     "ezpullit": {
       "enabled": true,
       "label": "Photo: Pasco EZ Pull It",
@@ -249,12 +263,12 @@
       "host": "d1vnbry5hm94g5.cloudfront.net",
       "patterns": [
         {
-          "code": "^c((?:[A-Z0-9]{3}/){4}[A-Z0-9])$",
+          "code": "^c((?:[A-Z0-9]{2,3}/){4}[A-Z0-9])$",
           "card": "https://d1vnbry5hm94g5.cloudfront.net/{1}.jpg",
           "large": "https://d1vnbry5hm94g5.cloudfront.net/{1}.jpg"
         }
       ],
-      "note": "Paul's Auto Yard photos via their Ario listing; 1280x720 JPEG ~115 KB."
+      "note": "Paul's Auto Yard photos via their Ario listing; 1280x720 JPEG ~115 KB. 2026-12-14: paths with 2-character segments accepted too (DeMotte)."
     },
     "ario_ryans": {
       "enabled": true,
@@ -367,6 +381,20 @@
         }
       ],
       "note": "Ario/YMS storage for this yard's own listing photos (path = its Ario slug); 1280x720 JPEG ~270 KB."
+    },
+    "ario_samson_live": {
+      "enabled": true,
+      "label": "Photo: Samson Auto Salvage",
+      "host": "zqfzqcyteuemzbnwtmcr.supabase.co",
+      "onCards": true,
+      "patterns": [
+        {
+          "code": "^(https://zqfzqcyteuemzbnwtmcr\\.supabase\\.co/storage/v1/object/public/inventory-images/67aded0f-437f-4b46-9b93-494c2189b58f/[0-9a-f-]{36}/main/[0-9a-f-]{36}\\.jpg)$",
+          "card": "{1}",
+          "large": "{1}"
+        }
+      ],
+      "note": "Samson's own listing photos in Ario's live storage, Samson's organisation folder only (added 2026-12-14); ~130 KB JPEG."
     },
     "ario_rgpickapart": {
       "enabled": true,
@@ -577,6 +605,20 @@
         }
       ],
       "note": "Ario/YMS storage for this yard's own listing photos (path = its Ario slug); 1280x720 JPEG ~270 KB."
+    },
+    "ario_aero_own": {
+      "enabled": true,
+      "label": "Photo: Aero Auto Salvage",
+      "host": "aeroautosalvage.com",
+      "onCards": true,
+      "patterns": [
+        {
+          "code": "^(https://aeroautosalvage\\.com/inventoryphotos/STK[0-9]{3,9}\\.jpeg)$",
+          "card": "{1}",
+          "large": "{1}"
+        }
+      ],
+      "note": "Aero's own site (inventoryphotos/{stock}.jpeg), named in its Ario listing (added 2026-12-14); ~240 KB JPEG; robots.txt allows all."
     },
     "ario_paulsautoyard": {
       "enabled": true,
@@ -956,6 +998,20 @@
         }
       ],
       "note": "Own site, URL from the VinPlus search API row. 2048x1536 JPEG ~250-500 KB."
+    },
+    "upas": {
+      "enabled": true,
+      "label": "Photo: U-Pull and Save",
+      "host": "static.u-pullandsave.com",
+      "onCards": true,
+      "patterns": [
+        {
+          "code": "^g([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+          "card": "https://static.u-pullandsave.com/medium/{1}.jpg",
+          "large": "https://static.u-pullandsave.com/large/{1}.jpg"
+        }
+      ],
+      "note": "U-Pull and Save's own photo host, listed in each car's record on its own API (added 2026-12-14): medium ~145 KB on cards, large ~530 KB in the viewer; the ~3.8 MB original is never linked."
     }
   }
 }
