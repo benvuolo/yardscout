@@ -7672,6 +7672,7 @@ const YARD_INVENTORY_PAGES = [
   [/^indian river u-pull-it/i, 'https://indianriverautosalvage.com/inventory-3/'],
   [/^all-n-1 auto parts/i, 'https://alln1kc.com/inventory/ANY/ANY/?k=1'],
   [/^pic n save - stoney creek/i, 'https://picnsave.ca/vehicle-inventory/'],
+  [/^s&w u-pull, u-save/i, 'https://www.sandwauto.com/inventory-search'],
 ];
 /* GEN:YARD_INVENTORY_PAGES:END */
 

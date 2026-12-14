@@ -5461,3 +5461,27 @@ the owner's next "ship".
   12-19 04:00 UTC.
 - All 58 scraper tests pass.
 - First scan with it: the ~15:08 run if it checks out after this push.
+
+## 2026-12-14 ~15:30 UTC hub: S&W U-Pull, U-Save switched on (owner: "The Georgia locations gave us the ok")
+
+- Owner, in the hub chat at about 15:14 UTC: "The Georgia locations gave us
+  the ok". That answers the S&W terms question (the yard's OK, via the owner).
+- The yards session switched the reader on: branch yards/sandw-on-1214
+  (16568c06c, fast-forwarded). One JSON GET a scan, U-Pull lot (Lithonia) only.
+  The full-service lot on Chapman Rd stays out; S&W's site lists just those
+  two sites. Its live check read 644 cars, newest arrival 12-11, S&W status
+  "current".
+- Hub at merge:
+  - gen_yard_site_links.py: 138 entries. The S&W link opens
+    https://www.sandwauto.com/inventory-search (HTTP 200, one check).
+  - sw.js jh-v240.
+- Tests on the merged tree: scraper 58/58, app units 40/40, cars_feed_e2e 141.
+- First scan with it: the next one that checks out main after this push.
+- Also today:
+  - the OSM sweep is done with no new yard (yards/sweep-1214-notes merged);
+  - Paul's publishes no email, so the lot-or-full-service question is the
+    owner's call (phone (800) 261-2789 or the site's form; text in outreach
+    log K);
+  - pickapart.net (Eugene OR) answered 503;
+  - 7 merged yards branches stay on origin: neither session may delete remote
+    branches. The owner can delete them on GitHub if wanted.
