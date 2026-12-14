@@ -27419,13 +27419,14 @@ def fetch_picnsave_inventory() -> list[dict]:
 
 
 # S&W Auto Parts U-Pull, U-Save (sandwauto.com), 1826 Lithonia Industrial
-# Blvd, Lithonia GA — reader built 2026-12-14, SWITCHED OFF (SANDW_READER_
-# ENABLED) until S&W or the owner says yes. Why off: S&W's Terms of Use
-# (effective 2026-09-12) say "S&W content and branding may not be copied or
-# used to impersonate S&W". That most likely targets impersonation, but it
-# limits use, so the rule of ops/yard-outreach-drafts.md section G applies
-# (ask first; nothing is read for the app until a yes). S&W publishes no
-# email address (phones and text only), so no email was sent.
+# Blvd, Lithonia GA — reader built 2026-12-14 and SWITCHED ON the same day
+# with the yard's OK. Background: S&W's Terms of Use (effective 2026-09-12)
+# say "S&W content and branding may not be copied or used to impersonate
+# S&W", which limits use, so the rule of ops/yard-outreach-drafts.md section
+# G applied (ask first). S&W publishes no email address; the owner contacted
+# them and wrote in the hub chat on 2026-12-14 (~15:14 UTC): "The Georgia
+# locations gave us the ok". Only the U-Pull lot is read (self-service);
+# the full-service lot is not. SANDW_READER_ENABLED switches it off again.
 # The site's own U-Pull search reads its JSON endpoint /api/inventory/vehicles:
 # {status, lastSyncedAt, vehicles: [stockNumber, year, make, model, color,
 # vin, location "Row N", arrivalDate ISO, imageUrl]}, fed from the yard's
@@ -27436,8 +27437,8 @@ def fetch_picnsave_inventory() -> list[dict]:
 # imageUrl is null on every car (no photos). robots.txt: allow all. The
 # full-service lot (6770 Chapman Rd) is a separate parts search and is not
 # read. Pin: Census geocoder exact match for the U-Pull lot's address.
-# One GET a scan when switched on.
-SANDW_READER_ENABLED = False
+# One GET a scan.
+SANDW_READER_ENABLED = True
 SANDW_URL = "https://www.sandwauto.com/api/inventory/vehicles"
 SANDW_MIN_ROWS = 150
 SANDW_YARD = {"name": "S&W U-Pull, U-Save - Lithonia", "city": "Lithonia",
@@ -27597,6 +27598,7 @@ INDEPENDENT_EXPECTED_SOURCES.update({
 INDEPENDENT_EXPECTED_SOURCES.update({
     "indianriver": "Indian River U-Pull-It (Vero Beach FL)",
     "picnsave": "Pic N Save (Stoney Creek ON)",
+    "sandw": "S&W U-Pull, U-Save (Lithonia GA)",   # switched on 2026-12-14 (the yard's OK via the owner)
 })
 INDEPENDENT_EXPECTED_SOURCES.update(
     {src: c["label"] for src, c in AUTOLISTING_SITES.items()})
@@ -27697,6 +27699,7 @@ INDEPENDENT_FETCHERS: list = [
     ("Indian River U-Pull-It", fetch_indianriver_inventory),        # Vero Beach FL, 3 GETs at 2 s
     ("All-N-1 Auto Parts", fetch_alln1_inventory),                  # Kansas City MO, 3 GETs at 3 s
     ("Pic N Save", fetch_picnsave_inventory),                       # Stoney Creek ON, 1 GET + 76 POSTs at 3 s
+    ("S&W U-Pull, U-Save", fetch_sandw_inventory),                  # Lithonia GA, 1 JSON GET (on 2026-12-14)
 ]
 
 

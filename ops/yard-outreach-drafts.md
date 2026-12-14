@@ -595,6 +595,10 @@ email before we list them; nothing is read for the app until one says yes.
   the same address and phone; directory-sourced), asking them to pass it on.
 - 11-30: Littleton auto-reply (Rigo has left; mail forwarded to Rich Brookman,
   rich@upullits.com, named by the business). Sent Rich the same ask directly.
+- **2026-12-14, S&W U-Pull, U-Save (Lithonia GA): YES.** Same rule (terms
+  limit copying), but S&W publishes no email, so the owner asked them. The
+  owner in the hub chat, 2026-12-14 ~15:14 UTC: "The Georgia locations gave us
+  the ok". The reader is switched on (U-Pull lot only). See also K.
 
 ### H. Follow-ups sent by the hub, 2026-12-02 ~21:25 UTC (owner: "do what you think, however if we have access already dont ask for access. Follow up where needed")
 
@@ -761,7 +765,9 @@ read (home, /about, /westville-location; robots.txt allows all): it publishes
 **no email address**, only phones (main (800) 261-2789, alternate
 (844) 226-7272, fax (219) 785-4792) and a contact form on each location page
 (the home page's `mailto:'+item.EmailAddr+'` is the site builder's unused
-widget template, not an address). Per the hub: logged and stopped. Owner's
+widget template, not an address). Per the hub: logged and stopped. (S&W,
+listed under J as waiting on a yes: the yard said yes via the owner on 12-14,
+"The Georgia locations gave us the ok"; switched on, see G.) Owner's
 call (phone or form). Text, if wanted:
 
 > Hi, I'm Ben from YardScout, a free app that helps people find cars at

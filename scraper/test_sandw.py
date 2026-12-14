@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """S&W U-Pull, U-Save (Lithonia GA), reader built 2026-12-14 and SWITCHED
-OFF (SANDW_READER_ENABLED = False) until S&W or the owner says yes (their
-terms limit copying; ops/yard-outreach-drafts.md section G). Checks: while
-off, nothing is sent and it is not registered; when switched on (only inside
-this test), one GET of the site's own JSON endpoint under the scanner's own
-name, stock ids, VIN, row from "Row N", ISO arrival dates, S&W's own "stale"
-flag honoured, short-list guard, pin.
+ON the same day with the yard's OK (the owner, in the hub chat 2026-12-14:
+"The Georgia locations gave us the ok"). Checks: switched on and registered
+(fetchers and the zero-vehicle alarm); one GET of the site's own JSON
+endpoint under the scanner's own name, stock ids, VIN, row from "Row N", ISO
+arrival dates, S&W's own "stale" flag honoured, short-list guard, pin; and
+the switch still stops every request when set off.
 Fixture: scraper/fixtures/sandw/vehicles.json (the real response's shape,
 read 2026-12-14, 7 of 644 cars; stock numbers and VINs replaced with made-up
-ones by the hub at merge, since S&W's terms limit copying and no yes has come).
+ones by the hub at merge, kept that way).
 Run:  python3 scraper/test_sandw.py   (offline)"""
 import json
 import sys
@@ -60,14 +60,16 @@ def refuse(*a, **k):
 real = (js.requests.get, js.requests.post, js.SANDW_READER_ENABLED, js.SANDW_MIN_ROWS)
 js.requests.get, js.requests.post = fake_get, refuse
 try:
-    # As shipped: off.
-    check("as shipped the reader is switched off", js.SANDW_READER_ENABLED is False)
-    check("switched off: no cars and no request", js.fetch_sandw_inventory() == [] and calls == [], calls)
-    check("switched off: not in INDEPENDENT_FETCHERS or the zero-vehicle alarm",
-          not any(fn is js.fetch_sandw_inventory for _l, fn in js.INDEPENDENT_FETCHERS)
-          and "sandw" not in js.INDEPENDENT_EXPECTED_SOURCES)
-
-    # Switched on inside this test only.
+    # As shipped (2026-12-14): on and registered.
+    check("as shipped the reader is switched on", js.SANDW_READER_ENABLED is True)
+    check("registered in INDEPENDENT_FETCHERS and the zero-vehicle alarm",
+          any(fn is js.fetch_sandw_inventory for _l, fn in js.INDEPENDENT_FETCHERS)
+          and "sandw" in js.INDEPENDENT_EXPECTED_SOURCES)
+    check("only the U-Pull lot (Lithonia): one yard, the full-service lot not read",
+          js.SANDW_YARD["name"] == "S&W U-Pull, U-Save - Lithonia" and "Chapman" not in js.SANDW_URL)
+    # The switch still stops everything when set off.
+    js.SANDW_READER_ENABLED = False
+    check("set off: no cars and no request", js.fetch_sandw_inventory() == [] and calls == [], calls)
     js.SANDW_READER_ENABLED = True
     js.SANDW_MIN_ROWS = 5   # the fixture keeps 7 of 644 cars
     rows = js.fetch_sandw_inventory()

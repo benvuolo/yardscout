@@ -1129,3 +1129,17 @@ Russellville (still newest model 2010), Pull N' Go (domain expired), Young's
 Wrecking AZ, Pete's 906 MI and arkansaspik-a-part.com (unreachable), Eagle
 Auto Parts WV (empty page), 603 Auto Salvage and Iowa ARA (robots.txt names
 AI agents; not read).
+
+### 2026-12-14 (later): S&W U-Pull, U-Save switched on
+
+The yard gave its OK through the owner. S&W publishes no email; the owner
+contacted them and wrote in the hub chat on 2026-12-14 (~15:14 UTC): "The
+Georgia locations gave us the ok". That answers the terms question ("S&W
+content and branding may not be copied or used to impersonate S&W").
+`SANDW_READER_ENABLED = True`, registered in `INDEPENDENT_FETCHERS` and the
+zero-vehicle alarm. Unchanged: only the U-Pull lot (Lithonia; the
+full-service Chapman Rd lot is not self-service), S&W's own "current" gate,
+`SANDW_MIN_ROWS` 150, one JSON GET a scan, no photos (imageUrl null). S&W's
+site lists exactly two locations and the feed carries only "Row N", so no
+second U-Pull lot. Site link: https://www.sandwauto.com/inventory-search (the
+U-Pull search). `test_sandw.py` now checks the switched-on, registered state.

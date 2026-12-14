@@ -1342,3 +1342,21 @@ photos for a per-host step; this is that step).
 
 All 56 `scraper/test_*.py` pass on `yards/photos-1214` (the 55 on main
 plus `test_photo_audit.py`).
+
+## 2026-12-14 (later) S&W U-Pull, U-Save switched on (branch `yards/sandw-on-1214`)
+
+The owner got the yard's OK and wrote in the hub chat on 2026-12-14 (~15:14
+UTC): "The Georgia locations gave us the ok". The reader built this morning
+is now on (`SANDW_READER_ENABLED = True`) and registered. One JSON GET a
+scan, only the U-Pull lot in Lithonia (644 cars when read at 05:5x UTC; S&W's
+own status "current"); the full-service lot stays out. No photos (the feed's
+imageUrl is null). With Pic N Save (15:08 scan) and S&W, the count passes 300
+once both publish, if nothing else drops.
+
+Other open items from today:
+- pickapart.net (Pick-A-Part / G & R, Eugene OR): answered HTTP 503 twice to
+  the hub's fetch path; down or refusing. Left for next month's sweep.
+- Paul's question (lot or full-service stock): no published email; owner's
+  call (outreach K). No code until they answer.
+- Stale-keep now gives up 120 h after a yard's last good read (merged; Data
+  item 9 closed).

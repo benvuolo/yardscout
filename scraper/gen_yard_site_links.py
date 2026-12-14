@@ -211,6 +211,8 @@ ENTRIES: list[tuple[str, str | None, str | None, str]] = [
     (r"^indian river u-pull-it", "Indian River U-Pull-It", None, "Vero Beach FL (paged list)"),
     (r"^all-n-1 auto parts", "All-N-1 Auto Parts", None, "Kansas City MO (iis-pro-upull deck)"),
     (r"^pic n save - stoney creek", "Pic N Save (Ontario)", None, "Stoney Creek ON; form POSTs, no deep links"),
+    (r"^s&w u-pull, u-save", None, "https://www.sandwauto.com/inventory-search",
+     "S&W's U-Pull search page (Lithonia GA; the full-service search is not linked)"),
 ]
 
 
