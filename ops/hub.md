@@ -5186,3 +5186,11 @@ the owner's next "ship".
   field, `/landed/toyota/4runner/ca` 200, sitemap), and the Ram interchange
   check (ops/interchange.md). Owner steps are in ops/seo.md "Needs the
   owner" (Cloudflare AI Crawl Control; resubmit the sitemap after the scan).
+- **Live (01:10Z, single requests):** Deploy Workers 49189162619 and Pages
+  49189160643 success; `sw.js` `jh-v238` on both hosts; `/llms.txt` 200
+  text/plain with the shared-names wording (298 yards, 326,551 cars);
+  `/yard/pick-your-part-wichita` title "LKQ Pick Your Part Wichita inventory:
+  1,708 cars on the lot, 80 new this week (Wichita, KS)", its price page
+  "LKQ Pick Your Part Wichita price list"; `/landed/toyota/4runner/ca` 404
+  noindex (expected until the scan); `/landed/toyota/4runner` 200; sitemap
+  200, 1,132 URLs, no state pages yet.
