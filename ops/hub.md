@@ -5339,11 +5339,39 @@ the owner's next "ship".
 - Tests: all 56 `scraper/test_*.py` pass on the merged tree, and
   `photo_policy_unit` passes.
 - Open:
-  - Lucky's photos are portrait. `PHOTO_ASPECT` in app.js needs `luckys`;
-    the hub adds it with the "Coming <day>" change.
+  - ~~Lucky's photos are portrait; `PHOTO_ASPECT` needs `luckys`.~~ Not so
+    (hub, one request each): 226865_01.jpg is 1280x800, 182737_01.jpg is
+    500x800. Lucky's is mixed, so `PHOTO_ASPECT` is left alone (neutral 4:3).
+  - Done 06:59 UTC: the `k` code is now per site (`photo_code_prefix`,
+    d2bace428, fast-forwarded to main after all 56 scraper tests passed).
   - Pull-N-Save (7 yards, about 11k cars) has real photos, but the
     owner's 11-07 pause on scanner image checks stands. The yards
     session suggests the browser hide their known "no image" PNG instead,
     so the scanner never fetches images. That is the owner's call.
-  - Before a second listing-card site is added, the yards session should
-    key the `k` photo code by site, so a new site isn't credited to Lucky's.
+  - ~~Before a second listing-card site is added, the yards session should
+    key the `k` photo code by site.~~ Done (above).
+
+## 2026-12-14 ~12:30 UTC hub: first scan with the new yards; Pic N Save failed; "Coming <day>" and site links
+
+- The worker restarted at about 07:00 UTC and this session resumed at
+  12:16 UTC.
+- Scan 49234830211 (07:23 UTC, head d2bace428, data 825581405, scrapedAt
+  08:22Z): 329,113 cars, **299 yards with cars**.
+  - Indian River: 1,023 cars.
+  - All-N-1: 1,127 cars; 9 YARD VAN / REBUILDER cards left out.
+  - **Pic N Save: 0.** Log: "Rover: results for another make", so the
+    guard skipped the yard. The site's make search seems to match by
+    substring (Rover also returns Land Rover). Sent to the yards session
+    to fix with a test; it is needed for 300.
+  - U-Pull and Save: 957 photo backfills deferred, as expected (200 a
+    scan).
+  - Lucky's: STALE YARD warning, the same 1,871 cars since 12-13 04:21Z
+    (weekend). The yards session checks it after Monday's set-outs.
+- `gen_yard_site_links.py` run: 16 entries added to app.js's built-in
+  list. 13 are yards added earlier whose links were never regenerated into
+  app.js (Lucky's, Jack's, Meeks, Wangelin's, Ewe Pullet and others); 3 are
+  the new yards. It goes out with the "Coming <day>" change (branch
+  `hub/coming-dates-1214`, sw.js jh-v239).
+- ui_no_truncation's earlier run was killed by my 15-minute timeout. All
+  52 "failures" were "browser has been closed", and 796 checks had run with
+  no layout failure. Rerunning in full with a longer limit before the merge.

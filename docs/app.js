@@ -7656,6 +7656,22 @@ const YARD_INVENTORY_PAGES = [
   [/^army'?s auto wrecking/i, 'https://armysauto.com/self-service-inventory/'],
   [/^pasco ez pull it/i, 'https://ezpullit.com/search'],
   [/^standard auto wreckers upic/i, 'https://standardautowreckers.com/upic-inventory/'],
+  [/^diy auto parts/i, 'http://diyautopartstn.com/inventory.php'],
+  [/^tri-state u-wrench/i, 'https://uwrenchandsave.com/inventory/'],
+  [/^ewe pullet/i, 'https://ewepullet.com/inventory/ANY/ANY/?k=1'],
+  [/^u jerk it/i, 'https://www.ujerkit.com/Home/Inventory'],
+  [/^pull & save auto parts - spokane valley/i, 'https://newautopart.net/includes/pullandsave/spokane/yard_locationslist.php'],
+  [/^pull & save auto parts - mead/i, 'https://newautopart.net/includes/pullandsave/mead/yard_locationslist.php'],
+  [/^lucky'?s self serve/i, 'https://luckyselfserve.com/inventory/'],
+  [/^recyc-auto/i, 'https://www.recyc-auto.com/inventaire-des-vehicules/'],
+  [/^jack'?s used auto parts/i, 'https://jacksusedautoparts.com/vehicle-inventory/'],
+  [/^your part - /i, 'https://yourpart.com/find-parts/'],
+  [/^meeks pic-n-pull/i, 'https://meeksrecycling.com/pic-and-pull-inventory/'],
+  [/^midwest pull n save/i, 'https://midwestpullnsave.com/inventory/'],
+  [/^wangelin'?s auto/i, 'https://wangelinsparts.com/inventory-search/'],
+  [/^indian river u-pull-it/i, 'https://indianriverautosalvage.com/inventory-3/'],
+  [/^all-n-1 auto parts/i, 'https://alln1kc.com/inventory/ANY/ANY/?k=1'],
+  [/^pic n save - stoney creek/i, 'https://picnsave.ca/vehicle-inventory/'],
 ];
 /* GEN:YARD_INVENTORY_PAGES:END */
 
