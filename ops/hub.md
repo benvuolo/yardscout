@@ -5418,3 +5418,35 @@ the owner's next "ship".
   Dec 15" tile is the 31st, with no New badge. Before, those 29 led the
   list as "New · Set out Dec 15".
 - Apps: with the next release (needs "ship").
+
+## 2026-12-14 ~13:50 UTC hub: merged the host bot-check log lines; why Route 34 vanished
+
+- Reviewed yards/sg-botcheck-log-1214 (b1a76608c, 4b9a61fa9) and fast-forwarded
+  main. Log lines only: `_unexpected_page_note()` adds HTTP status, size and
+  the first bytes to three readers' "layout changed?" lines, and names the
+  host's bot page. No retries, no extra requests, no header change (rule 2).
+  All 57 scraper tests pass at the tip.
+- The three emails in outreach log K, read in Gmail. Each went to an address
+  from our own threads: Pull-N-Save info@, Austin's own address, and Route 34's
+  11-02 address. They are plain, short and first person. Checked against the
+  data:
+  - Bartow "unchanged since Dec 10, same 947 cars": right (listChangedAt
+    12-10 11:24 UTC, 947 cars).
+  - Budget "since a few days ago": Winter Garden was last read 12-14 03:57
+    UTC, so it started today. The yards session already noted this.
+  - Route 34 "since yesterday": it dropped out again today. Its reads have
+    failed off and on since November (our 11-02 note says half). Harmless;
+    correct it only if they reply.
+- Why Route 34 disappeared instead of showing its last list. The 07:23 scan
+  log says "STALE-KEEP GIVING UP: Route 34 U-Pull-M - Auburn — frozen for 43
+  scans (cap 30)".
+  - Its list hasn't changed since 12-06 (342 cars). So the 30-scan cap, which
+    is meant for fetches that have failed for days, hit a yard we last read
+    fine at 03:57 today.
+  - Result: Route 34 flickers. It was absent in 7 of the last 22 scans.
+  - Bevell's is at 22 unchanged scans. It hits the same cap in about 8 more
+    scans if the host check stays.
+  - Sent to the yards session as a suggestion: count the cap from the last
+    good read (listReadAt), not from unchanged scans. A list's age already
+    shows as the stale/frozen badge.
+- Bevell's publishes no email (contact form only): the owner's call.
