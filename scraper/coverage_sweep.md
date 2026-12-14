@@ -13,10 +13,10 @@ each add is a reviewed change. Tier C yards go to outreach, never a workaround.
 | E. No website on the map, or unreachable | 67 |
 | Already tracked (skipped) | 172 |
 | In the registry as blocked (skipped) | 2 |
-| In the registry as directory-only (skipped) | 3 |
+| In the registry as directory-only (skipped) | 4 |
 | In the registry as retired (skipped) | 4 |
 
-**Notes:** OSM-only pass 2026-12-14T14:19:45Z: 5 pending state(s) covered, 3 still pending. OpenStreetMap: not queried: WV, WI, WY.
+**Notes:** OSM-only pass 2026-12-14T14:35:54Z: 3 pending state(s) covered, 0 still pending.
 
 ## E. No website on the map, or unreachable
 

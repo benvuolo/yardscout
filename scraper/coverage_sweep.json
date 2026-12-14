@@ -1,20 +1,15 @@
 {
- "at": "2026-12-14T14:19:45Z",
+ "at": "2026-12-14T14:35:54Z",
  "skipped": {
   "tracked": 172,
   "retired": 4,
   "blocked": 2,
-  "directory-only": 3
+  "directory-only": 4
  },
  "notes": [
-  "OSM-only pass 2026-12-14T14:19:45Z: 5 pending state(s) covered, 3 still pending.",
-  "OpenStreetMap: not queried: WV, WI, WY."
+  "OSM-only pass 2026-12-14T14:35:54Z: 3 pending state(s) covered, 0 still pending."
  ],
- "osm_pending": [
-  "WV",
-  "WI",
-  "WY"
- ],
+ "osm_pending": [],
  "candidates": [
   {
    "name": "P & C AUTO WRECKERS",
