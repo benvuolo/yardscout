@@ -1,21 +1,16 @@
 {
- "at": "2026-12-14T13:13:26Z",
+ "at": "2026-12-14T14:19:45Z",
  "skipped": {
-  "tracked": 141,
+  "tracked": 172,
   "retired": 4,
   "blocked": 2,
   "directory-only": 3
  },
  "notes": [
-  "OSM-only pass 2026-12-14T13:13:26Z: 7 pending state(s) covered, 8 still pending.",
-  "OpenStreetMap: not queried: TX, UT, VT, VA, WA, WV, WI, WY."
+  "OSM-only pass 2026-12-14T14:19:45Z: 5 pending state(s) covered, 3 still pending.",
+  "OpenStreetMap: not queried: WV, WI, WY."
  ],
  "osm_pending": [
-  "TX",
-  "UT",
-  "VT",
-  "VA",
-  "WA",
   "WV",
   "WI",
   "WY"
@@ -1171,6 +1166,70 @@
    "known_status": "",
    "extra": {
     "osm": "way/1084529765"
+   }
+  },
+  {
+   "name": "U-Pick U-Pull Auto Parts",
+   "city": "Pasadena",
+   "state": "TX",
+   "lat": 29.681093,
+   "lng": -95.208552,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "node/4604207070"
+   }
+  },
+  {
+   "name": "Pop's Pick N Pay",
+   "city": "",
+   "state": "VA",
+   "lat": 37.596259,
+   "lng": -77.380882,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "node/11460323395"
+   }
+  },
+  {
+   "name": "Pic-A-Part",
+   "city": "Fredericksburg",
+   "state": "VA",
+   "lat": 38.204647,
+   "lng": -77.506419,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "way/907748350"
+   }
+  },
+  {
+   "name": "U-Pull-We-Pull",
+   "city": "",
+   "state": "WA",
+   "lat": 46.600051,
+   "lng": -120.47963,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "node/14161466631"
    }
   }
  ]

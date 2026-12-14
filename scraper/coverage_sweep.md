@@ -10,13 +10,13 @@ each add is a reviewed change. Tier C yards go to outreach, never a workaround.
 | B. Has its own online inventory (custom adapter) | 0 |
 | C. Blocked us or robots.txt says no (outreach) | 0 |
 | D. Site found, no online vehicle inventory | 0 |
-| E. No website on the map, or unreachable | 63 |
-| Already tracked (skipped) | 141 |
+| E. No website on the map, or unreachable | 67 |
+| Already tracked (skipped) | 172 |
 | In the registry as blocked (skipped) | 2 |
 | In the registry as directory-only (skipped) | 3 |
 | In the registry as retired (skipped) | 4 |
 
-**Notes:** OSM-only pass 2026-12-14T13:13:26Z: 7 pending state(s) covered, 8 still pending. OpenStreetMap: not queried: TX, UT, VT, VA, WA, WV, WI, WY.
+**Notes:** OSM-only pass 2026-12-14T14:19:45Z: 5 pending state(s) covered, 3 still pending. OpenStreetMap: not queried: WV, WI, WY.
 
 ## E. No website on the map, or unreachable
 
@@ -85,3 +85,7 @@ each add is a reviewed change. Tier C yards go to outreach, never a workaround.
 | Pick-a-Part Home of Junk Yard Barbie | PA | — | no website on the map | — |
 | Hanna's U-Pull It | Slatington, PA | — | no website on the map | — |
 | Lambert's Pick-a-Part | TN | — | no website on the map | — |
+| U-Pick U-Pull Auto Parts | Pasadena, TX | — | no website on the map | — |
+| Pop's Pick N Pay | VA | — | no website on the map | — |
+| Pic-A-Part | Fredericksburg, VA | — | no website on the map | — |
+| U-Pull-We-Pull | WA | — | no website on the map | — |
