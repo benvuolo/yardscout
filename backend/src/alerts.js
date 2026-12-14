@@ -647,6 +647,33 @@ function watchModelLow(make, model) {
   return low;
 }
 
+/* Whether a yard's model (lower case) holds a watch's model name as a name
+ * of its own (support, 2026-12-14: "I set up an alert for Jeep Cherokee and
+ * I'm getting results that include Grand Cherokee. They are different
+ * models."). A plain "contains" took:
+ *  - a name after "Grand" or "New": Cherokee / Grand Cherokee, Caravan /
+ *    Grand Caravan, Marquis / Grand Marquis, Vitara / Grand Vitara, Beetle /
+ *    New Beetle;
+ *  - a name starting inside another word: Blazer / Trailblazer, C70 /
+ *    XC70, Van / Caravan, CLA / C-Class (a hyphen after a letter joins).
+ * Now the name must start a word and must not follow "Grand" or "New"
+ * (unless the watch says so itself). A name that starts with a digit may
+ * still follow letters ("1500" in C1500). The name may still run on into
+ * more letters: yards cut names short ("Lega", "Proteg", "Countryma") and
+ * watches made from those cars must keep finding Legacy, Protege and
+ * Countryman. The same code is in docs/app.js; keep the two identical. */
+function modelHoldsName(carLow, wm) {
+  if (!wm) return false;
+  const lead = /^[a-z]/.test(wm), own = /^(grand|new)\b/.test(wm);
+  for (let i = carLow.indexOf(wm); i >= 0; i = carLow.indexOf(wm, i + 1)) {
+    const before = carLow.slice(0, i);
+    if (lead && /[a-z]-?$/.test(before)) continue;
+    if (!own && /(?:^|[^a-z])(?:grand|new)[\s-]*$/.test(before)) continue;
+    return true;
+  }
+  return false;
+}
+
 /* Makes that have shown up at the FRONT of a model string in yard feeds
  * ("Scion tC" filed under Toyota). A watch built from such a car keeps
  * matching after the scan moved the car to its real make. */
@@ -780,7 +807,7 @@ function watchMatchesAs(w, v, make, model) {
     // "Scion tC" under a Toyota watch vs a car now filed as Scion / tC.
     const first = wm.split(/\s+/)[0];
     if (MAKE_IN_MODEL.has(first) && canonMakeLow(make) === first) wm = wm.slice(first.length).trim() || wm;
-    const raw = String(model || '').toLowerCase().includes(wm);
+    const raw = modelHoldsName(String(model || '').toLowerCase(), wm);
     if (!raw && canonModelLow(make, model) !== canonModelLow(w.make, wm)) return false;
   }
   if (w.year_min && (!v.year || v.year < w.year_min)) return false;

@@ -85,7 +85,7 @@ const appMatcherSrc = [
   ...['MODEL_ALIASES', 'MODEL_RENAMES_2026_10', 'MAKE_ALIASES', 'TRIM_ALIASES', 'RAM_BRAND_FIRST_YEAR', 'RAM_DAKOTA_YEAR',
     'RAM_PICKUP_FIRST_YEAR', 'RAM_WATCH_MEMO'].map(appConst),
   ...['canonicalMake', 'canonMakeLow', 'canonicalModel', 'haversineMiles', 'trimTokens', 'tokensContain', 'trimQueryVariants',
-    'trimFilterMatches', 'vpicFilterMatches', 'carReadAs', 'ramPickupSeries', 'ramPickupVerdict', 'watchlistMatchesAs',
+    'trimFilterMatches', 'vpicFilterMatches', 'carReadAs', 'ramPickupSeries', 'ramPickupVerdict', 'modelHoldsName', 'watchlistMatchesAs',
     'watchlistMatches'].map(appFn),
 ];
 const appCtx = vm.createContext({});
@@ -306,6 +306,41 @@ check('server and app carry the same carReadAs, ramPickupSeries, ramPickupVerdic
 // When the rule widens (WATCH_RULE_VERSION), the first check marks matches
 // that did not land this week as seen once, instead of notifying one by one
 // (watchRuleSeed, the real code); this week's arrivals still notify.
+// Support, 2026-12-14: "I set up an alert for Jeep Cherokee and I'm getting
+// results that include Grand Cherokee. They are different models." The
+// watched name must be a name of its own in the yard's model: not after
+// "Grand"/"New", not starting inside another word. Both copies must agree.
+for (const [name, x, c, want] of [
+  ['Jeep / Cherokee watch, a Grand Cherokee', { make: 'Jeep', model: 'Cherokee' }, ['Jeep', 'Grand Cherokee', 1999], false],
+  ['Jeep / Cherokee watch, a "Grand Cherokee Diesel"', { make: 'Jeep', model: 'Cherokee' }, ['Jeep', 'Grand Cherokee Diesel', 2015], false],
+  ['Jeep / Cherokee watch, a Cherokee', { make: 'Jeep', model: 'Cherokee' }, ['Jeep', 'Cherokee', 1999], true],
+  ['Jeep / Cherokee watch, a "Cherokee Sport"', { make: 'Jeep', model: 'Cherokee' }, ['Jeep', 'Cherokee Sport', 1999], true],
+  ['Jeep / Grand Cherokee watch, a Grand Cherokee', { make: 'Jeep', model: 'Grand Cherokee' }, ['Jeep', 'Grand Cherokee', 2005], true],
+  ['Jeep / Grand Cherokee watch, a "Grand Cherokee L"', { make: 'Jeep', model: 'Grand Cherokee' }, ['Jeep', 'Grand Cherokee L', 2022], true],
+  ['Jeep / Grand Cherokee watch, a Cherokee', { make: 'Jeep', model: 'Grand Cherokee' }, ['Jeep', 'Cherokee', 1999], false],
+  ['Jeep / Wagoneer watch, a Grand Wagoneer', { make: 'Jeep', model: 'Wagoneer' }, ['Jeep', 'Grand Wagoneer', 1990], false],
+  ['Dodge / Caravan watch, a Grand Caravan', { make: 'Dodge', model: 'Caravan' }, ['Dodge', 'Grand Caravan', 2010], false],
+  ['Dodge / Caravan watch, a "Caravan/Grand Caravan"', { make: 'Dodge', model: 'Caravan' }, ['Dodge', 'Caravan/Grand Caravan', 2005], true],
+  ['Mercury / Marquis watch, a Grand Marquis', { make: 'Mercury', model: 'Marquis' }, ['Mercury', 'Grand Marquis', 2005], false],
+  ['Suzuki / Vitara watch, a Grand Vitara', { make: 'Suzuki', model: 'Vitara' }, ['Suzuki', 'Grand Vitara', 2008], false],
+  ['Volkswagen / Beetle watch, a New Beetle', { make: 'Volkswagen', model: 'Beetle' }, ['Volkswagen', 'New Beetle', 2003], false],
+  ['Volkswagen / New Beetle watch, a New Beetle Convertible', { make: 'Volkswagen', model: 'New Beetle' }, ['Volkswagen', 'New Beetle Convertible', 2004], true],
+  ['Chevrolet / Blazer watch, a Trailblazer', { make: 'Chevrolet', model: 'Blazer' }, ['Chevrolet', 'Trailblazer', 2005], false],
+  ['Chevrolet / Blazer watch, a "Blazer S10"', { make: 'Chevrolet', model: 'Blazer' }, ['Chevrolet', 'Blazer S10', 1998], true],
+  ['Chevrolet / Blazer watch, an "S10 Blazer"', { make: 'Chevrolet', model: 'Blazer' }, ['Chevrolet', 'S10 Blazer', 1998], true],
+  ['Volvo / C70 watch, an XC70', { make: 'Volvo', model: 'C70' }, ['Volvo', 'XC70', 2005], false],
+  ['Mercedes-Benz / CLA watch, a C-Class', { make: 'Mercedes-Benz', model: 'CLA' }, ['Mercedes-Benz', 'C-Class', 2010], false],
+  ['Mercedes-Benz / CLA watch, a "CLA-Class"', { make: 'Mercedes-Benz', model: 'CLA' }, ['Mercedes-Benz', 'CLA-Class', 2015], true],
+  ['Chevrolet / Sonoma-style slash names still match ("S10/S15/Sonoma" for S15)', { make: 'Chevrolet', model: 'S15' }, ['Chevrolet', 'S10/S15/Sonoma', 1995], true],
+  ['Chevrolet / 1500 watch, a C1500 (a digit-led name may follow letters)', { make: 'Chevrolet', model: '1500' }, ['Chevrolet', 'C1500', 1995], true],
+  ['Subaru / "Lega" watch (a cut-short name), a Legacy', { make: 'Subaru', model: 'Lega' }, ['Subaru', 'Legacy', 2005], true],
+  ['Mazda / "Proteg" watch (a cut-short name), a Protege5', { make: 'Mazda', model: 'Proteg' }, ['Mazda', 'Protege5', 2003], true],
+  ['Chevrolet / Silverado watch, a "Silverado 1500" (as before)', { make: 'Chevrolet', model: 'Silverado' }, ['Chevrolet', 'Silverado 1500', 2008], true],
+]) {
+  check(`server: ${name} → ${want ? 'match' : 'no match'}`, watchMatches(asServerWatch(x), asServerCar(c)) === want);
+  check(`app:    ${name} → ${want ? 'match' : 'no match'}`, appMatches(asAppWatch(x), asAppCar(c)) === want);
+}
+
 const seedCtx = vm.createContext({});
 vm.runInContext([appConst('WATCH_RULE_VERSION'), appConst('WATCH_RULE_SEED_KEY'), appFn('watchRuleSeed'),
   'let liveComplete = false;',

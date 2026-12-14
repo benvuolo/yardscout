@@ -12538,6 +12538,27 @@ function watchlistMatches(entry, v) {
   return ram === true && watchlistMatchesAs(entry, v, entry.make, entry.model);
 }
 
+/* Whether a yard's model (lower case) holds a watch's model name as a name
+ * of its own (support, 2026-12-14: a Cherokee alert listed Grand
+ * Cherokees). Not after "Grand" or "New" (Grand Cherokee, Grand Caravan,
+ * Grand Marquis, New Beetle) unless the watch says so, and not starting
+ * inside another word (Trailblazer for Blazer, XC70 for C70, C-Class for
+ * CLA; a hyphen after a letter joins). A name starting with a digit may
+ * follow letters ("1500" in C1500), and any name may run on into more
+ * letters, for yards that cut names short ("Lega" for Legacy). Same code
+ * as modelHoldsName in backend/src/alerts.js; keep the two identical. */
+function modelHoldsName(carLow, wm) {
+  if (!wm) return false;
+  const lead = /^[a-z]/.test(wm), own = /^(grand|new)\b/.test(wm);
+  for (let i = carLow.indexOf(wm); i >= 0; i = carLow.indexOf(wm, i + 1)) {
+    const before = carLow.slice(0, i);
+    if (lead && /[a-z]-?$/.test(before)) continue;
+    if (!own && /(?:^|[^a-z])(?:grand|new)[\s-]*$/.test(before)) continue;
+    return true;
+  }
+  return false;
+}
+
 /* One pass of the rule, with the car read as carMake / carModel. */
 function watchlistMatchesAs(entry, v, carMake, carModel) {
   // Canonicalize BOTH makes: a watch saved as "MINI Cooper" or "Vw" before
@@ -12567,7 +12588,7 @@ function watchlistMatchesAs(entry, v, carMake, carModel) {
     // catches a car a yard filed as "Impreza WRX", and vice versa). The
     // server's watchMatches uses the same rule, so what lights up here is
     // what gets pushed.
-    const rawMatch = (carModel || '').toLowerCase().includes(modelLow);
+    const rawMatch = modelHoldsName((carModel || '').toLowerCase(), modelLow);
     const canonMatch = String(canonicalModel(carMake, carModel) || '').toLowerCase()
       === String(canonicalModel(entry.make, modelLow) || '').toLowerCase();
     if (!rawMatch && !canonMatch) return false;
