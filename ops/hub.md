@@ -5462,7 +5462,7 @@ the owner's next "ship".
 - All 58 scraper tests pass.
 - First scan with it: the ~15:08 run if it checks out after this push.
 
-## 2026-12-14 ~15:30 UTC hub: S&W U-Pull, U-Save switched on (owner: "The Georgia locations gave us the ok")
+## 2026-12-14 ~15:22 UTC hub: S&W U-Pull, U-Save switched on (owner: "The Georgia locations gave us the ok")
 
 - Owner, in the hub chat at about 15:14 UTC: "The Georgia locations gave us
   the ok". That answers the S&W terms question (the yard's OK, via the owner).
