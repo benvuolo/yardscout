@@ -207,6 +207,8 @@ ENTRIES: list[tuple[str, str | None, str | None, str]] = [
     (r"^meeks pic-n-pull", "Meeks Pic-N-Pull", None, "Martinsville VA"),
     (r"^midwest pull n save", "Midwest Pull N Save", None, "Tulsa OK (not the Pull-N-Save chain)"),
     (r"^wangelin'?s auto", "Wangelin's Auto", None, "Davenport IA (yardconnect-pro)"),
+    # --- 2026-12-14 breadth pass (branch yards/breadth-1214) ---
+    (r"^indian river u-pull-it", "Indian River U-Pull-It", None, "Vero Beach FL (paged list)"),
 ]
 
 

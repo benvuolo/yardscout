@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-30",
+  "updated": "2026-12-14",
   "notes": "Independent/regional SELF-SERVICE yards with (or researched for) public online inventory. Statuses: adapter-built | candidate | blocked | retired | directory-only. Coordinates geocoded once via Nominatim (OSM) and hardcoded, matching the YARD_COORDS convention. Row52-embedded inventories are permanently out of scope (see INDEPENDENT_YARDS.md).",
   "chains": [
     {
@@ -3777,6 +3777,36 @@
           "lng": -90.6081,
           "address": "2272 W River Dr, Davenport, IA 52802",
           "pin_basis": "Census geocoder exact address match (address from the yard's footer)"
+        }
+      ]
+    },
+    {
+      "name": "Indian River U-Pull-It",
+      "status": "adapter-built",
+      "platform": "WordPress (Hestia theme) with the WP Inventory Manager plugin: /inventory-3/ renders 500 items a page in a table (class wpinventory_loop_all_table), pager ?inventory_page=0..N - fetch_indianriver_inventory (2026-12-14)",
+      "website": "https://indianriverautosalvage.com",
+      "inventory_url": "https://indianriverautosalvage.com/inventory-3/",
+      "api": {
+        "endpoint": "https://indianriverautosalvage.com/inventory-3/ and ?inventory_page=1..N",
+        "method": "GET",
+        "auth": "none",
+        "format": "html table (Year, Make, Model, Reference = stock + trim/engine/colour text, 'Row:' = the VIN, Arrival Date MM/DD/YYYY, Name = title status)",
+        "requests_per_scan": 3,
+        "notes": "ADAPTER BUILT 2026-12-14 (web search on the plugin's column wording). Self-service by its own FAQ ('You pull the parts'; bring your own tools). Read 2026-12-14 under the scanner's own name, 2-3 s apart: 1,025 rows on 3 pages, 1,023 with year/make/model, 1,004 with a valid 17-character VIN (the id basis; else the plugin's item number), arrivals 2024-02..2026-12-09 (25 in December, 58 in October, 106 in the last 30 days). The column headed 'Row:' holds the VIN, so no row is published. Typed stock numbers are not used (duplicates and malformed ones). No photos on the list. Test: scraper/test_indianriver.py, fixtures scraper/fixtures/indianriver/."
+      },
+      "update_freshness": "newest arrival 2026-12-09 (read 2026-12-14)",
+      "robots": "User-Agent: * / Disallow: (allow all; read 2026-12-14)",
+      "tos_flags": "no terms page (Home, FAQ, Metals, Inventory, Contact only), checked 2026-12-14",
+      "photos": "none on the list",
+      "locations": [
+        {
+          "name": "Indian River U-Pull-It - Vero Beach",
+          "city": "Vero Beach",
+          "state": "FL",
+          "lat": 27.6752,
+          "lng": -80.4323,
+          "address": "4600 45th St, Vero Beach, FL 32967",
+          "pin_basis": "Census geocoder exact address match (address from the yard's home page)"
         }
       ]
     }

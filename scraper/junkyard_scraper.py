@@ -27011,6 +27011,148 @@ def fetch_recycauto_inventory() -> list[dict]:
     return vehicles
 
 
+# Indian River U-Pull-It (indianriverautosalvage.com), 4600 45th St, Vero
+# Beach FL — 2026-12-14. Self-service by its own FAQ ("Do You Pull The Parts,
+# Or Do I Have To Pull Them Myself? A: You pull the parts"; bring your own
+# tools). /inventory-3/ is the WP Inventory Manager plugin's list: a table
+# (class wpinventory_loop_all_table) of 500 items a page, pager links
+# ?inventory_page=0..N (3 pages, 1,025 cars on 2026-12-14; arrivals to
+# 12/09/2026, 25 in December, 58 in October). Each cell carries the plugin's
+# field class: inventory_year / _make / _model / _description ("Reference:":
+# a hand-typed stock number, then trim, engine and colour) / _number (headed
+# "Row:", but it holds the VIN) / _date_added ("Arrival Date:", MM/DD/YYYY) /
+# _name (title status: TITLE, DERELICT, C/D; not published). The yard shows
+# no row, so none is published. Ids: the VIN (1,016 of 1,025 rows have a
+# unique 17-character VIN); otherwise the plugin's item number. The typed
+# stock numbers are not used as ids (9 duplicates, 74 malformed). No photos on
+# the list. robots.txt: "User-Agent: * / Disallow:" (allow all). No terms page
+# (Home, FAQ, Metals, Inventory, Contact only). Pin: Census geocoder exact
+# match for 4600 45th St, Vero Beach FL 32967. 3 GETs a scan at 2 s.
+INDIANRIVER_URL = "https://indianriverautosalvage.com/inventory-3/"
+INDIANRIVER_DELAY_SEC = 2.0
+INDIANRIVER_MIN_ROWS = 200
+INDIANRIVER_MAX_PAGES = 12
+INDIANRIVER_YARD = {"name": "Indian River U-Pull-It - Vero Beach", "city": "Vero Beach",
+                    "state": "FL", "lat": 27.6752, "lng": -80.4323}
+# The plugin's column classes and the labels the yard gave them.
+_INDIANRIVER_HEADS = {"year": "year", "make": "make", "model": "model",
+                      "description": "reference", "number": "row", "date_added": "arrivaldate"}
+_INDIANRIVER_TH_RE = re.compile(r'<th[^>]*class="[^"]*\binventory_(\w+)"[^>]*>(.*?)</th>', re.S)
+_INDIANRIVER_TR_RE = re.compile(
+    r'<tr class="wpinventory_item\b[^"]*\bwpinventoryitem-(\d+)\b[^"]*">(.*?)</tr>', re.S)
+_INDIANRIVER_TD_RE = re.compile(r'<td class="inventory_(\w+)">(.*?)(?=<td class="inventory_|$)', re.S)
+_INDIANRIVER_COLOURS = {"BLACK", "WHITE", "SILVER", "GRAY", "GREY", "RED", "BLUE", "GREEN",
+                        "GOLD", "BEIGE", "TAN", "BROWN", "MAROON", "BURGUNDY", "ORANGE",
+                        "YELLOW", "PURPLE", "CHAMPAGNE", "PEWTER", "CHARCOAL"}
+
+
+def _indianriver_parse(page: str) -> tuple[list[dict], int, str]:
+    """(rows, highest pager page number, problem) from one list page."""
+    import html as html_mod
+    m = re.search(r'<table[^>]*wpinventory_loop_all_table[^>]*>(.*?)</table>', page, re.S)
+    if not m:
+        return [], 0, "inventory table not found"
+    heads = {cls: re.sub(r"[^a-z]", "", html_mod.unescape(re.sub(r"<[^>]+>", "", lab)).lower())
+             for cls, lab in _INDIANRIVER_TH_RE.findall(m.group(1))}
+    if any(heads.get(cls) != lab for cls, lab in _INDIANRIVER_HEADS.items()):
+        return [], 0, f"table headers {heads} changed"
+    rows = []
+    for item_id, tr in _INDIANRIVER_TR_RE.findall(m.group(1)):
+        cells = {k: re.sub(r"\s+", " ", html_mod.unescape(re.sub(r"<[^>]+>", " ", v))).strip()
+                 for k, v in _INDIANRIVER_TD_RE.findall(tr)}
+        rows.append({"item": item_id, **cells})
+    pages = [int(n) for n in re.findall(r'[?&;]inventory_page=(\d+)', page)]
+    return rows, max(pages, default=0), ""
+
+
+def _indianriver_vehicles(rows: list[dict]) -> list[dict]:
+    out: list[dict] = []
+    seen: set[str] = set()
+    n_blank = 0
+    for x in rows:
+        year_s, make_s, model_s = x.get("year", ""), x.get("make", ""), x.get("model", "")
+        if not (year_s.isdigit() and len(year_s) == 4) or not make_s or not model_s:
+            n_blank += 1
+            continue
+        vin = re.sub(r"\s+", "", x.get("number", "")).upper()
+        vin = vin if re.fullmatch(r"[A-HJ-NPR-Z0-9]{17}", vin) else ""
+        vid = f"indianriver-{vin.lower()}" if vin else f"indianriver-item{x['item']}"
+        if vid in seen:
+            vid = f"indianriver-item{x['item']}"
+            vin_dup = True
+        else:
+            vin_dup = False
+        if vid in seen:
+            continue
+        seen.add(vid)
+        dm = re.fullmatch(r"(\d{2})/(\d{2})/(\d{4})", x.get("date_added", ""))
+        date_iso = f"{dm.group(3)}-{dm.group(1)}-{dm.group(2)}" if dm else ""
+        last = (x.get("description", "").split() or [""])[-1].upper()
+        out.append({
+            "id": vid,
+            "vin": "" if vin_dup else vin,
+            "year": int(year_s),
+            "make": _utpap_format_label(make_s),
+            "model": _utpap_format_label(model_s),
+            "row": "",
+            "dateAdded": _sanitize_date_added(date_iso) if date_iso else "",
+            "_color": last.title() if last in _INDIANRIVER_COLOURS else "",
+            "_location": INDIANRIVER_YARD["name"],
+            "_city": INDIANRIVER_YARD["city"],
+            "_state": INDIANRIVER_YARD["state"],
+            "_lat": INDIANRIVER_YARD["lat"],
+            "_lng": INDIANRIVER_YARD["lng"],
+            "_source": "indianriver",
+        })
+    if n_blank:
+        print(f"  [Indian River U-Pull-It] skipped {n_blank} rows without a year, make or model",
+              file=sys.stderr)
+    return out
+
+
+def fetch_indianriver_inventory() -> list[dict]:
+    """Indian River U-Pull-It (Vero Beach FL): the plugin's list, page by page."""
+    label = "Indian River U-Pull-It"
+    hdrs = {**YARDSCOUT_HEADERS, "Accept": "text/html"}
+    all_rows: list[dict] = []
+    last_page = 0
+    page_n = 0
+    while page_n <= last_page:
+        url = INDIANRIVER_URL if page_n == 0 else f"{INDIANRIVER_URL}?inventory_page={page_n}"
+        if page_n:
+            time.sleep(INDIANRIVER_DELAY_SEC)
+        try:
+            r = requests.get(url, headers=hdrs, timeout=120)
+            r.raise_for_status()
+        except Exception as e:
+            print(f"  [{label}] page {page_n} fetch failed: {e} — skipping the yard this scan "
+                  f"(no partial lot)", file=sys.stderr)
+            return []
+        if page_n == 0:
+            _indep_cache_raw("indianriver_inventory.html", r.content)
+        rows, pager_max, problem = _indianriver_parse(r.text)
+        if problem:
+            print(f"  [{label}] {problem} — site layout changed? skipping the yard this scan",
+                  file=sys.stderr)
+            return []
+        if page_n == 0:
+            last_page = min(pager_max, INDIANRIVER_MAX_PAGES - 1)
+            if pager_max >= INDIANRIVER_MAX_PAGES:
+                print(f"  [{label}] pager runs to page {pager_max}, more than the "
+                      f"{INDIANRIVER_MAX_PAGES} expected — skipping the yard this scan",
+                      file=sys.stderr)
+                return []
+        all_rows.extend(rows)
+        page_n += 1
+    vehicles = _indianriver_vehicles(all_rows)
+    if len(vehicles) < INDIANRIVER_MIN_ROWS:
+        print(f"  [{label}] only {len(vehicles)} rows — skipping the yard this scan rather "
+              f"than publishing a partial lot", file=sys.stderr)
+        return []
+    print(f"  [{label}] {len(vehicles)} vehicles ({last_page + 1} pages)", file=sys.stderr)
+    return vehicles
+
+
 # Chains the scan EXPECTS to return vehicles (source tag -> display name).
 # After the U-Pull-R plugin upgrade silently zeroed all MN/OH coverage for 4
 # days (2026-10-13 → 10-17), any onboarded chain coming back empty now prints
@@ -27085,6 +27227,10 @@ INDEPENDENT_EXPECTED_SOURCES.update({"wangelins": "Wangelin's Auto (Davenport IA
 INDEPENDENT_EXPECTED_SOURCES.update({
     "pullandsave": "Pull & Save Auto Parts (Spokane Valley + Mead WA)",
     "recycauto": "Recyc-Auto (Napierville QC)",
+})
+# 2026-12-14 (yards/breadth-1214) single-site readers.
+INDEPENDENT_EXPECTED_SOURCES.update({
+    "indianriver": "Indian River U-Pull-It (Vero Beach FL)",
 })
 INDEPENDENT_EXPECTED_SOURCES.update(
     {src: c["label"] for src, c in AUTOLISTING_SITES.items()})
@@ -27181,6 +27327,8 @@ INDEPENDENT_FETCHERS: list = [
     ("Meeks Pic-N-Pull", fetch_meeks_inventory),                    # Martinsville VA, 1 GET
     ("Midwest Pull N Save", fetch_midwestpullnsave_inventory),      # Tulsa OK, 1 GET
     ("Wangelin's Auto", fetch_wangelins_inventory),                 # Davenport IA, 1 GET + 1 POST
+    # 2026-12-14 (yards/breadth-1214), one entry per host.
+    ("Indian River U-Pull-It", fetch_indianriver_inventory),        # Vero Beach FL, 3 GETs at 2 s
 ]
 
 
