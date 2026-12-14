@@ -29696,6 +29696,18 @@ LANDED_MODEL_MIN_ON_LOTS = 100
 # model having a busy week gets its page even with a smaller lot count.
 LANDED_MODEL_MIN_WEEK = 10
 LANDED_MODELS_DIR = "landed"
+# /landed/<make>/<model>/<state> answer pages (seo/answer-pages-1213): a model
+# with a page gets a page for a US state when at least this many of it are on
+# that state's lots now ...
+LANDED_STATE_MIN_ON_LOTS = 25
+# ... or at least this many set out there in the last LANDED_DAYS days. Picked
+# from the 2026-12-13 scan: 2,893 state pages in 37 states across the 387
+# model pages (322 of them with none set out that week); a
+# page under 25 on the lots is mostly one or two yards and reads thin.
+LANDED_STATE_MIN_WEEK = 5
+LANDED_US_STATES = frozenset(
+    "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ "
+    "NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC".split())
 
 
 def landed_slug(s) -> str:
@@ -29810,14 +29822,18 @@ def _write_landed_models_json(payload: dict) -> dict | None:
     pages (backend/site-proxy/src/share.js), one file per make so a page view
     fetches one small file, plus an index:
 
-      index.json      {scrapedAt, days, minOnLots, minWeek,
+      index.json      {scrapedAt, days, minOnLots, minWeek, stateMinOnLots, stateMinWeek,
                        makes: {make: {slug, total, recentCount,
-                               models: [[model, slug, onLots, setOutLast7Days], ...]}}}
-                      models with a page, most on the lots first
+                               models: [[model, slug, onLots, setOutLast7Days, [stateCode, ...]], ...]}}}
+                      models with a page, most on the lots first; the fifth
+                      field lists the US states with a /landed/<make>/<model>/<state>
+                      page (LANDED_STATE_MIN_ON_LOTS on that state's lots, or
+                      LANDED_STATE_MIN_WEEK set out there this week), A-Z
       <make>.json     {scrapedAt, days, make, slug,
                        yards: [[location, city, state], ...]   (only yards used below)
                        models: [{model, slug, total, recentCount,
                                  states: {state: onLots},
+                                 lots: [[yard, onLots], ...],   (every yard holding one, most first)
                                  recent: [[year, yard, row, dateAdded, drive, trim, key], ...]}]}
 
     Counting is landed.json's: every car of the make/model in the payload is
@@ -29855,10 +29871,13 @@ def _write_landed_models_json(payload: dict) -> dict | None:
         model = r[fi["model"]]
         if not make or not isinstance(model, str) or not model.strip():
             continue
-        g = groups.setdefault((make, model), {"total": 0, "states": collections.Counter(), "recent": []})
+        g = groups.setdefault((make, model), {"total": 0, "states": collections.Counter(),
+                                              "lots": collections.Counter(), "recent": []})
         g["total"] += 1
         y = r[fi["yard"]]
         yrow = src_yards[y] if isinstance(y, int) and 0 <= y < len(src_yards) else None
+        if yrow is not None:
+            g["lots"][y] += 1
         st = ycol(yrow, "state") or ""
         if st:
             g["states"][st] += 1
@@ -29888,6 +29907,7 @@ def _write_landed_models_json(payload: dict) -> dict | None:
     written: set[str] = set()
     make_slugs: set[str] = set()
     pages = 0
+    state_pages = 0
     for make in sorted(by_make, key=lambda m: (-sum(g["total"] for _, g in by_make[m]), m)):
         mslug = landed_slug(make)
         if mslug in make_slugs:
@@ -29909,36 +29929,54 @@ def _write_landed_models_json(payload: dict) -> dict | None:
         local: dict[int, int] = {}
         yards_out: list[list] = []
         models_out = []
+        def local_yard(y):
+            if y not in local:
+                local[y] = len(yards_out)
+                yr = src_yards[y]
+                yards_out.append([ycol(yr, "location") or "", ycol(yr, "city") or "", ycol(yr, "state") or ""])
+            return local[y]
         for model, s, g in models:
             g["recent"].sort(key=lambda x: (x[3], str(x[6])), reverse=True)
             rows = []
+            week_states: collections.Counter = collections.Counter()
             for rec in g["recent"]:
                 y = rec[1]
-                if y is not None and y not in local:
-                    local[y] = len(yards_out)
-                    yr = src_yards[y]
-                    yards_out.append([ycol(yr, "location") or "", ycol(yr, "city") or "", ycol(yr, "state") or ""])
-                rows.append([rec[0], local.get(y) if y is not None else None] + rec[2:])
+                rows.append([rec[0], local_yard(y) if y is not None else None] + rec[2:])
+                if y is not None:
+                    st = ycol(src_yards[y], "state") or ""
+                    if st:
+                        week_states[st] += 1
+            lots = [[local_yard(y), n] for y, n in sorted(g["lots"].items(), key=lambda yn: (-yn[1], yn[0]))]
+            st_pages = sorted(st for st in set(g["states"]) | set(week_states)
+                                 if st in LANDED_US_STATES
+                                 and (g["states"].get(st, 0) >= LANDED_STATE_MIN_ON_LOTS
+                                      or week_states.get(st, 0) >= LANDED_STATE_MIN_WEEK))
             models_out.append({"model": model, "slug": s, "total": g["total"], "recentCount": len(rows),
-                               "states": dict(sorted(g["states"].items())), "recent": rows})
+                               "states": dict(sorted(g["states"].items())), "lots": lots, "recent": rows,
+                               "_statePages": st_pages})
         fname = f"{mslug}.json"
         (out_dir / fname).write_text(json.dumps(
             {"scrapedAt": payload.get("scrapedAt"), "days": LANDED_DAYS, "make": make, "slug": mslug,
-             "yards": yards_out, "models": models_out}, separators=(",", ":")))
+             "yards": yards_out,
+             "models": [{k: v for k, v in m.items() if k != "_statePages"} for m in models_out]},
+            separators=(",", ":")))
         written.add(fname)
         pages += len(models_out)
         index_makes[make] = {"slug": mslug,
                              "total": sum(m["total"] for m in models_out),
                              "recentCount": sum(m["recentCount"] for m in models_out),
-                             "models": [[m["model"], m["slug"], m["total"], m["recentCount"]] for m in models_out]}
+                             "models": [[m["model"], m["slug"], m["total"], m["recentCount"], m["_statePages"]]
+                                        for m in models_out]}
+        state_pages += sum(len(m["_statePages"]) for m in models_out)
     for old in out_dir.glob("*.json"):
         if old.name != "index.json" and old.name not in written:
             old.unlink()
     (out_dir / "index.json").write_text(json.dumps(
         {"scrapedAt": payload.get("scrapedAt"), "days": LANDED_DAYS,
          "minOnLots": LANDED_MODEL_MIN_ON_LOTS, "minWeek": LANDED_MODEL_MIN_WEEK,
+         "stateMinOnLots": LANDED_STATE_MIN_ON_LOTS, "stateMinWeek": LANDED_STATE_MIN_WEEK,
          "makes": dict(sorted(index_makes.items()))}, separators=(",", ":")))
-    return {"makes": len(index_makes), "models": pages}
+    return {"makes": len(index_makes), "models": pages, "statePages": state_pages}
 
 
 def _write_landed_models_safe(payload: dict) -> None:
@@ -29947,7 +29985,8 @@ def _write_landed_models_safe(payload: dict) -> None:
     try:
         info = _write_landed_models_json(payload)
         if info:
-            print(f"  [landed models] {info['models']} model pages across {info['makes']} makes", file=sys.stderr)
+            print(f"  [landed models] {info['models']} model pages across {info['makes']} makes, "
+                  f"{info['statePages']} model-in-state pages", file=sys.stderr)
     except Exception as e:  # noqa: BLE001
         print(f"  [landed models] FAILED ({e}); previous files kept", file=sys.stderr)
 

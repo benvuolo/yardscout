@@ -40,6 +40,17 @@ export function slugify(s) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
+/** A yard's name as a page's title, h1 and description show it
+ * (seo/answer-pages-1213). LKQ's stores are "Pick Your Part - <town>" in the
+ * data; people search "LKQ <town>", and the chain's brand is "LKQ Pick Your
+ * Part", so pages say "LKQ Pick Your Part <town>". Only the words a page
+ * shows change: data files, the app's yard names, links, #yard= hashes and
+ * saved watches keep the data name (CLAUDE.md rule 6). */
+export function yardPageName(loc) {
+  const m = /^Pick Your Part - (.+)$/.exec(String(loc || '').trim());
+  return m ? `LKQ Pick Your Part ${m[1].trim()}` : String(loc || '');
+}
+
 /* Buttons from these pages into the app (2026-11-16). Each carries
  *   ?utm_source=page&utm_medium=<page type>&utm_campaign=<slug>
  * so visits from search pages show up in the weekly scorecard, and the
@@ -719,9 +730,10 @@ export async function renderYardPage(slug) {
   // A yard that publishes no set-out dates has no "new this week" figure at
   // all, which is different from zero new cars.
   const dated = rows.some((r) => daysSince(r[iDate]) != null);
-  const headline = `${name} inventory`;
-  const shareHeadline = `What's at ${name} this week`;
-  const title = `${name} inventory: ${plural(total, 'car')} on the lot${dated ? `, ${recent.length.toLocaleString()} new this week` : ''}${where ? ` (${where})` : ''}`;
+  const pname = yardPageName(name);   // "LKQ Pick Your Part Wichita" for "Pick Your Part - Wichita"
+  const headline = `${pname} inventory`;
+  const shareHeadline = `What's at ${pname} this week`;
+  const title = `${pname} inventory: ${plural(total, 'car')} on the lot${dated ? `, ${recent.length.toLocaleString()} new this week` : ''}${where ? ` (${where})` : ''}`;
   // What is on the lot, counted in one pass over the shard the page already
   // holds (the largest is ~2,000 rows): cars per make, and per make + model
   // with the span of model years. Counts only: the car-by-car list, search
@@ -746,8 +758,8 @@ export async function renderYardPage(slug) {
   const topModels = [...modelStat.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label)).slice(0, TOP_MODELS);
   const years = (s) => (s.lo > s.hi ? '' : s.lo === s.hi ? String(s.lo) : `${s.lo}–${s.hi}`);
   const makeBits = allMakes.slice(0, 3).map(([mk, n]) => `${mk} ${n.toLocaleString()}`).join(', ');
-  const desc = `${total.toLocaleString()} cars on the lot at ${name}${where ? ' (' + where + ')' : ''}${makeBits ? `: ${makeBits}${allMakes.length > 3 ? ` and ${plural(allMakes.length - 3, 'more make')}` : ''}` : ''}. ${dated ? `${recent.length.toLocaleString()} set out in the last 7 days. ` : ''}${avg ? `Cars typically last ~${avg} days here. ` : ''}Live inventory, refreshed every 4 hours.`;
-  const ogDesc = `${total.toLocaleString()} cars on the lot at ${name}${where ? ' (' + where + ')' : ''}${dated ? `, ${recent.length.toLocaleString()} set out in the last 7 days` : ''}${avg ? `, cars typically last ~${avg} days here` : ''}. Live list, refreshed every 4 hours.`;
+  const desc = `${total.toLocaleString()} cars on the lot at ${pname}${where ? ' (' + where + ')' : ''}${makeBits ? `: ${makeBits}${allMakes.length > 3 ? ` and ${plural(allMakes.length - 3, 'more make')}` : ''}` : ''}. ${dated ? `${recent.length.toLocaleString()} set out in the last 7 days. ` : ''}${avg ? `Cars typically last ~${avg} days here. ` : ''}Live inventory, refreshed every 4 hours.`;
+  const ogDesc = `${total.toLocaleString()} cars on the lot at ${pname}${where ? ' (' + where + ')' : ''}${dated ? `, ${recent.length.toLocaleString()} set out in the last 7 days` : ''}${avg ? `, cars typically last ~${avg} days here` : ''}. Live list, refreshed every 4 hours.`;
   // The five nearest other tracked yards, by straight-line distance.
   const nearest = place && place.y.lat != null
     ? jidx.all.filter((o) => o !== place.y).map((o) => [miles(place.y, o), o]).filter(([d]) => Number.isFinite(d))
@@ -777,7 +789,7 @@ export async function renderYardPage(slug) {
     mapUrl ? `<a href="${mapUrl}" target="_blank" rel="noopener">Map &#8599;</a>` : '',
   ].filter(Boolean).join(' &middot; ');
   const stamp = esc(fmtStamp(dir.scrapedAt));
-  const summary = `${plural(total, 'car')} ${total === 1 ? 'is' : 'are'} on the lot at ${esc(name)}${where ? ` in ${esc(where)}` : ''}${dated ? `, ${recent.length.toLocaleString()} of them set out in the last 7 days` : ''}. Counted from the yard's own published inventory as of ${stamp}.`;
+  const summary = `${plural(total, 'car')} ${total === 1 ? 'is' : 'are'} on the lot at ${esc(pname)}${where ? ` in ${esc(where)}` : ''}${dated ? `, ${recent.length.toLocaleString()} of them set out in the last 7 days` : ''}. Counted from the yard's own published inventory as of ${stamp}.`;
   const makesBlock = topMakes.length ? `<div class="section">On the lot now, by make <span>· ${plural(allMakes.length, 'make')}</span></div>
 <ul class="grid">${topMakes.map(([mk, n]) => `<li><a href="${SITE}/landed/${slugify(mk)}">${esc(mk)}<small>${n.toLocaleString()} on this lot</small></a></li>`).join('')}</ul>
 <p class="note" style="margin-top:.5rem">${allMakes.length > topMakes.length ? `The ${topMakes.length} most common of ${allMakes.length} makes on this lot. ` : ''}Each make links to its arrivals at every tracked yard this week.</p>` : '';
@@ -789,7 +801,7 @@ export async function renderYardPage(slug) {
     `<a href="${place.stateUrl}">Junkyards in ${esc(place.st.name)}</a>`,
     `<a href="${SITE}/yards">All covered yards</a>`,
   ].filter(Boolean).join(' · ') : `<a href="${SITE}/junkyards">Junkyards by state</a> · <a href="${SITE}/yards">All covered yards</a>`;
-  const body = `${place ? crumbKicker(place.crumbs, name) : `<p class="kicker">Self-service yard · ${esc(where)}</p>`}
+  const body = `${place ? crumbKicker(place.crumbs, pname) : `<p class="kicker">Self-service yard · ${esc(where)}</p>`}
 <h1 class="share-h">${esc(headline)}</h1>
 <p class="share-sub">${summary}</p>
 ${yardListNote(list)}
@@ -806,7 +818,7 @@ ${nearest.length ? `<div class="section">Nearest tracked yards</div>
 <p class="links">${placeLinks}</p>
 ${storesLine()}
 <p class="note">Straight from the yard's own published list, refreshed every 4 hours (inventory as of ${esc(fmtStamp(dir.scrapedAt))}). Row numbers and dates are the yard's; call ahead before a long drive.</p>`;
-  return layout({ title: `${title} — YardScout`, ogTitle: shareHeadline, desc, ogDesc, canonical, body, cache: 900, spec: `${total.toLocaleString()} CARS ON ROW · ${where}`, ld: [ldBreadcrumb([...(place ? place.crumbs : [['Junkyards', SITE + '/junkyards']]), [name, canonical]])], lastModified: dir.scrapedAt, utm: ['yard', slug] });
+  return layout({ title: `${title} — YardScout`, ogTitle: shareHeadline, desc, ogDesc, canonical, body, cache: 900, spec: `${total.toLocaleString()} CARS ON ROW · ${where}`, ld: [ldBreadcrumb([...(place ? place.crumbs : [['Junkyards', SITE + '/junkyards']]), [pname, canonical]])], lastModified: dir.scrapedAt, utm: ['yard', slug] });
 }
 
 /** One sitemap entry. <lastmod> is the scan the page is rendered from (W3C
@@ -1104,9 +1116,13 @@ export async function renderLandedModelPage(makeArg, modelArg) {
 <ul class="rowlist">${g.rows.map(carLine).join('')}</ul>`).join('')}</div>`).join('');
   const jump = states.length > 1 ? `<p class="statenav">Jump to: ${states.map((s) => `<a href="#${anchor(s.code)}">${esc(s.name)} ${s.n}</a>`).join(' · ')} · <a href="#on-lots">on the lots now</a></p>` : '';
   const weekByState = new Map(states.map((s) => [s.code, s.n]));
+  // A state with its own page (/landed/<make>/<model>/<state>) links there;
+  // the rest link to the state's yard list as before.
+  const statePages = new Set(modelStatesOf(entry[4]));
   const lotRows = lotCodes.map((code) => {
     const nm = regionName(code) || code;
-    const cell = stateSlug(code) ? `<a href="${SITE}/junkyards/${stateSlug(code)}">${esc(nm)}</a>` : esc(nm);
+    const cell = statePages.has(code) ? `<a href="${modelStateUrl(me.slug, m.slug, code)}" title="${esc(name)} at junkyards in ${esc(nm)}">${esc(nm)}</a>`
+      : stateSlug(code) ? `<a href="${SITE}/junkyards/${stateSlug(code)}">${esc(nm)}</a>` : esc(nm);
     return `<tr><td>${cell}</td><td class="num">${(m.states[code] || 0).toLocaleString()}</td><td class="num">${(weekByState.get(code) || 0).toLocaleString()}</td></tr>`;
   }).join('');
   const lotsBlock = `<div class="section" id="on-lots">On the lots now <span>· ${total.toLocaleString()}${lotRegions ? ' in ' + esc(lotRegions) : ''}</span></div>
@@ -1142,10 +1158,107 @@ ${siblingGrid(m.slug)}
   if (cars.length) ld.push(ldItemList(`${name} set out at self-service junkyards in the last ${days} days`, cars));
   return layout({ title, ogTitle: n ? `${n.toLocaleString()} ${name} set out in junkyards this week` : `${name} in self-service junkyards: ${total.toLocaleString()} on the lots`, desc, canonical, body, cache: 900, spec: `${n.toLocaleString()} ${md.toUpperCase()} THIS WEEK`, ld, lastModified: file.scrapedAt, utm: ['model', cmp], tail: landedCountScript(cmp) });
 }
-/** Sitemap entries for every model page in the index. */
+/** Sitemap entries for every model page in the index, and its state pages. */
 function modelSitemapUrls(idx) {
   if (!idx || !idx.makes) return '';
-  return Object.values(idx.makes).flatMap((e) => (e.models || []).map(([, s]) => sitemapUrl(`/landed/${e.slug}/${s}`, idx.scrapedAt))).join('');
+  return Object.values(idx.makes).flatMap((e) => (e.models || []).flatMap(([, s, , , sts]) => [sitemapUrl(`/landed/${e.slug}/${s}`, idx.scrapedAt),
+    ...modelStatesOf(sts).map((code) => sitemapUrl(`/landed/${e.slug}/${s}/${code.toLowerCase()}`, idx.scrapedAt))])).join('');
+}
+
+/* ---------- /landed/<make>/<model>/<state> — "<Model> at junkyards in <State>" ----------
+ * (seo/answer-pages-1213) One model in one US state: the cars on that state's
+ * lots now by yard, and the ones set out there in the last 7 days, by yard.
+ * Which states get a page is the scraper's call (index.json, fifth field of a
+ * model row; LANDED_STATE_MIN_ON_LOTS / LANDED_STATE_MIN_WEEK): a state not
+ * listed there gets no page and no link. Same data files as the model page. */
+/** A model row's state-page codes (US state codes only; [] when absent). */
+const modelStatesOf = (sts) => (Array.isArray(sts) ? sts.filter((c) => typeof c === 'string' && STATE_NAMES[c]) : []);
+const modelStateUrl = (makeSlug, modelSlug, code) => `${SITE}/landed/${makeSlug}/${modelSlug}/${code.toLowerCase()}`;
+
+export async function renderLandedModelStatePage(makeArg, modelArg, stateArg) {
+  const makeSlug = safeDecode(makeArg).toLowerCase(), modelSlug = safeDecode(modelArg).toLowerCase();
+  const code = safeDecode(stateArg).toUpperCase();
+  const notFound = (links = '') => modelMissing('Page not found', 'No page for that model in that state',
+    'State pages exist where a model has enough cars on the lots, or set out this week, at the yards we track.', 404, links);
+  const idxRes = await dataFetch('landed/index.json', 900);
+  if (idxRes.status === 404) return notFound(`<div class="cta"><a class="btn btn-primary" href="${SITE}/landed">All makes this week</a></div>`);
+  const idx = idxRes.data;
+  if (!idx || !idx.makes) return modelMissing('What landed', 'Briefly unavailable', 'The inventory data could not be read. Try again in a minute.', 503);
+  const makeHit = Object.entries(idx.makes).find(([, e]) => e.slug === makeSlug);
+  if (!makeHit) return notFound(`<div class="cta"><a class="btn btn-primary" href="${SITE}/landed">All makes this week</a></div>`);
+  const [mk, me] = makeHit;
+  const entry = (me.models || []).find(([, s]) => s === modelSlug);
+  const makeUrl = `${SITE}/landed/${me.slug}`;
+  if (!entry) return notFound(`<div class="cta"><a class="btn btn-primary" href="${makeUrl}">${esc(mk)} arrivals this week</a></div>`);
+  const modelUrl = `${makeUrl}/${entry[1]}`;
+  const pageStates = modelStatesOf(entry[4]);
+  if (!pageStates.includes(code)) return notFound(`<div class="cta"><a class="btn btn-primary" href="${modelUrl}">${esc(mk)} ${esc(entry[0])} in every state</a></div>`);
+  const fileRes = await dataFetch(`landed/${me.slug}.json`, 900);
+  const file = fileRes.data;
+  const m = file && Array.isArray(file.models) && file.models.find((x) => x.slug === modelSlug);
+  if (!m || !Array.isArray(m.lots)) return modelMissing('What landed', 'Briefly unavailable', 'The inventory data could not be read. Try again in a minute.', 503);
+  const md = m.model, name = `${mk} ${md}`, st = STATE_NAMES[code];
+  const cmp = `${me.slug}-${m.slug}-${code.toLowerCase()}`;
+  const days = file.days || 7;
+  const yards = file.yards || [];
+  const canonical = modelStateUrl(me.slug, m.slug, code);
+  const stamp = fmtStamp(file.scrapedAt);
+  const inState = (yi) => yi != null && yards[yi] && yards[yi][2] === code;
+  const onLots = (m.states && m.states[code]) || 0;
+  const week = m.recent.filter((r) => inState(r[1]));
+  const weekByYard = new Map();
+  for (const r of week) {
+    if (!weekByYard.has(r[1])) weekByYard.set(r[1], []);
+    weekByYard.get(r[1]).push(r);
+  }
+  const newestFirst = (a, b) => String(b[3]).localeCompare(String(a[3])) || String(b[6]).localeCompare(String(a[6]));
+  const weekYards = [...weekByYard.entries()].map(([yi, rows]) => ({ y: yards[yi], rows: rows.sort(newestFirst) }))
+    .sort((a, b) => newestFirst(a.rows[0], b.rows[0]) || String(a.y[0]).localeCompare(String(b.y[0])));
+  const lotYards = m.lots.filter(([yi, k]) => inState(yi) && k > 0).map(([yi, k]) => ({ y: yards[yi], k, wk: (weekByYard.get(yi) || []).length }));
+  // Every car set out this week is also on the lots (one scan), so its yard
+  // is already in m.lots; this only guards against a malformed file.
+  for (const [yi, rows] of weekByYard) if (!lotYards.some((l) => l.y === yards[yi])) lotYards.push({ y: yards[yi], k: 0, wk: rows.length });
+  const yardCount = new Set([...lotYards.map((l) => l.y[0]), ...weekYards.map((g) => g.y[0])]).size;
+  const n = week.length;
+  const yardLink = (y) => (y[0] ? `<a href="${SITE}/yard/${slugify(y[0])}">${esc(y[0])}</a>` : 'Yard not named');
+  const carLine = (r) => {
+    const drive = r[4] === '4x4' ? ' <strong>4x4</strong>' : r[4] ? ' ' + esc(r[4]) : '';
+    const trim = r[5] ? ` <span class="trimw">${esc(r[5])}</span>` : '';
+    return `<li><a href="${SITE}/car/${encodeURIComponent(r[6])}" rel="nofollow">${esc(r[0])} ${esc(name)}${drive}${trim}</a><span class="meta">${r[2] ? 'Row ' + esc(r[2]) + '<br>' : ''}${esc(fmtDate(r[3]))}</span></li>`;
+  };
+  const weekBlock = n
+    ? `<div class="section" id="this-week">Set out in ${esc(st)} this week <span>· ${n.toLocaleString()} · ${plural(weekYards.length, 'yard')}</span></div>
+<div class="car-card">${weekYards.map((g) => `<div class="yardh">${yardLink(g.y)}${g.y[1] ? ` <span>· ${esc(g.y[1])}</span>` : ''}</div>
+<ul class="rowlist">${g.rows.map(carLine).join('')}</ul>`).join('')}</div>`
+    : `<div class="section" id="this-week">Set out in ${esc(st)} this week <span>· none</span></div><div class="car-card"><p class="share-sub" style="margin:0">None set out in ${esc(st)} in the last ${days} days at the yards we track. The ones on the lots now are below, and the app can alert you when the next one sets out near you.</p></div>`;
+  const lotRows = lotYards.map((l) => `<tr><td>${yardLink(l.y)}</td><td>${esc(l.y[1] || '')}</td><td class="num">${l.k.toLocaleString()}</td><td class="num">${l.wk.toLocaleString()}</td></tr>`).join('');
+  const lotsBlock = `<div class="section" id="on-lots">On the lots in ${esc(st)} now <span>· ${onLots.toLocaleString()} · ${plural(lotYards.length, 'yard')}</span></div>
+<div class="car-card"><table class="ptable lots"><thead><tr><th>Yard</th><th>City</th><th class="num">On the lot</th><th class="num">This week</th></tr></thead><tbody>${lotRows}</tbody></table>
+<p class="note">Every ${esc(name)} on a tracked self-service yard's published list in ${esc(st)} right now, including the ones set out this week. The app lists them car by car near your zip.</p></div>`;
+  const others = pageStates.filter((c) => c !== code);
+  const otherBlock = others.length ? `<div class="section">${esc(name)} in other states <span>· ${others.length}</span></div>
+<ul class="grid">${others.map((c) => `<li><a href="${modelStateUrl(me.slug, m.slug, c)}">${esc(STATE_NAMES[c])}<small>${((m.states && m.states[c]) || 0).toLocaleString()} on lots</small></a></li>`).join('')}</ul>` : '';
+  const stUrl = `${SITE}/junkyards/${stateSlug(code)}`;
+  const h1 = `${name} at junkyards in ${st}`;
+  const lead = `${onLots.toLocaleString()} ${esc(name)} ${onLots === 1 ? 'is' : 'are'} on the lots at ${plural(yardCount, 'self-service junkyard')} in ${esc(st)} right now${n ? `, and ${n.toLocaleString()} set out there in the last ${days} days` : `; none set out there in the last ${days} days`}. Inventory as of ${esc(stamp)}, refreshed every 4 hours.`;
+  const title = fitTitle([`${h1} — YardScout`, h1]);
+  const desc = `${onLots.toLocaleString()} ${name} on the lots at ${plural(yardCount, 'self-service junkyard')} in ${st} now, ${n ? `${n.toLocaleString()} set out in the last ${days} days` : `none set out in the last ${days} days`}, by yard${n ? ' with row and date' : ''}. As of ${stamp}.`;
+  const body = `<p class="kicker"><a href="${SITE}/landed">What landed</a> · <a href="${makeUrl}">${esc(mk)}</a> · <a href="${modelUrl}">${esc(md)}</a> · ${esc(st)}</p>
+<h1 class="share-h">${esc(h1)}</h1>
+<p class="share-sub">${lead}</p>
+<div class="stats-bar"><div class="stat-card"><span class="label">On the lots now</span><span class="value accent">${onLots.toLocaleString()}</span></div><div class="stat-card"><span class="label">Set out this week</span><span class="value">${n.toLocaleString()}</span></div><div class="stat-card"><span class="label">Yards</span><span class="value">${yardCount}</span></div></div>
+<div class="cta">${appBtn(carsLink(mk, md, cmp), `See every ${esc(md)} near you`, true)}${appBtn(watchLink(mk, md, cmp), `Alert me when the next ${esc(md)} sets out near me`)}</div>
+${weekBlock}
+${lotsBlock}
+<p class="note">Yards move cars around and crush them to make room, so a car here may be gone or on another row: call the yard before a long drive. Drive (4x4, AWD or 2WD) and trim come from each car's VIN decode and are left out when the VIN does not say. Rows and set-out dates are each yard's own published list (as of ${esc(stamp)}).</p>
+${storesLine()}
+${otherBlock}
+<p class="links"><a href="${modelUrl}">${esc(name)} in every state</a> · <a href="${stUrl}">Junkyards in ${esc(st)}</a> · <a href="${makeUrl}">All ${esc(mk)} arrivals this week</a></p>`;
+  const ld = [ldBreadcrumb([['What landed this week', SITE + '/landed'], [mk, makeUrl], [name, modelUrl], [st, canonical]])];
+  const cars = week.slice().sort(newestFirst).slice(0, 100).map((r) => [`${r[0]} ${name} at ${(yards[r[1]] || [])[0] || 'a self-service yard'}`, `${SITE}/car/${encodeURIComponent(r[6])}`]);
+  if (cars.length) ld.push(ldItemList(`${name} set out at self-service junkyards in ${st} in the last ${days} days`, cars));
+  else if (lotYards.length) ld.push(ldItemList(`Self-service junkyards in ${st} with a ${name} on the lot`, lotYards.filter((l) => l.y[0]).map((l) => [l.y[0], `${SITE}/yard/${slugify(l.y[0])}`])));
+  return layout({ title, ogTitle: h1, desc, canonical, body, cache: 900, spec: `${md.toUpperCase()} · ${code}`, ld, lastModified: file.scrapedAt, utm: ['model', cmp], tail: landedCountScript(cmp) });
 }
 
 /* ---------- /junkyards — "junkyards near me" pages ----------
@@ -1491,14 +1604,15 @@ ${storesLine()}<p class="note">${PRICE_NOTE}</p>`;
     const where = place ? [place.city && place.city.name, place.st.code].filter(Boolean).join(', ') : '';
     const canonical = priceUrl(chain, loc);
     const examples = priceExamples(rows);
-    const desc = `${loc} self-service price list, ${plural(rows.length, 'part')}${examples ? ': ' + examples : ''}. From the yard's own published list; confirm at the counter.`;
-    const body = `${crumbKicker([hubCrumb, [chain.label, chainUrl]], loc)}
-<h1 class="share-h">${esc(loc)} price list</h1>
+    const pname = yardPageName(loc);
+    const desc = `${pname} self-service price list, ${plural(rows.length, 'part')}${examples ? ': ' + examples : ''}. From the yard's own published list; confirm at the counter.`;
+    const body = `${crumbKicker([hubCrumb, [chain.label, chainUrl]], pname)}
+<h1 class="share-h">${esc(pname)} price list</h1>
 <p class="share-sub">${plural(rows.length, 'part')} on the price list ${esc(chain.label)} publishes for this yard${where ? ` in ${esc(where)}` : ''}. ${esc(chain.label)} prices are not the same at every yard, so this page is this yard's list only.</p>
-<p class="links"><a href="${SITE}/yard/${slugify(loc)}">${esc(loc)} inventory</a> · <a href="${chainUrl}">${esc(chain.label)} prices at every yard</a></p>
+<p class="links"><a href="${SITE}/yard/${slugify(loc)}">${esc(pname)} inventory</a> · <a href="${chainUrl}">${esc(chain.label)} prices at every yard</a></p>
 <div class="car-card">${PRICE_FILTER}${priceTable(rows, 'pl-rows')}<p class="note">${PRICE_NOTE}</p></div>
 ${jyCta('prices', `${chain.slug}-${loc}`)}${backLinks}${storesLine()}${PRICE_FILTER_JS}`;
-    return layout({ title: `${loc} price list: ${plural(rows.length, 'part')} and their pull prices — YardScout`, ogTitle: `${loc} price list`, desc, canonical, body, cache: 3600, spec: `${rows.length} PARTS · ${where || chain.label}`, ld: [ldBreadcrumb([hubCrumb, [chain.label, chainUrl], [loc, canonical]])], utm: ['prices', `${chain.slug}-${loc}`] });
+    return layout({ title: `${pname} price list: ${plural(rows.length, 'part')} and their pull prices — YardScout`, ogTitle: `${pname} price list`, desc, canonical, body, cache: 3600, spec: `${rows.length} PARTS · ${where || chain.label}`, ld: [ldBreadcrumb([hubCrumb, [chain.label, chainUrl], [pname, canonical]])], utm: ['prices', `${chain.slug}-${loc}`] });
   }
 
   const source = CHAIN_PRICE_PAGES.find((c) => c[2] === chain.label);
@@ -1555,4 +1669,76 @@ async function priceSitemapUrls(idx) {
   const books = await Promise.all(chains.map((c) => (c.kind === 'dict' ? priceBook(c).catch(() => null) : null)));
   return sitemapUrl('/prices') + chains.map((c, i) => sitemapUrl(`/prices/${c.slug}`)
     + (books[i] ? [...books[i].yards.keys()].filter((loc) => idx.byLoc.has(loc) && ownPriceList(books[i], loc)).map((loc) => sitemapUrl(`/prices/${c.slug}/${slugify(loc)}`)).join('') : '')).join('');
+}
+
+/* ---------- /llms.txt (seo/answer-pages-1213) ----------
+ * A plain-text summary for AI assistants and answer engines, in the
+ * llmstxt.org shape: "# name", a "> " summary, short paragraphs, then "## "
+ * sections of "- [title](url): note" links. Every count comes from the data
+ * files the pages already read (junkyards.json, landed/index.json) at render
+ * time; nothing is hard-coded. No "best", no ratings, no fitment claim. */
+/** Yard-name prefix ("Pick-n-Pull" in "Pick-n-Pull - Fresno"), '' for none. */
+const yardBrand = (loc) => { const i = String(loc || '').indexOf(' - '); return i > 0 ? loc.slice(0, i).trim() : ''; };
+/** Chains = yard-name prefixes shared by two or more tracked yards, most yards first. */
+export function chainsOf(yards) {
+  const n = new Map();
+  for (const y of yards) { const b = yardBrand(y.loc); if (b) n.set(b, (n.get(b) || 0) + 1); }
+  return [...n.entries()].filter(([, k]) => k >= 2).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+/** The chain name a page shows: LKQ's stores are named "Pick Your Part - <town>" in the data. */
+const chainLabel = (b) => (b === 'Pick Your Part' ? 'LKQ Pick Your Part' : b);
+
+export async function renderLlmsTxt() {
+  const [idx, midx] = await Promise.all([junkyardIndex().catch(() => null), modelIndex().catch(() => null)]);
+  const txt = (body, status = 200, extra = {}) => new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': `public, max-age=${status === 200 ? 3600 : 60}`, ...extra } });
+  if (!idx || !idx.all.length) return txt('# YardScout\n\n> Briefly unavailable: the inventory data could not be read. Try again in a minute.\n', 503);
+  const states = [...idx.states.values()];
+  const us = states.filter((s) => s.country === 'US'), ca = states.filter((s) => s.country === 'CA');
+  const cars = sumOf(idx.all, 'cars'), week = sumOf(idx.all, 'week');
+  const chains = chainsOf(idx.all);
+  const inChains = chains.reduce((k, [, n]) => k + n, 0);
+  const where = `${plural(us.length, 'US state')}${ca.length ? ` and ${plural(ca.length, 'Canadian province')}` : ''}`;
+  const stamp = fmtStamp(idx.scrapedAt);
+  // Example pages, picked from the data: the state with the most yards, its
+  // biggest metro, the yard with the most cars, the model with the most cars.
+  const topState = us.slice().sort((a, b) => b.yards.length - a.yards.length || b.cars - a.cars)[0] || states[0];
+  const city = topState && [...topState.cities.values()].filter((c) => !c.alias && c.yards.length).sort((a, b) => b.yards.length - a.yards.length || b.cars - a.cars || a.name.localeCompare(b.name))[0];
+  const topYard = idx.all.slice().sort((a, b) => b.cars - a.cars || a.loc.localeCompare(b.loc))[0];
+  const makes = midx ? Object.entries(midx.makes).sort((a, b) => b[1].total - a[1].total) : [];
+  const modelPages = makes.reduce((k, [, e]) => k + (e.models || []).length, 0);
+  const statePages = makes.reduce((k, [, e]) => k + (e.models || []).reduce((j, r) => j + modelStatesOf(r[4]).length, 0), 0);
+  const [mk, me] = makes[0] || [];
+  const mrow = me && me.models[0];
+  const srow = me && me.models.find((r) => modelStatesOf(r[4]).length);
+  const scode = srow && modelStatesOf(srow[4]).sort((a, b) => a.localeCompare(b))[0];
+  const usedChains = new Set(idx.all.map((y) => priceChainFor(y.loc)).filter(Boolean));
+  const priceChain = PRICE_CHAINS.find((c) => usedChains.has(c));
+  const L = [];
+  L.push('# YardScout', '');
+  L.push(`> YardScout lists the cars on the lots of ${plural(idx.all.length, 'self-service ("you pull it") junkyard')} in ${where}, from each yard's own published inventory, refreshed about every 4 hours. For a car it shows which parts to pull, with the yard's own published part prices where the yard publishes them, and it can alert you when a make and model you want is set out near you.`, '');
+  // "Shared yard names", not "chains" (hub review 2026-12-14): a name prefix
+  // does not prove one company; "U-Pull-It Auto Parts" is two unrelated
+  // businesses (Washington, go2upullit.com; Memphis TN, upullitap.com).
+  const rest = idx.all.length - inChains;
+  L.push(`Coverage as of ${stamp}: ${cars.toLocaleString()} cars on the lots, ${week.toLocaleString()} set out in the last ${idx.days} days, ${plural(idx.all.length, 'yard')} in ${where}. ${plural(chains.length, 'yard name')} ${chains.length === 1 ? 'is' : 'are each'} used by two or more tracked yards (${inChains.toLocaleString()} yards in all; mostly chains, though a shared name is not always one company). The other ${rest.toLocaleString()} ${rest === 1 ? 'yard has a name of its own' : 'yards each have a name of their own'}. Only yards that publish their inventory online can be listed.`, '');
+  if (chains.length) L.push(`Shared yard names, by tracked yards: ${chains.map(([b, n]) => `${chainLabel(b)} ${n}`).join(', ')}.`, '');
+  L.push(`Open a search in the app: ${SITE}/#cars=Make|Model${mrow ? ` (for example ${SITE}/#cars=${encodeURIComponent(mk)}|${encodeURIComponent(mrow[0])})` : ''}. ${SITE}/#watch=Make|Model opens an alert for that model.`, '');
+  L.push('What it does not do: it does not guarantee that a part fits a given car (check the part number and the car before you pull), it does not sell or ship parts, and a car on a list may already be crushed or moved: call the yard before a long drive.', '');
+  L.push('## Pages', '');
+  L.push(`- [Junkyards by state](${SITE}/junkyards): every tracked yard in ${where}, with cars on each lot`);
+  if (topState) L.push(`- [Junkyards in ${topState.name}](${SITE}/junkyards/${topState.slug}): a state page (${plural(topState.yards.length, 'yard')}, ${topState.cars.toLocaleString()} cars)`);
+  if (topState && city) L.push(`- [Junkyards in ${city.name}, ${topState.name}](${SITE}/junkyards/${topState.slug}/${city.slug}): a city page, yards in and near the city`);
+  if (topYard) L.push(`- [${topYard.loc} inventory](${SITE}/yard/${slugify(topYard.loc)}): a yard page, its cars by make and model and its newest arrivals`);
+  L.push(`- [All covered yards](${SITE}/yards): one page, by state, with a form to ask for a yard`);
+  L.push(`- [What landed this week](${SITE}/landed): cars set out in the last ${idx.days} days, by make`);
+  if (mk) L.push(`- [${mk} arrivals this week](${SITE}/landed/${me.slug}): a make page`);
+  if (mrow) L.push(`- [${mk} ${mrow[0]} junkyard inventory](${SITE}/landed/${me.slug}/${mrow[1]}): a model page, every one set out this week by state and yard (${modelPages.toLocaleString()} model pages)`);
+  if (srow && scode) L.push(`- [${mk} ${srow[0]} at junkyards in ${STATE_NAMES[scode]}](${SITE}/landed/${me.slug}/${srow[1]}/${scode.toLowerCase()}): a model in one state, on the lots and set out this week, by yard (${statePages.toLocaleString()} such pages)`);
+  L.push(`- [Yard price lists](${SITE}/prices): each chain's own published part prices`);
+  if (priceChain) L.push(`- [${priceChain.label} price list](${SITE}/prices/${priceChain.slug}): a chain's price list`);
+  L.push('', '## Optional', '');
+  L.push(`- [Sitemap](${SITE}/sitemap.xml): every indexable page`);
+  L.push(`- [iPhone app](${IOS_URL})`);
+  L.push(`- [Android app](${PLAY_URL})`);
+  return txt(L.join('\n') + '\n', 200, idx.scrapedAt && httpDate(idx.scrapedAt) ? { 'last-modified': httpDate(idx.scrapedAt) } : {});
 }

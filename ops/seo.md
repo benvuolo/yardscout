@@ -158,6 +158,38 @@ Not tested with any crawler's user agent (rule 2).
   `junkyards.json` (Yards workstream) would make that exact.
 - robots.txt does not mention `/llms.txt` (no standard for it); nothing to do.
 
+### Merged (hub, 2026-12-14 ~01:20 UTC)
+
+- **Review fix before merge:** `/llms.txt` said "26 chain names" and
+  "Chains, by tracked yards", but a shared name prefix is not proof of one
+  company: "U-Pull-It Auto Parts 5" is two unrelated businesses (3 WA
+  yards, go2upullit.com; Memphis and Millington TN, upullitap.com). It now
+  says "26 yard names are each used by two or more tracked yards (233 yards
+  in all; mostly chains, though a shared name is not always one company)"
+  and "Shared yard names, by tracked yards: …". `llms_txt_unit` updated:
+  21/0. A real chain field in `junkyards.json` (Yards workstream) is still
+  the exact fix; then llms.txt can say "chains" again.
+- **Checked:** every "Pick Your Part - <town>" yard (60) comes from the LKQ
+  pyp.com reader, so "LKQ Pick Your Part <town>" is accurate. The app reads
+  only fields 0-1 of the index's model rows, so the fifth field is safe.
+  The new writer, run on the 12-14 00:20Z scan's payload into a scratch
+  folder: 390 model pages, 2,888 state pages in 37 states (CA 281, TX 226,
+  FL 187, GA 151); `docs/data/landed` grows 1.82 → 2.59 MB (ford.json
+  306 KB, the largest). Rendered through the Worker on that data:
+  `/landed/toyota/4runner/ca` 200 (109 on the lots at 33 yards, 12 set out
+  this week), `/landed/honda/accord/tx` 200, `/landed/toyota/4runner/zz`
+  404 noindex.
+- **Tests on the merged tree (hub):** all 51 scraper test files exit 0
+  (test_landed_models all passed); all 12 site-proxy unit files exit 0
+  (model_state_pages 44, llms_txt 21, lkq_pages 14 included); all 40
+  backend unit files exit 0; lkq_yard_search_e2e 23/0; car_search_e2e ALL
+  PASS; ui_no_truncation `SCREENS=yards,yards-filters-gps` 48 checks, ALL
+  PASS. Full ui_no_truncation not run (it needs well over 25 min here).
+- **Merged** with `docs/sw.js` `jh-v237` → `jh-v238`. The site Worker
+  deploys on the push; state pages appear after the first scan that writes
+  the new fields (next scan about 03:20 UTC 12-14). Until then they are 404
+  noindex and nothing links to them.
+
 ## Model pages: live (merged; 387 pages across 40 makes on the 2026-12-13T20:21Z scan). Built on branch `seo/model-pages` (2026-11-13)
 
 Business plan priority 8 and the r/XTerra lesson (a weekly per-model list,
