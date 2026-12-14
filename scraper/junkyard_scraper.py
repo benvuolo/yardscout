@@ -27199,6 +27199,135 @@ def fetch_indianriver_inventory() -> list[dict]:
     return vehicles
 
 
+# Pic N Save (picnsave.ca), 404 Fruitland Road, Stoney Creek (Hamilton) ON —
+# 2026-12-14. "Best Self Serve Wrecking Yard" (home page); a U-pull yard.
+# "Vehicle Inventory Search (Old)" (/vehicle-inventory/) is a form (caryear,
+# make, model) that POSTs to /inventory-search-results// and returns one
+# table: Make, Model, Year, Row, City, Stock Number. No dates and no VIN.
+# One POST per make in the form's own make list (76 makes, 41 with cars on
+# 2026-12-14; Ford, the largest, 86 rows, far under the form's 500 cap):
+# 851 cars, 847 distinct stock numbers, all City "STONEY CREEK". Freshness
+# basis (no dates on the site): stock numbers are issued in sequence and
+# the list holds the newest ones (109 cars at STK034000 or above, 405 at
+# STK033500 or above; Honda 73 cars on 11-29, 75 on 12-14), so cars come
+# and go. dateAdded stays "" (OKC / Ewe Pullet precedent: never invented).
+# The site loads Cloudflare Turnstile for its contact form only
+# (wpcf7submit); the search form has no check, so reading it works around
+# nothing. robots.txt: WooCommerce/wp-admin paths only. No terms page
+# (privacy policy only). Pin: the yard's own Google Maps embed on
+# /locations/ ("404 Fruitland Rd, Stoney Creek"): 43.2286, -79.6991. About
+# 77 requests a scan (1 GET + 76 POSTs at 3 s, ~4 min, overlapped).
+PICNSAVE_FORM_URL = "https://picnsave.ca/vehicle-inventory/"
+PICNSAVE_POST_URL = "https://picnsave.ca/inventory-search-results//"
+PICNSAVE_DELAY_SEC = 3.0
+PICNSAVE_MIN_ROWS = 300
+PICNSAVE_YARD = {"name": "Pic N Save - Stoney Creek", "city": "Stoney Creek",
+                 "state": "ON", "lat": 43.2286, "lng": -79.6991}
+_PICNSAVE_HEADS = ["make", "model", "year", "row", "city", "stocknumber"]
+
+
+def _picnsave_makes(page: str) -> list[str]:
+    """The make values of the search form (form id cardbform)."""
+    import html as html_mod
+    fm = re.search(r'<form[^>]*id="cardbform"[^>]*>(.*?)</form>', page, re.S)
+    if not fm:
+        return []
+    sm = re.search(r'<select[^>]*name="make"[^>]*>(.*?)</select>', fm.group(1), re.S)
+    if not sm:
+        return []
+    return [html_mod.unescape(v) for v in re.findall(r'<option[^>]*value="([^"]*)"', sm.group(1))
+            if v.strip()]
+
+
+def _picnsave_parse(page: str) -> tuple[list[dict], str]:
+    """(rows, problem). A make with no cars renders no result table: ([], "")."""
+    import html as html_mod
+    for t in re.findall(r"<table[^>]*>(.*?)</table>", page, re.S):
+        trs = re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S)
+        if not trs:
+            continue
+        heads = [re.sub(r"[^a-z]", "", html_mod.unescape(re.sub(r"<[^>]+>", "", c)).lower())
+                 for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", trs[0], re.S)]
+        if "stocknumber" not in heads and "make" not in heads:
+            continue
+        if heads != _PICNSAVE_HEADS:
+            return [], f"table headers {heads} changed"
+        rows = []
+        for tr in trs[1:]:
+            cells = [re.sub(r"\s+", " ", html_mod.unescape(re.sub(r"<[^>]+>", "", c))).strip()
+                     for c in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)]
+            if len(cells) == len(heads):
+                rows.append(dict(zip(heads, cells)))
+        return rows, ""
+    return [], ""
+
+
+def fetch_picnsave_inventory() -> list[dict]:
+    """Pic N Save (Stoney Creek ON): one POST per make of the yard's own form."""
+    label = "Pic N Save"
+    hdrs = {**YARDSCOUT_HEADERS, "Accept": "text/html"}
+    session = requests.Session()
+    try:
+        r = session.get(PICNSAVE_FORM_URL, headers=hdrs, timeout=60)
+        r.raise_for_status()
+    except Exception as e:
+        print(f"  [{label}] search page fetch failed: {e}", file=sys.stderr)
+        return []
+    makes = _picnsave_makes(r.text)
+    if len(makes) < 20:
+        print(f"  [{label}] search form has {len(makes)} makes — site layout changed? "
+              f"skipping the yard", file=sys.stderr)
+        return []
+    out: list[dict] = []
+    seen: set[str] = set()
+    n_other_city = 0
+    for mk in makes:
+        time.sleep(PICNSAVE_DELAY_SEC)
+        try:
+            rr = session.post(PICNSAVE_POST_URL, data={"caryear": "", "make": mk, "model": ""},
+                              headers=hdrs, timeout=60)
+            rr.raise_for_status()
+        except Exception as e:
+            print(f"  [{label}] {mk}: {e} — skipping the yard this scan (no partial lot)",
+                  file=sys.stderr)
+            return []
+        rows, problem = _picnsave_parse(rr.text)
+        if problem:
+            print(f"  [{label}] {mk}: {problem} — skipping the yard this scan", file=sys.stderr)
+            return []
+        if rows and any(x["make"].upper() != mk.upper() for x in rows):
+            print(f"  [{label}] {mk}: results for another make — form semantics changed? "
+                  f"skipping the yard", file=sys.stderr)
+            return []
+        for x in rows:
+            stock = x["stocknumber"].strip()
+            if not (x["year"].isdigit() and len(x["year"]) == 4) or not stock or not x["model"]:
+                continue
+            if x["city"].strip().upper() != "STONEY CREEK":
+                n_other_city += 1   # never guess which yard an unknown city is
+                continue
+            vid = f"picnsave-{stock.lower()}"
+            if vid in seen:
+                continue
+            seen.add(vid)
+            out.append({
+                "id": vid, "vin": "", "year": int(x["year"]),
+                "make": _utpap_format_label(x["make"]), "model": _utpap_format_label(x["model"]),
+                "row": x["row"].strip(), "dateAdded": "", "_color": "",
+                "_location": PICNSAVE_YARD["name"], "_city": PICNSAVE_YARD["city"],
+                "_state": PICNSAVE_YARD["state"], "_lat": PICNSAVE_YARD["lat"],
+                "_lng": PICNSAVE_YARD["lng"], "_source": "picnsave",
+            })
+    if n_other_city:
+        print(f"  [{label}] skipped {n_other_city} rows from another city", file=sys.stderr)
+    if len(out) < PICNSAVE_MIN_ROWS:
+        print(f"  [{label}] only {len(out)} cars — skipping the yard this scan rather than "
+              f"publishing a partial lot", file=sys.stderr)
+        return []
+    print(f"  [{label}] {len(out)} vehicles ({len(makes)} makes)", file=sys.stderr)
+    return out
+
+
 # S&W Auto Parts U-Pull, U-Save (sandwauto.com), 1826 Lithonia Industrial
 # Blvd, Lithonia GA — reader built 2026-12-14, SWITCHED OFF (SANDW_READER_
 # ENABLED) until S&W or the owner says yes. Why off: S&W's Terms of Use
@@ -27377,6 +27506,7 @@ INDEPENDENT_EXPECTED_SOURCES.update({
 # 2026-12-14 (yards/breadth-1214) single-site readers.
 INDEPENDENT_EXPECTED_SOURCES.update({
     "indianriver": "Indian River U-Pull-It (Vero Beach FL)",
+    "picnsave": "Pic N Save (Stoney Creek ON)",
 })
 INDEPENDENT_EXPECTED_SOURCES.update(
     {src: c["label"] for src, c in AUTOLISTING_SITES.items()})
@@ -27476,6 +27606,7 @@ INDEPENDENT_FETCHERS: list = [
     # 2026-12-14 (yards/breadth-1214), one entry per host.
     ("Indian River U-Pull-It", fetch_indianriver_inventory),        # Vero Beach FL, 3 GETs at 2 s
     ("All-N-1 Auto Parts", fetch_alln1_inventory),                  # Kansas City MO, 3 GETs at 3 s
+    ("Pic N Save", fetch_picnsave_inventory),                       # Stoney Creek ON, 1 GET + 76 POSTs at 3 s
 ]
 
 
