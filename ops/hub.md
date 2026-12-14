@@ -5527,3 +5527,21 @@ the owner's next "ship".
     the 11-30 "count only usable yards" rule. Colorado Auto & Parts and Paul's
     Lake Station are quiet 30+ days. The rule is kept; the owner can say if
     they want it changed.
+
+## 2026-12-14 ~18:55 UTC owner: "Are those the only two options? I want this to be aesthetic."
+
+- Built five more no-photo tile looks as mockups (C Studio, D Blueprint, E
+  Trunk badge, F Print, G Golden hour), drawn from the page's own body shapes
+  and data. Nothing on the site changed. Details, data and next steps:
+  `ops/design.md`, "2026-12-14 (hub) No-photo tiles: five more looks". Code:
+  `ops/mockups/tiles-1214/`.
+- Sent the owner two pictures:
+  - every look on four sample cars, the fourth with no body or colour
+    listed;
+  - the live app at Harry's U-Pull-It (PA): today, E and C.
+- Recommended E, the model name in chrome on the car's paint. Of the 107,995
+  photo-less cars, only 38% have both a body type and a colour, and 24% have
+  neither. So shape-based looks stay generic for about half of them, while
+  the name works for every car. Waiting on the pick.
+- Seen while shooting: Las Vegas and Philadelphia now open on real photos
+  (Nevada Pic-A-Part, from yards/photos-1214). 2 in 3 cars have a photo.

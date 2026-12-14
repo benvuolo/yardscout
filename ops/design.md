@@ -822,6 +822,63 @@ and B turns those grey. Waiting on the owner's pick. Then:
 - keep `role="img"` and an honest label (a drawing, never passed off as a
   photo).
 
+## 2026-12-14 (hub) No-photo tiles: five more looks (owner: "Are those the only two options? I want this to be aesthetic.")
+
+Mockups only, in a test browser; nothing on the site changed. The code is in
+`ops/mockups/tiles-1214/` (README there). Screenshots sent to the owner:
+`ops/screens/tiles-1214-looks-board.jpg` (every look on four sample cars) and
+`ops/screens/tiles-1214-in-app-today-E-C.jpg` (the live app at Harry's
+U-Pull-It, PA: today, E, C).
+
+- **C, Studio:** the body shape from the VIN decode, painted the listed
+  colour and lit like a studio shot: shading, glass reflection, 5-spoke
+  wheels, lights, door lines. No colour: a see-through car and "Color not
+  listed".
+- **D, Blueprint:** a white line drawing on a blueprint grid, with a title
+  block for body and colour.
+- **E, Trunk badge:** year, then the model name in chrome lettering, on the
+  listed paint with a gloss and a lid edge. Light paints get dark chrome. No
+  colour: brushed steel and "Color not listed". Lettering only, no logos.
+- **F, Print:** an old parts-catalogue halftone print in the paint colour,
+  captioned body · colour. No colour: outline only.
+- **G, Golden hour:** the painted car under a sky that varies per car (dusk,
+  dawn, night, day). No colour: a silhouette.
+- A (windshield) and B (paint) from the morning are on the same board.
+
+Data, 16:23 publish: 107,995 of 330,164 cars (33%) have no photo. Of those:
+- 53% have a body type, 61% a colour;
+- 38% have both, 24% have neither.
+
+So C, D, F and G still show the same generic car for about half of the
+photo-less cars. A, B and E use the car's own name, so they differ for every
+car.
+
+**Hub recommends E**, which replaces the morning's pick of A. Like A it works
+for every car, and it looks finished, not like a placeholder. C is the
+runner-up. Waiting on the owner's pick.
+
+Where photo-less cars are now: Las Vegas and Philadelphia open on real photos
+(Nevada Pic-A-Part, from yards/photos-1214). The rest are mostly the Idaho
+yards (no colour, no VIN), Pull-N-Save AZ/UT, Ace Jacksonville, Harry's PA
+and U-Pull-It Memphis.
+
+When the owner picks:
+- build it in `illoBoxHtml`, `cardPhotoHtml`, `illoSvgHtml` (the drawing
+  under a loading photo), the 76 px `yr-thumb` and the car screen;
+- keep `role="img"` and an honest label, e.g. "Name badge for a 2006
+  Chrysler 300" for E;
+- fit long names by length steps, wrapping the longest; no cut-off text;
+- dark mode: E and G bring their own background, C needs a dark backdrop;
+- update `cars_feed_e2e` and `ui_no_truncation`, and bump sw;
+- the web gets it on push; the apps get it in the next release, which needs
+  "ship".
+
+Suggestion, not done: if C, D, F or G is picked, about half the cars still
+lack a body type, because their yard lists no VIN. A lookup from VIN-decoded
+cars of the same model could fill single-body models (an SRX is always an
+SUV). But `illoBody` says the body is "never guessed from the name", so this
+needs the owner's yes.
+
 ## 2026-12-14 (hub) Cars dated after today: "Coming Dec 15" (done, not waiting on the tile pick)
 
 LKQ lists the next day's cars the evening before (its "Available" date), and
