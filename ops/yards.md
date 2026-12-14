@@ -1244,10 +1244,10 @@ source).
 
 ### Sweep
 
-The Monday OSM-only pass (11:17 UTC) had not started at 06:30 UTC; recent
+The Monday OSM-only pass (11:17 UTC) had not started at 06:20 UTC; recent
 scheduled runs began hours late. This session checks it after it lands.
 
-### Hub merge (2026-12-14 ~07:40 UTC)
+### Hub merge (2026-12-14 ~06:25 UTC)
 
 Merged to main by the hub (`--no-ff`). One change at merge:
 `scraper/fixtures/sandw/vehicles.json` keeps the real response's shape, but

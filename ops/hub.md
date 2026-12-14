@@ -5245,7 +5245,7 @@ the owner's next "ship".
   which carries the watch offer and the rating ask that are live on the
   website.
 
-## 2026-12-14 ~06:40 UTC owner: "Yea" (yard search) and "opening the app and seeing no photos … don't love the place holders and they seem super generic"
+## 2026-12-14 ~06:00 UTC owner: "Yea" (yard search) and "opening the app and seeing no photos … don't love the place holders and they seem super generic"
 
 - **Yard search started:** session_016ZzJfMQ5xhJ5yPdSMHCx56, branch
   `yards/breadth-1214`, goal more than 300 yards with cars (297 now). Hub
@@ -5284,7 +5284,7 @@ the owner's next "ship".
   Dec 15" and sort them with the newest group by distance. Fold this into
   the same app change.
 
-## 2026-12-14 ~07:40 UTC hub: yards breadth pass merged (3 yards)
+## 2026-12-14 ~06:25 UTC hub: yards breadth pass merged (3 yards)
 
 - Branch `yards/breadth-1214` (yards session) merged `--no-ff`.
   - Indian River U-Pull-It, Vero Beach FL: about 1,023 cars, no photos.

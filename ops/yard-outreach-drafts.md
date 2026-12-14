@@ -689,7 +689,7 @@ Draft (plain text, no links but our own address):
 > Ben
 > YardScout
 
-### J. Sent by the yards session, 2026-12-14 ~06:45 UTC (CLAUDE.md email exception, 11-29)
+### J. Sent by the yards session, 2026-12-14 06:19 UTC (CLAUDE.md email exception, 11-29)
 
 | To | About | Address source |
 |---|---|---|
