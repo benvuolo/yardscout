@@ -5375,3 +5375,28 @@ the owner's next "ship".
 - ui_no_truncation's earlier run was killed by my 15-minute timeout. All
   52 "failures" were "browser has been closed", and 796 checks had run with
   no layout failure. Rerunning in full with a longer limit before the merge.
+
+## 2026-12-14 ~13:25 UTC hub: daily email (13:07) — Pull-N-Save behind a bot check, 3 readers failing
+
+- Open issues: Route 34 U-Pull-M Auburn missing (2 scans); Pick-n-Pull frozen
+  since 12-10 (note set for 12-17).
+- Re-serving last copy: all 8 **Pull-N-Save** yards (about 11k cars) since
+  12-14, plus Bevell's (since 12-11) and Budget Winter Garden (since 12-14).
+  - Scan log (run 49275010034): Pull-N-Save getMakes answers HTTP 202 with
+    a 192-byte meta-refresh page on all 3 tries. That is a new bot check.
+    Rule 2: no workaround. The yards session will send a note in the
+    existing info@pullnsave.com thread.
+  - Route 34: "table#crush-inventory not found". Bevell's: "inventory table
+    not found". Budget: Winter Garden 0 cars; Bartow's list identical since
+    12-10.
+  - All four went to the yards session, Pull-N-Save first.
+- The Pull-N-Save browser-photo idea is dropped while they block us. Owner
+  to be told.
+- Rows checked as planned: "None near" offered 0 / tapped 0 (web counts
+  from today, apps from the next release); "Rating:" after an alert 0, 3rd
+  day iOS 2 (9 in 7 d), Android 0 (11); "Inventory didn't load" web 0 of 5
+  (7 d), apps "–" until the release after 1.13.7. All render as designed.
+- Scorecard: 11 paying (+2 since 12-07), 2 more in an App Store trial.
+  New visitors 24.9 a day (-10%). chatgpt.com is the top tagged source (26
+  visits, 9 zips, 2 watches). Android: the price didn't load on 5 Pro sheet
+  opens (3 timeouts, 2 billing unavailable); checkouts 1 vs 8 the week before.
