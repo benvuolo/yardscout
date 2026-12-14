@@ -751,3 +751,25 @@ listed since 11-03 (adapter); the yard link is bevellspiy.com/vehicle-inventory/
 > and reads your inventory a few times a day. If you're OK being listed,
 > could you ask your host to let it through? If you'd rather not be listed,
 > just say so. Thanks, Ben
+
+**Paul's Auto Yard: no email, not sent (hub's request, 2026-12-14 ~14:40 UTC).**
+The question (hub, for the owner's open 11-30 accuracy question): are the
+inventories we list for Westville, Lake Station, Merrillville and DeMotte
+(5,164 cars on 11-30, from Paul's Hollander stores via Ario) the cars in the
+Pick-A-Part (self-serve) lot, or full-service stock? paulsautosalvage.com was
+read (home, /about, /westville-location; robots.txt allows all): it publishes
+**no email address**, only phones (main (800) 261-2789, alternate
+(844) 226-7272, fax (219) 785-4792) and a contact form on each location page
+(the home page's `mailto:'+item.EmailAddr+'` is the site builder's unused
+widget template, not an address). Per the hub: logged and stopped. Owner's
+call (phone or form). Text, if wanted:
+
+> Hi, I'm Ben from YardScout, a free app that helps people find cars at
+> self-service yards. We list your Westville, Lake Station, Merrillville and
+> DeMotte inventories from your online inventory. Are those the cars in your
+> Pick-A-Part (self-serve) lot, or your full-service stock? We want to show
+> only cars people can pull themselves. Thanks, Ben
+
+Also from the hub (12-14): pickapart.net (Pick-A-Part / G & R, Eugene OR)
+answered HTTP 503 twice to the hub's fetch path; down or refusing. Left for
+next month's sweep.
