@@ -1360,3 +1360,55 @@ Other open items from today:
   call (outreach K). No code until they answer.
 - Stale-keep now gives up 120 h after a yard's last good read (merged; Data
   item 9 closed).
+
+## 2026-12-14 20:30 UTC (hub) After the 19:23 scan: three things for the yards session
+
+Scan 49372000949, data 055c598a6, scrapedAt 20:22 UTC. The hub's 16:29 note
+never got a turn here (this session hit its usage limit as it arrived), so it
+is repeated below with today's second scan added.
+
+1. **Indy-U-Pull-It shows a two-month-old list as a fresh scan (most
+   urgent).**
+   - Direct and mirror reads fail, so the adapter falls back to
+     `scraper/snapshots/indy_inventory.html.gz`.
+   - Git has only one commit for that file, 15f757e15 on 10-16; the Mac
+     launchd job that should refresh it has not committed since.
+   - Since the 08:22 publish the app shows that copy: 1,234 cars, newest
+     set-out 10-15.
+   - The 00:20 and 03:56 publishes read Indy live (1,201 cars, newest
+     12-12).
+   - One plain GET from the hub container at 20:27 (no UA change) got the
+     yard's page: 1,322 rows, 604 set out in December, 707 in November.
+     The saved copy has none from November and only one dated December.
+   - Each flip resets `listChangedAt`, so `yardFrozenSince` never fires.
+     The car screen says "scanned <time>" over October cars.
+   - Ask: a saved copy older than the last live read must not replace it.
+     Return nothing and let stale-keep carry the last live read with its
+     real `listReadAt`, so the app's freshness note shows.
+   - The `/_upstream` Worker mirror and the residential snapshot script
+     both get around the host's block. That is a rule-2 question, and it
+     is with the owner. Change neither until they answer.
+2. **The 8 yards failed again at 19:33:59, all within half a second:**
+   - Rupert's and Chuck & Eddie's: "page without inventory" (12.2-12.6 KB),
+     twice each.
+   - DIY Auto Parts, Midwest Pull N Save and Sunshine: HTTP 200, 7.2-12.1 KB,
+     no `table#vehicles`, all with the same opening bytes.
+   - C&C: `inventoryTable` not found. Parts Galore: `table#alldata` not found.
+     Recyc-Auto: `table#list` not found.
+   - All 8 are carried from their 12:21 read. The 120 h stale-keep limit
+     drops them around 12-19 12:21 if nothing changes.
+   - Still wanted: compare one request each from outside CI, decide whether
+     it is a shared host/WAF or the runner's address, outreach if it
+     persists, no workaround.
+3. **Pull-A-Part (35 yards).**
+   - `enterpriseservice.pullapart.com` timed out on connect at 19:25 (the
+     pricing refresh) and at 19:46 (setup). All 35 yards are carried from
+     16:23.
+   - One GET from the hub container at 20:26 got HTTP 200 in 0.3 s, and the
+     15:46 scan read it. So it is probably brief or runner-side. Watch the
+     23:2x scan.
+   - Separate: in the 16:23 publish, 17 of 35 Pull-A-Part yards had lists
+     unchanged for 11-19 scans (newest arrival 12-11/12-12). One read of a
+     yard on their own site would show whether their index lags.
+- SiteGround four unchanged: Bevell's, Budget WG and Pull-N-Save x8 carried
+  from 03:56; Route 34 missing 4 scans.
