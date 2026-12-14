@@ -961,6 +961,25 @@ Checks:
   - the last fixture card is steel with the note;
   - new screens `car-detail-nophoto` and `car-detail-nocolor`;
   - the 200% emulation leaves SVG text alone, as the WebView does.
+- Results before the push (the commit's code on the 16:23 data):
+  - all 40 `*_unit.mjs` files pass;
+  - `photo_layout_e2e` 622 checks, 0 failed;
+  - `cars_feed_e2e` 141 passed, 0 failed;
+  - `ui_no_truncation`, the 16 screens with photo slots at 320, 430, 768
+    and 1280 px, light and dark, 100% and 200% text: 256 checks, all pass.
+    The same screens at 390 px passed in the runs during the build. The
+    other 24 screens with car tiles at those four widths: 384 checks, all
+    pass.
+  - The full `ui_no_truncation` run (every screen, six widths) hit its
+    50-minute limit during 768 px: 320, 375, 390 and 430 px finished with
+    no failure. Its 16 "failures" are the 15 screens at 768 px that never
+    loaded because the timeout closed the browser, plus one harness error.
+    Not run at 768 and 1280 px: the screens without car photos (Yards,
+    filters, Pro sheets, prices, empty).
+- Fixed before the push: narrowing `.photo-none span` to skip the badge
+  raised its priority over the 11-06 strip's `margin: 0`, which pushed the
+  strip's caption off centre. The reset is now `.photo-box.photo-none >
+  span:not(.nb)`; the plain strip measures as before.
 
 Not checked here: WebKit (iOS). Playwright here runs Chromium only. SVG
 gradient text is long-standing in WebKit, and no CSS `background-clip: text`
