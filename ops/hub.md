@@ -5450,3 +5450,14 @@ the owner's next "ship".
     good read (listReadAt), not from unchanged scans. A list's age already
     shows as the stale/frozen badge.
 - Bevell's publishes no email (contact form only): the owner's call.
+
+## 2026-12-14 ~14:50 UTC hub: stale-keep by last read merged (Data item 9)
+
+- Yards session branch yards/stale-keep-age-1214, rebased, plus a hub
+  hardening commit; main 77c059018. Details and numbers are in
+  `ops/data.md` (same time).
+- In short: a yard we read fine recently keeps its last list through a failed
+  read for up to 120 h. No more Route 34 flicker. Bevell's is safe until about
+  12-19 04:00 UTC.
+- All 58 scraper tests pass.
+- First scan with it: the ~15:08 run if it checks out after this push.

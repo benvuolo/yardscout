@@ -1728,3 +1728,31 @@ session (session_016ZzJfMQ5xhJ5yPdSMHCx56) as one change on its own branch.
   have not been able to read it since …, call before you go".
 - Scope: apply_stale_keep and its constants plus a new test. No change to
   yard_freshness.py. The hub reviews, merges and closes item 9 here.
+
+## 2026-12-14 ~14:50 UTC (hub) Item 9 closed: stale-keep counts hours since the last good read
+
+- Merged on main: a23e2a820 (yards session, branch
+  yards/stale-keep-age-1214, rebased) and 77c059018 (hub hardening).
+- `apply_stale_keep` gives up STALE_KEEP_MAX_HOURS = 120 after a yard's last
+  good read. Before, it gave up after 30 scans with an unchanged list.
+  - Last good read = health `listReadAt`. When that is absent, the previous
+    publish's scrapedAt (the scan that read it).
+  - A carried or missing entry with no `listReadAt` keeps the old 30-scan cap.
+  - Hours are measured against the payload's scrapedAt, not the wall clock.
+  - An odd time counts as unknown and never raises (hub change; there is no
+    try at the call sites).
+- Unchanged: the veto, RETIRED_YARDS, the rename check and the 40% floor.
+- Tests: `scraper/test_stale_keep_age.py` runs 70 fake scans through the
+  scan's save order.
+  - Route 34's case is carried.
+  - A dead yard and a collapsed one (Ewe Pullet's 114 of 1,128) both drop on
+    the first scan at 120 h.
+  - listReadAt stays at the last full read through every carry.
+  - All 58 scraper tests pass on the merged tree.
+- Effect on today's health (12:21 publish), if each yard's next read failed:
+  - 16 yards would now be carried instead of dropped. All were read 4 h
+    earlier and their lists have been unchanged 30+ scans: Route 34,
+    Utah Pic-A-Part Ogden and Orem, St. Cloud, Paul's Lake Station and
+    Merrillville, Colorado Auto & Parts, Meeks, and 8 more.
+  - None would drop sooner than before.
+  - The VinPlus yards unread since 11-22 still give up (526 h).
