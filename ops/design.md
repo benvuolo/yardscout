@@ -901,7 +901,8 @@ On the web with shell jh-v241. The apps get it in the next release, which
 needs "ship".
 
 What shows for a car with no list photo:
-- **Grid tiles, Parts donor cards, Alerts cards:** the car's model name
+- **Grid tiles (the main list and "More … near you" on the car screen) and
+  Parts donor cards:** the car's model name
   (the make if no model) in chrome lettering on the paint the yard lists,
   the year above it, and a trunk-lid line. Light paints (white, silver,
   cream, gold, yellow) take dark chrome. No colour listed: brushed steel
