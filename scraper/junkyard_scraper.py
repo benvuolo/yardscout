@@ -24703,6 +24703,27 @@ def _upas_get(session: "requests.Session", path: str):
         return None
 
 
+# Photos (2026-12-14 photo audit): the yard's detail record lists its own
+# photos on static.u-pullandsave.com ({uuid}.jpg, with small/ medium/ large/
+# copies; the original is ~3.8 MB, medium ~145 KB, large ~530 KB). The first
+# image's uuid is kept in the cache as "img" ("" = the car has none) and
+# published as "g{uuid}" (photo source "upas": medium on cards, large in the
+# viewer; the original is never linked).
+_UPAS_IMG_RE = re.compile(r"^https://static\.u-pullandsave\.com/"
+                          r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jpg$")
+
+
+def _upas_detail_record(d: dict) -> dict:
+    imgs = sorted((i for i in (d.get("images") or []) if isinstance(i, dict)),
+                  key=lambda i: (i.get("displayOrder") is None, i.get("displayOrder") or 0))
+    m = _UPAS_IMG_RE.match(str(imgs[0].get("image") or "")) if imgs else None
+    return {
+        "vin": str(d.get("VIN") or "").strip().upper(),
+        "date": str(d.get("YardLocationDT") or "")[:10],
+        "img": m.group(1) if m else "",
+    }
+
+
 def _upas_pair_key(make: str, model: str) -> str:
     return f"{make.strip().upper()}|{model.strip().upper()}"
 
@@ -24756,10 +24777,7 @@ def fetch_upas_inventory() -> list[dict]:
             if mk.strip() and md.strip() and d.get("modelYear"):
                 pairs.setdefault(_upas_pair_key(mk, md),
                                  [mk.strip(), md.strip(), int(d["modelYear"])])
-            details[str(vid)] = {
-                "vin": str(d.get("VIN") or "").strip().upper(),
-                "date": str(d.get("YardLocationDT") or "")[:10],
-            }
+            details[str(vid)] = _upas_detail_record(d)
         max_id = recent_max
     elif not max_id:
         max_id = recent_max
@@ -24783,14 +24801,15 @@ def fetch_upas_inventory() -> list[dict]:
 
     # Backfill details (VIN + yard date) for live ids the cache doesn't know —
     # bounded per scan; rows ship without VIN/date until their turn comes.
-    missing = [vid for vid in sorted(live) if str(vid) not in details]
+    # 2026-12-14: cars cached before photos were read (no "img" key) are
+    # re-read too, after the unknown ids, within the same per-scan cap.
+    missing = ([vid for vid in sorted(live) if str(vid) not in details]
+               + [vid for vid in sorted(live, reverse=True)
+                  if str(vid) in details and "img" not in details[str(vid)]])
     for vid in missing[:UPAS_DETAIL_BACKFILL_CAP]:
         d = _upas_get(session, f"/api/vehicles/{vid}")
         if d:
-            details[str(vid)] = {
-                "vin": str(d.get("VIN") or "").strip().upper(),
-                "date": str(d.get("YardLocationDT") or "")[:10],
-            }
+            details[str(vid)] = _upas_detail_record(d)
     if len(missing) > UPAS_DETAIL_BACKFILL_CAP:
         print(f"  [UPAS] {len(missing) - UPAS_DETAIL_BACKFILL_CAP} detail "
               f"backfills deferred to later scans", file=sys.stderr)
@@ -24831,6 +24850,7 @@ def fetch_upas_inventory() -> list[dict]:
             "row": str(v.get("yardRow") if v.get("yardRow") is not None else "").strip(),
             "dateAdded": str(det.get("date") or ""),
             **({"_color": color} if color else {}),
+            **({"_photo": "g" + det["img"]} if det.get("img") else {}),
             "_location": yard["name"],
             "_city": yard["city"],
             "_state": yard["state"],

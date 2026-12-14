@@ -998,6 +998,20 @@
         }
       ],
       "note": "Own site, URL from the VinPlus search API row. 2048x1536 JPEG ~250-500 KB."
+    },
+    "upas": {
+      "enabled": true,
+      "label": "Photo: U-Pull and Save",
+      "host": "static.u-pullandsave.com",
+      "onCards": true,
+      "patterns": [
+        {
+          "code": "^g([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$",
+          "card": "https://static.u-pullandsave.com/medium/{1}.jpg",
+          "large": "https://static.u-pullandsave.com/large/{1}.jpg"
+        }
+      ],
+      "note": "U-Pull and Save's own photo host, listed in each car's record on its own API (added 2026-12-14): medium ~145 KB on cards, large ~530 KB in the viewer; the ~3.8 MB original is never linked."
     }
   }
 }
