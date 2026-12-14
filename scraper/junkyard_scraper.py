@@ -26908,6 +26908,7 @@ AUTOLISTING_SITES: dict[str, dict] = {
         "label": "Lucky's Self Serve (Grand Rapids MI)",
         "url": "https://luckyselfserve.com/inventory/",
         "delay": 10.0,
+        "photo_code_prefix": "k",   # photo source "luckys" (one prefix per site; see below)
         "yard": {"name": "Lucky's Self Serve - Grand Rapids", "city": "Grand Rapids",
                  "state": "MI", "lat": 42.9998, "lng": -85.6885},
     },
@@ -26918,6 +26919,10 @@ AUTOLISTING_SITES: dict[str, dict] = {
 # yard's own listing photo on the plugin's ImageKit account (the same account
 # Weller's cards use), ~60 KB. Code "k{VIN folder}/{file}" so the app credits
 # the source "luckys", not Weller's (the app takes the first matching source).
+# The prefix is PER SITE (2026-12-14, hub): each AUTOLISTING_SITES entry names
+# its own "photo_code_prefix", matched by its own photo source. A site without
+# one publishes no photo codes, so a newly added listing-card yard can never be
+# credited to Lucky's. Give a new site an unused letter and its own source.
 _AUTOLISTING_PHOTO_RE = re.compile(
     r"^https://ik\.imagekit\.io/rm8xun1iy5t/([A-Za-z0-9]{1,20}/[A-Za-z0-9_-]{1,80}\.(?:jpg|jpeg|png|webp))$")
 
@@ -26989,8 +26994,8 @@ def fetch_autolisting_site(source: str) -> list[dict]:
             if color:
                 v["_color"] = color.title()
             pm = _AUTOLISTING_PHOTO_RE.match((_WELLER_IMG_RE.search(body) or [None, ""])[1] or "")
-            if pm:
-                v["_photo"] = "k" + pm.group(1)
+            if pm and site.get("photo_code_prefix"):
+                v["_photo"] = site["photo_code_prefix"] + pm.group(1)
             vehicles.append(v)
         page_n += 1
     if expected and len(vehicles) < expected * AUTOLISTING_MIN_SHARE:

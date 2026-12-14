@@ -88,6 +88,9 @@ try:
     check("a Lucky's code is credited to the 'luckys' source (first match in the file)",
           _first == "luckys", _first)
     check("cards without a preview image get no code (2 of 12)", len(rows) - len(photos) == 2, len(rows) - len(photos))
+    check("the photo code prefix is per site, and only Lucky's has 'k'",
+          js.AUTOLISTING_SITES["luckys"].get("photo_code_prefix") == "k"
+          and [k for k, v in js.AUTOLISTING_SITES.items() if v.get("photo_code_prefix") == "k"] == ["luckys"])
     check("yard, source, pin (Census match for 1981 Alpine Ave NW)",
           all(r["_location"] == "Lucky's Self Serve - Grand Rapids" and r["_state"] == "MI"
               and r["_source"] == "luckys" for r in rows)
