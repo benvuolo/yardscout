@@ -650,3 +650,41 @@ all VinPlus yards in the batch still missing ("too many requests" since
 This is the last email to each of them; no third. The four 12-02 sends get
 no second bump either. If VinPlus stays shut, the remaining lever is a call
 to TexN ((972) 944-7489, printed on texnrewards.com): owner's call.
+
+### I. Pick-n-Pull: Check Inventory list frozen since 2026-12-10 (owner, 2026-12-14 ~05:30 UTC: "Sure")
+
+The owner's "Sure" answered: send a short note to Pick-n-Pull if their
+listings are still frozen on 12-17. Not sent yet; the hub checks on
+2026-12-17 ~16:20 UTC and sends only if the list is still unchanged.
+
+- **Address:** marketing@picknpull.com, printed on their own Contact Us
+  page (www.picknpull.com/about/contact-us, read 2026-12-14 05:35 UTC). That
+  page also lists bizdev@ (acquisitions) and toolkit@ (rewards program).
+  Customer service has no address, only a survey. A list on their website
+  is a marketing matter.
+- **Facts at 12-14 03:56Z** (re-read before sending; update the dates and
+  counts): all 48 stores' lists unchanged since 2026-12-10 11:24 UTC (same
+  48,389 cars, none added or removed). The newest set-out date is 12-10 at
+  one store and 12-09 at 43. Their own Check Inventory page shows the same
+  (hub check 12-13).
+
+Draft (plain text, no links but our own address):
+
+> Subject: Check Inventory hasn't updated since Dec 10
+>
+> Hi,
+>
+> I run YardScout (yardscout.io), a free site and app that lists the cars on
+> self-service yards, including all 48 Pick-n-Pull stores.
+>
+> Since December 10 the Check Inventory list hasn't changed at any of your
+> stores. No cars set out after the 10th show up, and none have come off.
+> Your own site shows the same thing we do, so it looks like the feed behind
+> the page stopped updating.
+>
+> Just a heads-up in case nobody has caught it yet. People plan trips off
+> that list.
+>
+> Thanks,
+> Ben
+> YardScout
