@@ -729,6 +729,25 @@ Accuracy notes on what was sent: the Budget note says Winter Garden's check
 started "a few days ago" (the start date was not checked; the 12-14 11:23
 scan is the first seen), and calls it a "checking your browser" page (that
 exact page was seen only on Pull-N-Save). Correct in any reply.
-Not sent: Bevell's publishes no email address (contact form only): owner's
-call (form or phone). The 11-02 "Budget" email to sales@ is not in the sent
-mail (noted 12-02); Austin's thread was used instead.
+Not sent: the 11-02 "Budget" email to sales@ is not in the sent mail (noted
+12-02); Austin's thread was used instead.
+
+Route 34 date (hub, 12-14): "since yesterday" in the Route 34 note is loose.
+It dropped out again on 12-14, and its reads have failed off and on since
+November. Correct it only if they reply.
+
+**Bevell's: no email.** Bevell's publishes no email address (contact form
+only). The hub gave the owner this text to paste into the contact form at
+bevellspiy.com if the owner chooses to; **the owner sends it, not a session**.
+Basis: last good read 12-14 03:57 UTC, failing from the 07:23 UTC scan on;
+listed since 11-03 (adapter); the yard link is bevellspiy.com/vehicle-inventory/
+(yard_site_links.json).
+
+> Hi, I'm Ben from YardScout, a free app that helps people find cars at
+> self-service yards. We've listed Bevell's since November, and every car
+> links back to your site. Since this morning our scanner can't read your
+> inventory page. Your web host seems to be showing it a bot check, though
+> the page loads fine in a browser. Our scanner says who it is (YardScout)
+> and reads your inventory a few times a day. If you're OK being listed,
+> could you ask your host to let it through? If you'd rather not be listed,
+> just say so. Thanks, Ben
