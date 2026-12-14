@@ -1713,3 +1713,18 @@ make, as for Ogden's "Honda". Data workstream's call.
   substring make test shows them to Dodge watches; the server does not.
   A make fix belongs here (Dodge or Freightliner from the VIN), not in the
   matcher.
+
+## 2026-12-14 ~14:30 UTC (hub) Item 9 (stale-keep cap) assigned to the yards session
+
+No Data session is open, so the hub gave queued item 9 (11-24) to the yards
+session (session_016ZzJfMQ5xhJ5yPdSMHCx56) as one change on its own branch.
+- What it fixes: Route 34 dropped out of the 12-14 08:22 publish ("frozen for
+  43 scans, cap 30"), though we read it fine at 03:57. Its list hasn't changed
+  since 12-06. Bevell's reaches the cap about 12-15 22:00 UTC.
+- The change: the cap counts hours since the last good read (listReadAt, 120
+  h) instead of unchanged scans.
+- The owner question noted on 11-24 is decided by the hub. The longer showing
+  only reaches stale or frozen lists, and the app already labels those "we
+  have not been able to read it since …, call before you go".
+- Scope: apply_stale_keep and its constants plus a new test. No change to
+  yard_freshness.py. The hub reviews, merges and closes item 9 here.
