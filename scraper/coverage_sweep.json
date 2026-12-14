@@ -1,23 +1,16 @@
 {
- "at": "2026-12-08T01:26:47Z",
+ "at": "2026-12-14T13:13:26Z",
  "skipped": {
-  "tracked": 126,
+  "tracked": 141,
   "retired": 4,
   "blocked": 2,
-  "directory-only": 2
+  "directory-only": 3
  },
  "notes": [
-  "OSM-only pass 2026-12-08T01:26:47Z: 30 pending state(s) covered, 15 still pending.",
-  "OpenStreetMap: not queried: OK, OR, PA, RI, SC, SD, TN, TX, UT, VT, VA, WA, WV, WI, WY."
+  "OSM-only pass 2026-12-14T13:13:26Z: 7 pending state(s) covered, 8 still pending.",
+  "OpenStreetMap: not queried: TX, UT, VT, VA, WA, WV, WI, WY."
  ],
  "osm_pending": [
-  "OK",
-  "OR",
-  "PA",
-  "RI",
-  "SC",
-  "SD",
-  "TN",
   "TX",
   "UT",
   "VT",
@@ -1034,6 +1027,150 @@
    "known_status": "",
    "extra": {
     "osm": "way/1163043571"
+   }
+  },
+  {
+   "name": "Danny's U Pull It",
+   "city": "Tulsa",
+   "state": "OK",
+   "lat": 36.221156,
+   "lng": -95.87779,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "way/515377316"
+   }
+  },
+  {
+   "name": "Pick-n-Pull",
+   "city": "",
+   "state": "OR",
+   "lat": 45.418612,
+   "lng": -122.463262,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "way/318885801"
+   }
+  },
+  {
+   "name": "Pick-A-Part",
+   "city": "Eugene",
+   "state": "OR",
+   "lat": 44.121448,
+   "lng": -123.187202,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "way/543305324"
+   }
+  },
+  {
+   "name": "Hanna's U-Pull It",
+   "city": "Slatington",
+   "state": "PA",
+   "lat": 40.714924,
+   "lng": -75.640698,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "node/7395212976"
+   }
+  },
+  {
+   "name": "Pick-a-Part Home of Junk Yard Barbie",
+   "city": "",
+   "state": "PA",
+   "lat": 40.186227,
+   "lng": -74.783546,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "node/9233842517"
+   }
+  },
+  {
+   "name": "Millerstown Pic-a-Part",
+   "city": "",
+   "state": "PA",
+   "lat": 40.665923,
+   "lng": -79.798699,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "node/12222951601"
+   }
+  },
+  {
+   "name": "Alans Auto Parts & U Pull It Yard",
+   "city": "",
+   "state": "PA",
+   "lat": 40.717914,
+   "lng": -75.639617,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "way/1391005936"
+   }
+  },
+  {
+   "name": "Alans Auto Parts & U Pull It Yard",
+   "city": "",
+   "state": "PA",
+   "lat": 40.715809,
+   "lng": -75.641251,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "way/1391005938"
+   }
+  },
+  {
+   "name": "Lambert's Pick-a-Part",
+   "city": "",
+   "state": "TN",
+   "lat": 36.027984,
+   "lng": -84.061882,
+   "website": "",
+   "source": "osm",
+   "tier": "E",
+   "platform": "",
+   "evidence": "no website on the map",
+   "known_status": "",
+   "extra": {
+    "osm": "way/1084529765"
    }
   }
  ]
