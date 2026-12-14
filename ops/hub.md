@@ -5129,3 +5129,33 @@ the owner's next "ship".
      without a dispatch (store-subscribers.yml JSON plus one line in
      ops_monitor). The owner can see Play's own rating count in Play
      Console.
+
+## 2026-12-14 ~00:20 UTC hub: growth's "alert at the moment of intent" merged; email and scorecard count it
+
+- **Merged** growth/intent-alert-1213 (merge 956c460a5, `jh-v237`): a watch
+  offered where a visitor names a car with none near (search box, #cars=
+  link, empty list, empty part search); the feed's alert card removed
+  (63 shown, 0 taps in 7 days). Website at once; apps with the next
+  release the owner ships (rule 1).
+- **Review fix first** (c33fb07 on the branch): the empty part search's
+  donor rows now say "Verified fit" or "Likely fit — check the part number",
+  as the result rows do. Engine-family donors are Likely ("Same engine —
+  part may differ" in the list), so an unlabelled row overstated the fit.
+- **Hub rows** (1898164e4; the Worker deploys on push): daily email funnel
+  "None near: offered / tapped" per platform with a per-place note, and
+  "Rating: after an alert / 3rd day of use"; weekly scorecard item 2
+  "watch offered where none was near", the alert card's line only while an
+  older build counts it.
+- **Tests:** branch: 39 unit files 0 failures, ui_no_truncation (6 screens,
+  144 checks) ALL PASS, funnel_events_e2e ALL PASS, intent_alert_e2e 52/0,
+  cars_feed_e2e 135/1. Main without the branch failed the same check
+  (143/1): "New" was empty because nothing within 50 mi of 95112 was set
+  out after 12-09 (Pick-n-Pull frozen since 12-10). The check now expects
+  an empty New when the data has no fresh car. Merged tree: 40 unit files
+  0 failures, cars_feed_e2e 136/0, intent_alert_e2e 52/0.
+- **Pick-n-Pull:** still frozen in the 12-13 20:21Z data (newest set-out
+  near San Jose 12-09). Re-check in today's scans (plan unchanged: if it
+  lasts the week, a short note is the owner's call).
+- **SEO session** (seo/answer-pages-1213, 5 commits, base 2a3f50d9b): still
+  rerunning browser suites at 00:10Z. It touches app.js (the LKQ yard
+  search), so it rebases on 956c460a5 before its merge.
