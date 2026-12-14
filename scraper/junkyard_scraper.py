@@ -21347,6 +21347,22 @@ def refresh_nvpap_pricing_file() -> Path:
 # robots.txt: allow all (wp-admin excepted). ~16 requests/scan at 2s
 # pacing. Both addresses geocode exactly.
 YARDSCOUT_HEADERS = {**HEADERS, "User-Agent": YARDSCOUT_UA}
+
+
+# 2026-12-14: four yards on SiteGround hosting (Pull-N-Save, Route 34,
+# Bevell's, Budget Winter Garden) stopped reading from the scan's runners
+# while the same request from elsewhere got the normal page. The host's
+# anti-bot step answers with a tiny page that reloads itself (HTTP 202,
+# meta refresh, often to /.well-known/sgcaptcha/). Readers used to log that
+# as "layout changed?". This only DESCRIBES the page in the log so the daily
+# email names the cause; nothing is retried, solved or worked around (rule 2).
+def _unexpected_page_note(status: int, text: str) -> str:
+    body = text or ""
+    head = re.sub(r"\s+", " ", body[:90])
+    bot = (("sgcaptcha" in body) or (status == 202 and len(body) < 2000
+           and 'http-equiv="refresh"' in body.lower()))
+    note = f"HTTP {status}, {len(body)}b: {head!r}"
+    return note + (" — the site's host served its bot check; not worked around" if bot else "")
 IIS_UPULL_DELAY_SEC = 2.0
 IIS_UPULL_TIMEOUT_RETRY_PAUSE = 30.0
 IIS_UPULL_SITES: dict[str, dict] = {
@@ -22514,8 +22530,8 @@ def fetch_crush_table_site(source: str) -> list[dict]:
     m = re.search(r'<table[^>]*id="' + re.escape(table_id) + r'"[^>]*>(.*?)</table>',
                   page, re.S)
     if not m:
-        print(f"  [{label}] table#{table_id} not found — site layout changed?",
-              file=sys.stderr)
+        print(f"  [{label}] table#{table_id} not found — site layout changed? "
+              f"({_unexpected_page_note(r.status_code, page)})", file=sys.stderr)
         return []
     _indep_cache_raw(site.get("cache") or f"{source}_inventory.html", page.encode())
     labels = [re.sub(r"[^a-z0-9]", "", html_mod.unescape(re.sub(r"<[^>]+>", "", t)).lower())
@@ -22940,7 +22956,8 @@ def fetch_bevells_inventory() -> list[dict]:
             _indep_cache_raw("bevells_page1.html", r.content)
         rows, problem = _bevells_parse_page(r.text)
         if problem:
-            print(f"  [{label}] page {n}: {problem} — site layout changed?", file=sys.stderr)
+            print(f"  [{label}] page {n}: {problem} — site layout changed? "
+                  f"({_unexpected_page_note(r.status_code, r.text)})", file=sys.stderr)
             break
         all_rows.extend(rows)
         if len(rows) < 50:
@@ -23226,7 +23243,8 @@ def _budget_wg_vehicles(session: "requests.Session") -> list[dict]:
         print(f"  [Budget WG] make-list fetch failed: {e}", file=sys.stderr)
         return []
     if not makes:
-        print("  [Budget WG] no makes parsed from form — layout changed?", file=sys.stderr)
+        print("  [Budget WG] no makes parsed from form — layout changed? "
+              f"({_unexpected_page_note(r.status_code, r.text)})", file=sys.stderr)
         return []
     vehicles: list[dict] = []
     for make_name in makes:
