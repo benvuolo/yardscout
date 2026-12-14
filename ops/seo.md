@@ -20,7 +20,145 @@ name included).
 - No new fetches beyond the data files the worker already reads; price files
   and the junkyards index are parsed once per isolate and cached.
 
-## Model pages: branch `seo/model-pages`, not merged, not deployed (2026-11-13)
+## Answer pages, llms.txt, "LKQ": branch `seo/answer-pages-1213`, not merged (2026-12-13)
+
+Started by the hub on the owner's "Yes" (12-13; goal: "the obvious choice for
+anyone looking for parts or cars"). Pushed, not merged: the hub reviews, runs
+the tests, merges, bumps `docs/sw.js` (the app shell changed) and deploys.
+
+Correction to the section below: model pages are **live**, not "not merged".
+`docs/data/landed/index.json` lists 387 model pages across 40 makes (scan
+2026-12-13T20:21Z). Evidence the hub passed on (counts only): about 26 new
+visitors a day; chatgpt.com was the top tagged source in the last 7 days (26
+of 183 new visitors; 56 first visits in 14 days); 125 landed-page views in 7
+days (honda-accord 15, ford 11, toyota 9, ford-fusion 7).
+
+**1. `/landed/<make>/<model>/<state>`** ("Toyota 4Runner at junkyards in
+California"; state is the two-letter code, lower case).
+- **Threshold:** a model with a page gets a state page when 25+ of it are on
+  that state's lots now, or 5+ set out there in the last 7 days; US states and
+  DC only (no Canadian provinces). Constants `LANDED_STATE_MIN_ON_LOTS` /
+  `LANDED_STATE_MIN_WEEK` in the scraper. On the 12-13 scan that is **2,893
+  pages in 37 states** (322 of them with none set out that week; they still
+  list 25+ on the lots by yard). CA 279, TX 226, FL 188 … IA 3, RI 3.
+- **Data (scraper change):** `_write_landed_models_json` now writes, per
+  model in `landed/<make>.json`, `lots: [[yard, onLots], …]` (every yard
+  holding one, most first; same counting rules), and in `index.json` a fifth
+  field per model row listing its state-page codes, plus `stateMinOnLots` /
+  `stateMinWeek`. Make files grow by the per-yard list (yards on the lots are
+  now in the make file's `yards` too).
+- **Page:** one h1 = the title's query; lead with on-lots count, yards, set
+  out this week, scan time; stats; CTAs `/#cars=Make|Model`,
+  `/#watch=Make|Model` (tagged `utm_campaign=<make>-<model>-<st>`); "Set out
+  in <State> this week" by yard (newest first, rows, dates, 4x4/AWD/2WD, trim);
+  "On the lots in <State> now" table by yard (lot count, this week); other
+  states with a page; links to the model page and `/junkyards/<state>`.
+  JSON-LD BreadcrumbList + ItemList (the week's cars, or the yards when none
+  set out). Unlisted state/model/make → 404 noindex; data unreadable → 503.
+  Same view-count script as model pages.
+- **Wired:** model page "On the lots now" table links each state that has a
+  page (others keep the `/junkyards/<state>` link); sitemap entries with
+  lastmod.
+- **Rollout:** until the first scan after the merge writes the new fields,
+  index.json has no state lists, so every state URL is a 404 noindex and
+  nothing links to one. A make file from before the change (no `lots`) gives
+  503, never made-up counts.
+
+**2. `/llms.txt`** rendered by the site proxy (llmstxt.org shape) from
+`junkyards.json` and `landed/index.json`: what YardScout is, coverage
+(yards, chain names shared by 2+ yards, US states, provinces, cars, set out
+this week, all counted at render time), page types with example URLs picked
+from the data (state, city, yard, make, model, model-in-state, prices),
+`/#cars=Make|Model` and `/#watch=`, what it does not do (no fitment guarantee,
+no parts sales or shipping, call ahead). "Chains" = yard-name prefixes shared
+by two or more tracked yards (26 on 12-13, 233 yards); Pick Your Part is
+printed "LKQ Pick Your Part". text/plain, 1 h cache, 503 if data unreadable.
+Rendered on 12-13 data: 297 yards, 39 US states + 4 provinces, 326,220 cars.
+
+**3. "LKQ" finds Pick Your Part.**
+- Pages: yard page title/h1/description/breadcrumb and the per-yard price
+  page say "LKQ Pick Your Part <town>" (`yardPageName()` in share.js); the
+  chain price page already said "LKQ Pick Your Part". URLs, slugs, data
+  files, the app's yard names and `#yard=` hashes keep "Pick Your Part -
+  <town>" (rule 6).
+- App (`docs/app.js`, one block "LKQ <city>" above `getYardsView`, plus three
+  one-line hooks): the Yards tab search and the request-a-yard check match
+  "lkq" for Pick Your Part yards and a yard's full state name ("kansas");
+  the Yards search matches every typed word in any order; with no match
+  inside the distance it names up to 5 matching tracked yards farther out
+  with "See its cars" (free users beyond 250 mi get the Pro sheet, as the
+  request form already did). "Lkq" + "Wichita kansas" in the request form
+  now shows "We already track Pick Your Part - Wichita" before sending.
+  The growth session's code is untouched; rebased on main before each push.
+
+**Tests (run 2026-12-13/14):**
+- site-proxy: junkyards_unit 236, redirects_unit 52, prices_unit 39,
+  model_pages_unit 66, landed_count_unit 37 (needs `esbuild`: `cd backend &&
+  npm install --no-save esbuild`; without it the file fails to import),
+  yard_list_pages_unit 23; new: model_state_pages_unit 44, llms_txt_unit 21,
+  lkq_pages_unit 14.
+- scraper: `python3 scraper/test_landed_models.py` 62 checks (was 52; 10 new
+  for state pages and per-yard lots).
+- app: all 39 `backend/test/*_unit.mjs` files exit 0; browser:
+  new lkq_yard_search_e2e 23/23; after rebasing onto main 2110de3 (growth
+  intent-alert merged, no conflicts): car_search_e2e ALL PASS (49 ok lines),
+  coverage_gaps_e2e 26/26, tab_retap_e2e ALL PASS, app_promo_e2e ALL PASS,
+  card_share_e2e ALL PASS, map_regions_e2e ALL PASS (730 s).
+  ui_no_truncation, full run: **did not finish** in 1,500 s (exit 124; 1,280
+  checks run, 56 failures, all setup-error/harness-error from the browser
+  closing at the timeout, the same kind ops/interchange.md and
+  ops/release.md record). Run on the two Yards screens instead
+  (`SCREENS=yards,yards-filters-gps`): 48 checks, ALL PASS on the branch and
+  on main alike. The hub may want the full run on a longer clock.
+
+**4. AI search crawlers.** Live `/robots.txt` is byte-for-byte
+`docs/robots.txt` (Cloudflare's managed robots.txt is not adding AI-bot
+blocks); it allows everything but `/admin.html`, `/data/`, `/car/`,
+`/?utm_source=`. One plain request from this session's cloud container to
+`/landed/honda/accord` got 200 (no challenge). GitHub runners get "403
+cf-mitigated: challenge", so the zone does challenge some automated traffic.
+Not tested with any crawler's user agent (rule 2).
+
+### Needs the owner
+
+1. **Cloudflare dashboard, yardscout.io zone** (only the owner can see these):
+   - *AI Crawl Control* (left menu; older name "AI Audit") → Crawlers: for
+     OAI-SearchBot, ChatGPT-User, PerplexityBot, Perplexity-User,
+     Claude-SearchBot, Claude-User, Bingbot and Googlebot, the action should
+     be **Allow**. Blocking the training crawlers (GPTBot, ClaudeBot, CCBot…)
+     is a separate choice; the search/assistant ones are what bring
+     chatgpt.com visitors.
+   - *Security → Settings* (or *Security → Bots*): **Block AI bots** off (or
+     "only on hostnames with ads"); note whether **Bot Fight Mode** is on.
+     If it is, it can challenge automated traffic that is not on Cloudflare's
+     verified-bot list; the search crawlers above are verified bots.
+   - *Security → Events*, last 7 days, filter Action = Managed Challenge /
+     Block / JS Challenge and look at the "Verified bot category" and user
+     agent columns: any of the crawlers above being challenged is the thing
+     to fix (add a WAF skip rule for `cf.verified_bot_category` in "AI
+     Search", "AI Assistant", "Search Engine Crawler").
+   - *Security → WAF → Custom rules*: any rule that challenges by ASN or
+     country also hits crawlers; check it skips verified bots.
+2. After the merge and the first scan after it: resubmit
+   `https://yardscout.io/sitemap.xml` in Search Console and Bing Webmaster
+   Tools (about 2,900 new URLs); inspect `/landed/toyota/4runner/ca` (or any
+   listed one) and `/llms.txt`.
+3. Optional: the Wichita requester asked through the coverage form; the yard
+   is listed. A reply is the owner's call (sessions do not email visitors).
+
+### Left / suggestions
+- `docs/sw.js` bump at merge (app shell changed; hub does it).
+- The answer pages and llms.txt are new indexable surface; watch Search
+  Console "Crawled – not indexed" for the state pages over the next weeks. If
+  many sit there, raise `LANDED_STATE_MIN_ON_LOTS` (40 would give 2,071 on the 12-13 scan).
+- Suggest: link the model-in-state page from city/state `/junkyards` pages
+  ("Most common models here") once indexed; and from Reddit replies
+  (`ops/reddit.md`) where a state is named.
+- llms.txt counts "chains" by name prefix; a real chain field in
+  `junkyards.json` (Yards workstream) would make that exact.
+- robots.txt does not mention `/llms.txt` (no standard for it); nothing to do.
+
+## Model pages: live (merged; 387 pages across 40 makes on the 2026-12-13T20:21Z scan). Built on branch `seo/model-pages` (2026-11-13)
 
 Business plan priority 8 and the r/XTerra lesson (a weekly per-model list,
 state first). `/landed/<make>/<model>`, e.g. `/landed/nissan/xterra`
