@@ -705,3 +705,30 @@ Not sent, and why:
   the owner on reading the clause ("S&W content and branding may not be
   copied or used to impersonate S&W"). The reader is built and switched off.
 - Andersen: heads-up already sent 11-18; still frozen. No second email.
+
+### K. Host bot check on four SiteGround yards, sent by the yards session 2026-12-14 (hub's request; times from Gmail)
+
+Cause, checked: Pull-N-Save, Route 34, Bevell's and Budget (Winter Garden)
+are all on SiteGround (its host-header / x-proxy-cache headers; the last three
+share one host-header value). From the scan's runners the 11:23 UTC scan got
+Pull-N-Save's tiny self-reloading HTTP 202 page on all 3 tries; Route 34 gave
+HTTP 200 without its table; Bevell's and Budget WG gave pages the readers could
+not parse. The same requests from the session (scanner's name, one each) got
+normal pages that the readers parse. So the host's anti-bot step is challenging
+the runners. Only Pull-N-Save's page was seen directly; for the other three
+it is inferred from the shared host and the matching symptom. Nothing worked
+around (rule 2). Readers now log the page they got (`_unexpected_page_note`).
+
+| Sent (UTC) | To | About | Address source | Gmail |
+|---|---|---|---|---|
+| 13:26:21 | info@pullnsave.com | 8 stores showing yesterday's cars: please let the scanner through, or a daily file | on file, the 11-02 thread | thread `1a19e4588fae129e` |
+| 13:28:24 | Budget's owner Austin Rutherford (his own address, from his 10-21 "Add my yard" email to us) | Winter Garden: host check; Bartow: list unchanged since 12-10 (947 cars), the export may have stopped | his own message to us | thread `1a15ea69fe3776c8` |
+| 13:28:32 | route34upullm@gmail.com | dropped off since yesterday: host check, please let the scanner through | on file, the 11-02 thread | thread `1a19e4561dd6aee1` |
+
+Accuracy notes on what was sent: the Budget note says Winter Garden's check
+started "a few days ago" (the start date was not checked; the 12-14 11:23
+scan is the first seen), and calls it a "checking your browser" page (that
+exact page was seen only on Pull-N-Save). Correct in any reply.
+Not sent: Bevell's publishes no email address (contact form only): owner's
+call (form or phone). The 11-02 "Budget" email to sales@ is not in the sent
+mail (noted 12-02); Austin's thread was used instead.
