@@ -802,3 +802,22 @@ tap lands on "That car isn't in the current inventory", updated 5h ago).
 - Ops email: read `watch-forecast/open` beside `/shown`.
 - Ship this shell in 1.13.5 (owner's "ship"); until then app users keep the
   old landing.
+
+## 2026-12-14 (hub) No-photo tiles: owner finds the drawings "super generic"
+
+Owner, 12-14: "what do u feel about opening the app and seeing no photos.
+Makes it feel not as nice, don't love the place holders and they seem super
+generic". Measurements and causes are in ops/hub.md, 2026-12-14 ~06:40 UTC.
+
+The hub made two mockups on the live page, in a test browser only:
+- **A, windshield:** year and model in Saira Stencil One, yellow on dark
+  glass, a colour dot with the listed colour.
+- **B, paint:** the listed colour as the tile, with the name in big type.
+
+The hub recommends A, because 44% of photo-less cars have no listed colour
+and B turns those grey. Waiting on the owner's pick. Then:
+- build it in `illoBoxHtml` / `cardPhotoHtml` and the `.photo-illo`
+  styles, with the car screen to match;
+- no cut-off text at 200%, AA contrast;
+- keep `role="img"` and an honest label (a drawing, never passed off as a
+  photo).

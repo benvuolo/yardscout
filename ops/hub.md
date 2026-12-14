@@ -5244,3 +5244,42 @@ the owner's next "ship".
 - **MRR:** no numbers checked. The lever named is the next app release,
   which carries the watch offer and the rating ask that are live on the
   website.
+
+## 2026-12-14 ~06:40 UTC owner: "Yea" (yard search) and "opening the app and seeing no photos … don't love the place holders and they seem super generic"
+
+- **Yard search started:** session_016ZzJfMQ5xhJ5yPdSMHCx56, branch
+  `yards/breadth-1214`, goal more than 300 yards with cars (297 now). Hub
+  merges. Second task sent to it: a photo audit of the 92 yards whose cards
+  show a photo under 10% of the time (88,385 cars).
+- **Photos, measured (03:56Z data):** 66% of cars have a card photo. In the
+  live app at phone size:
+  - 14 of 22 metros open on 12 real photos.
+  - 8 open on 12 drawings: Philadelphia, Sacramento, Las Vegas, Fresno,
+    Indianapolis, Memphis, Salt Lake City, Omaha.
+  - Every yard image host answers the app's origins (none,
+    https://localhost, capacitor://localhost) as it answers the website, so
+    it is not an app fault.
+- **Why those 8 metros open on drawings:**
+  1. Yards that publish no photo: Harry's, Tear-A-Part, U-Pull-It Memphis,
+     Indy-U-Pull-It and others.
+  2. iPull-uPull (CA, 4 yards). Photo file names come only from the VinPlus
+     search, which has refused us since 11-22. Photo share fell from 79%
+     (cars set out 11-10..19) to about 2% since. The owner's call to VinPlus
+     fixes this too.
+  3. Photo lag. Nevada Pic-A-Part has photos on 97% of its cars but on none
+     of the 47 set out 12-12. The newest-two-days group puts the nearest
+     yard first, and its newest cars have no photo yet.
+- **Mockups** (live page restyled in a test browser only, nothing
+  deployed). A: "windshield" (year and model in the logo's stencil
+  lettering on dark glass, colour dot). B: "paint" (the car's own colour,
+  big name). 44% of photo-less cars have no listed colour, so B would show
+  grey cards for them. Hub recommends A. Waiting on the owner's pick, then
+  a builder implements it with tests (ui_no_truncation, illo_unit,
+  photo_layout_e2e) and the hub merges. The car screen's drawing should
+  follow.
+- **Found on the way (accuracy):** LKQ lists some cars before they are out.
+  71 cars dated 12-15 with no row on the 12-14 scan, in California. The app
+  shows them "NEW · Set out Dec 15" and, because their day is after today,
+  sorts them ahead of everything (LA's first screen). Plan: say "Coming
+  Dec 15" and sort them with the newest group by distance. Fold this into
+  the same app change.
