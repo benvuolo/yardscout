@@ -5283,3 +5283,35 @@ the owner's next "ship".
   sorts them ahead of everything (LA's first screen). Plan: say "Coming
   Dec 15" and sort them with the newest group by distance. Fold this into
   the same app change.
+
+## 2026-12-14 ~07:40 UTC hub: yards breadth pass merged (3 yards)
+
+- Branch `yards/breadth-1214` (yards session) merged `--no-ff`.
+  - Indian River U-Pull-It, Vero Beach FL: about 1,023 cars, no photos.
+  - All-N-1 Auto Parts, Kansas City MO: about 1,127 cars, the yard's own
+    photos on about 855.
+  - Pic N Save, Stoney Creek ON: about 851 cars, no dates.
+- Expected after the next scan: 300 yards with cars (297 + 3), if nothing
+  else drops. The yards session is looking for a 4th after the Monday OSM
+  pass.
+- Review:
+  - Rule 2: every new reader sends YARDSCOUT_HEADERS, robots.txt read first,
+    2-3 s apart. Pic N Save's Turnstile is on its contact form only; the
+    search form has none.
+  - S&W U-Pull, U-Save (Lithonia GA, 644 cars) is built but off
+    (SANDW_READER_ENABLED = False, not registered). Their terms limit
+    copying and they publish no email. Owner's call: phone (770) 482-9500,
+    or a yes after reading the clause.
+  - Hub change at merge: the S&W test fixture now uses made-up stock numbers
+    and VINs, so the public repo holds none of their records before a yes.
+  - The yards session reported one slip: a script fetched two pages of URG's
+    site (its robots.txt names AI agents) before reading robots.txt. Both
+    copies were deleted unread, and the fetch helper now refuses such hosts
+    first.
+  - One email sent: A-Z U-Pull-It (empty list), to the sales address on its
+    own inventory page (logged, section J).
+- Tests: all 55 `scraper/test_*.py` pass on the merged tree;
+  `backend/test/photo_policy_unit.mjs` passes. UI tests not run: no app
+  shell change.
+- After the next scan: check that the 3 yards appear, then run
+  `gen_yard_site_links.py` and bump sw.js.

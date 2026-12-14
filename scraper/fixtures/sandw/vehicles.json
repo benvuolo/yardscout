@@ -1,0 +1,90 @@
+{
+ "status": "current",
+ "lastSyncedAt": "2026-12-13T12:00:57.000Z",
+ "vehicles": [
+  {
+   "stockNumber": "STK900001",
+   "year": 2010,
+   "make": "ACURA",
+   "model": "RDX",
+   "color": null,
+   "vin": "TESTSANDW00000001",
+   "vinLast6": "000001",
+   "location": "Row 26",
+   "arrivalDate": "2026-12-11T00:00:00.000Z",
+   "imageUrl": null
+  },
+  {
+   "stockNumber": "STK900002",
+   "year": 2007,
+   "make": "ACURA",
+   "model": "TL",
+   "color": null,
+   "vin": "TESTSANDW00000002",
+   "vinLast6": "000002",
+   "location": "Row 26",
+   "arrivalDate": "2026-12-11T00:00:00.000Z",
+   "imageUrl": null
+  },
+  {
+   "stockNumber": "STK900003",
+   "year": 2009,
+   "make": "CHEVROLET",
+   "model": "SILVERADO",
+   "color": null,
+   "vin": "TESTSANDW00000003",
+   "vinLast6": "000003",
+   "location": "Row 106",
+   "arrivalDate": "2026-12-11T00:00:00.000Z",
+   "imageUrl": null
+  },
+  {
+   "stockNumber": "STK900004",
+   "year": 2007,
+   "make": "CHEVROLET",
+   "model": "SUBURBAN",
+   "color": null,
+   "vin": "TESTSANDW00000004",
+   "vinLast6": "000004",
+   "location": "Row 105",
+   "arrivalDate": "2026-12-11T00:00:00.000Z",
+   "imageUrl": null
+  },
+  {
+   "stockNumber": "STK900005",
+   "year": 2015,
+   "make": "CHEVROLET",
+   "model": "SILVERADO",
+   "color": null,
+   "vin": "TESTSANDW00000005",
+   "vinLast6": "000005",
+   "location": "Row 161",
+   "arrivalDate": "2026-06-26T00:00:00.000Z",
+   "imageUrl": null
+  },
+  {
+   "stockNumber": "STK900006",
+   "year": 2012,
+   "make": "GMC",
+   "model": "ACADIA",
+   "color": null,
+   "vin": "TESTSANDW00000006",
+   "vinLast6": "000006",
+   "location": "Row 161",
+   "arrivalDate": "2026-06-26T00:00:00.000Z",
+   "imageUrl": null
+  },
+  {
+   "stockNumber": "STK900007",
+   "year": 2006,
+   "make": "LINCOLN",
+   "model": "NAVIGATOR",
+   "color": null,
+   "vin": "TESTSANDW00000007",
+   "vinLast6": "000007",
+   "location": "Row 161",
+   "arrivalDate": "2026-06-26T00:00:00.000Z",
+   "imageUrl": null
+  }
+ ]
+}

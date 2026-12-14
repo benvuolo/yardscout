@@ -1073,3 +1073,59 @@ not added:
 | U-PULL-IT, Wroxeter ON (upullit.ca) | unreachable from this network (proxy 502 / DNS) |
 | Planet Auto Self-Serve | planetauto.com answers a Cloudflare DNS-error page |
 | Carolina Auto Recyclers member directory | rendered client-side; no member list in the page |
+
+## 2026-12-14 — Breadth pass (branch `yards/breadth-1214`; 3 yards added, 1 built and switched off)
+
+Asked by the hub for the owner (goal: more than 300 yards with cars; 297 in
+the 12-14 03:56Z scan). Every site was read under the scanner's own name
+(`YardScout/1.12`), robots.txt first, 2-3 s apart. No scan or workflow run.
+
+| Yard | Source | Cars (2026-12-14) | Newest set-out | Photos | Reader | Requests a scan |
+|---|---|---|---|---|---|---|
+| Indian River U-Pull-It — Vero Beach FL (4600 45th St) | `indianriver` | 1,023 (1,025 rows; 1,004 VINs) | 2026-12-09 (106 in 30 days) | none | new `fetch_indianriver_inventory` (WP Inventory Manager list, 3 pages) | 3 |
+| All-N-1 Auto Parts — Kansas City MO (2408 Blue Ridge Blvd) | `alln1` | 1,127 (1,136 cards; 9 left out, see below) | 2026-12-11 (94 in December) | **yes**: 855 cards, the yard's own photo on URG's CloudFront (photo source `alln1`) | `IIS_UPULL_SITES` tenant | 3 |
+| Pic N Save — Stoney Creek ON (404 Fruitland Rd) | `picnsave` | 851 (847 stock numbers) | no dates on the site (newest stock STK034182) | none | new `fetch_picnsave_inventory` (one POST per make) | 77 |
+| S&W U-Pull, U-Save — Lithonia GA (1826 Lithonia Industrial Blvd) | `sandw` | 644 (reader **off**) | 2026-12-11 | none (imageUrl null) | new `fetch_sandw_inventory`, `SANDW_READER_ENABLED = False`, not registered | 0 (1 when on) |
+
+About 3,000 cars added once merged (S&W's 644 more if switched on).
+
+Notes:
+- **Indian River.** Self-service per its FAQ ("You pull the parts"). The column
+  headed "Row:" carries the VIN, so no row is published; the "Reference" text
+  starts with a hand-typed stock number that is not used (duplicates,
+  malformed). Ids are the VIN, else the plugin's item number. Colour only when
+  the description ends with a colour word. No terms page.
+- **All-N-1.** "Kansas City's largest U-Pull yard". Config-only on the
+  iis-pro-upull reader plus one new per-tenant option, `skip_rows`, set only
+  here: cards in rows "YARD VAN" (3, the yard's own vans, one set in 2021) and
+  "REBUILDER" (6) are left out as not donor cars on the lot. HOLD cards (22,
+  just in) are published with row HOLD, as the yard shows them. No terms page.
+- **Pic N Save** was a registry candidate (11-29: "no dates, the menu calls it
+  Old"). Re-checked: the list is current (stock numbers run in sequence and the
+  newest are on it; Honda 73 → 75 cars since 11-29), so it is added like OKC
+  and Ewe Pullet, with "set-out date unknown". Turnstile on the site belongs to
+  the contact form (`wpcf7submit`); the search form has no check. 77 requests
+  at 3 s (~4 min, overlapped with other hosts).
+- **S&W** (registry candidate) synced again (status "current", 12-13). Its
+  terms say "S&W content and branding may not be copied or used to impersonate
+  S&W", so the section G rule applies: a yes first. S&W publishes no email
+  (phones and texts only): owner's call. Switching on: set the flag, add the
+  fetcher and expected-source lines, update the first three checks of
+  `test_sandw.py`.
+
+Tests: `test_indianriver.py`, `test_alln1.py`, `test_picnsave.py`,
+`test_sandw.py`; fixtures in `scraper/fixtures/<source>/`.
+
+Re-checked and not added: Harold's (newest set-out still 09-29; 435 rows),
+JDM (11-25), Southside (11-14), Santa Maria (08-24), Paul's Knox / Elkhart
+North (no dates; hub's 11-30 call stands), Andersen (still frozen at 08-22),
+A-Z (empty list; emailed sales@pullinparts.com), DD Auto (Glide app: only
+Glide's private app API carries the list), Davie and Tolpa's (robots.txt names
+AI agents; not read), Carolina Salvage (no list). Also checked: U Pull & Save
+Fort Myers (upullfl.com: no list, phone only), Pick The Part Santa Paula CA (no
+list), U-Pull-It Auto Wrecking London ON (photo gallery, no list), U-Pull It
+Russellville (still newest model 2010), Pull N' Go (domain expired), Young's
+(parts search), Raceway Pik-A-Part (RTP group, VinPlus), Glendale Auto
+Wrecking AZ, Pete's 906 MI and arkansaspik-a-part.com (unreachable), Eagle
+Auto Parts WV (empty page), 603 Auto Salvage and Iowa ARA (robots.txt names
+AI agents; not read).

@@ -1,4 +1,4 @@
-# Yards workstream — status (updated 2026-11-17, breadth pass; the newest sections are at the end)
+# Yards workstream — status (updated 2026-12-14, breadth pass; the newest sections are at the end)
 
 Owns: independent-yard adapters in `scraper/junkyard_scraper.py`
 (`INDEPENDENT_FETCHERS`), `scraper/independent_yards_registry.json`,
@@ -1167,3 +1167,93 @@ Still refused at 19:52 UTC. If they answer with a pace, set
   Inventory page calls the same `www.picknpull.com/api/vehicle/search` and gets
   the same 1,071 cars (SLC, 25 mi), newest 2026-12-09, so it is their feed, not
   our reader (details in `ops/hub.md`, 2026-12-13 ~16:25 UTC).
+
+## 2026-12-14 breadth pass (branch `yards/breadth-1214`; nothing on main)
+
+Asked by the hub for the owner (12-14, "Yea" to this month's search): more
+than 300 yards with cars; the 12-14 03:56Z scan has 297. Every site read under
+the scanner's own name, robots.txt first, 2-3 s apart. No scan run.
+
+### Added: 3 yards, about 3,000 cars seen
+
+| Yard | Where | Cars | Photos | Reader |
+|---|---|---|---|---|
+| Indian River U-Pull-It | Vero Beach FL | 1,023 (newest 12-09; 106 in 30 days) | none on its list | `indianriver`, 3 GETs |
+| All-N-1 Auto Parts | Kansas City MO | 1,127 (newest 12-11; 94 in December) | **yes, 855 cars**: the yard's own photo on URG's CloudFront, photo source `alln1` (on cards, no resize service) | `alln1`, iis-pro-upull tenant, 3 GETs |
+| Pic N Save | Stoney Creek ON | 851 (no dates on the site; stock numbers show turnover) | none | `picnsave`, 1 GET + 76 POSTs at 3 s |
+
+Expected after merge and the next scan: 297 + 3 = 300 if nothing else
+drops. That is not yet "more than 300"; see "Sweep" below for the 4th.
+
+**Built and switched off: S&W U-Pull, U-Save (Lithonia GA), 644 cars.**
+Their feed is current again, but their terms say "S&W content and branding
+may not be copied or used to impersonate S&W" and they publish no email
+address. Owner's call (phone on their site, or a yes on reading the clause).
+Switch-on steps are in the registry entry and the reader's comment.
+
+Details per yard, robots and terms: `scraper/INDEPENDENT_YARDS.md`
+(2026-12-14 section) and the registry.
+
+### Not added, and why
+
+Harold's (newest set-out 09-29), JDM (11-25, mostly 2017-19 rows), Southside
+(11-14), Santa Maria (08-24), Paul's Knox / Elkhart North (no dates; hub's
+11-30 call), Andersen (frozen at 08-22), A-Z (empty list; emailed), DD Auto
+(list only in Glide's private app API), Davie, Tolpa's, 603 Auto Salvage
+(robots.txt names AI agents: not read; the owner can look by hand), plus yards
+with no online list or no answer (full list in INDEPENDENT_YARDS.md).
+
+### Candidate re-checks (brief item 2)
+
+- Harold's Ario feed: no set-out newer than 30 days (newest 09-29). Not wired.
+- Rupert's and Chuck & Eddie's per-URL exp filtering: **already in place**
+  (`_yardsmart_photo_code` publishes `exp: null` ids, and expiring ids with
+  at least an hour left). 03:56Z data: Rupert's 578 of 832 cars with photos,
+  Chuck & Eddie's 128 of 833. The C&E gap is on their side: one read of their
+  page (the scan's own request) had 833 grid cards: 545 with signed ids that
+  expired on 12-07, 160 placeholders, 128 current. Their page serves
+  week-old links; nothing to change in our reader.
+
+### Email sent
+
+A-Z U-Pull-It (the sales address on their own inventory page): the page
+shows no cars. Logged in `ops/yard-outreach-drafts.md` section J.
+
+### One slip
+
+URG's robots.txt (the vendor behind the iis-pro-upull plugin) names ClaudeBot
+and anthropic-ai. One script fetched two of its pages right after robots.txt,
+before I read it; both copies were deleted unread and nothing from them was
+used. The fetch helper now refuses any host whose robots.txt names an AI
+agent before it requests a page.
+
+### For other workstreams (not done here)
+
+- Site links: `gen_yard_site_links.py` has the three new entries; run it after
+  the first scan with them (it rewrites `docs/app.js`'s list).
+- OKC Pull-A-Part's home page shows arrival dates the reader does not publish
+  (noted 11-29, still open). Suggest a later pass matches them by stock number
+  if the arrivals list carries one; never by guessing.
+
+### Tests
+
+All 55 `scraper/test_*.py` pass (the 51 on main plus `test_indianriver.py`,
+`test_alln1.py`, `test_picnsave.py`, `test_sandw.py`; the photo, Ewe Pullet
+and iis-timeout tests still pass with the new `skip_rows` option and photo
+source).
+
+### Sweep
+
+The Monday OSM-only pass (11:17 UTC) had not started at 06:30 UTC; recent
+scheduled runs began hours late. This session checks it after it lands.
+
+### Hub merge (2026-12-14 ~07:40 UTC)
+
+Merged to main by the hub (`--no-ff`). One change at merge:
+`scraper/fixtures/sandw/vehicles.json` keeps the real response's shape, but
+its 7 stock numbers and VINs are now made up (STK900001.., TESTSANDW0000000N).
+Reason: S&W's terms limit copying and no yes has come, so the public repo
+should not hold their records either. `test_sandw.py` follows. All 55
+`scraper/test_*.py` pass on the merged tree; `backend/test/photo_policy_unit.mjs`
+passes with the new `alln1` source. Still for after the first scan: run
+`gen_yard_site_links.py` (hub will, with the sw.js bump).

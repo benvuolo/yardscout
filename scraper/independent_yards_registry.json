@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-30",
+  "updated": "2026-12-14",
   "notes": "Independent/regional SELF-SERVICE yards with (or researched for) public online inventory. Statuses: adapter-built | candidate | blocked | retired | directory-only. Coordinates geocoded once via Nominatim (OSM) and hardcoded, matching the YARD_COORDS convention. Row52-embedded inventories are permanently out of scope (see INDEPENDENT_YARDS.md).",
   "chains": [
     {
@@ -1598,7 +1598,7 @@
       "platform": "Ario legacy (Bubble) org exists but holds a one-time Mar–Oct 2025 dump and the yard is 'Yard not found' on the live Supabase backend; paulsautosalvage.com has no public vehicle rows (parts/engines pages only). Needs a fresh source before it can be wired.",
       "inventory_url": "https://app.autorecycler.io/inventory/pauls-south-bend",
       "api": {
-        "notes": "2026-11-30 Ario probe (owner yes 11-30; read only through the reader's own search-inventory function, 2 s apart, no /yard/ pages): the live backend answers three more Paul's slugs: pauls-auto-yard-south-bend (723 rows), pauls-auto-yard-knox (472) and pauls-auto-yard-elkhart-north (990); Fort Wayne, Gary, Logansport, Elkhart South, Kokomo and Terre Haute (tried with and without -in / -indiana) answer 0. None of the rows carries a set-out date or a row (the hollander_html_sync feed, like the four live Paul's yards). Item ids are Ario's global sequence (7.13M ~ 11-14, 7.18M ~ 11-25 on dated yards): South Bend's newest is one id at 7.14M and the rest are below 6.85M (summer or earlier), so stale; Knox has 28 ids from 7.10M up to 7.144M (about 11-14..17) and 51 more from 7.0M (October); Elkhart North has 6 ids at 7.18M (about 11-25), the rest 6.9M or lower. The location pages (paulsautosalvage.com/knox-location) list a 'Pick-A-Part Lot' and link 'Online Inventory' to the location's Hollander store (paulsknox.hollanderstores.com), which is what Ario syncs: whether these rows are the Pick-A-Part lot or full-service stock is not shown. Not added (no set-out dates to show freshness); Knox and Elkhart North are one ARIO_CHAINS entry each if the hub accepts the id evidence, as the 10-28 approval did for the four live yards. || earlier: 2026-10-26: wave-1 build dropped it; see EXPANSION_CANDIDATES.md §8.6.2"
+        "notes": "2026-12-14 re-check (one newest-first call each): Knox 482 rows, Elkhart North 901, still no set-out dates. Not added (hub's call of 11-30 stands). || 2026-11-30 Ario probe (owner yes 11-30; read only through the reader's own search-inventory function, 2 s apart, no /yard/ pages): the live backend answers three more Paul's slugs: pauls-auto-yard-south-bend (723 rows), pauls-auto-yard-knox (472) and pauls-auto-yard-elkhart-north (990); Fort Wayne, Gary, Logansport, Elkhart South, Kokomo and Terre Haute (tried with and without -in / -indiana) answer 0. None of the rows carries a set-out date or a row (the hollander_html_sync feed, like the four live Paul's yards). Item ids are Ario's global sequence (7.13M ~ 11-14, 7.18M ~ 11-25 on dated yards): South Bend's newest is one id at 7.14M and the rest are below 6.85M (summer or earlier), so stale; Knox has 28 ids from 7.10M up to 7.144M (about 11-14..17) and 51 more from 7.0M (October); Elkhart North has 6 ids at 7.18M (about 11-25), the rest 6.9M or lower. The location pages (paulsautosalvage.com/knox-location) list a 'Pick-A-Part Lot' and link 'Online Inventory' to the location's Hollander store (paulsknox.hollanderstores.com), which is what Ario syncs: whether these rows are the Pick-A-Part lot or full-service stock is not shown. Not added (no set-out dates to show freshness); Knox and Elkhart North are one ARIO_CHAINS entry each if the hub accepts the id evidence, as the 10-28 approval did for the four live yards. || earlier: 2026-10-26: wave-1 build dropped it; see EXPANSION_CANDIDATES.md §8.6.2"
       },
       "update_freshness": "no set-out dates in the feed; Knox and Elkhart North gained new Ario items in November, South Bend none since summer (checked 2026-11-30)",
       "robots": "paulsautoyard.com redirects to paulsautosalvage.com (no inventory page found on the WP site — Ario public pages are the inventory); app.autorecycler.io: allow all except /version-test/",
@@ -1985,7 +1985,7 @@
       "platform": "Ario (autorecycler.io) — LIVE feed is the Supabase-backed ario.autorecycler.io/yard/{slug} frontend (search-inventory + get-inventory-item edge functions; fetch_ario_inventory / ARIO_CHAINS). The older Bubble app at app.autorecycler.io/inventory/{slug} froze in late Aug 2026 and is only used to seed VINs (fetch_ario_legacy_inventory). See EXPANSION_CANDIDATES.md §8.6.",
       "inventory_url": "https://app.autorecycler.io/inventory/jdm-automotive-recycling",
       "api": {
-        "notes": "2026-11-30 Ario probe (owner yes 11-30; read only through the reader's own search-inventory function, 2 s apart, no /yard/ pages): 461 live rows, but their set-out dates are 2017 (140), 2018 (104), 2019-2023 (125), 2024 (65), 2025 (19) and only 8 in 2026 (5 in November, newest 11-25); 155 sit in row 'OB'. The reader's 365-day ghost rule would publish 9 cars. Not added: not a lot with regular set-outs. || earlier: On Ario's live backend but no set-outs for 2+ months at the 2026-10-26 probe (JDM newest 08-26, Southside 06-16, Santa Maria 08-24) — not wired. Re-probe with scraper/_probe_ario_live.py before enabling."
+        "notes": "2026-12-14 re-check (one newest-first search-inventory call): 460 rows, newest set-out still 2026-11-25. Not added (same reason as 11-30). || 2026-11-30 Ario probe (owner yes 11-30; read only through the reader's own search-inventory function, 2 s apart, no /yard/ pages): 461 live rows, but their set-out dates are 2017 (140), 2018 (104), 2019-2023 (125), 2024 (65), 2025 (19) and only 8 in 2026 (5 in November, newest 11-25); 155 sit in row 'OB'. The reader's 365-day ghost rule would publish 9 cars. Not added: not a lot with regular set-outs. || earlier: On Ario's live backend but no set-outs for 2+ months at the 2026-10-26 probe (JDM newest 08-26, Southside 06-16, Santa Maria 08-24) — not wired. Re-probe with scraper/_probe_ario_live.py before enabling."
       },
       "update_freshness": "8 set-outs dated 2026 among 461 rows; newest 2026-11-25 (checked 2026-11-30)",
       "robots": "app.autorecycler.io: allow all except /version-test/",
@@ -2036,7 +2036,7 @@
       "platform": "Ario (autorecycler.io) — LIVE feed is the Supabase-backed ario.autorecycler.io/yard/{slug} frontend (search-inventory + get-inventory-item edge functions; fetch_ario_inventory / ARIO_CHAINS). The older Bubble app at app.autorecycler.io/inventory/{slug} froze in late Aug 2026 and is only used to seed VINs (fetch_ario_legacy_inventory). See EXPANSION_CANDIDATES.md §8.6.",
       "inventory_url": "https://app.autorecycler.io/inventory/southside-u-pull-it",
       "api": {
-        "notes": "2026-11-30 Ario probe (owner yes 11-30; read only through the reader's own search-inventory function, 2 s apart, no /yard/ pages): 211 live rows: 129 undated, 71 dated 2025, 11 dated 2026 (one in March, eight on 06-15/16, then 11-02 and 11-14). Not added: two set-outs since June. || earlier: On Ario's live backend but no set-outs for 2+ months at the 2026-10-26 probe (JDM newest 08-26, Southside 06-16, Santa Maria 08-24) — not wired. Re-probe with scraper/_probe_ario_live.py before enabling."
+        "notes": "2026-12-14 re-check (one newest-first call): 220 rows, newest set-outs 11-14, 11-02, then 06-16. Not added. || 2026-11-30 Ario probe (owner yes 11-30; read only through the reader's own search-inventory function, 2 s apart, no /yard/ pages): 211 live rows: 129 undated, 71 dated 2025, 11 dated 2026 (one in March, eight on 06-15/16, then 11-02 and 11-14). Not added: two set-outs since June. || earlier: On Ario's live backend but no set-outs for 2+ months at the 2026-10-26 probe (JDM newest 08-26, Southside 06-16, Santa Maria 08-24) — not wired. Re-probe with scraper/_probe_ario_live.py before enabling."
       },
       "update_freshness": "two set-outs since 2026-06 (11-02, 11-14); checked 2026-11-30",
       "robots": "app.autorecycler.io: allow all except /version-test/",
@@ -2059,7 +2059,7 @@
       "platform": "Ario (autorecycler.io) — LIVE feed is the Supabase-backed ario.autorecycler.io/yard/{slug} frontend (search-inventory + get-inventory-item edge functions; fetch_ario_inventory / ARIO_CHAINS). The older Bubble app at app.autorecycler.io/inventory/{slug} froze in late Aug 2026 and is only used to seed VINs (fetch_ario_legacy_inventory). See EXPANSION_CANDIDATES.md §8.6.",
       "inventory_url": "https://app.autorecycler.io/inventory/santa-maria-recycling-center",
       "api": {
-        "notes": "2026-11-30 Ario probe (owner yes 11-30; read only through the reader's own search-inventory function, 2 s apart, no /yard/ pages): 3,297 live rows, newest set-out 2026-08-24. Not added: no set-out in three months. || earlier: On Ario's live backend but no set-outs for 2+ months at the 2026-10-26 probe (JDM newest 08-26, Southside 06-16, Santa Maria 08-24) — not wired. Re-probe with scraper/_probe_ario_live.py before enabling."
+        "notes": "2026-12-14 re-check (one newest-first call): 3,297 rows, newest set-out still 2026-08-24. Not added. || 2026-11-30 Ario probe (owner yes 11-30; read only through the reader's own search-inventory function, 2 s apart, no /yard/ pages): 3,297 live rows, newest set-out 2026-08-24. Not added: no set-out in three months. || earlier: On Ario's live backend but no set-outs for 2+ months at the 2026-10-26 probe (JDM newest 08-26, Southside 06-16, Santa Maria 08-24) — not wired. Re-probe with scraper/_probe_ario_live.py before enabling."
       },
       "update_freshness": "stale: newest set-out 2026-08-24 (checked 2026-11-30)",
       "robots": "app.autorecycler.io: allow all except /version-test/",
@@ -2897,9 +2897,9 @@
         "auth": "publishable key (same as ARIO_CHAINS)",
         "format": "json",
         "requests_per_scan": 16,
-        "notes": "2026-11-30 Ario probe (owner yes 11-30; read only through the reader's own search-inventory function, 2 s apart, no /yard/ pages): 518 live rows, newest set-out 2026-09-29 (unchanged since the 11-04 check). Not added: no set-out in two months. || earlier: Checked 2026-11-04: 612 rows, 606 with a row number, unique stock numbers. NOT WIRED because the feed looks like a one-time load: every dated row was set out 2026-09-09..09-25 (plus one on 09-29), none in October, so the lot may have turned over since. Wire it into ARIO_CHAINS (config only) once set-outs newer than 30 days appear. The sweep pin (30.2535,-97.7484, central Austin) is Ario's org default, not the yard: the yard is at 223 CR 218, Briggs TX 78608 (Burnet County). Pin below is the Briggs hamlet centroid (Nominatim) - refine to the parcel before wiring. Harold's site itself is framed as full-service (warranty, delivery); Ario's flag and yard name say U-Pull-It - confirm with the yard if in doubt."
+        "notes": "2026-12-14 re-check (one search-inventory call through the reader's own function, newest first, limit 5): 435 live rows (518 on 11-30), newest set-out still 2026-09-29. Not added: no set-out in 2.5 months. || 2026-11-30 Ario probe (owner yes 11-30; read only through the reader's own search-inventory function, 2 s apart, no /yard/ pages): 518 live rows, newest set-out 2026-09-29 (unchanged since the 11-04 check). Not added: no set-out in two months. || earlier: Checked 2026-11-04: 612 rows, 606 with a row number, unique stock numbers. NOT WIRED because the feed looks like a one-time load: every dated row was set out 2026-09-09..09-25 (plus one on 09-29), none in October, so the lot may have turned over since. Wire it into ARIO_CHAINS (config only) once set-outs newer than 30 days appear. The sweep pin (30.2535,-97.7484, central Austin) is Ario's org default, not the yard: the yard is at 223 CR 218, Briggs TX 78608 (Burnet County). Pin below is the Briggs hamlet centroid (Nominatim) - refine to the parcel before wiring. Harold's site itself is framed as full-service (warranty, delivery); Ario's flag and yard name say U-Pull-It - confirm with the yard if in doubt."
       },
-      "update_freshness": "stale: newest set-out 2026-09-29 (checked 2026-11-30)",
+      "update_freshness": "stale: newest set-out 2026-09-29 (checked 2026-12-14)",
       "robots": "allow all (Yoast)",
       "tos_flags": "none found",
       "locations": [
@@ -3262,9 +3262,9 @@
       "inventory_url": "https://andersenselfservice.com/junk-cars-inventory",
       "api": {
         "endpoint": null,
-        "notes": "NOT WIRED 2026-11-17 (frozen feed): the page reads fine under the YardScout User-Agent (1,721 rows, unique stock numbers), but set dates run 60-120 a month from mid-2025 to 2026-07, six in 2026-08 (last 2026-08-22) and none since, so the export looks stopped and the list may not match the lot (Harold's / JDM precedent: wire when set dates newer than 30 days appear). Build notes for then: 127 'makes', many of them model names or codes (BEL AIR, GALAXIE, TCHEV10, '140' for a Volvo 140), so make/model needs a mapping pass; years 1940-2019 (a classics-heavy yard). Heads-up note 12 in ops/yard-outreach-drafts.md."
+        "notes": "2026-12-14 re-check (one read): still 1,721 rows, newest set date 2026-08-22. Not added. The 11-18 heads-up email got no reply; no second email. || NOT WIRED 2026-11-17 (frozen feed): the page reads fine under the YardScout User-Agent (1,721 rows, unique stock numbers), but set dates run 60-120 a month from mid-2025 to 2026-07, six in 2026-08 (last 2026-08-22) and none since, so the export looks stopped and the list may not match the lot (Harold's / JDM precedent: wire when set dates newer than 30 days appear). Build notes for then: 127 'makes', many of them model names or codes (BEL AIR, GALAXIE, TCHEV10, '140' for a Volvo 140), so make/model needs a mapping pass; years 1940-2019 (a classics-heavy yard). Heads-up note 12 in ops/yard-outreach-drafts.md."
       },
-      "update_freshness": "stale: newest set date 2026-08-22 (checked 2026-11-17)",
+      "update_freshness": "stale: newest set date 2026-08-22 (checked 2026-12-14)",
       "robots": "User-Agent: * Allow: /; Disallow: /admin, /api/, /login (read 2026-11-17). The inventory is in the page itself, not under /api/.",
       "tos_flags": "no terms page linked from the home or inventory page",
       "locations": [
@@ -3547,7 +3547,7 @@
       "website": "https://pullinparts.com",
       "inventory_url": "https://pullinparts.com/vehicle-inventory/",
       "api": {
-        "notes": "2026-11-29: one read; empty list. Ario org a-to-z-u-pull-it is not on Ario's live backend. Re-check monthly; email on the site: sales@pullinparts.com."
+        "notes": "2026-12-14 re-check (one read): /vehicle-inventory/ still renders 'No vehicles match your search.' (filter-everything plugin, no vehicle posts). Not added. || 2026-11-29: one read; empty list. Ario org a-to-z-u-pull-it is not on Ario's live backend. Re-check monthly; email on the site: sales@pullinparts.com."
       },
       "robots": "allow (read 2026-11-29)",
       "locations": [
@@ -3557,7 +3557,8 @@
           "state": "PA",
           "address": "194 Ridge Rd, Shoemakersville, PA 19555"
         }
-      ]
+      ],
+      "update_freshness": "empty list (checked 2026-12-14)"
     },
     {
       "name": "Carolina Salvage (Rock Hill)",
@@ -3594,18 +3595,31 @@
     },
     {
       "name": "Pic N Save (Ontario)",
-      "status": "candidate",
-      "platform": "WordPress; 'Vehicle Inventory Search (Old)' POSTs to /inventory-search-results// (Make, Model, Year, Row, City, Stock Number; max 500 rows) - no set dates; year list stops at 2017",
+      "status": "adapter-built",
+      "platform": "WordPress; 'Vehicle Inventory Search (Old)' form POSTs to /inventory-search-results// (caryear, make, model) and returns one table (Make, Model, Year, Row, City, Stock Number) - fetch_picnsave_inventory (2026-12-14), one POST per make",
       "website": "https://picnsave.ca",
       "inventory_url": "https://picnsave.ca/vehicle-inventory/",
       "api": {
-        "notes": "2026-11-29: one search (Honda) read: 73 cars, all City 'STONEY CREEK', no dates. Not added: freshness cannot be shown (no dates, the menu calls this search 'Old'). Their new search is a parts interchange search."
+        "endpoint": "https://picnsave.ca/inventory-search-results// (POST make=<form value>, caryear='', model='')",
+        "method": "GET (form) + POST per make",
+        "auth": "none",
+        "format": "html table",
+        "requests_per_scan": 77,
+        "notes": "ADAPTER BUILT 2026-12-14 (registry candidate since 11-29, re-checked). Self-service ('Best Self Serve Wrecking Yard', home page). Read 2026-12-14 under the scanner's own name, 3 s apart, every make in the form (76; 41 with cars): 851 cars, 847 distinct stock numbers, all City STONEY CREEK. No dates and no VIN on the site, so none are published (OKC / Ewe Pullet precedent). Freshness basis: stock numbers run in sequence and the list holds the newest (109 cars at STK034000+, 405 at STK033500+, newest STK034182); Honda 73 cars on 11-29, 75 on 12-14. The 11-29 note ('the menu calls it Old') refers to the search page's name; the list itself is current. Cloudflare Turnstile on the site is wired to the contact form only (wpcf7submit); the vehicle search form has no check. No photos. The '(New)' search is a parts-interchange search and is not read. Test: scraper/test_picnsave.py, fixtures scraper/fixtures/picnsave/."
       },
+      "update_freshness": "no dates on the site; newest stock number STK034182 (read 2026-12-14)",
+      "robots": "WooCommerce and wp-admin paths disallowed only (read 2026-12-14)",
+      "tos_flags": "no terms page (privacy policy only), checked 2026-12-14",
+      "photos": "none on the list",
       "locations": [
         {
           "name": "Pic N Save - Stoney Creek",
           "city": "Stoney Creek",
-          "state": "ON"
+          "state": "ON",
+          "lat": 43.2286,
+          "lng": -79.6991,
+          "address": "404 Fruitland Road, Stoney Creek, ON",
+          "pin_basis": "the yard's own Google Maps embed on /locations/ (404 Fruitland Rd, Stoney Creek)"
         }
       ]
     },
@@ -3737,9 +3751,9 @@
         "auth": "none",
         "format": "json",
         "requests_per_scan": 1,
-        "notes": "Checked 2026-11-29 (one read of the page, the terms, the JS bundle and the endpoint, YardScout User-Agent). 624 cars with stock numbers and VINs, but the endpoint itself says status 'stale', lastSyncedAt 2026-11-02, newest arrival 2026-10-31: the sync has stopped, so not wired. One GET a scan once it syncs again (the reader would be a few lines). Terms of Use (effective 2026-09-12): inventory is 'informational'; 'S&W content and branding may not be copied or used to impersonate S&W'; do not interfere or gain unauthorized access. Read the copy clause with the hub before wiring. The full-service lot (6770 Chapman Rd) is a separate parts search (used-auto-parts.biz) and is not a candidate."
+        "notes": "2026-12-14: the sync is back: status 'current', lastSyncedAt 2026-12-13, 644 cars, every one with a stock number, a 17-character VIN and a row; 237 set out in December (one read, the scanner's own name). Reader BUILT and SWITCHED OFF (fetch_sandw_inventory, SANDW_READER_ENABLED = False; not in INDEPENDENT_FETCHERS): the Terms of Use say 'S&W content and branding may not be copied or used to impersonate S&W', which limits use, so ops/yard-outreach-drafts.md section G applies (a yes first). S&W publishes no email (contact page: phone (770) 482-9500 and text lines only), so nothing was sent: owner's call. To switch on: set SANDW_READER_ENABLED = True, add ('S&W U-Pull, U-Save', fetch_sandw_inventory) to INDEPENDENT_FETCHERS and 'sandw' to INDEPENDENT_EXPECTED_SOURCES, update the first three checks of scraper/test_sandw.py, and say in the commit who said yes. The reader publishes nothing while S&W's own status says 'stale'. Test: scraper/test_sandw.py. || earlier: Checked 2026-11-29 (one read of the page, the terms, the JS bundle and the endpoint, YardScout User-Agent). 624 cars with stock numbers and VINs, but the endpoint itself says status 'stale', lastSyncedAt 2026-11-02, newest arrival 2026-10-31: the sync has stopped, so not wired. One GET a scan once it syncs again (the reader would be a few lines). Terms of Use (effective 2026-09-12): inventory is 'informational'; 'S&W content and branding may not be copied or used to impersonate S&W'; do not interfere or gain unauthorized access. Read the copy clause with the hub before wiring. The full-service lot (6770 Chapman Rd) is a separate parts search (used-auto-parts.biz) and is not a candidate."
       },
-      "update_freshness": "stale: lastSyncedAt 2026-11-02 per the endpoint (read 2026-11-29)",
+      "update_freshness": "current: lastSyncedAt 2026-12-13, newest arrival 2026-12-11 (read 2026-12-14)",
       "robots": "User-agent: * Allow: / (read 2026-11-29)",
       "tos_flags": "copy/impersonation clause (see notes); no automated-access clause",
       "locations": [
@@ -3747,9 +3761,13 @@
           "name": "S&W U-Pull, U-Save - Lithonia",
           "city": "Lithonia",
           "state": "GA",
-          "address": "1826 Lithonia Industrial Blvd, Lithonia, GA 30058"
+          "address": "1826 Lithonia Industrial Blvd, Lithonia, GA 30058",
+          "lat": 33.7345,
+          "lng": -84.1157,
+          "pin_basis": "Census geocoder exact address match"
         }
-      ]
+      ],
+      "photos": "none: imageUrl is null on every car (2026-12-14)"
     },
     {
       "name": "Wangelin's Auto",
@@ -3777,6 +3795,66 @@
           "lng": -90.6081,
           "address": "2272 W River Dr, Davenport, IA 52802",
           "pin_basis": "Census geocoder exact address match (address from the yard's footer)"
+        }
+      ]
+    },
+    {
+      "name": "Indian River U-Pull-It",
+      "status": "adapter-built",
+      "platform": "WordPress (Hestia theme) with the WP Inventory Manager plugin: /inventory-3/ renders 500 items a page in a table (class wpinventory_loop_all_table), pager ?inventory_page=0..N - fetch_indianriver_inventory (2026-12-14)",
+      "website": "https://indianriverautosalvage.com",
+      "inventory_url": "https://indianriverautosalvage.com/inventory-3/",
+      "api": {
+        "endpoint": "https://indianriverautosalvage.com/inventory-3/ and ?inventory_page=1..N",
+        "method": "GET",
+        "auth": "none",
+        "format": "html table (Year, Make, Model, Reference = stock + trim/engine/colour text, 'Row:' = the VIN, Arrival Date MM/DD/YYYY, Name = title status)",
+        "requests_per_scan": 3,
+        "notes": "ADAPTER BUILT 2026-12-14 (web search on the plugin's column wording). Self-service by its own FAQ ('You pull the parts'; bring your own tools). Read 2026-12-14 under the scanner's own name, 2-3 s apart: 1,025 rows on 3 pages, 1,023 with year/make/model, 1,004 with a valid 17-character VIN (the id basis; else the plugin's item number), arrivals 2024-02..2026-12-09 (25 in December, 58 in October, 106 in the last 30 days). The column headed 'Row:' holds the VIN, so no row is published. Typed stock numbers are not used (duplicates and malformed ones). No photos on the list. Test: scraper/test_indianriver.py, fixtures scraper/fixtures/indianriver/."
+      },
+      "update_freshness": "newest arrival 2026-12-09 (read 2026-12-14)",
+      "robots": "User-Agent: * / Disallow: (allow all; read 2026-12-14)",
+      "tos_flags": "no terms page (Home, FAQ, Metals, Inventory, Contact only), checked 2026-12-14",
+      "photos": "none on the list",
+      "locations": [
+        {
+          "name": "Indian River U-Pull-It - Vero Beach",
+          "city": "Vero Beach",
+          "state": "FL",
+          "lat": 27.6752,
+          "lng": -80.4323,
+          "address": "4600 45th St, Vero Beach, FL 32967",
+          "pin_basis": "Census geocoder exact address match (address from the yard's home page)"
+        }
+      ]
+    },
+    {
+      "name": "All-N-1 Auto Parts",
+      "status": "adapter-built",
+      "platform": "iis-pro-upull (URG-hosted WordPress plugin) - config-driven tenant IIS_UPULL_SITES['alln1'] (fetch_alln1_inventory, 2026-12-14)",
+      "website": "https://alln1kc.com",
+      "inventory_url": "https://alln1kc.com/inventory/ANY/ANY/?k=1",
+      "api": {
+        "endpoint": "https://alln1kc.com/inventory/ANY/ANY/?k=1&pagenum=N",
+        "method": "GET",
+        "auth": "none",
+        "format": "html card deck (Stock, Year, Make/Model, Vin, Location, Row, Set Date; photo on URG's CloudFront)",
+        "requests_per_scan": 3,
+        "notes": "ADAPTER BUILT 2026-12-14 (web search for self-service yards with online lists in MO/KS). 'Kansas City's largest U-Pull yard' (home page). Read 2026-12-14 under the scanner's own name, 3 s apart: 1,136 cards on 3 pages, distinct stock numbers, 1,124 with a 17-character VIN, Set Date on every card (94 in December, newest 12-11). 9 cards left out by the tenant's skip_rows: YARD VAN (3, the yard's own vans) and REBUILDER (6). HOLD rows (22, just in) are published with row HOLD as the yard shows them. Photos: 855 cards carry the yard's own photo on URG's CloudFront (photo source 'alln1', code umo42). Test: scraper/test_alln1.py, fixtures scraper/fixtures/alln1/."
+      },
+      "update_freshness": "newest Set Date 2026-12-11 (read 2026-12-14)",
+      "robots": "User-agent: * / Disallow: (allow all; read 2026-12-14)",
+      "tos_flags": "no terms page in the site's page sitemap, checked 2026-12-14",
+      "photos": "yes: the yard's own photo on 855 of 1,136 cards (URG CloudFront), credited, loaded from that URL",
+      "locations": [
+        {
+          "name": "All-N-1 Auto Parts - Kansas City",
+          "city": "Kansas City",
+          "state": "MO",
+          "lat": 39.0793,
+          "lng": -94.471,
+          "address": "2408 Blue Ridge Blvd, Kansas City, MO 64129",
+          "pin_basis": "Census geocoder exact address match (address from the yard's home page)"
         }
       ]
     }

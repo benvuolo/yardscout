@@ -21325,6 +21325,9 @@ def refresh_nvpap_pricing_file() -> Path:
 #              keep undated cards with dateAdded "" — never an invented date.
 #   headers    request headers. New tenants send YARDSCOUT_HEADERS (honest
 #              YardScout UA); Pick-A-Part VA keeps the scan's legacy HEADERS.
+#   skip_rows  (2026-12-14, All-N-1 only) card Row values that are not
+#              donor cars on the lot (the yard's own vans, cars held for
+#              rebuilders); those cards are left out and counted in the log.
 #   cffi_fallback  Pick-A-Part VA ONLY (pre-existing behaviour, untouched by
 #              the generalization): curl_cffi fallback when the plain fetch is
 #              challenged. New tenants must not set it — a tenant that blocks
@@ -21470,6 +21473,36 @@ IIS_UPULL_SITES: dict[str, dict] = {
                            "lat": 43.6886, "lng": -96.6224},
         },
     },
+    # All-N-1 Auto Parts (alln1kc.com), 2408 Blue Ridge Blvd, Kansas City MO —
+    # 2026-12-14. "Kansas City's largest U-Pull yard" (home page), open 7
+    # days. Same plugin (the home page runs the plugin's iis_latest_arrivals
+    # shortcode; deck at /inventory/ANY/ANY/?k=1). Read 2026-12-14 under the
+    # scanner's own name, 3 s apart: 3 pages of 500 + 500 + 136 = 1,136 cards,
+    # 1,136 distinct stock numbers, all Location "All-N-1 Auto", 1,124 with a
+    # 17-character VIN, Set Date on every card (2026-09..12-11 for most; 94
+    # in December). Rows as the yard gives them, including HOLD (22, mostly
+    # set 12-10/11: just in). Left out (skip_rows): YARD VAN (3, the yard's
+    # own vans, one set in 2021) and REBUILDER (6, held for rebuilders, not
+    # the pull lot). Photos: 855 cards carry
+    # the yard's own photo on URG's CloudFront (code umo42; photo source
+    # "alln1"). robots.txt: "User-agent: * / Disallow:" (allow all); no
+    # terms page in the sitemap. Pin: Census geocoder exact match for 2408
+    # Blue Ridge Blvd, Kansas City MO 64129.
+    "alln1": {
+        "label": "All-N-1 Auto Parts (Kansas City MO)",
+        "page_url": "https://alln1kc.com/inventory/ANY/ANY/?k=1{urg_q}&pagenum={n}",
+        "urg_ids": [None],
+        "page_size": None,
+        "max_pages": 20,
+        "delay": 3.0,
+        "inventory_url": "https://alln1kc.com/inventory/ANY/ANY/?k=1",
+        "skip_rows": ("YARD VAN", "REBUILDER"),
+        "yards": {
+            "All-N-1 Auto": {"code": "kansascity", "name": "All-N-1 Auto Parts - Kansas City",
+                             "city": "Kansas City", "state": "MO",
+                             "lat": 39.0793, "lng": -94.4710},
+        },
+    },
     # NOT HERE: Grandpa John's (WI25) is live via ARIO_CHAINS['grandpajohns'].
 }
 # Set Date is OPTIONAL (go2upullit cards have none): group 7 is the whole
@@ -21562,6 +21595,8 @@ def fetch_iis_upull_site(source: str) -> list[dict]:
     id_fmt = site.get("id_fmt") or "{source}-{code}-{stock}"
     all_vehicles: list[dict] = []
     unknown_locs: set[str] = set()
+    skip_rows = {r.upper() for r in site.get("skip_rows") or ()}
+    n_skipped_rows = 0
     n_requests = 0
     for urg in site.get("urg_ids") or [None]:
         urg_q = f"&id={urg}" if urg else ""
@@ -21605,6 +21640,9 @@ def fetch_iis_upull_site(source: str) -> list[dict]:
                 if stock not in seen_stocks:
                     seen_stocks.add(stock)
                     new_stocks += 1
+                if row_s.strip().upper() in skip_rows:
+                    n_skipped_rows += 1
+                    continue
                 loc = html_mod.unescape(loc_s).strip()
                 yard = site["yards"].get(loc)
                 if yard is None:
@@ -21645,6 +21683,9 @@ def fetch_iis_upull_site(source: str) -> list[dict]:
     if unknown_locs:
         print(f"  [{label}] skipped cards from unmapped location(s): "
               f"{sorted(unknown_locs)}", file=sys.stderr)
+    if n_skipped_rows:
+        print(f"  [{label}] left out {n_skipped_rows} cards in rows {sorted(skip_rows)} "
+              f"(not donor cars on the lot)", file=sys.stderr)
     seen: set[str] = set()
     unique = [v for v in all_vehicles if not (v["id"] in seen or seen.add(v["id"]))]
     if not unique and site.get("snapshot"):
@@ -21678,6 +21719,11 @@ def fetch_midwayupull_inventory() -> list[dict]:
 def fetch_ewepullet_inventory() -> list[dict]:
     """Ewe Pullet (Garretson SD) via iis-pro-upull (2026-11-29)."""
     return fetch_iis_upull_site("ewepullet")
+
+
+def fetch_alln1_inventory() -> list[dict]:
+    """All-N-1 Auto Parts (Kansas City MO) via iis-pro-upull (2026-12-14)."""
+    return fetch_iis_upull_site("alln1")
 
 
 # Go Pull-It (gopullit.com) — 4 yards: Jacksonville FL, Atlanta East
@@ -27011,6 +27057,377 @@ def fetch_recycauto_inventory() -> list[dict]:
     return vehicles
 
 
+# Indian River U-Pull-It (indianriverautosalvage.com), 4600 45th St, Vero
+# Beach FL — 2026-12-14. Self-service by its own FAQ ("Do You Pull The Parts,
+# Or Do I Have To Pull Them Myself? A: You pull the parts"; bring your own
+# tools). /inventory-3/ is the WP Inventory Manager plugin's list: a table
+# (class wpinventory_loop_all_table) of 500 items a page, pager links
+# ?inventory_page=0..N (3 pages, 1,025 cars on 2026-12-14; arrivals to
+# 12/09/2026, 25 in December, 58 in October). Each cell carries the plugin's
+# field class: inventory_year / _make / _model / _description ("Reference:":
+# a hand-typed stock number, then trim, engine and colour) / _number (headed
+# "Row:", but it holds the VIN) / _date_added ("Arrival Date:", MM/DD/YYYY) /
+# _name (title status: TITLE, DERELICT, C/D; not published). The yard shows
+# no row, so none is published. Ids: the VIN (1,016 of 1,025 rows have a
+# unique 17-character VIN); otherwise the plugin's item number. The typed
+# stock numbers are not used as ids (9 duplicates, 74 malformed). No photos on
+# the list. robots.txt: "User-Agent: * / Disallow:" (allow all). No terms page
+# (Home, FAQ, Metals, Inventory, Contact only). Pin: Census geocoder exact
+# match for 4600 45th St, Vero Beach FL 32967. 3 GETs a scan at 2 s.
+INDIANRIVER_URL = "https://indianriverautosalvage.com/inventory-3/"
+INDIANRIVER_DELAY_SEC = 2.0
+INDIANRIVER_MIN_ROWS = 200
+INDIANRIVER_MAX_PAGES = 12
+INDIANRIVER_YARD = {"name": "Indian River U-Pull-It - Vero Beach", "city": "Vero Beach",
+                    "state": "FL", "lat": 27.6752, "lng": -80.4323}
+# The plugin's column classes and the labels the yard gave them.
+_INDIANRIVER_HEADS = {"year": "year", "make": "make", "model": "model",
+                      "description": "reference", "number": "row", "date_added": "arrivaldate"}
+_INDIANRIVER_TH_RE = re.compile(r'<th[^>]*class="[^"]*\binventory_(\w+)"[^>]*>(.*?)</th>', re.S)
+_INDIANRIVER_TR_RE = re.compile(
+    r'<tr class="wpinventory_item\b[^"]*\bwpinventoryitem-(\d+)\b[^"]*">(.*?)</tr>', re.S)
+_INDIANRIVER_TD_RE = re.compile(r'<td class="inventory_(\w+)">(.*?)(?=<td class="inventory_|$)', re.S)
+_INDIANRIVER_COLOURS = {"BLACK", "WHITE", "SILVER", "GRAY", "GREY", "RED", "BLUE", "GREEN",
+                        "GOLD", "BEIGE", "TAN", "BROWN", "MAROON", "BURGUNDY", "ORANGE",
+                        "YELLOW", "PURPLE", "CHAMPAGNE", "PEWTER", "CHARCOAL"}
+
+
+def _indianriver_parse(page: str) -> tuple[list[dict], int, str]:
+    """(rows, highest pager page number, problem) from one list page."""
+    import html as html_mod
+    m = re.search(r'<table[^>]*wpinventory_loop_all_table[^>]*>(.*?)</table>', page, re.S)
+    if not m:
+        return [], 0, "inventory table not found"
+    heads = {cls: re.sub(r"[^a-z]", "", html_mod.unescape(re.sub(r"<[^>]+>", "", lab)).lower())
+             for cls, lab in _INDIANRIVER_TH_RE.findall(m.group(1))}
+    if any(heads.get(cls) != lab for cls, lab in _INDIANRIVER_HEADS.items()):
+        return [], 0, f"table headers {heads} changed"
+    rows = []
+    for item_id, tr in _INDIANRIVER_TR_RE.findall(m.group(1)):
+        cells = {k: re.sub(r"\s+", " ", html_mod.unescape(re.sub(r"<[^>]+>", " ", v))).strip()
+                 for k, v in _INDIANRIVER_TD_RE.findall(tr)}
+        rows.append({"item": item_id, **cells})
+    pages = [int(n) for n in re.findall(r'[?&;]inventory_page=(\d+)', page)]
+    return rows, max(pages, default=0), ""
+
+
+def _indianriver_vehicles(rows: list[dict]) -> list[dict]:
+    out: list[dict] = []
+    seen: set[str] = set()
+    n_blank = 0
+    for x in rows:
+        year_s, make_s, model_s = x.get("year", ""), x.get("make", ""), x.get("model", "")
+        if not (year_s.isdigit() and len(year_s) == 4) or not make_s or not model_s:
+            n_blank += 1
+            continue
+        vin = re.sub(r"\s+", "", x.get("number", "")).upper()
+        vin = vin if re.fullmatch(r"[A-HJ-NPR-Z0-9]{17}", vin) else ""
+        vid = f"indianriver-{vin.lower()}" if vin else f"indianriver-item{x['item']}"
+        if vid in seen:
+            vid = f"indianriver-item{x['item']}"
+            vin_dup = True
+        else:
+            vin_dup = False
+        if vid in seen:
+            continue
+        seen.add(vid)
+        dm = re.fullmatch(r"(\d{2})/(\d{2})/(\d{4})", x.get("date_added", ""))
+        date_iso = f"{dm.group(3)}-{dm.group(1)}-{dm.group(2)}" if dm else ""
+        last = (x.get("description", "").split() or [""])[-1].upper()
+        out.append({
+            "id": vid,
+            "vin": "" if vin_dup else vin,
+            "year": int(year_s),
+            "make": _utpap_format_label(make_s),
+            "model": _utpap_format_label(model_s),
+            "row": "",
+            "dateAdded": _sanitize_date_added(date_iso) if date_iso else "",
+            "_color": last.title() if last in _INDIANRIVER_COLOURS else "",
+            "_location": INDIANRIVER_YARD["name"],
+            "_city": INDIANRIVER_YARD["city"],
+            "_state": INDIANRIVER_YARD["state"],
+            "_lat": INDIANRIVER_YARD["lat"],
+            "_lng": INDIANRIVER_YARD["lng"],
+            "_source": "indianriver",
+        })
+    if n_blank:
+        print(f"  [Indian River U-Pull-It] skipped {n_blank} rows without a year, make or model",
+              file=sys.stderr)
+    return out
+
+
+def fetch_indianriver_inventory() -> list[dict]:
+    """Indian River U-Pull-It (Vero Beach FL): the plugin's list, page by page."""
+    label = "Indian River U-Pull-It"
+    hdrs = {**YARDSCOUT_HEADERS, "Accept": "text/html"}
+    all_rows: list[dict] = []
+    last_page = 0
+    page_n = 0
+    while page_n <= last_page:
+        url = INDIANRIVER_URL if page_n == 0 else f"{INDIANRIVER_URL}?inventory_page={page_n}"
+        if page_n:
+            time.sleep(INDIANRIVER_DELAY_SEC)
+        try:
+            r = requests.get(url, headers=hdrs, timeout=120)
+            r.raise_for_status()
+        except Exception as e:
+            print(f"  [{label}] page {page_n} fetch failed: {e} — skipping the yard this scan "
+                  f"(no partial lot)", file=sys.stderr)
+            return []
+        if page_n == 0:
+            _indep_cache_raw("indianriver_inventory.html", r.content)
+        rows, pager_max, problem = _indianriver_parse(r.text)
+        if problem:
+            print(f"  [{label}] {problem} — site layout changed? skipping the yard this scan",
+                  file=sys.stderr)
+            return []
+        if page_n == 0:
+            last_page = min(pager_max, INDIANRIVER_MAX_PAGES - 1)
+            if pager_max >= INDIANRIVER_MAX_PAGES:
+                print(f"  [{label}] pager runs to page {pager_max}, more than the "
+                      f"{INDIANRIVER_MAX_PAGES} expected — skipping the yard this scan",
+                      file=sys.stderr)
+                return []
+        all_rows.extend(rows)
+        page_n += 1
+    vehicles = _indianriver_vehicles(all_rows)
+    if len(vehicles) < INDIANRIVER_MIN_ROWS:
+        print(f"  [{label}] only {len(vehicles)} rows — skipping the yard this scan rather "
+              f"than publishing a partial lot", file=sys.stderr)
+        return []
+    print(f"  [{label}] {len(vehicles)} vehicles ({last_page + 1} pages)", file=sys.stderr)
+    return vehicles
+
+
+# Pic N Save (picnsave.ca), 404 Fruitland Road, Stoney Creek (Hamilton) ON —
+# 2026-12-14. "Best Self Serve Wrecking Yard" (home page); a U-pull yard.
+# "Vehicle Inventory Search (Old)" (/vehicle-inventory/) is a form (caryear,
+# make, model) that POSTs to /inventory-search-results// and returns one
+# table: Make, Model, Year, Row, City, Stock Number. No dates and no VIN.
+# One POST per make in the form's own make list (76 makes, 41 with cars on
+# 2026-12-14; Ford, the largest, 86 rows, far under the form's 500 cap):
+# 851 cars, 847 distinct stock numbers, all City "STONEY CREEK". Freshness
+# basis (no dates on the site): stock numbers are issued in sequence and
+# the list holds the newest ones (109 cars at STK034000 or above, 405 at
+# STK033500 or above; Honda 73 cars on 11-29, 75 on 12-14), so cars come
+# and go. dateAdded stays "" (OKC / Ewe Pullet precedent: never invented).
+# The site loads Cloudflare Turnstile for its contact form only
+# (wpcf7submit); the search form has no check, so reading it works around
+# nothing. robots.txt: WooCommerce/wp-admin paths only. No terms page
+# (privacy policy only). Pin: the yard's own Google Maps embed on
+# /locations/ ("404 Fruitland Rd, Stoney Creek"): 43.2286, -79.6991. About
+# 77 requests a scan (1 GET + 76 POSTs at 3 s, ~4 min, overlapped).
+PICNSAVE_FORM_URL = "https://picnsave.ca/vehicle-inventory/"
+PICNSAVE_POST_URL = "https://picnsave.ca/inventory-search-results//"
+PICNSAVE_DELAY_SEC = 3.0
+PICNSAVE_MIN_ROWS = 300
+PICNSAVE_YARD = {"name": "Pic N Save - Stoney Creek", "city": "Stoney Creek",
+                 "state": "ON", "lat": 43.2286, "lng": -79.6991}
+_PICNSAVE_HEADS = ["make", "model", "year", "row", "city", "stocknumber"]
+
+
+def _picnsave_makes(page: str) -> list[str]:
+    """The make values of the search form (form id cardbform)."""
+    import html as html_mod
+    fm = re.search(r'<form[^>]*id="cardbform"[^>]*>(.*?)</form>', page, re.S)
+    if not fm:
+        return []
+    sm = re.search(r'<select[^>]*name="make"[^>]*>(.*?)</select>', fm.group(1), re.S)
+    if not sm:
+        return []
+    return [html_mod.unescape(v) for v in re.findall(r'<option[^>]*value="([^"]*)"', sm.group(1))
+            if v.strip()]
+
+
+def _picnsave_parse(page: str) -> tuple[list[dict], str]:
+    """(rows, problem). A make with no cars renders no result table: ([], "")."""
+    import html as html_mod
+    for t in re.findall(r"<table[^>]*>(.*?)</table>", page, re.S):
+        trs = re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S)
+        if not trs:
+            continue
+        heads = [re.sub(r"[^a-z]", "", html_mod.unescape(re.sub(r"<[^>]+>", "", c)).lower())
+                 for c in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", trs[0], re.S)]
+        if "stocknumber" not in heads and "make" not in heads:
+            continue
+        if heads != _PICNSAVE_HEADS:
+            return [], f"table headers {heads} changed"
+        rows = []
+        for tr in trs[1:]:
+            cells = [re.sub(r"\s+", " ", html_mod.unescape(re.sub(r"<[^>]+>", "", c))).strip()
+                     for c in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S)]
+            if len(cells) == len(heads):
+                rows.append(dict(zip(heads, cells)))
+        return rows, ""
+    return [], ""
+
+
+def fetch_picnsave_inventory() -> list[dict]:
+    """Pic N Save (Stoney Creek ON): one POST per make of the yard's own form."""
+    label = "Pic N Save"
+    hdrs = {**YARDSCOUT_HEADERS, "Accept": "text/html"}
+    session = requests.Session()
+    try:
+        r = session.get(PICNSAVE_FORM_URL, headers=hdrs, timeout=60)
+        r.raise_for_status()
+    except Exception as e:
+        print(f"  [{label}] search page fetch failed: {e}", file=sys.stderr)
+        return []
+    makes = _picnsave_makes(r.text)
+    if len(makes) < 20:
+        print(f"  [{label}] search form has {len(makes)} makes — site layout changed? "
+              f"skipping the yard", file=sys.stderr)
+        return []
+    out: list[dict] = []
+    seen: set[str] = set()
+    n_other_city = 0
+    for mk in makes:
+        time.sleep(PICNSAVE_DELAY_SEC)
+        try:
+            rr = session.post(PICNSAVE_POST_URL, data={"caryear": "", "make": mk, "model": ""},
+                              headers=hdrs, timeout=60)
+            rr.raise_for_status()
+        except Exception as e:
+            print(f"  [{label}] {mk}: {e} — skipping the yard this scan (no partial lot)",
+                  file=sys.stderr)
+            return []
+        rows, problem = _picnsave_parse(rr.text)
+        if problem:
+            print(f"  [{label}] {mk}: {problem} — skipping the yard this scan", file=sys.stderr)
+            return []
+        if rows and any(x["make"].upper() != mk.upper() for x in rows):
+            print(f"  [{label}] {mk}: results for another make — form semantics changed? "
+                  f"skipping the yard", file=sys.stderr)
+            return []
+        for x in rows:
+            stock = x["stocknumber"].strip()
+            if not (x["year"].isdigit() and len(x["year"]) == 4) or not stock or not x["model"]:
+                continue
+            if x["city"].strip().upper() != "STONEY CREEK":
+                n_other_city += 1   # never guess which yard an unknown city is
+                continue
+            vid = f"picnsave-{stock.lower()}"
+            if vid in seen:
+                continue
+            seen.add(vid)
+            out.append({
+                "id": vid, "vin": "", "year": int(x["year"]),
+                "make": _utpap_format_label(x["make"]), "model": _utpap_format_label(x["model"]),
+                "row": x["row"].strip(), "dateAdded": "", "_color": "",
+                "_location": PICNSAVE_YARD["name"], "_city": PICNSAVE_YARD["city"],
+                "_state": PICNSAVE_YARD["state"], "_lat": PICNSAVE_YARD["lat"],
+                "_lng": PICNSAVE_YARD["lng"], "_source": "picnsave",
+            })
+    if n_other_city:
+        print(f"  [{label}] skipped {n_other_city} rows from another city", file=sys.stderr)
+    if len(out) < PICNSAVE_MIN_ROWS:
+        print(f"  [{label}] only {len(out)} cars — skipping the yard this scan rather than "
+              f"publishing a partial lot", file=sys.stderr)
+        return []
+    print(f"  [{label}] {len(out)} vehicles ({len(makes)} makes)", file=sys.stderr)
+    return out
+
+
+# S&W Auto Parts U-Pull, U-Save (sandwauto.com), 1826 Lithonia Industrial
+# Blvd, Lithonia GA — reader built 2026-12-14, SWITCHED OFF (SANDW_READER_
+# ENABLED) until S&W or the owner says yes. Why off: S&W's Terms of Use
+# (effective 2026-09-12) say "S&W content and branding may not be copied or
+# used to impersonate S&W". That most likely targets impersonation, but it
+# limits use, so the rule of ops/yard-outreach-drafts.md section G applies
+# (ask first; nothing is read for the app until a yes). S&W publishes no
+# email address (phones and text only), so no email was sent.
+# The site's own U-Pull search reads its JSON endpoint /api/inventory/vehicles:
+# {status, lastSyncedAt, vehicles: [stockNumber, year, make, model, color,
+# vin, location "Row N", arrivalDate ISO, imageUrl]}, fed from the yard's
+# daily CRUSH report. 2026-11-29: status "stale" (synced 11-02). 2026-12-14:
+# status "current", synced 2026-12-13, 644 cars, every one with a stock
+# number, a 17-character VIN and a row; 237 set out in December. The reader
+# publishes nothing unless status is "current" (S&W's own freshness flag).
+# imageUrl is null on every car (no photos). robots.txt: allow all. The
+# full-service lot (6770 Chapman Rd) is a separate parts search and is not
+# read. Pin: Census geocoder exact match for the U-Pull lot's address.
+# One GET a scan when switched on.
+SANDW_READER_ENABLED = False
+SANDW_URL = "https://www.sandwauto.com/api/inventory/vehicles"
+SANDW_MIN_ROWS = 150
+SANDW_YARD = {"name": "S&W U-Pull, U-Save - Lithonia", "city": "Lithonia",
+              "state": "GA", "lat": 33.7345, "lng": -84.1157}
+
+
+def _sandw_vehicles(doc: dict) -> tuple[list[dict], str]:
+    """(vehicles, problem) from the endpoint's JSON."""
+    if not isinstance(doc, dict) or not isinstance(doc.get("vehicles"), list):
+        return [], "no vehicles list in the response"
+    if doc.get("status") != "current":
+        return [], (f"S&W's own sync status is {doc.get('status')!r} "
+                    f"(last synced {doc.get('lastSyncedAt')})")
+    out: list[dict] = []
+    seen: set[str] = set()
+    for x in doc["vehicles"]:
+        if not isinstance(x, dict):
+            continue
+        stock = str(x.get("stockNumber") or "").strip()
+        make_s, model_s = str(x.get("make") or "").strip(), str(x.get("model") or "").strip()
+        try:
+            year_i = int(x.get("year"))
+        except (TypeError, ValueError):
+            continue
+        if not stock or not make_s or not model_s or not 1900 < year_i < 2100:
+            continue
+        vid = f"sandw-{stock.lower()}"
+        if vid in seen:
+            continue
+        seen.add(vid)
+        vin = str(x.get("vin") or "").strip().upper()
+        dm = re.match(r"(\d{4}-\d{2}-\d{2})", str(x.get("arrivalDate") or ""))
+        row = re.sub(r"(?i)^row\s*", "", str(x.get("location") or "")).strip()
+        out.append({
+            "id": vid,
+            "vin": vin if len(vin) == 17 else "",
+            "year": year_i,
+            "make": _utpap_format_label(make_s),
+            "model": _utpap_format_label(model_s),
+            "row": row,
+            "dateAdded": _sanitize_date_added(dm.group(1)) if dm else "",
+            "_color": str(x.get("color") or "").strip().title(),
+            "_location": SANDW_YARD["name"],
+            "_city": SANDW_YARD["city"],
+            "_state": SANDW_YARD["state"],
+            "_lat": SANDW_YARD["lat"],
+            "_lng": SANDW_YARD["lng"],
+            "_source": "sandw",
+        })
+    return out, ""
+
+
+def fetch_sandw_inventory() -> list[dict]:
+    """S&W U-Pull, U-Save (Lithonia GA): one JSON GET. Switched off by
+    SANDW_READER_ENABLED (see the note above it): while off, nothing is sent."""
+    label = "S&W U-Pull, U-Save"
+    if not SANDW_READER_ENABLED:
+        print(f"  [{label}] reader is switched off (SANDW_READER_ENABLED): waiting for a yes "
+              f"from the yard or the owner; no request sent", file=sys.stderr)
+        return []
+    try:
+        r = requests.get(SANDW_URL, headers={**YARDSCOUT_HEADERS, "Accept": "application/json"},
+                         timeout=60)
+        r.raise_for_status()
+        doc = r.json()
+    except Exception as e:
+        print(f"  [{label}] inventory fetch failed: {e}", file=sys.stderr)
+        return []
+    vehicles, problem = _sandw_vehicles(doc)
+    if problem:
+        print(f"  [{label}] {problem} — skipping the yard this scan", file=sys.stderr)
+        return []
+    if len(vehicles) < SANDW_MIN_ROWS:
+        print(f"  [{label}] only {len(vehicles)} cars — skipping the yard this scan rather "
+              f"than publishing a partial lot", file=sys.stderr)
+        return []
+    print(f"  [{label}] {len(vehicles)} vehicles", file=sys.stderr)
+    return vehicles
+
+
 # Chains the scan EXPECTS to return vehicles (source tag -> display name).
 # After the U-Pull-R plugin upgrade silently zeroed all MN/OH coverage for 4
 # days (2026-10-13 → 10-17), any onboarded chain coming back empty now prints
@@ -27085,6 +27502,11 @@ INDEPENDENT_EXPECTED_SOURCES.update({"wangelins": "Wangelin's Auto (Davenport IA
 INDEPENDENT_EXPECTED_SOURCES.update({
     "pullandsave": "Pull & Save Auto Parts (Spokane Valley + Mead WA)",
     "recycauto": "Recyc-Auto (Napierville QC)",
+})
+# 2026-12-14 (yards/breadth-1214) single-site readers.
+INDEPENDENT_EXPECTED_SOURCES.update({
+    "indianriver": "Indian River U-Pull-It (Vero Beach FL)",
+    "picnsave": "Pic N Save (Stoney Creek ON)",
 })
 INDEPENDENT_EXPECTED_SOURCES.update(
     {src: c["label"] for src, c in AUTOLISTING_SITES.items()})
@@ -27181,6 +27603,10 @@ INDEPENDENT_FETCHERS: list = [
     ("Meeks Pic-N-Pull", fetch_meeks_inventory),                    # Martinsville VA, 1 GET
     ("Midwest Pull N Save", fetch_midwestpullnsave_inventory),      # Tulsa OK, 1 GET
     ("Wangelin's Auto", fetch_wangelins_inventory),                 # Davenport IA, 1 GET + 1 POST
+    # 2026-12-14 (yards/breadth-1214), one entry per host.
+    ("Indian River U-Pull-It", fetch_indianriver_inventory),        # Vero Beach FL, 3 GETs at 2 s
+    ("All-N-1 Auto Parts", fetch_alln1_inventory),                  # Kansas City MO, 3 GETs at 3 s
+    ("Pic N Save", fetch_picnsave_inventory),                       # Stoney Creek ON, 1 GET + 76 POSTs at 3 s
 ]
 
 
