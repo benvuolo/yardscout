@@ -27297,6 +27297,14 @@ def _picnsave_makes(page: str) -> list[str]:
             if v.strip()]
 
 
+def _picnsave_make_matches(searched: str, row_make: str) -> bool:
+    """True when the searched make is the row's make or a whole word of it
+    ("Rover" in "LAND ROVER"); "Kia" never matches "NIKIA"."""
+    s = re.sub(r"\s+", " ", searched).strip().upper()
+    r = re.sub(r"\s+", " ", row_make).strip().upper()
+    return bool(s) and (r == s or re.search(r"(?<![A-Z0-9])" + re.escape(s) + r"(?![A-Z0-9])", r) is not None)
+
+
 def _picnsave_parse(page: str) -> tuple[list[dict], str]:
     """(rows, problem). A make with no cars renders no result table: ([], "")."""
     import html as html_mod
@@ -27353,7 +27361,13 @@ def fetch_picnsave_inventory() -> list[dict]:
         if problem:
             print(f"  [{label}] {mk}: {problem} — skipping the yard this scan", file=sys.stderr)
             return []
-        if rows and any(x["make"].upper() != mk.upper() for x in rows):
+        # The site matches the make as a substring: searching "Rover" also
+        # returns the LAND ROVER rows (2026-12-14, the first scan published 0
+        # cars because this guard refused them). A row is accepted when the
+        # searched make is a whole word of its make; any other make still
+        # stops the yard. Repeats (LAND ROVER under both searches) are dropped
+        # by the stock-number dedupe below.
+        if rows and any(not _picnsave_make_matches(mk, x["make"]) for x in rows):
             print(f"  [{label}] {mk}: results for another make — form semantics changed? "
                   f"skipping the yard", file=sys.stderr)
             return []

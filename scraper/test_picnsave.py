@@ -99,6 +99,21 @@ try:
     state["override"] = {"Honda": RESULTS["Honda"].replace("STONEY CREEK", "HAMILTON EAST", 1)}
     rows2 = js.fetch_picnsave_inventory()
     check("a row from another city is skipped", len(rows2) == 4, len(rows2))
+    # The site matches makes as substrings: "Rover" also returns LAND ROVER
+    # (first scan 2026-12-14 published 0 cars over this). Accepted, and the
+    # same cars under "Land Rover" are counted once (stock-number dedupe).
+    lr = (RESULTS["Honda"].replace("HONDA", "LAND ROVER")
+          .replace("STK032410", "STK033284").replace("STK033137", "STK033248"))
+    state["override"] = {"Rover": lr, "Land Rover": lr}
+    rows3 = js.fetch_picnsave_inventory()
+    lr_ids = [r["id"] for r in rows3 if r["make"].upper() == "LAND ROVER"]
+    check("'Rover' answering with LAND ROVER rows is accepted, each car once",
+          len(rows3) == 7 and len(lr_ids) == 2 and len(set(lr_ids)) == 2, (len(rows3), lr_ids))
+    check("whole-word make match only",
+          js._picnsave_make_matches("Rover", "LAND ROVER") and js._picnsave_make_matches("Ford", "FORD")
+          and js._picnsave_make_matches("Land Rover", "LAND  ROVER")
+          and not js._picnsave_make_matches("Kia", "NIKIA") and not js._picnsave_make_matches("Ford", "LINCOLN")
+          and not js._picnsave_make_matches("", "FORD"))
     # A make answering with another make's cars -> nothing published.
     state["override"] = {"Acura": RESULTS["Ford"]}
     check("a make answering for another make -> no cars", js.fetch_picnsave_inventory() == [])
