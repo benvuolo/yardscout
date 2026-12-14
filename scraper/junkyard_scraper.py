@@ -21325,6 +21325,9 @@ def refresh_nvpap_pricing_file() -> Path:
 #              keep undated cards with dateAdded "" — never an invented date.
 #   headers    request headers. New tenants send YARDSCOUT_HEADERS (honest
 #              YardScout UA); Pick-A-Part VA keeps the scan's legacy HEADERS.
+#   skip_rows  (2026-12-14, All-N-1 only) card Row values that are not
+#              donor cars on the lot (the yard's own vans, cars held for
+#              rebuilders); those cards are left out and counted in the log.
 #   cffi_fallback  Pick-A-Part VA ONLY (pre-existing behaviour, untouched by
 #              the generalization): curl_cffi fallback when the plain fetch is
 #              challenged. New tenants must not set it — a tenant that blocks
@@ -21470,6 +21473,36 @@ IIS_UPULL_SITES: dict[str, dict] = {
                            "lat": 43.6886, "lng": -96.6224},
         },
     },
+    # All-N-1 Auto Parts (alln1kc.com), 2408 Blue Ridge Blvd, Kansas City MO —
+    # 2026-12-14. "Kansas City's largest U-Pull yard" (home page), open 7
+    # days. Same plugin (the home page runs the plugin's iis_latest_arrivals
+    # shortcode; deck at /inventory/ANY/ANY/?k=1). Read 2026-12-14 under the
+    # scanner's own name, 3 s apart: 3 pages of 500 + 500 + 136 = 1,136 cards,
+    # 1,136 distinct stock numbers, all Location "All-N-1 Auto", 1,124 with a
+    # 17-character VIN, Set Date on every card (2026-09..12-11 for most; 94
+    # in December). Rows as the yard gives them, including HOLD (22, mostly
+    # set 12-10/11: just in). Left out (skip_rows): YARD VAN (3, the yard's
+    # own vans, one set in 2021) and REBUILDER (6, held for rebuilders, not
+    # the pull lot). Photos: 855 cards carry
+    # the yard's own photo on URG's CloudFront (code umo42; photo source
+    # "alln1"). robots.txt: "User-agent: * / Disallow:" (allow all); no
+    # terms page in the sitemap. Pin: Census geocoder exact match for 2408
+    # Blue Ridge Blvd, Kansas City MO 64129.
+    "alln1": {
+        "label": "All-N-1 Auto Parts (Kansas City MO)",
+        "page_url": "https://alln1kc.com/inventory/ANY/ANY/?k=1{urg_q}&pagenum={n}",
+        "urg_ids": [None],
+        "page_size": None,
+        "max_pages": 20,
+        "delay": 3.0,
+        "inventory_url": "https://alln1kc.com/inventory/ANY/ANY/?k=1",
+        "skip_rows": ("YARD VAN", "REBUILDER"),
+        "yards": {
+            "All-N-1 Auto": {"code": "kansascity", "name": "All-N-1 Auto Parts - Kansas City",
+                             "city": "Kansas City", "state": "MO",
+                             "lat": 39.0793, "lng": -94.4710},
+        },
+    },
     # NOT HERE: Grandpa John's (WI25) is live via ARIO_CHAINS['grandpajohns'].
 }
 # Set Date is OPTIONAL (go2upullit cards have none): group 7 is the whole
@@ -21562,6 +21595,8 @@ def fetch_iis_upull_site(source: str) -> list[dict]:
     id_fmt = site.get("id_fmt") or "{source}-{code}-{stock}"
     all_vehicles: list[dict] = []
     unknown_locs: set[str] = set()
+    skip_rows = {r.upper() for r in site.get("skip_rows") or ()}
+    n_skipped_rows = 0
     n_requests = 0
     for urg in site.get("urg_ids") or [None]:
         urg_q = f"&id={urg}" if urg else ""
@@ -21605,6 +21640,9 @@ def fetch_iis_upull_site(source: str) -> list[dict]:
                 if stock not in seen_stocks:
                     seen_stocks.add(stock)
                     new_stocks += 1
+                if row_s.strip().upper() in skip_rows:
+                    n_skipped_rows += 1
+                    continue
                 loc = html_mod.unescape(loc_s).strip()
                 yard = site["yards"].get(loc)
                 if yard is None:
@@ -21645,6 +21683,9 @@ def fetch_iis_upull_site(source: str) -> list[dict]:
     if unknown_locs:
         print(f"  [{label}] skipped cards from unmapped location(s): "
               f"{sorted(unknown_locs)}", file=sys.stderr)
+    if n_skipped_rows:
+        print(f"  [{label}] left out {n_skipped_rows} cards in rows {sorted(skip_rows)} "
+              f"(not donor cars on the lot)", file=sys.stderr)
     seen: set[str] = set()
     unique = [v for v in all_vehicles if not (v["id"] in seen or seen.add(v["id"]))]
     if not unique and site.get("snapshot"):
@@ -21678,6 +21719,11 @@ def fetch_midwayupull_inventory() -> list[dict]:
 def fetch_ewepullet_inventory() -> list[dict]:
     """Ewe Pullet (Garretson SD) via iis-pro-upull (2026-11-29)."""
     return fetch_iis_upull_site("ewepullet")
+
+
+def fetch_alln1_inventory() -> list[dict]:
+    """All-N-1 Auto Parts (Kansas City MO) via iis-pro-upull (2026-12-14)."""
+    return fetch_iis_upull_site("alln1")
 
 
 # Go Pull-It (gopullit.com) — 4 yards: Jacksonville FL, Atlanta East
@@ -27329,6 +27375,7 @@ INDEPENDENT_FETCHERS: list = [
     ("Wangelin's Auto", fetch_wangelins_inventory),                 # Davenport IA, 1 GET + 1 POST
     # 2026-12-14 (yards/breadth-1214), one entry per host.
     ("Indian River U-Pull-It", fetch_indianriver_inventory),        # Vero Beach FL, 3 GETs at 2 s
+    ("All-N-1 Auto Parts", fetch_alln1_inventory),                  # Kansas City MO, 3 GETs at 3 s
 ]
 
 

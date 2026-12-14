@@ -209,6 +209,7 @@ ENTRIES: list[tuple[str, str | None, str | None, str]] = [
     (r"^wangelin'?s auto", "Wangelin's Auto", None, "Davenport IA (yardconnect-pro)"),
     # --- 2026-12-14 breadth pass (branch yards/breadth-1214) ---
     (r"^indian river u-pull-it", "Indian River U-Pull-It", None, "Vero Beach FL (paged list)"),
+    (r"^all-n-1 auto parts", "All-N-1 Auto Parts", None, "Kansas City MO (iis-pro-upull deck)"),
 ]
 
 

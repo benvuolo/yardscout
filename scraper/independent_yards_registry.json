@@ -3809,6 +3809,36 @@
           "pin_basis": "Census geocoder exact address match (address from the yard's home page)"
         }
       ]
+    },
+    {
+      "name": "All-N-1 Auto Parts",
+      "status": "adapter-built",
+      "platform": "iis-pro-upull (URG-hosted WordPress plugin) - config-driven tenant IIS_UPULL_SITES['alln1'] (fetch_alln1_inventory, 2026-12-14)",
+      "website": "https://alln1kc.com",
+      "inventory_url": "https://alln1kc.com/inventory/ANY/ANY/?k=1",
+      "api": {
+        "endpoint": "https://alln1kc.com/inventory/ANY/ANY/?k=1&pagenum=N",
+        "method": "GET",
+        "auth": "none",
+        "format": "html card deck (Stock, Year, Make/Model, Vin, Location, Row, Set Date; photo on URG's CloudFront)",
+        "requests_per_scan": 3,
+        "notes": "ADAPTER BUILT 2026-12-14 (web search for self-service yards with online lists in MO/KS). 'Kansas City's largest U-Pull yard' (home page). Read 2026-12-14 under the scanner's own name, 3 s apart: 1,136 cards on 3 pages, distinct stock numbers, 1,124 with a 17-character VIN, Set Date on every card (94 in December, newest 12-11). 9 cards left out by the tenant's skip_rows: YARD VAN (3, the yard's own vans) and REBUILDER (6). HOLD rows (22, just in) are published with row HOLD as the yard shows them. Photos: 855 cards carry the yard's own photo on URG's CloudFront (photo source 'alln1', code umo42). Test: scraper/test_alln1.py, fixtures scraper/fixtures/alln1/."
+      },
+      "update_freshness": "newest Set Date 2026-12-11 (read 2026-12-14)",
+      "robots": "User-agent: * / Disallow: (allow all; read 2026-12-14)",
+      "tos_flags": "no terms page in the site's page sitemap, checked 2026-12-14",
+      "photos": "yes: the yard's own photo on 855 of 1,136 cards (URG CloudFront), credited, loaded from that URL",
+      "locations": [
+        {
+          "name": "All-N-1 Auto Parts - Kansas City",
+          "city": "Kansas City",
+          "state": "MO",
+          "lat": 39.0793,
+          "lng": -94.471,
+          "address": "2408 Blue Ridge Blvd, Kansas City, MO 64129",
+          "pin_basis": "Census geocoder exact address match (address from the yard's home page)"
+        }
+      ]
     }
   ]
 }

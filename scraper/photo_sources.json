@@ -155,6 +155,20 @@
       "note": "Midway U-Pull KS/MO. URG's CloudFront (URG hosts the yard's iis-pro-upull inventory plugin and its photos); 800x600 JPEG ~400 KB, the only size. On list cards since 2026-11-16 (lazy-loaded; see _doc).",
       "onCards": true
     },
+    "alln1": {
+      "enabled": true,
+      "label": "Photo: All-N-1 Auto Parts",
+      "host": "da8h1v3w8q6n5.cloudfront.net",
+      "patterns": [
+        {
+          "code": "^u(mo42)/([A-Za-z0-9]{1,20})/([A-Za-z0-9_-]{1,60})$",
+          "card": "https://da8h1v3w8q6n5.cloudfront.net/{1}/images/{2}/{3}.jpg",
+          "large": "https://da8h1v3w8q6n5.cloudfront.net/{1}/images/{2}/{3}.jpg"
+        }
+      ],
+      "note": "All-N-1 Auto Parts, Kansas City MO (added 2026-12-14). URG's CloudFront (URG hosts the yard's iis-pro-upull inventory plugin and its photos); the yard's own photo, never copied. No resize service (URG's CloudFront refused it on 2026-11-16).",
+      "onCards": true
+    },
     "byot": {
       "enabled": true,
       "label": "Photo: BYOT Auto Parts",
