@@ -141,6 +141,9 @@ function track() {} function pfSearchSignal() {} function pfCountSearch() {} fun
 function effectiveRadiusMi() { return 0; }
 function pfRenderEngineChips() {}
 function pfAskHtml() { return ''; }
+// The empty search's watch block (growth 2026-12-13, THE ALERT AT THE MOMENT OF
+// INTENT): its own-generation part only; the donor rows are intent_alert_e2e's.
+function pfNoneAskHtml(s) { return pfWatchHtml(s); }
 function vehicleDistanceMi(v) { return v._d ?? 10; }
 function extrasFor(v) { return __extras[String(v.id)] || null; }
 function canonicalMake(m) { return m; }

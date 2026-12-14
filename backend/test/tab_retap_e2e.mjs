@@ -126,7 +126,9 @@ try {
   // row stands in at an estimated height); what must hold is the car.
   check('back to Cars: returns to where it was left (scroll number within one row)', liveY > 1000 && Math.abs((await y()) - liveY) <= 60, `${await y()} vs ${liveY}`);
   const carAfter = await topCar();
-  check('back to Cars: the same car at the top, in the same place (the alert card is above it)', cardAbove && carBefore && carAfter && carBefore[0] === carAfter[0] && Math.abs(carBefore[1] - carAfter[1]) <= 2, JSON.stringify([cardAbove, carBefore, carAfter]));
+  // The feed alert card was removed 2026-12-13 (growth/intent-alert-1213):
+  // when no full-row card is above, the car must still come back in place.
+  check(`back to Cars: the same car at the top, in the same place${cardAbove ? ' (a full-row card is above it)' : ''}`, carBefore && carAfter && carBefore[0] === carAfter[0] && Math.abs(carBefore[1] - carAfter[1]) <= 2, JSON.stringify([cardAbove, carBefore, carAfter]));
   await page.click(tabSel('yards'));
   await page.waitForTimeout(300);
   check('back to Yards: returns to where it was left', yardsY > 400 && Math.abs((await y()) - yardsY) <= 2, `${await y()} vs ${yardsY}`);

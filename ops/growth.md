@@ -1956,3 +1956,42 @@ pushed, NOT merged (the text above is copied here from the branch). To merge:
 review, bump `docs/sw.js`, merge; the website gets it at once, the apps with
 the next release the owner ships. Rows for the daily email are under "For the
 hub" above (ops_monitor.js is the hub's file). Suggested two-week read: 12-27.
+
+### Merged (hub, 2026-12-14 ~00:20 UTC)
+
+- **Review fix before merge** (commit c33fb07 on the branch): in an empty
+  part search, each "other donor model" row now says how sure the fit is,
+  as the result rows' tier chips do: "Verified fit", or "Likely fit —
+  check the part number" (`.intent-tier`). The specs a search collects for
+  engine-family donors are Likely (the list shows those as "Same engine —
+  part may differ"), so an unlabelled row read as a confirmed donor (rule 3
+  spirit). `intent_alert_e2e` now renders a Verified and a Likely row and
+  checks both labels: 52/0.
+- **Merged** into main with `docs/sw.js` `jh-v236` → `jh-v237`. The website
+  gets it on the Pages deploy; the apps with the next release the owner
+  ships (rule 1).
+- **Hub rows done** (ops_monitor.js and scorecard.js, commit 1898164):
+  - daily email funnel: "None near: offered" / "None near: tapped" per
+    platform (every place summed), a note with the 7 days per place
+    (search box, link, empty list, part search), and "Rating: after an
+    alert" / "Rating: 3rd day of use" (dash on the web);
+  - weekly scorecard, item 2: "watch offered where none was near: shown S
+    → tapped U (shown/tapped per place)". The alert card's line prints only
+    while an older build still counts it, labelled "removed Dec 14".
+  - Tests: new `ops_intent_rows_unit` (18 checks), `scorecard_unit`
+    extended, all 40 backend unit files exit 0.
+- **Tests the hub ran on the branch (around midnight UTC, 12-13/14):** all 39 unit
+  files exit 0; `ui_no_truncation` on parts-intent-donors, car-search-intent,
+  car-search-note, car-search, empty, part-finder-likely: 144 checks, ALL
+  PASS; `funnel_events_e2e` ALL PASS; `intent_alert_e2e` 52/0;
+  `cars_feed_e2e` 135/1. The one failure ("New: only cars set out today or
+  yesterday", n = 0) failed the same way on main without the branch
+  (143/1): no car within 50 mi of the test zip was set out after 12-09
+  because Pick-n-Pull's feed has been frozen since 12-10, and the clock had
+  passed midnight UTC. The check now counts the data's fresh cars first
+  and expects an empty "New" when there are none.
+- **On the merged tree:** all 40 backend unit files exit 0; `cars_feed_e2e`
+  136/0 (the "New" check printed its note: no fresh car in range);
+  `intent_alert_e2e` 52/0.
+- Two-week read stays 12-27: `search-none-used / shown` against the old
+  card's 0 of 63.

@@ -3770,17 +3770,24 @@ select { white-space: normal; height: auto; }
 .since-line b { font-family: var(--font-mono); }
 .since-line .btn { flex: 0 1 auto; }
 .since-line.on { border-color: var(--border-dark); background: var(--surface); }
-/* One alert card in the feed (2026-11-16): a quiet full-row line among the
-   tiles for someone with no alert set. Same family as the since-line. */
-.alert-card {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3);
-  padding: var(--s3) var(--s3) var(--s3) var(--s4); border: 1px solid var(--border); border-left: 3px solid var(--accent);
-  border-radius: var(--r-sm); background: var(--accent-soft);
-}
-.alert-card > .ico { flex: none; color: var(--accent); }
-.alert-card p { flex: 1 1 14em; min-width: 0; margin: 0; font-size: var(--t-sm); line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
-.alert-card .btn { flex: 0 1 auto; min-height: var(--tap); }
-.alert-card-x { flex: none; min-width: var(--tap); min-height: var(--tap); border: 0; background: none; color: var(--text); font-size: 1.375rem; line-height: 1; cursor: pointer; border-radius: var(--r-sm); }
+/* The alert at the moment of intent (2026-12-13): a car searched for, linked
+   to or needed for a part, with none in range. One row per car, a Watch
+   button each; wraps, never scrolls sideways. */
+.intent-ask { display: block; }
+.cs-intent { padding: 0.65rem 0.8rem; }
+.intent-line { margin: 0 0 var(--s2); font-size: 0.8125rem; line-height: 1.5; color: var(--text); overflow-wrap: anywhere; }
+.intent-dropped { color: var(--text-dim); }
+.intent-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); padding: var(--s1) 0; font-size: 0.8125rem; }
+.intent-car { flex: 1 1 10em; min-width: 0; overflow-wrap: anywhere; }
+/* How sure the donor fit is, under the car (as the result rows' tier chips). */
+.intent-tier { display: block; margin-top: 2px; font-size: var(--t-xs); line-height: 1.35; color: var(--text-dim); }
+.intent-tier.is-verified { color: var(--text); font-weight: 700; }
+.intent-row .btn, .intent-link .btn { flex: none; min-height: var(--tap); }
+.intent-watching { flex: none; display: inline-flex; align-items: center; gap: 0.3em; color: var(--text-dim); font-size: 0.8125rem; }
+.intent-link .btn { margin-left: var(--s2); vertical-align: middle; }
+.pf-donor-ask { margin-top: var(--s3); padding: var(--s4); border: 1px dashed var(--border-dark); border-radius: var(--r); }
+.pf-donor-ask .intent-line { color: var(--text-dim); font-size: var(--t-sm); }
+.intent-more { margin: var(--s2) 0 0; font-size: var(--t-sm); color: var(--text-dim); }
 /* The app card (2026-11-30): phone browsers, after the second row of tiles.
    The alert card's family, petrol all round so it reads as the next step;
    the ✕ in the top-right corner, the button on its own line when narrow. */

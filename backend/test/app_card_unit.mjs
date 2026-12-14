@@ -106,7 +106,7 @@ const mem = () => { const s = {}; return { s, getItem: (k) => (k in s ? s[k] : n
   check('wiring: the platform is the phone test, off in the shells', /^let _appCardPlatform = IS_NATIVE \? null : appCardPlatform\(navigator\.userAgent\);$/m.test(src));
   check('wiring: the banner shares the clock (held while quiet; its ✕ starts it)',
     /if \(!forced && appCardQuietNow\(\)\) return;/.test(src) && /localStorage\.setItem\('ys_app_promo', '1'\);\n\s+el\.style\.display = 'none';\n\s+appCardNotNow\(\);/.test(src));
-  check('wiring: placed by renderLive after the alert card', /feedPlaceAlertCard\(\);\n\s+feedPlaceAppCard\(\);/.test(src));
+  check('wiring: placed by renderLive after the watch strip (the feed alert card went 2026-12-13)', /feedPlaceStrip\(\);[^\n]*\n\s+feedPlaceAppCard\(\);/.test(src));
   check('wiring: copy says no "first", "only" or "largest"', !/\b(first|only|largest)\b/i.test((fn('appCardHtml') || '').replace(/<[^>]+>/g, ' ')));
 }
 

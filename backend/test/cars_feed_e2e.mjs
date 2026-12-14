@@ -440,10 +440,16 @@ try {
     await page.waitForTimeout(300);
     ok(await page.evaluate(() => !document.getElementById('live-filter-make').value && !selectedModels.size && document.querySelector('#feed-chips [data-chip="all"]').getAttribute('aria-pressed') === 'true'), 'tapping the chosen make clears it (All is on again)');
     // New = set out today or yesterday; This week = liveWeekOnly; All resets.
+    // How many cars in range the data says were set out since yesterday,
+    // before the chip: 0 when the nearby yards' lists are stale (hub
+    // 2026-12-14: Pick-n-Pull's feed froze 12-10, so nothing near 95112 was
+    // newer than 12-09 and "New" was rightly empty). Then New must be empty.
+    const fresh = await page.evaluate(() => { const y = new Date(); y.setHours(0, 0, 0, 0); y.setDate(y.getDate() - 1); return getFilteredLive().filter(v => parseYardDate(v.dateAdded) >= y).length; });
     await page.click('#feed-chips [data-chip="new"]');
     await page.waitForTimeout(300);
     const nw = await page.evaluate(() => { const l = getFilteredLive(); const y = new Date(); y.setHours(0, 0, 0, 0); y.setDate(y.getDate() - 1); return { n: l.length, bad: l.filter(v => !(parseYardDate(v.dateAdded) >= y)).length, on: liveNewOnly }; });
-    ok(nw.on && nw.n > 0 && nw.bad === 0, 'New: only cars set out today or yesterday', nw);
+    if (!fresh) console.log('  note: no car in range set out today or yesterday in this data; New is checked to be empty');
+    ok(nw.on && (fresh ? nw.n > 0 : nw.n === 0) && nw.bad === 0, 'New: only cars set out today or yesterday', { ...nw, fresh });
     await page.click('#feed-chips [data-chip="week"]');
     await page.waitForTimeout(300);
     ok(await page.evaluate(() => liveWeekOnly && !liveNewOnly && getFilteredLive().every(v => isNew(v.dateAdded))), 'This week: the existing liveWeekOnly mode (and New off)');
@@ -768,66 +774,17 @@ try {
     await Z.ctx.close();
   }
 
-  console.log('12. One alert card in the feed');
+  console.log('12. The feed alert card is gone (2026-12-13: 0 taps in 63 views; the offer moved to the moments of intent, intent_alert_e2e.mjs)');
   {
-    // Phone, no watch: after the first dozen cars (six rows of two).
-    const C = await open({ w: 390, h: 844 });
-    const c = await C.page.evaluate(() => {
-      const g = document.getElementById('live-grid'), card = document.getElementById('alert-card');
-      const kids = [...g.children], tiles = [...g.querySelectorAll(':scope > .car-tile')];
-      return { n: g.querySelectorAll('.alert-card').length, after: card ? tiles.indexOf(card.previousElementSibling) : -2, full: card ? getComputedStyle(card).gridColumnStart + '/' + getComputedStyle(card).gridColumnEnd : '',
-        text: card ? card.querySelector('p').textContent.replace(/\s+/g, ' ').trim() : '', btn: card ? card.querySelector('.alert-card-go').textContent.trim() : '',
-        pro: card ? card.querySelectorAll('.pro-box, .pro-badge').length : -1, firstScreen: card ? card.getBoundingClientRect().top < innerHeight : null, kids: kids.length };
-    });
-    ok(c.n === 1 && c.after === 11, 'phone: one card, after the twelfth tile (six whole rows)', c);
-    ok(c.text === 'Hunting one car? Tell us which and we\u2019ll watch every yard near you for it.' && c.btn === 'Set an alert', 'website wording: what a watch does here, and one button', c);
-    ok(c.pro === 0 && c.firstScreen === false, 'no Pro prompt in it, and it is not on the first screen', c);
-    ok(!(await tracked(C.page)).includes('alert-card-shown'), 'not counted while it is still below the screen');
-    await C.page.evaluate(() => document.getElementById('alert-card').scrollIntoView({ block: 'center' }));
-    await C.page.waitForTimeout(500);
-    ok((await tracked(C.page)).filter((e) => e === 'alert-card-shown').length === 1, 'counted once when it comes into view');
-    await C.page.evaluate(() => renderLive());
-    await C.page.waitForTimeout(300);
-    ok(await C.page.evaluate(() => document.querySelectorAll('#live-grid .alert-card').length === 1) && (await tracked(C.page)).filter((e) => e === 'alert-card-shown').length === 1, 'a re-render keeps one card and does not count it again');
-    // A make picked: the watch strip speaks there, the card steps aside.
-    await C.page.evaluate(() => { const m = document.getElementById('live-filter-make'); m.value = 'Toyota'; m.dispatchEvent(new Event('change', { bubbles: true })); });
-    await C.page.waitForTimeout(400);
-    ok(await C.page.evaluate(() => !document.getElementById('alert-card') && !!document.querySelector('#live-grid .watch-strip')), 'with a make picked: no card (the watch strip is there)');
-    await C.page.evaluate(() => { const m = document.getElementById('live-filter-make'); m.value = ''; m.dispatchEvent(new Event('change', { bubbles: true })); });
-    await C.page.waitForTimeout(400);
-    // The button: the Alerts tab, the make field in view and focused.
-    await C.page.evaluate(() => document.getElementById('alert-card').scrollIntoView({ block: 'center' }));
-    await C.page.click('#alert-card .alert-card-go');
-    await C.page.waitForTimeout(400);
-    const g = await C.page.evaluate(() => { const mk = document.getElementById('alert-make'), r = mk.getBoundingClientRect(); return { tab: document.getElementById('tab-alerts').classList.contains('active'), focus: document.activeElement === mk, inView: r.top >= 0 && r.bottom <= innerHeight }; });
-    ok(g.tab && g.focus && g.inView && (await tracked(C.page)).includes('alert-card'), 'Set an alert: the Alerts tab with the Make field in view and focused, counted', g);
-    await C.ctx.close();
-
-    // Dismissed: gone, and gone on the next visit.
-    const D = await open({ w: 390, h: 844 });
-    await D.page.evaluate(() => document.getElementById('alert-card').scrollIntoView({ block: 'center' }));
-    await D.page.click('#alert-card .alert-card-x');
-    ok(await D.page.evaluate(() => !document.getElementById('alert-card') && localStorage.getItem('ys_alert_card_x') === '1') && (await tracked(D.page)).includes('alert-card-x'), 'the x removes it, remembers that, and is counted');
-    await D.page.evaluate(() => renderLive());
-    ok(await D.page.evaluate(() => !document.getElementById('alert-card')), 'a re-render does not bring it back');
-    await D.page.reload({ waitUntil: 'domcontentloaded' });
-    await D.page.waitForFunction(() => typeof liveComplete !== 'undefined' && liveComplete, null, { timeout: 180000 });
-    await D.page.waitForTimeout(500);
-    ok(await D.page.evaluate(() => !document.getElementById('alert-card') && document.querySelectorAll('#live-grid > .car-tile').length > 12), 'nor does the next load');
-    await D.ctx.close();
-
-    // Someone with a watch never sees it; desktop places it after whole rows; the app says "push".
-    const W = await open({ w: 390, h: 844, storage: { [WL]: JSON.stringify([{ make: 'Honda', model: 'Civic', yrMin: null, yrMax: null, matchOnly: true, radiusMi: 100, lat: 37.35, lng: -121.89, addedAt: '2026-10-02T10:00:00.000Z~abc123' }]) } });
-    ok(await W.page.evaluate(() => !document.getElementById('alert-card')), 'with a watch saved: no card');
-    await W.ctx.close();
-    const K = await open({ w: 1280, h: 900 });
-    const k = await K.page.evaluate(() => { const g = document.getElementById('live-grid'), card = document.getElementById('alert-card'); const cols = getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length; return { cols, after: card ? [...g.querySelectorAll(':scope > .car-tile')].indexOf(card.previousElementSibling) + 1 : -1 }; });
-    ok(k.cols === 5 && k.after === 15, 'desktop (five columns): after three whole rows', k);
-    await K.ctx.close();
-    const N = await open({ w: 390, h: 844, native: 'ios' });
-    const nt = await N.page.evaluate(() => { const c = document.getElementById('alert-card'); return c ? c.querySelector('p').textContent.replace(/\s+/g, ' ').trim() : ''; });
-    ok(nt === 'Hunting one car? Tell us which and we\u2019ll send a push when one lands near you.', 'the apps: the card says a push', nt);
-    await N.ctx.close();
+    for (const [w, h, native] of [[390, 844, null], [1280, 900, null], [390, 844, 'ios']]) {
+      const C = await open({ w, h, native });
+      await C.page.evaluate(() => window.scrollTo(0, 4000));
+      await C.page.waitForTimeout(400);
+      const g = await C.page.evaluate(() => ({ card: document.querySelectorAll('#live-grid .alert-card, #alert-card').length, tiles: document.querySelectorAll('#live-grid > .car-tile').length }));
+      ok(g.card === 0 && g.tiles > 12, `${w}x${h}${native ? ' ' + native : ''}: no alert card among the tiles, nothing picked, no watch`, g);
+      ok(!(await tracked(C.page)).some((e) => e.startsWith('alert-card')), '…and no alert-card counter');
+      await C.ctx.close();
+    }
   }
 } finally {
   await browser.close();
