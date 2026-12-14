@@ -158,7 +158,7 @@ Not tested with any crawler's user agent (rule 2).
   `junkyards.json` (Yards workstream) would make that exact.
 - robots.txt does not mention `/llms.txt` (no standard for it); nothing to do.
 
-### Merged (hub, 2026-12-14 ~01:20 UTC)
+### Merged (hub, 2026-12-14 ~01:05 UTC)
 
 - **Review fix before merge:** `/llms.txt` said "26 chain names" and
   "Chains, by tracked yards", but a shared name prefix is not proof of one

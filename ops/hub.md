@@ -5159,3 +5159,30 @@ the owner's next "ship".
 - **SEO session** (seo/answer-pages-1213, 5 commits, base 2a3f50d9b): still
   rerunning browser suites at 00:10Z. It touches app.js (the LKQ yard
   search), so it rebases on 956c460a5 before its merge.
+
+## 2026-12-14 ~01:05 UTC hub: SEO's answer pages, llms.txt and the LKQ name merged
+
+- **Merged** seo/answer-pages-1213 (merge 4c2c56db1, `jh-v238`):
+  `/landed/<make>/<model>/<state>` pages (a model in one state: on the lots
+  now and set out this week, by yard; a state gets a page at 25+ on its lots
+  or 5+ set out that week); `/llms.txt` written from the data files; the 60
+  Pick Your Part yards (all read from LKQ's pyp.com) named "LKQ Pick Your
+  Part <town>" on yard and price pages; the Yards search matches "lkq", full
+  state names and words in any order. Web at once; the app's Yards search
+  with the next release the owner ships (rule 1).
+- **Review fix in the merge:** llms.txt called every name shared by 2+ yards
+  a chain; "U-Pull-It Auto Parts" is two unrelated businesses (Washington;
+  Memphis TN). It now says "shared yard names" and that a shared name is not
+  always one company.
+- **Dry run of the new writer** on the 12-14 00:20Z payload: 2,888 state
+  pages in 37 states; `docs/data/landed` 1.82 → 2.59 MB. The pages appear
+  after the first scan with the new code (about 03:20Z); until then they
+  are 404 noindex and nothing links to them.
+- **Tests (merged tree):** 51 scraper files, 12 site-proxy unit files, 40
+  backend unit files all exit 0; lkq_yard_search_e2e 23/0; car_search_e2e
+  ALL PASS; ui_no_truncation on the two Yards screens 48 checks ALL PASS.
+  Full ui_no_truncation not run (over 25 min here; only Yards changed).
+- **Next (hub, after the ~03:20Z scan):** state pages live (index.json fifth
+  field, `/landed/toyota/4runner/ca` 200, sitemap), and the Ram interchange
+  check (ops/interchange.md). Owner steps are in ops/seo.md "Needs the
+  owner" (Cloudflare AI Crawl Control; resubmit the sitemap after the scan).
