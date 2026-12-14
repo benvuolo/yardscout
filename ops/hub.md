@@ -5400,3 +5400,21 @@ the owner's next "ship".
   New visitors 24.9 a day (-10%). chatgpt.com is the top tagged source (26
   visits, 9 zips, 2 watches). Android: the price didn't load on 5 Pro sheet
   opens (3 timeouts, 2 billing unavailable); checkouts 1 vs 8 the week before.
+
+## 2026-12-14 ~13:30 UTC hub: "Coming <day>" and the site links are live
+
+- Every app test passed on the final tree:
+  - the four units;
+  - cars_feed_e2e: 141, with 3 planted tomorrow-dated cars that exercise
+    the new sort every run;
+  - map_regions_e2e;
+  - ui_no_truncation in full: 6 widths, light and dark, 100% and 200%,
+    about 55 minutes.
+- Merged to main c33cde13f (sw.js jh-v239). Pages deploy 49296706445
+  succeeded.
+- Live check, one visit as a Fontana, CA visitor (zip 92335, Pacific time,
+  13:27 UTC): 29 cars at Fontana and Hesperia are dated Dec 15. The list
+  opens on Fontana's 30 cars already out (Dec 12); the first "Coming
+  Dec 15" tile is the 31st, with no New badge. Before, those 29 led the
+  list as "New · Set out Dec 15".
+- Apps: with the next release (needs "ship").
