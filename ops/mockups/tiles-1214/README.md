@@ -5,7 +5,7 @@ here runs on the site. See `ops/design.md`, "2026-12-14 (hub) No-photo tiles:
 five more looks".
 
 - `tiles.js`: one renderer per look (`MK.RENDER.A` … `G`) plus the CSS. It
-  draws from the page's own body shapes (`#illo-<body>` in `docs/index.html`)
+  draws from the page's old body shapes (`#illo-<body>`, saved in `illo_symbols.svg.html`; index.html dropped them when E shipped)
   and the published body and colour. Drawings and lettering only.
 - `build_lab.py` → `lab.html`: every look on sample cars.
   `node shoot.cjs board.png "" 2` screenshots it (`?only=CE`, `?set=2`).

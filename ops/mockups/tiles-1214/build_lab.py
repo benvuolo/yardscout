@@ -1,8 +1,8 @@
 import json, pathlib
 here = pathlib.Path(__file__).parent
-# The page's own body drawings (the <svg> line holding #illo-sedan etc.).
-index = (here / '../../../docs/index.html').resolve().read_text()
-symbols = next(l for l in index.splitlines() if 'symbol id="illo-sedan"' in l)
+# The body drawings the app used until look E shipped (2026-12-14), kept
+# here (illo_symbols.svg.html) since index.html no longer carries them.
+symbols = (here / 'illo_symbols.svg.html').read_text().strip()
 CARS = [
   {"year": 2010, "make": "Cadillac", "model": "CTS", "color": "Black", "paint": "#23231F", "body": "sedan", "yard": "Nevada Pic-A-Part", "row": "315"},
   {"year": 2007, "make": "Cadillac", "model": "SRX", "color": "White", "paint": "#F2F1EC", "body": "suv", "yard": "Nevada Pic-A-Part", "row": "315"},
