@@ -688,3 +688,20 @@ Draft (plain text, no links but our own address):
 > Thanks,
 > Ben
 > YardScout
+
+### J. Sent by the yards session, 2026-12-14 ~06:45 UTC (CLAUDE.md email exception, 11-29)
+
+| To | About | Address source |
+|---|---|---|
+| sales@pullinparts.com | A-Z U-Pull-It (Shoemakersville PA): its Vehicle Inventory page shows "No vehicles match your search" (11-29 and 12-14); we list the yard once cars show | printed on pullinparts.com's own inventory page |
+
+Plain text, no web addresses, first person, signed Ben / YardScout. Gmail
+thread `1a273348453f0598`. No second email unless they reply.
+
+Not sent, and why:
+- S&W U-Pull, U-Save (Lithonia GA): terms limit copying, so a yes is needed
+  before listing (section G), but S&W publishes no email (phone (770)
+  482-9500 and text lines only). Owner's call: a phone call, or a yes from
+  the owner on reading the clause ("S&W content and branding may not be
+  copied or used to impersonate S&W"). The reader is built and switched off.
+- Andersen: heads-up already sent 11-18; still frozen. No second email.
