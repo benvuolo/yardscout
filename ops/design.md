@@ -894,3 +894,73 @@ into the tile change:
   distance, after that yard's cars already out.
 - Tests: `cars_feed_e2e.mjs` (1b) adds the rule, the words, and three
   planted tomorrow-dated cars (always exercised, whatever the day's data).
+
+## 2026-12-14 (hub) Look E built: the name badge (owner: "Let's see it")
+
+On the web with shell jh-v241. The apps get it in the next release, which
+needs "ship".
+
+What shows for a car with no list photo:
+- **Grid tiles, Parts donor cards, Alerts cards:** the car's model name
+  (the make if no model) in chrome lettering on the paint the yard lists,
+  the year above it, and a trunk-lid line. Light paints (white, silver,
+  cream, gold, yellow) take dark chrome. No colour listed: brushed steel
+  with "Color not listed"; the steel goes dark at night.
+- **Under a photo that is loading or failed:** the same badge, so the slot
+  is never a hole. The same under a large yard original while it downloads.
+- **Lot map row thumbs (76 px):** the name alone, centred.
+- **Car screen:** the slim strip stays (11-06: it keeps Worth pulling near
+  the top). It is now in the car's paint, or steel, with "No photo from this
+  yard" or "No photo or color from this yard" on a dark chip. No lettering
+  there: the title under it names the car.
+- **Grid tiles with a photo only on the car screen:** a short dark "Photo"
+  chip in the credit's style, and the badge sits a little higher. The long
+  "Photo at yard · tap to load" wrapped over the name on a phone. Wider
+  cards keep the long words; the car screen still says "tap to load".
+
+How it works:
+- `nameBadgeHtml` in app.js. The lettering is SVG text, so it scales with
+  its box. Android's large-text setting enlarges every HTML font in the
+  WebView, because textZoom follows the system font scale and ignores
+  `text-size-adjust`. Blink sizes SVG text from the SVG's own scale, so the
+  lettering cannot run off a tile. The real name under the tile still
+  grows.
+- Size steps by length: 31/26/21/17/15 units on a 158-unit badge. Over 14
+  characters with a space, the name goes on two lines (at most 21). A line
+  still too wide is held to the badge width (`textLength`). The shadow and
+  highlight are offset copies of the text, not filters.
+- The chrome gradients `#nb-chrome` / `#nb-chrome-dk` are in index.html. The
+  6 KB body drawings are gone from it; the mockup builder keeps a copy in
+  `ops/mockups/tiles-1214/illo_symbols.svg.html`. `illoBody` is kept but no
+  longer drives anything.
+- Screen readers: the box is role="img", labelled e.g. "2014 Nissan Rogue,
+  red. No photo listed", or "A photo is on the car screen". The lettering
+  is aria-hidden.
+
+Accuracy fixes found on the way:
+- "Color not listed" states a fact about the listing, so it shows only once
+  the extras (where colours live) have loaded. Before that, the badge is
+  plain steel, marked `data-pending`, and `hydratePhotos` redraws it.
+- `hydratePhotos` never reached grid tiles: their slot sits in
+  `.tile-media`. On the full-extras-file path (no shards), tiles kept the
+  pre-extras look, with no photo and no colour, until the next full render.
+  It now redraws pending tiles too, keeping their tabindex.
+
+Checks:
+- All 1,976 distinct model names in the 16:23 data were drawn in Chromium
+  with Inter loaded. None runs past the badge. The widest fills 99%; 4 are
+  held to width ("Chevy/Gmc Suburban 1500 Series", "Heavy
+  Duty-Freightliner", "Police Interceptor Sedan" and "Police Interceptor
+  Utility").
+- `illo_unit` rewritten (29 checks) for tones, steel, the pending note,
+  lines and escaping, plus the car-screen strip.
+- `ui_no_truncation`:
+  - the card check reads each badge's name and checks that its lettering
+    fits;
+  - the last fixture card is steel with the note;
+  - new screens `car-detail-nophoto` and `car-detail-nocolor`;
+  - the 200% emulation leaves SVG text alone, as the WebView does.
+
+Not checked here: WebKit (iOS). Playwright here runs Chromium only. SVG
+gradient text is long-standing in WebKit, and no CSS `background-clip: text`
+or filters are used. Look at the next TestFlight build before shipping.

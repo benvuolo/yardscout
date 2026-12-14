@@ -23,7 +23,8 @@
  *
  * 200% text emulates the OS text-size setting the way Android WebView's
  * textZoom does: every element's computed font-size (and px line-height) is
- * doubled, so px-sized text grows too.
+ * doubled, so px-sized text grows too. Text inside an SVG keeps its size, as
+ * in the WebView (it is sized by the SVG's own scale), e.g. the name badge.
  *
  * Run:  node backend/test/ui_no_truncation.mjs
  * Env:  WIDTHS=390,1280  THEMES=light  ZOOMS=1  SCREENS=results,pro-sheet
@@ -302,7 +303,7 @@ const CHECK_FN = () => {
 /* Double every element's computed font-size (and px line-height); undo restores. */
 const ZOOM_FN = (on) => {
   if (on) {
-    const els = [...document.querySelectorAll('html, body, body *')];
+    const els = [...document.querySelectorAll('html, body, body *')].filter(el => !el.closest('svg *, svg > *'));
     const orig = els.map(el => { const cs = getComputedStyle(el); return [cs.fontSize, cs.lineHeight]; });
     window.__z = els.map((el, i) => [el, el.style.getPropertyValue('font-size'), el.style.getPropertyPriority('font-size'), el.style.getPropertyValue('line-height'), el.style.getPropertyPriority('line-height')]);
     els.forEach((el, i) => {
@@ -731,6 +732,41 @@ const SCREENS = [
     }, k);
     await settle(page, 400);
   }],
+  // Car screen for a car with no photo: the slim strip in the listed paint
+  // (not grey), "No photo from this yard" on it. Then the same with the
+  // colour blanked (fixture): steel, "No photo or color from this yard".
+  ['car-detail-nophoto', async (page) => {
+    await tab(page, 'live');
+    await page.evaluate(() => {
+      if (typeof cdBadgeHtml === 'undefined') return;   // an older app: no checks
+      const v = liveInventory.find(x => { const e = extrasFor(x); return e && !e[extraIdx.photo] && paintHex(e[extraIdx.color]); });
+      if (!v) throw new Error('no photo-less car with a colour');
+      openCarDetail(vehicleKey(v));
+      const box = document.querySelector('#car-detail .photo-box.photo-none.photo-illo');
+      const nb = box && box.querySelector('.nb:not(.nb-steel)');
+      if (!nb || !nb.style.getPropertyValue('--paint')) throw new Error('car screen: no strip in the car\'s paint');
+      const cap = box.querySelector('.cd-nophoto');
+      if (!cap || cap.textContent !== 'No photo from this yard') throw new Error('car screen caption: ' + box.textContent);
+    });
+    await settle(page, 400);
+  }],
+  ['car-detail-nocolor', async (page) => {
+    await tab(page, 'live');
+    await page.evaluate(() => {
+      if (typeof cdBadgeHtml === 'undefined') return;
+      const v = liveInventory.find(x => { const e = extrasFor(x); return e && !e[extraIdx.photo]; });
+      if (!v) throw new Error('no photo-less car');
+      const id = String(v.id);
+      window.__fxOrig = [[id, vehicleExtras[id]]];
+      const e = vehicleExtras[id].slice(); e[extraIdx.color] = ''; vehicleExtras[id] = e;
+      openCarDetail(vehicleKey(v));
+      const box = document.querySelector('#car-detail .photo-box.photo-none.photo-illo');
+      if (!box || !box.querySelector('.nb.nb-steel')) throw new Error('car screen: no steel badge');
+      const cap = box.querySelector('.cd-nophoto');
+      if (!cap || cap.textContent !== 'No photo or color from this yard') throw new Error('car screen caption: ' + box.textContent);
+    });
+    await settle(page, 400);
+  }, async (page) => { await page.evaluate(() => { for (const [k, v] of window.__fxOrig || []) { if (v === undefined) delete vehicleExtras[k]; else vehicleExtras[k] = v; } window.__fxOrig = null; }); await resetUi(page); }],
   ['car-detail-more', async (page) => {
     // the car with the most parts, "Also on this car" opened
     await tab(page, 'live');
@@ -871,23 +907,14 @@ const SCREENS = [
       const cards = all.slice(i + 1, i + 1 + n);
       window.__fxOrig = cards.map(c => [c.dataset.eid, vehicleExtras[c.dataset.eid]]);
       const own = (c) => (vehicleExtras[c.dataset.eid] || []).slice();
-      // Test fixture only (the app never infers body from a name): the real
-      // body style of a few well-known models, else blank (generic drawing).
-      const KNOWN = { sedan: /^(3\d\d|5\d\d)i|camry|accord|civic sedan|corolla|altima|sentra|malibu|impala|fusion|taurus|tl$|es ?3\d\d|a4$|jetta|passat|elantra|sonata|optima|maxima|charger|300$/i,
-        suv: /^x[1-7]$|rogue|cr-?v|rav4|escape|explorer|pilot|highlander|tahoe|suburban|equinox|4runner|grand cherokee|cherokee|murano|pathfinder|tucson|santa fe|edge|expedition|durango|mdx|rx ?3\d\d/i,
-        pickup: /f-?150|silverado|sierra|ram|tacoma|tundra|frontier|ranger|colorado|titan|dakota/i,
-        van: /odyssey|sienna|caravan|town & country|quest|sedona|transit|express|savana|econoline/i,
-        hatchback: /fit$|yaris|versa note|golf|prius|mazda3 hatch|soul/i, wagon: /outback|forester|v70|wagon/i,
-        coupe: /mustang|camaro|350z|370z|miata coupe|tc$/i, convertible: /miata|convertible|roadster/i };
-      const bodyOf = (m) => Object.keys(KNOWN).find(k => KNOWN[k].test(m)) || '';
       const vOf = (c) => liveInventory.find(x => vehicleKey(x) === c.dataset.vkey);
       // Fixtures: the first card is marked as a light car-screen-only source
       // ("Photo on car page"), the second as a heavy source ("Photo at yard · tap to
-      // load"); neither image shows on a card. Colours are the cars' own.
-      window.__fxBody = [];
-      // the cards after those two have no photo at all (a picked car can hold a
-      // car-screen-only photo, which correctly badges "Photo on car page")
-      cards.forEach((c, k) => { const e = own(c); if (k === 0) e[0] = 'https://www.kikersupullit.com/inventory-feed/photos/stock-12345.jpg'; else if (k === 1) e[0] = 'tSTK12345'; else e[0] = ''; if (!painted(c)) e[1] = FIX_PAINT[k % FIX_PAINT.length]; e[5] = k < n - 1 ? bodyOf(vOf(c).model) : ''; window.__fxBody.push(e[5] || 'car'); vehicleExtras[c.dataset.eid] = e; });
+      // load"); neither image shows on a card. The cards after those two have no
+      // photo at all (a picked car can hold a car-screen-only photo, which
+      // correctly badges "Photo on car page"). Colours are the cars' own, except
+      // the last card lists none (steel badge, "Color not listed").
+      cards.forEach((c, k) => { const e = own(c); if (k === 0) e[0] = 'https://www.kikersupullit.com/inventory-feed/photos/stock-12345.jpg'; else if (k === 1) e[0] = 'tSTK12345'; else e[0] = ''; if (k === n - 1) e[1] = ''; else if (!painted(c)) e[1] = FIX_PAINT[k % FIX_PAINT.length]; vehicleExtras[c.dataset.eid] = e; });
       window.__mixFirst = all[i].dataset.eid;
       renderLive();
       const grid = [...document.querySelectorAll('#live-grid .car-card[data-eid]')];
@@ -902,8 +929,18 @@ const SCREENS = [
       const badge = (b) => (b && b.querySelector('.illo-badge') || {}).textContent || '';
       if (!/Photo on car page/.test(badge(boxes[1])) || !/Photo at yard · tap to load/.test(badge(boxes[2])) || (boxes[3] && badge(boxes[3]))) throw new Error('badges wrong: ' + boxes.map(badge).join(' | '));
       if (document.querySelector('#live-grid .car-card img[src*="kikersupullit"]')) throw new Error('car-screen-only photo on a card');
-      window.__fxBody.forEach((b, k) => { if (!boxes[k + 1].innerHTML.includes(`#illo-${b}"`)) throw new Error(`card ${k + 1}: body ${b} not drawn`); });
+      // Each photo-less card letters its own name (model, else make) on its
+      // badge, and every lettering line sits inside the badge.
+      four.slice(1).forEach((c, k) => {
+        const v = vOf(c), want = String(v.model || v.make || '').trim();
+        const shown = [...boxes[k + 1].querySelectorAll('.nb-svg g')].filter(g => getComputedStyle(g).display !== 'none');
+        const got = shown.length === 1 ? [...shown[0].querySelectorAll('text.nb-nm')].map(t => t.textContent).join(' ') : `${shown.length} chromes`;
+        if (got !== want) throw new Error(`card ${k + 1}: badge reads "${got}", car is "${want}"`);
+        shown[0].querySelectorAll('text.nb-nm').forEach(t => { const bb = t.getBBox(), W = t.ownerSVGElement.viewBox.baseVal.width; if (bb.x < -0.5 || bb.x + bb.width > W + 0.5) throw new Error(`card ${k + 1}: "${want}" runs off its badge`); });
+      });
       if (document.querySelector('#live-grid .car-card img[src*="sturtevant"]')) throw new Error('heavy photo on a card');
+      { const last = boxes[n], steel = last.querySelector('.nb.nb-steel'), note = last.querySelector('.nb-note');
+        if (!steel || !!note === !!badge(last)) throw new Error(`last card: steel ${!!steel}, note ${!!note}, badge "${badge(last)}"`); }
       grid[at].scrollIntoView({ block: 'start' }); window.scrollBy(0, -70);
     });
     await page.waitForFunction(() => [...document.querySelectorAll('#live-grid .car-card img')].slice(0, 1).every(im => im.complete), null, { timeout: 15000 }).catch(() => {});

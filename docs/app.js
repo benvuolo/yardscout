@@ -1335,8 +1335,8 @@ function photoBoxHtml(info, key, title, cls, under) {
 }
 /* A photo that did not load. A resized copy gives way once to the yard's own
  * file (data-direct, set only where that file may show in lists); otherwise
- * the box is marked failed and the drawing under it stays, or a row thumb is
- * removed so its drawing shows. */
+ * the box is marked failed and the name badge under it stays, or a row
+ * thumb's image is removed so its badge shows. */
 function photoImgFail(img) {
   const d = img.dataset ? img.dataset.direct : '';
   if (d) { delete img.dataset.direct; img.src = d; return; }
@@ -1363,11 +1363,15 @@ function setExtraFields(f) {
   f.forEach((name, i) => { if (typeof name === 'string') next[name] = i; });
   extraIdx = next;
 }
-/* ===== VEHICLE ILLUSTRATION =====
- * Cars with no list photo get a flat drawing in the same 4:3 slot: the body
- * style from the car's own VIN decode (published "body"; never guessed from
- * the name; unknown = a generic car), painted the colour the yard listed
- * (unknown = neutral). It is plainly a drawing, never passed off as a photo. */
+/* ===== NAME BADGE (no list photo) =====
+ * A car with no list photo shows its own name as chrome lettering, like the
+ * badge on a trunk lid, on the colour the yard listed; brushed steel with
+ * "Color not listed" when the yard lists none. Lettering only: no logos,
+ * never passed off as a photo. It replaced flat body-style drawings (owner,
+ * 2026-12-14: "super generic"; E of the looks in ops/design.md, "Let's see
+ * it"): every car has a name, while half the photo-less cars list no body
+ * style and a quarter neither body nor colour. illoBody (the published body
+ * extra, never guessed from the name) is kept for its tests and later use. */
 const ILLO_BODIES = new Set(['sedan', 'coupe', 'hatchback', 'wagon', 'suv', 'pickup', 'van', 'convertible']);
 const PAINTS = [
   [/champagne|beige|cream|sand/, '#D8C9A3'], [/gold/, '#C6A55A'], [/tan/, '#C4AC86'],
@@ -1387,31 +1391,116 @@ function illoBody(ex) {
   const b = ex && ex[extraIdx.body];
   return typeof b === 'string' && ILLO_BODIES.has(b) ? b : 'car';
 }
+/* The yard's colour as a word for screen readers ("black"), only when it
+ * maps to a paint. */
+function paintWord(color) {
+  if (!paintHex(color)) return '';
+  return String(color).replace(/[\[\]]/g, '').replace(/^field-/i, '').trim().toLowerCase();
+}
+/* Light paints (white, silver, cream, gold) take dark chrome lettering. */
+function paintIsLight(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > 0.62;
+}
+/* Letter size (badge units; the lettering is 158 wide) for a line of n
+ * characters: short names letter big, as on a real trunk lid. */
+const NB_W = 158;
+function nbSize(n) {
+  return n > 14 ? 15 : n > 11 ? 17 : n > 8 ? 21 : n > 5 ? 26 : 31;
+}
+/* A name over 14 characters with a space goes on two lines, split where the
+ * longer line is shortest ("Range Rover" / "Sport"). */
+function nbLines(name) {
+  if ([...name].length <= 14) return [name];
+  let best = null;
+  for (let i = name.indexOf(' '); i > 0; i = name.indexOf(' ', i + 1)) {
+    const a = name.slice(0, i).trim(), b = name.slice(i + 1).trim();
+    const w = Math.max([...a].length, [...b].length);
+    if (a && b && (!best || w < best[2])) best = [a, b, w];
+  }
+  return best ? [best[0], best[1]] : [name];
+}
+/* The badge layer, under everything in its box (a card, a row thumb, or a
+ * photo still loading or failed). The lettering is SVG text: it scales with
+ * the box, and Android's large-text setting (which grows every HTML font)
+ * leaves it alone, so it never runs off the box; the car's name in real
+ * text next to it still grows. Chrome lettering with a drop shadow on dark
+ * paint, dark chrome with a highlight on light paint; brushed steel carries
+ * both and the theme shows one (light steel by day, dark at night).
+ * opts.note: "Color not listed" when the yard lists no colour; opts.under:
+ * under a real photo; opts.lift: a "Photo" chip sits at the foot (grid
+ * tiles letter a little higher to clear it); opts.plain: the paint alone,
+ * no lettering (the car screen's slim strip, under the car's title). */
+function nameBadgeHtml(v, ex, opts = {}) {
+  const paint = paintHex(ex && ex[extraIdx.color]);
+  if (opts.plain) return `<span class="nb${paint ? (paintIsLight(paint) ? ' nb-light' : '') : ' nb-steel'}" aria-hidden="true"${paint ? ` style="--paint:${paint}"` : ''}></span>`;
+  const lines = nbLines(String(v.model || v.make || '').trim());
+  const fs = Math.min(lines.length > 1 ? 21 : 31, nbSize(Math.max(...lines.map(s => [...s].length))));
+  const lh = fs * 1.05, top = 13.5, x = NB_W / 2;
+  const h = Math.ceil(top + lh * lines.length + fs * 0.25);
+  const text = (tone) => lines.map((s, i) => {
+    const y = top + fs * 0.92 + i * lh, t = escapeHtml(s);
+    const fit = [...s].length * 0.62 * fs > NB_W - 4 ? ` textLength="${NB_W - 4}" lengthAdjust="spacingAndGlyphs"` : '';
+    const at = (dy, cls, fill) => `<text class="${cls}" x="${x}" y="${(y + dy).toFixed(1)}" font-size="${fs}"${fill ? ` fill="${fill}"` : ''}${fit}>${t}</text>`;
+    return tone === 'dk'
+      ? at(-0.8, 'nb-s0') + at(1, 'nb-s1') + at(0, 'nb-nm', 'url(#nb-chrome-dk)')
+      : at(2.4, 'nb-s2') + at(1.1, 'nb-s1') + at(0, 'nb-nm', 'url(#nb-chrome)');
+  }).join('');
+  const tones = !paint ? ['lt', 'dk'] : paintIsLight(paint) ? ['dk'] : ['lt'];
+  const cls = !paint ? ' nb-steel' : tones[0] === 'dk' ? ' nb-light' : '';
+  return `<span class="nb${cls}${opts.under ? ' nb-under' : ''}${opts.lift ? ' nb-lift' : ''}" aria-hidden="true"${paint ? ` style="--paint:${paint}"` : ''}><span class="nb-lid"></span>`
+    + `<svg class="nb-svg" viewBox="0 0 ${NB_W} ${h}" width="${NB_W}" height="${h}" focusable="false">`
+    + `<text class="nb-yr" x="${x + 1.6}" y="7.6" font-size="9.5">${escapeHtml(String(v.year || ''))}</text>`
+    + tones.map(tn => `<g class="ch-${tn}">${text(tn)}</g>`).join('') + '</svg>'
+    + (!paint && opts.note ? '<svg class="nb-note" viewBox="0 0 90 12" width="90" height="12" focusable="false"><text x="0" y="9.2" font-size="9.5">Color not listed</text></svg>' : '')
+    + '</span>';
+}
 /* opts.photo: a real photo exists but not on cards: 'inside' (a light
  * car-screen-only source) or 'heavy' (tap to load on the car screen). */
 function illoBoxHtml(v, ex, cls, opts = {}) {
-  const body = illoBody(ex), paint = paintHex(ex && ex[extraIdx.color]);
-  const name = `${v.year} ${v.make} ${v.model}`;
+  const name = `${v.year} ${v.make} ${v.model}`, word = paintWord(ex && ex[extraIdx.color]);
   const badge = opts.photo === 'heavy' ? 'Photo at yard &middot; tap to load' : opts.photo ? 'Photo on car page' : '';
-  return `<div class="photo-box photo-illo ${cls || ''}" role="img" aria-label="Drawing of a ${escapeHtml(name)}${opts.photo ? '. A photo is on the car screen' : ''}"${paint ? ` style="--paint:${paint}"` : ''}>
-      <svg class="illo-car" viewBox="0 0 200 90" aria-hidden="true" focusable="false"><use href="#illo-${body}"/></svg>
-      <span class="illo-cap" aria-hidden="true">${escapeHtml(name)}</span>
-      ${badge ? `<span class="illo-badge" aria-hidden="true">${ICON_CAMERA} ${badge}</span>` : ''}
+  const known = extrasKnown(ex);
+  return `<div class="photo-box photo-illo ${cls || ''}" role="img" aria-label="${escapeHtml(name)}${word ? `, ${escapeHtml(word)}` : ''}. ${opts.photo ? 'A photo is on the car screen' : 'No photo listed'}"${known ? '' : ' data-pending="1"'}>
+      ${nameBadgeHtml(v, ex, { note: !badge && known, lift: !!badge })}
+      ${badge ? `<span class="illo-badge" aria-hidden="true">${ICON_CAMERA} <span class="ib-long">${badge}</span><span class="ib-short">Photo</span></span>` : ''}
     </div>`;
 }
 const ICON_CAMERA = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 /* The card's photo slot: the real photo when it may show on cards (the
- * drawing sits under it, so a photo that fails to load leaves the drawing,
- * not a hole); otherwise the drawing, badged when a photo exists. */
+ * name badge sits under it, so a photo that fails to load leaves the badge,
+ * not a hole); otherwise the badge, marked when a photo exists. */
 function cardPhotoHtml(v, key) {
   const ex = extrasFor(v);
   const info = ex && ex[extraIdx.photo] ? photoInfo(ex[extraIdx.photo]) : null;
-  if (info && info.inList) return photoBoxHtml(info, key, `${v.year} ${v.make} ${v.model}`, 'card-photo', illoSvgHtml(ex));
+  if (info && info.inList) return photoBoxHtml(info, key, `${v.year} ${v.make} ${v.model}`, 'card-photo', illoUnderHtml(v, ex));
   return illoBoxHtml(v, ex, 'card-photo', { photo: info ? (info.heavy ? 'heavy' : 'inside') : '' });
 }
-function illoSvgHtml(ex) {
-  const paint = paintHex(ex && ex[extraIdx.color]);
-  return `<svg class="illo-car illo-under" viewBox="0 0 200 90" aria-hidden="true" focusable="false"${paint ? ` style="--paint:${paint}"` : ''}><use href="#illo-${illoBody(ex)}"/></svg>`;
+function illoUnderHtml(v, ex) {
+  return nameBadgeHtml(v, ex, { under: true });
+}
+/* "Color not listed" is a fact about the yard's listing, so it is said only
+ * once the extras (where colours live) are in: a car with no extras row then
+ * truly lists none. Before that the badge is plain steel, and hydratePhotos
+ * redraws it when they arrive. */
+function extrasKnown(ex) {
+  return !!ex || !!vehicleExtras;
+}
+/* The car screen with no photo: the slim strip (Worth pulling stays near the
+ * top, design 2026-11-06) in the car's paint, brushed steel when none is
+ * listed, with the plain fact on it. The title under it names the car, so no
+ * lettering here, and the strip stays hidden from screen readers as the grey
+ * one was. Keeps photo-none (and data-pending before the extras):
+ * hydratePhotos redraws the screen when they arrive. */
+function cdBadgeHtml(v, ex) {
+  const known = extrasKnown(ex), paint = paintHex(ex && ex[extraIdx.color]);
+  const words = !known || paint ? 'No photo from this yard' : 'No photo or color from this yard';
+  return `<div class="photo-box photo-none photo-illo cd-photo" aria-hidden="true"${known ? '' : ' data-pending="1"'}>${nameBadgeHtml(v, ex, { plain: true })}<span class="cd-nophoto">${words}</span></div>`;
+}
+/* A grid tile's photo slot: keyboard focus goes to the tile's own button, so
+ * the picture (a button when it opens the viewer) is skipped by Tab. */
+function tilePhotoHtml(v, key) {
+  return cardPhotoHtml(v, key).replace('<button type="button" class="photo-box', '<button type="button" tabindex="-1" class="photo-box');
 }
 function extrasFor(v) {
   return (vehicleExtras && vehicleExtras[String(v.id)]) || null;
@@ -1737,22 +1826,29 @@ document.getElementById('sale-strip').addEventListener('click', e => {
 
 /* Insert photos into already-rendered cards (extras arrived after render). */
 function hydratePhotos() {
-  // Cards drew a plain drawing before the extras arrived: redraw the slot in
-  // place (same 4:3 box, so nothing below moves).
-  const boxes = [...document.querySelectorAll('.car-card[data-vkey] > .photo-illo.card-photo, .pf-row-card[data-vkey] > .photo-illo.card-photo')];
+  // Cards drew a plain steel badge before the extras arrived (data-pending):
+  // redraw the slot in place (same box, so nothing below moves). Grid tiles
+  // hold theirs in .tile-media (they were missed until 2026-12-14: no photo,
+  // no colour until the next full render).
+  const SLOT = ['.car-card[data-vkey] >', '.car-card[data-vkey] > .tile-media >', '.pf-row-card[data-vkey] >'].map(p => `${p} .photo-illo.card-photo[data-pending]`).join(', ');
+  const boxes = [...document.querySelectorAll(SLOT)];
+  const cardOf = (b) => b.closest('.car-card[data-vkey], .pf-row-card[data-vkey]');
   if (boxes.length && vehicleExtras) {
-    const want = new Set(boxes.map(b => b.parentElement.dataset.vkey)), byKey = new Map();
+    const want = new Set(boxes.map(b => cardOf(b).dataset.vkey)), byKey = new Map();
     for (const v of liveInventory) { const k = vehicleKey(v); if (want.has(k)) byKey.set(k, v); }
     for (const box of boxes) {
-      const key = box.parentElement.dataset.vkey, v = byKey.get(key);
-      if (v && extrasFor(v)) box.outerHTML = cardPhotoHtml(v, key);
+      const key = cardOf(box).dataset.vkey, v = byKey.get(key);
+      // A car with no extras row redraws too: "Color not listed" is now known.
+      if (v) box.outerHTML = box.parentElement.classList.contains('tile-media') ? tilePhotoHtml(v, key) : cardPhotoHtml(v, key);
     }
   }
-  // The car screen drew a placeholder before the extras arrived: redraw once.
-  if (carDetailKey && document.querySelector('#car-detail .photo-box.photo-none')) {
+  // The car screen drew its no-photo badge before the extras arrived (or
+  // without a photo that has now come in): redraw once.
+  const none = carDetailKey && document.querySelector('#car-detail .photo-box.photo-none');
+  if (none && vehicleExtras) {
     const v = liveInventory.find(x => vehicleKey(x) === carDetailKey);
     const ex = v && extrasFor(v);
-    if (ex && ex[0] && photoInfo(ex[0])) renderCarDetail();
+    if (v && (none.dataset.pending || (ex && ex[0] && photoInfo(ex[0])))) renderCarDetail();
   }
 }
 const INVENTORY_URL = DATA_BASE + 'data/inventory_live.json';
@@ -4342,8 +4438,9 @@ document.addEventListener('click', (e) => {
   const info = ex && ex[0] ? photoInfo(ex[0]) : null;
   if (!info) return;
   heavyPhotosLoaded.add(key);
-  const cls = [...b.classList].filter(c => c !== 'photo-box' && c !== 'photo-heavy').join(' ');
-  b.outerHTML = photoBoxHtml(info, key, `${v.year} ${v.make} ${v.model}`, cls);
+  const cls = [...b.classList].filter(c => c !== 'photo-box' && c !== 'photo-heavy' && c !== 'has-illo').join(' ');
+  // The name badge stays under the original while it downloads.
+  b.outerHTML = photoBoxHtml(info, key, `${v.year} ${v.make} ${v.model}`, cls, illoUnderHtml(v, ex));
   track('photo-load/' + info.key);
 }, true);
 
@@ -4418,7 +4515,7 @@ function renderCarDetail() {
   const hours = yardMapsUrl(v.location, v.city, v.state);
   const pinfo = ex && ex[0] ? photoInfo(ex[0]) : null;
   box.innerHTML = `
-    ${photoBoxHtml(pinfo, key, `${v.year} ${v.make} ${v.model}`, 'cd-photo', pinfo && pinfo.heavy ? illoSvgHtml(ex) : '')}
+    ${pinfo ? photoBoxHtml(pinfo, key, `${v.year} ${v.make} ${v.model}`, 'cd-photo', pinfo.heavy ? illoUnderHtml(v, ex) : '') : cdBadgeHtml(v, ex)}
     <p class="eyebrow">${dateStr ? setOutWords(v.dateAdded) + (setOutAhead(v.dateAdded) ? ' &middot; not on the lot yet' : '') : 'Set-out date unknown'}${isNewArrival(v) && !setOutAhead(v.dateAdded) ? ' &middot; <span class="eyebrow-new">New</span>' : ''}</p>
     <h2 class="cd-name" id="car-detail-title">${escapeHtml(`${v.year} ${v.make} ${v.model}`)}</h2>
     ${specs.length ? `<p class="cd-spec">${specs.join(' &middot; ')}</p>` : ''}
@@ -5888,7 +5985,7 @@ function carTileHtml(v, sampleKey) {
   const row = v.row ? `Row ${escapeHtml(String(v.row))}` : 'No row yet';
   // The photo opens the car screen from a tile (the capture handler below);
   // keyboard focus goes to the tile's own button, not to the picture.
-  const photo = cardPhotoHtml(v, key).replace('<button type="button" class="photo-box', '<button type="button" tabindex="-1" class="photo-box');
+  const photo = tilePhotoHtml(v, key);
   return `
       <article class="car-card car-tile ${v.hasMatch ? 'match-card' : 'dim-card'}" data-eid="${escapeHtml(String(v.id))}" data-vkey="${k}">
         <div class="tile-media">
@@ -8218,10 +8315,9 @@ function yardRowThumb(v) {
   const info = ex && ex[extraIdx.photo] ? photoInfo(ex[extraIdx.photo]) : null;
   if (info && info.inList) {
     const direct = info.thumb && info.onCards ? info.url : '';
-    return `<span class="yr-thumb has-illo">${illoSvgHtml(ex)}<span class="ph-fill" aria-hidden="true"></span><img src="${escapeHtml(info.thumb || info.url)}" alt="" loading="lazy" decoding="async" width="${info.w}" height="${info.h}"${direct ? ` data-direct="${escapeHtml(direct)}"` : ''} onload="photoFill(this)" onerror="photoImgFail(this)"></span>`;
+    return `<span class="yr-thumb has-illo">${illoUnderHtml(v, ex)}<span class="ph-fill" aria-hidden="true"></span><img src="${escapeHtml(info.thumb || info.url)}" alt="" loading="lazy" decoding="async" width="${info.w}" height="${info.h}"${direct ? ` data-direct="${escapeHtml(direct)}"` : ''} onload="photoFill(this)" onerror="photoImgFail(this)"></span>`;
   }
-  const paint = paintHex(ex && ex[extraIdx.color]);
-  return `<span class="yr-thumb"${paint ? ` style="--paint:${paint}"` : ''}><svg class="illo-car" viewBox="0 0 200 90" aria-hidden="true" focusable="false"><use href="#illo-${illoBody(ex)}"/></svg></span>`;
+  return `<span class="yr-thumb">${nameBadgeHtml(v, ex)}</span>`;
 }
 function yardRowItemHtml(v, flags) {
   const key = vehicleKey(v);
