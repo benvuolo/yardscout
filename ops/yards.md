@@ -1270,7 +1270,7 @@ All photos load from the yard's own URL, credited, with a
 
 | Yard | Cars | Where the photo comes from | Source / code |
 |---|---|---|---|
-| Lucky's Self Serve, Grand Rapids | 1,871 | the listing card's own preview image (ImageKit account of the listing plugin, ~60 KB); ~85% of cards in the fixtures | `luckys`, `k{folder}/{file}` (own code so the app credits Lucky's, not Weller, which uses the same account) |
+| Lucky's Self Serve, Grand Rapids | 1,871 | the listing card's own preview image (ImageKit account of the listing plugin, about 60 to 150 KB); ~85% of cards in the fixtures | `luckys`, `k{folder}/{file}` (own code so the app credits Lucky's, not Weller, which uses the same account) |
 | U-Pull and Save, Pontiac | 1,157 | each car's record on the yard's own API lists its photos on static.u-pullandsave.com (medium ~145 KB on cards, large ~530 KB in the viewer; the 3.8 MB original never linked) | `upas`, `g{uuid}`. Fills over about six scans: cached cars are re-read within the existing 200-a-scan detail cap |
 | Samson Auto Salvage (Ario) | 361 | the feed's image_url is Ario's live storage, Samson's own organisation folder (~130 KB) | `ario_samson_live`, full URL, that folder only |
 | Aero Auto Salvage, Shreveport (Ario) | 109 | the feed's image_url is the yard's own site, aeroautosalvage.com/inventoryphotos (~240 KB; robots.txt allows all) | `ario_aero_own`, full URL, that yard only |
@@ -1297,9 +1297,10 @@ photos for a per-host step; this is that step).
 
 ### For other workstreams
 
-- Lucky's photos are portrait like Weller's; the app's aspect hint
-  (`PHOTO_ASPECT` in `docs/app.js`) only knows `weller`, so Lucky's boxes
-  use 4:3 until someone adds `luckys: [960, 1280]`. Not done here.
+- Lucky's photo shape (corrected by the hub, 12-14): mixed, not portrait.
+  Two fixture photos measured 1280x800 (landscape, 146 KB) and 500x800
+  (portrait, 58 KB), so `PHOTO_ASPECT` stays as it is and Lucky's keeps the
+  neutral 4:3 default. Nothing to add to `docs/app.js`.
 
 ### Tests
 
