@@ -5419,7 +5419,7 @@ the owner's next "ship".
   list as "New · Set out Dec 15".
 - Apps: with the next release (needs "ship").
 
-## 2026-12-14 ~13:50 UTC hub: merged the host bot-check log lines; why Route 34 vanished
+## 2026-12-14 ~13:37 UTC hub: merged the host bot-check log lines; why Route 34 vanished
 
 - Reviewed yards/sg-botcheck-log-1214 (b1a76608c, 4b9a61fa9) and fast-forwarded
   main. Log lines only: `_unexpected_page_note()` adds HTTP status, size and
@@ -5451,7 +5451,7 @@ the owner's next "ship".
     shows as the stale/frozen badge.
 - Bevell's publishes no email (contact form only): the owner's call.
 
-## 2026-12-14 ~14:50 UTC hub: stale-keep by last read merged (Data item 9)
+## 2026-12-14 ~14:28 UTC hub: stale-keep by last read merged (Data item 9)
 
 - Yards session branch yards/stale-keep-age-1214, rebased, plus a hub
   hardening commit; main 77c059018. Details and numbers are in

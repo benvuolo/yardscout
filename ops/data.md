@@ -1714,7 +1714,7 @@ make, as for Ogden's "Honda". Data workstream's call.
   A make fix belongs here (Dodge or Freightliner from the VIN), not in the
   matcher.
 
-## 2026-12-14 ~14:30 UTC (hub) Item 9 (stale-keep cap) assigned to the yards session
+## 2026-12-14 ~14:23 UTC (hub) Item 9 (stale-keep cap) assigned to the yards session
 
 No Data session is open, so the hub gave queued item 9 (11-24) to the yards
 session (session_016ZzJfMQ5xhJ5yPdSMHCx56) as one change on its own branch.
@@ -1729,7 +1729,7 @@ session (session_016ZzJfMQ5xhJ5yPdSMHCx56) as one change on its own branch.
 - Scope: apply_stale_keep and its constants plus a new test. No change to
   yard_freshness.py. The hub reviews, merges and closes item 9 here.
 
-## 2026-12-14 ~14:50 UTC (hub) Item 9 closed: stale-keep counts hours since the last good read
+## 2026-12-14 ~14:28 UTC (hub) Item 9 closed: stale-keep counts hours since the last good read
 
 - Merged on main: a23e2a820 (yards session, branch
   yards/stale-keep-age-1214, rebased) and 77c059018 (hub hardening).
