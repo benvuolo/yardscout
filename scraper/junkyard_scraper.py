@@ -27199,6 +27199,106 @@ def fetch_indianriver_inventory() -> list[dict]:
     return vehicles
 
 
+# S&W Auto Parts U-Pull, U-Save (sandwauto.com), 1826 Lithonia Industrial
+# Blvd, Lithonia GA — reader built 2026-12-14, SWITCHED OFF (SANDW_READER_
+# ENABLED) until S&W or the owner says yes. Why off: S&W's Terms of Use
+# (effective 2026-09-12) say "S&W content and branding may not be copied or
+# used to impersonate S&W". That most likely targets impersonation, but it
+# limits use, so the rule of ops/yard-outreach-drafts.md section G applies
+# (ask first; nothing is read for the app until a yes). S&W publishes no
+# email address (phones and text only), so no email was sent.
+# The site's own U-Pull search reads its JSON endpoint /api/inventory/vehicles:
+# {status, lastSyncedAt, vehicles: [stockNumber, year, make, model, color,
+# vin, location "Row N", arrivalDate ISO, imageUrl]}, fed from the yard's
+# daily CRUSH report. 2026-11-29: status "stale" (synced 11-02). 2026-12-14:
+# status "current", synced 2026-12-13, 644 cars, every one with a stock
+# number, a 17-character VIN and a row; 237 set out in December. The reader
+# publishes nothing unless status is "current" (S&W's own freshness flag).
+# imageUrl is null on every car (no photos). robots.txt: allow all. The
+# full-service lot (6770 Chapman Rd) is a separate parts search and is not
+# read. Pin: Census geocoder exact match for the U-Pull lot's address.
+# One GET a scan when switched on.
+SANDW_READER_ENABLED = False
+SANDW_URL = "https://www.sandwauto.com/api/inventory/vehicles"
+SANDW_MIN_ROWS = 150
+SANDW_YARD = {"name": "S&W U-Pull, U-Save - Lithonia", "city": "Lithonia",
+              "state": "GA", "lat": 33.7345, "lng": -84.1157}
+
+
+def _sandw_vehicles(doc: dict) -> tuple[list[dict], str]:
+    """(vehicles, problem) from the endpoint's JSON."""
+    if not isinstance(doc, dict) or not isinstance(doc.get("vehicles"), list):
+        return [], "no vehicles list in the response"
+    if doc.get("status") != "current":
+        return [], (f"S&W's own sync status is {doc.get('status')!r} "
+                    f"(last synced {doc.get('lastSyncedAt')})")
+    out: list[dict] = []
+    seen: set[str] = set()
+    for x in doc["vehicles"]:
+        if not isinstance(x, dict):
+            continue
+        stock = str(x.get("stockNumber") or "").strip()
+        make_s, model_s = str(x.get("make") or "").strip(), str(x.get("model") or "").strip()
+        try:
+            year_i = int(x.get("year"))
+        except (TypeError, ValueError):
+            continue
+        if not stock or not make_s or not model_s or not 1900 < year_i < 2100:
+            continue
+        vid = f"sandw-{stock.lower()}"
+        if vid in seen:
+            continue
+        seen.add(vid)
+        vin = str(x.get("vin") or "").strip().upper()
+        dm = re.match(r"(\d{4}-\d{2}-\d{2})", str(x.get("arrivalDate") or ""))
+        row = re.sub(r"(?i)^row\s*", "", str(x.get("location") or "")).strip()
+        out.append({
+            "id": vid,
+            "vin": vin if len(vin) == 17 else "",
+            "year": year_i,
+            "make": _utpap_format_label(make_s),
+            "model": _utpap_format_label(model_s),
+            "row": row,
+            "dateAdded": _sanitize_date_added(dm.group(1)) if dm else "",
+            "_color": str(x.get("color") or "").strip().title(),
+            "_location": SANDW_YARD["name"],
+            "_city": SANDW_YARD["city"],
+            "_state": SANDW_YARD["state"],
+            "_lat": SANDW_YARD["lat"],
+            "_lng": SANDW_YARD["lng"],
+            "_source": "sandw",
+        })
+    return out, ""
+
+
+def fetch_sandw_inventory() -> list[dict]:
+    """S&W U-Pull, U-Save (Lithonia GA): one JSON GET. Switched off by
+    SANDW_READER_ENABLED (see the note above it): while off, nothing is sent."""
+    label = "S&W U-Pull, U-Save"
+    if not SANDW_READER_ENABLED:
+        print(f"  [{label}] reader is switched off (SANDW_READER_ENABLED): waiting for a yes "
+              f"from the yard or the owner; no request sent", file=sys.stderr)
+        return []
+    try:
+        r = requests.get(SANDW_URL, headers={**YARDSCOUT_HEADERS, "Accept": "application/json"},
+                         timeout=60)
+        r.raise_for_status()
+        doc = r.json()
+    except Exception as e:
+        print(f"  [{label}] inventory fetch failed: {e}", file=sys.stderr)
+        return []
+    vehicles, problem = _sandw_vehicles(doc)
+    if problem:
+        print(f"  [{label}] {problem} — skipping the yard this scan", file=sys.stderr)
+        return []
+    if len(vehicles) < SANDW_MIN_ROWS:
+        print(f"  [{label}] only {len(vehicles)} cars — skipping the yard this scan rather "
+              f"than publishing a partial lot", file=sys.stderr)
+        return []
+    print(f"  [{label}] {len(vehicles)} vehicles", file=sys.stderr)
+    return vehicles
+
+
 # Chains the scan EXPECTS to return vehicles (source tag -> display name).
 # After the U-Pull-R plugin upgrade silently zeroed all MN/OH coverage for 4
 # days (2026-10-13 → 10-17), any onboarded chain coming back empty now prints

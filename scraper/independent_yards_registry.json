@@ -3737,9 +3737,9 @@
         "auth": "none",
         "format": "json",
         "requests_per_scan": 1,
-        "notes": "Checked 2026-11-29 (one read of the page, the terms, the JS bundle and the endpoint, YardScout User-Agent). 624 cars with stock numbers and VINs, but the endpoint itself says status 'stale', lastSyncedAt 2026-11-02, newest arrival 2026-10-31: the sync has stopped, so not wired. One GET a scan once it syncs again (the reader would be a few lines). Terms of Use (effective 2026-09-12): inventory is 'informational'; 'S&W content and branding may not be copied or used to impersonate S&W'; do not interfere or gain unauthorized access. Read the copy clause with the hub before wiring. The full-service lot (6770 Chapman Rd) is a separate parts search (used-auto-parts.biz) and is not a candidate."
+        "notes": "2026-12-14: the sync is back: status 'current', lastSyncedAt 2026-12-13, 644 cars, every one with a stock number, a 17-character VIN and a row; 237 set out in December (one read, the scanner's own name). Reader BUILT and SWITCHED OFF (fetch_sandw_inventory, SANDW_READER_ENABLED = False; not in INDEPENDENT_FETCHERS): the Terms of Use say 'S&W content and branding may not be copied or used to impersonate S&W', which limits use, so ops/yard-outreach-drafts.md section G applies (a yes first). S&W publishes no email (contact page: phone (770) 482-9500 and text lines only), so nothing was sent: owner's call. To switch on: set SANDW_READER_ENABLED = True, add ('S&W U-Pull, U-Save', fetch_sandw_inventory) to INDEPENDENT_FETCHERS and 'sandw' to INDEPENDENT_EXPECTED_SOURCES, update the first three checks of scraper/test_sandw.py, and say in the commit who said yes. The reader publishes nothing while S&W's own status says 'stale'. Test: scraper/test_sandw.py. || earlier: Checked 2026-11-29 (one read of the page, the terms, the JS bundle and the endpoint, YardScout User-Agent). 624 cars with stock numbers and VINs, but the endpoint itself says status 'stale', lastSyncedAt 2026-11-02, newest arrival 2026-10-31: the sync has stopped, so not wired. One GET a scan once it syncs again (the reader would be a few lines). Terms of Use (effective 2026-09-12): inventory is 'informational'; 'S&W content and branding may not be copied or used to impersonate S&W'; do not interfere or gain unauthorized access. Read the copy clause with the hub before wiring. The full-service lot (6770 Chapman Rd) is a separate parts search (used-auto-parts.biz) and is not a candidate."
       },
-      "update_freshness": "stale: lastSyncedAt 2026-11-02 per the endpoint (read 2026-11-29)",
+      "update_freshness": "current: lastSyncedAt 2026-12-13, newest arrival 2026-12-11 (read 2026-12-14)",
       "robots": "User-agent: * Allow: / (read 2026-11-29)",
       "tos_flags": "copy/impersonation clause (see notes); no automated-access clause",
       "locations": [
@@ -3747,9 +3747,13 @@
           "name": "S&W U-Pull, U-Save - Lithonia",
           "city": "Lithonia",
           "state": "GA",
-          "address": "1826 Lithonia Industrial Blvd, Lithonia, GA 30058"
+          "address": "1826 Lithonia Industrial Blvd, Lithonia, GA 30058",
+          "lat": 33.7345,
+          "lng": -84.1157,
+          "pin_basis": "Census geocoder exact address match"
         }
-      ]
+      ],
+      "photos": "none: imageUrl is null on every car (2026-12-14)"
     },
     {
       "name": "Wangelin's Auto",
