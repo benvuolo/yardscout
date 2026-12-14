@@ -150,6 +150,9 @@ check("absent and carried or missing -> unknown (old scan cap applies)",
       lr({"carried": True}, "x") is None and lr({"missingScans": 2}, "x") is None)
 check("hours measured between two scan times, not the wall clock",
       js._hours_between("2026-12-14T03:56:58Z", "2026-12-19T03:56:58Z") == 120.0)
+check("a time without a zone against one with a zone -> unknown, never an error (hub, 12-14)",
+      js._hours_between("2026-12-14T03:56:58", "2026-12-19T03:56:58Z") is None
+      and js._hours_between("garbage", "2026-12-19T03:56:58Z") is None)
 
 print()
 print(f"{len(fails)} failed" if fails else "all passed")

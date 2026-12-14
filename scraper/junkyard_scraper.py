@@ -31331,12 +31331,16 @@ def _stale_keep_last_read(h: dict, prev_scraped_at) -> str | None:
 
 
 def _hours_between(a: str, b: str) -> float | None:
+    # The subtraction sits inside the try too: a time written without a zone
+    # (naive) minus one with a zone raises TypeError, and apply_stale_keep has
+    # no try around it at its call sites, so an odd value must mean "unknown"
+    # (the scan-count cap), never a failed save.
     try:
         ta = datetime.fromisoformat(str(a).replace("Z", "+00:00"))
         tb = datetime.fromisoformat(str(b).replace("Z", "+00:00"))
+        return (tb - ta).total_seconds() / 3600
     except (TypeError, ValueError):
         return None
-    return (tb - ta).total_seconds() / 3600
 
 
 def apply_stale_keep(payload: dict, extras: dict) -> None:
