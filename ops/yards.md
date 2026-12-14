@@ -1257,3 +1257,51 @@ should not hold their records either. `test_sandw.py` follows. All 55
 `scraper/test_*.py` pass on the merged tree; `backend/test/photo_policy_unit.mjs`
 passes with the new `alln1` source. Still for after the first scan: run
 `gen_yard_site_links.py` (hub will, with the sw.js bump).
+
+## 2026-12-14 photo audit (hub's second task; branch `yards/photos-1214`, rebased on main after the breadth merge)
+
+Owner (12-14): opening on a screen of drawings "makes it feel not as nice".
+Hub's list: the yards with a photo on under 10% of cards. For each: does
+the yard's own site (or its own feed) show car photos, and were they added.
+All photos load from the yard's own URL, credited, with a
+`photo_sources.json` entry; no resize service was added anywhere.
+
+### Added (photos appear from the first scan after merge)
+
+| Yard | Cars | Where the photo comes from | Source / code |
+|---|---|---|---|
+| Lucky's Self Serve, Grand Rapids | 1,871 | the listing card's own preview image (ImageKit account of the listing plugin, ~60 KB); ~85% of cards in the fixtures | `luckys`, `k{folder}/{file}` (own code so the app credits Lucky's, not Weller, which uses the same account) |
+| U-Pull and Save, Pontiac | 1,157 | each car's record on the yard's own API lists its photos on static.u-pullandsave.com (medium ~145 KB on cards, large ~530 KB in the viewer; the 3.8 MB original never linked) | `upas`, `g{uuid}`. Fills over about six scans: cached cars are re-read within the existing 200-a-scan detail cap |
+| Samson Auto Salvage (Ario) | 361 | the feed's image_url is Ario's live storage, Samson's own organisation folder (~130 KB) | `ario_samson_live`, full URL, that folder only |
+| Aero Auto Salvage, Shreveport (Ario) | 109 | the feed's image_url is the yard's own site, aeroautosalvage.com/inventoryphotos (~240 KB; robots.txt allows all) | `ario_aero_own`, full URL, that yard only |
+| Paul's Auto Yard (mostly DeMotte, 777) | part | Paul's CDN paths with 2-character segments were missed by a 3-character pattern | `paulsautoyard` pattern widened |
+
+About 3,500 more cars with a photo once U-Pull and Save's backfill is done.
+Test: `scraper/test_photo_audit.py` (new); `test_luckys.py` now checks the
+photo codes (its "no photo taken" check recorded the 11-29 decision to leave
+photos for a per-host step; this is that step).
+
+### Checked, no photos to add
+
+| Yard | Photos on its own site / feed? | Why not added |
+|---|---|---|
+| Harry's U-Pull-It (both) | not looked at | Sucuri; the existing solver stays as is and nothing new probes it (rule 2) |
+| RG Pick-a-Part, Youngstown, UAPI x6, Roberts, Baughman's, A-1 Crashed, Eichelberger's, U Pull Pocatello, H&H, Cash-N-Carry, Milliron, Smith, Grandpa John's, Parts You Pull, Colorado Auto (Ario) | no: image_url is empty in Ario's feed (10 newest cars each, 12-14); RG's own site is a plain table | nothing to read |
+| Paul's Westville, Lake Station, Merrillville | almost none in the feed (1 of 9 sampled) | nothing more to read |
+| Ace Pick-A-Part, Jacksonville | unknown | robots.txt now names AI agents (this session is one); not read. The owner can look by hand; the snapshot script on the owner's Mac could carry a photo code if the Image column has real photos |
+| Buddy's, Trusty, U-Pull-It Auto Parts TN (Memphis), Marion County, Jalopy Jungle (CRUSH MVC) | no: the result tables (live, 12-14) have no image column | none on the site |
+| Indy, Cagle's, Bevell's, Budget Winter Garden | no per-car image on the inventory pages (12-14) | none on the site |
+| Tear-A-Part SLC / Ogden | no: every car's image_url is the "coming soon" placeholder (571 of 571 sampled) | none on the site |
+| Pull-N-Save (7 yards, ~11k cars) | yes (their image API; 15 of 15 sampled on 11-06 had real photos) | **owner's decision of 11-07 stands**: the photo checker is paused (`PNS_PHOTO_CHECKS_PAUSED = True`) after U-Pull-R's CTO said scanners pulling many images are why they added their check. Suggestion: the app could take Pull-N-Save's URL unchecked and hide the known 3,474-byte "no image" PNG in the browser by its pixel size, so the scanner never fetches images; that is a web change (`docs/app.js`, not this workstream) and an owner call |
+| iPull-uPull California | yes | left alone as the hub asked (photo names come through VinPlus, refusing us since 11-22) |
+
+### For other workstreams
+
+- Lucky's photos are portrait like Weller's; the app's aspect hint
+  (`PHOTO_ASPECT` in `docs/app.js`) only knows `weller`, so Lucky's boxes
+  use 4:3 until someone adds `luckys: [960, 1280]`. Not done here.
+
+### Tests
+
+All 56 `scraper/test_*.py` pass on `yards/photos-1214` (the 55 on main
+plus `test_photo_audit.py`).
