@@ -5513,3 +5513,17 @@ the owner's next "ship".
     watch the next scan, outreach if it persists, no workaround.
 - U-Pull and Save photos 598/1,164 (566 deferred, about 3 more scans).
   Lucky's 1,871, list unchanged since 12-12.
+
+## 2026-12-14 ~17:30 UTC owner: "What do you mean windshield? And yes 300+"
+
+- Windshield: re-sent the mockups as one picture (today, A windshield, B
+  paint; Las Vegas cards from the 06:40 mockups). The tile pick is still open.
+- "300+": read as the Reddit post. 301 yards are listed, so "300+" is true.
+  - Rebuilt the XJ post from the 16:23 scan (`tools/landed_post.py Jeep
+    Cherokee --years 1984-2001 --label "XJ"`): 44 set out 12/7-12/14 in 22
+    states and provinces, 23 confirmed 4x4. The opening line now says "300+
+    self-service yards". Sent to the owner as a file; the owner posts.
+  - The app's banner stays "290+" until one more yard counts: 299 of 301 under
+    the 11-30 "count only usable yards" rule. Colorado Auto & Parts and Paul's
+    Lake Station are quiet 30+ days. The rule is kept; the owner can say if
+    they want it changed.
