@@ -5485,3 +5485,31 @@ the owner's next "ship".
   - pickapart.net (Eugene OR) answered 503;
   - 7 merged yards branches stay on origin: neither session may delete remote
     branches. The owner can delete them on GitHub if wanted.
+
+## 2026-12-14 ~16:35 UTC hub: 16:23 publish has 301 yards (Pic N Save and S&W in); 8 more yards fetched nothing
+
+- Scan 49321057557 ran on main b2317aa73: S&W, stale-keep by age, Pic N
+  Save's make fix and the bot-check log lines. Data a221e5afa, scrapedAt
+  16:23 UTC.
+- **301 yards with cars, 330,164 cars** (the 12:21 publish had 299 and
+  329,042). New: Pic N Save 847 (76 makes, no dates) and S&W 644 (newest
+  arrival 12-11).
+- The SiteGround four now log the host's page directly: Route 34, Bevell's
+  and Budget WG "HTTP 202 … the site's host served its bot check";
+  Pull-N-Save got 202 on all 3 getMakes tries.
+  - Bevell's, Budget WG and Pull-N-Save x8 are carried (last read 03:57).
+  - Route 34 is still out: it wasn't in the previous publish, so there was
+    nothing to carry. It comes back when a read works, and from then on it is
+    carried.
+- **New:** 8 yards fetched 0 in the same second (15:34:02) and were carried.
+  All 8 were read fine at 11:23.
+  - Sunshine, DIY Auto Parts and Midwest Pull N Save got HTTP 200 pages of
+    7-12 KB without their tables, all three starting with the same bytes.
+  - Parts Galore, Recyc-Auto and C&C: their tables were not found.
+  - Rupert's and Chuck & Eddie's: "page without inventory", about 12 KB,
+    twice each.
+  - Looks like one shared cause (host, WAF, or the runner's address), not
+    layout changes. Sent to the yards session: compare one request each,
+    watch the next scan, outreach if it persists, no workaround.
+- U-Pull and Save photos 598/1,164 (566 deferred, about 3 more scans).
+  Lucky's 1,871, list unchanged since 12-12.
