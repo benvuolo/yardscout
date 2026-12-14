@@ -5545,3 +5545,44 @@ the owner's next "ship".
   the name works for every car. Waiting on the pick.
 - Seen while shooting: Las Vegas and Philadelphia now open on real photos
   (Nevada Pic-A-Part, from yards/photos-1214). 2 in 3 cars have a photo.
+
+## 2026-12-14 ~22:33 UTC owner: "Let's see it, also see Reddit responses" / "See email, believe someone reached thru for support"
+
+- Look E (the model name in chrome on the car's paint) is live on the web:
+  main de7dd95dd, sw `jh-v241`. Shows on grid tiles (main list, "More … near
+  you"), the car screen and Parts donor cards. Alert cards have no photo slot.
+  The apps get it only with a store release ("ship").
+  - Tests: all 40 `*_unit.mjs` pass; photo_layout_e2e 622/0; cars_feed_e2e
+    141/0; ui_no_truncation targeted runs (40 tile screens, widths 320–1280,
+    light/dark, 100%/200% text) 640 checks pass. The full ui_no_truncation run
+    timed out at 3000 s during width 768 (setup errors, browser closed); 320,
+    375, 390 and 430 finished clean. Not run at 768/1280: the non-photo
+    screens (Yards, filters, Pro sheets, prices, empty).
+  - Fixed on the way: a narrowed selector beat the old strip reset and pushed
+    the "no photo" caption off-centre (`ops/design.md`).
+  - Live check, Harry's Hazleton: 40 tiles, 40 badges, 0 old drawings, light
+    and dark. Not yet eyeballed on iOS/WebKit; check on the next TestFlight.
+- Seen after the deploy: for a few minutes the edge served new app.js with
+  old styles.css/index.html (site-proxy edge cache, 300 s per file), so a page
+  load could come out half-styled. It cleared by itself. Suggested fix to the
+  owner: versioned asset URLs, or a shorter shell edge TTL.
+- Support (Brian, Gmail thread 1a2767f0f5687976): a "Cherokee" watch also
+  matched Grand Cherokee. Fixed in 88416fe48: server alerts
+  (`backend/src/alerts.js`) and the web app use `modelHoldsName`; a watched
+  name no longer matches inside a longer name ("Grand"/"New" prefix, or glued
+  to letters). Deployed (Deploy Workers success). Old vs new over every
+  same-make model pair on the 20:22 data: 97 pairs stop matching, 0 start
+  (Cherokee/Grand Cherokee, Caravan/Grand Caravan, Blazer/Trailblazer,
+  Marquis/Grand Marquis, Beetle/New Beetle, C70/XC70, CLA/C-Class, Vitara/
+  Grand Vitara and others). Small real losses: Chevy "Van"/Sportvan, Q5/SQ5.
+  Short yard names still match (Lega, Proteg, 535X). No watch was rewritten
+  (rule 6). Still matching as before: TL/TLX, RL/RLX, XJ/XJS. Reply drafted
+  into the owner's Gmail (owner sends). Apps get the in-app list fix with the
+  next release.
+- Reddit: four replies on the r/CherokeeXJ post; drafts given to the owner in
+  chat (owner posts).
+- Yards: see `ops/yards.md` 20:30 entry (8 yards, Pull-A-Part connect
+  timeouts, Indy showing the 10-16 saved copy). Asked the owner the rule-2
+  question on the Indy mirror and the Mac snapshot job.
+- Left on GitHub: branch hub/name-badge-1214 (merged; the proxy blocks
+  deleting it).
