@@ -680,6 +680,9 @@ const FUNNEL_ROWS = [
   // typed, then how many replaced the guess with their own zip or location.
   ['first-view-guess', 'Saw cars from a guess'], ['zip-entered', 'Entered a zip'], ['guess-replaced', 'Guess then corrected'],
   ['part-first-search', 'Part searches'],
+  // A watch offered where the visitor named a car with none near, and the
+  // tap on it (intent-ask/<place>-shown|-used, 2026-12-14; intentNote).
+  ['intent:shown', 'None near: offered'], ['intent:used', 'None near: tapped'],
   ['watch-created', 'Watches created'], ['email-asked', 'Monday email asked'], ['email-submitted', 'Monday email given'],
   ['email-confirmed', 'Monday email confirmed'],
   // Free emailed alert (web, 2026-11-17, free_email_alert.js): the ask seen,
@@ -698,6 +701,9 @@ const FUNNEL_ROWS = [
   // the trial, nothing paid yet, so never a purchase.
   ['trial-started', 'Free trials started'],
   ['review-prompt', 'Rating prompts'],
+  // Why the app asked (docs/app.js maybeAskForReview): opened from an alert
+  // to the watched car, or the third day of use.
+  ['review-prompt/alert-car', 'Rating: after an alert'], ['review-prompt/third-day', 'Rating: 3rd day of use'],
 ];
 const OUTCOME_ROWS = new Set(['co:cancelled', 'co:pending', 'co:incomplete', 'co:failed', 'co:unconfirmed', 'co:noresult', 'co:product-failed']);
 /* The funnel by platform (2026-11-12). One column pair per platform, exactly
@@ -707,6 +713,7 @@ const OUTCOME_ROWS = new Set(['co:cancelled', 'co:pending', 'co:incomplete', 'co
 export const FUNNEL_PLATFORMS = [['web', 'Web'], ['ios', 'iOS'], ['android', 'Android']];
 // The Monday email ask is web only (the apps have push).
 const FUNNEL_NA = { 'store-click': ['ios', 'android'], 'review-prompt': ['web'],
+  'review-prompt/alert-car': ['web'], 'review-prompt/third-day': ['web'],
   'email-asked': ['ios', 'android'], 'email-submitted': ['ios', 'android'], 'email-confirmed': ['ios', 'android'],
   // The free emailed alert is web only too (the apps have the free instant push).
   'free-alert-shown': ['ios', 'android'], 'free-alert-asked': ['ios', 'android'],
@@ -775,6 +782,19 @@ export function invLoadNote(u) {
   }
   return s;
 }
+/* The alert at the moment of intent (docs/app.js, growth 2026-12-13; the
+ * website from Dec 14, the apps from the release after 1.13.7): a visit that
+ * named a car with none near was offered a watch for it, counted once a visit
+ * per place (intent-ask/<place>-shown), and the tap on it (-used). */
+export const INTENT_PLACES = [['search-none', 'search box'], ['link-none', 'link'], ['strip-empty', 'empty list'], ['parts-none', 'part search']];
+/** The note under the funnel: what the two rows count, 7 d per place (all platforms). */
+export function intentNote(u) {
+  const by = (u && u.intentBy) || {};
+  const bits = INTENT_PLACES.map(([k, name]) => { const c = by[k] || { shown: 0, used: 0 }; return `${name} ${fmtInt(c.shown)}/${fmtInt(c.used)}`; });
+  return 'None near: a visit named a car with none near (in the search box, a link, an empty list or a part search) and was offered a watch for it;'
+    + ' "tapped" is a tap on that offer. Once a visit per place, on the website from Dec 14 and in the apps from the release after 1.13.7'
+    + ` (until then the app columns read 0). 7 d by place, offered/tapped: ${bits.join(' · ')}.`;
+}
 /** Open issues: a platform where yesterday at least INV_ISSUE_MIN visits, and
  * INV_ISSUE_SHARE of its counted visits, opened to the error with the device
  * online (an offline phone is not ours to fix). */
@@ -837,6 +857,7 @@ export function funnelNotes(u) {
   if (off.length) oc += ` A dash for ${off.join(' and ')}: no build that reports it yet${off.some((n) => n !== 'Web') ? ' (the apps: after the next store release)' : ''}.`;
   notes.push(oc);
   notes.push(invLoadNote(u));
+  notes.push(intentNote(u));
   return notes;
 }
 const STORE_NAMES = { appstore: 'App Store', play: 'Google Play' };
@@ -1074,6 +1095,7 @@ async function loadUsage(env, now) {
   // funnel[event] = totals + .by[platform], exactly as reported per platform.
   const funnel = {};
   const invWhy = {};   // platform -> why -> {yesterday, week} (inv-load/failed-<why>)
+  const intentBy = {};   // place -> {shown, used}, 7 d, all platforms (intent-ask/*)
   const addFunnel = (key, e) => {
     const f = funnel[key] || (funnel[key] = { yesterday: 0, week: 0, by: {} });
     const b = f.by[e.platform] || (f.by[e.platform] = { yesterday: 0, week: 0 });
@@ -1087,6 +1109,14 @@ async function loadUsage(env, now) {
     // Checkout outcomes roll up into one row each; failures and product load
     // failures over all their classes (the scorecard names the classes).
     const ev = String(e.event);
+    // intent-ask/<place>-shown|-used: every place in one row each, and the
+    // 7 days per place over all platforms for the note (intentNote).
+    const im = /^intent-ask\/([a-z0-9-]+)-(shown|used)$/.exec(ev);
+    if (im) {
+      addFunnel(`intent:${im[2]}`, e);
+      const c = intentBy[im[1]] || (intentBy[im[1]] = { shown: 0, used: 0 });
+      c[im[2]] += e.week || 0;
+    }
     if (ev.startsWith(CHECKOUT_END_PREFIX)) {
       const o = ev.slice(CHECKOUT_END_PREFIX.length);
       addFunnel(o.startsWith('failed-') ? 'co:failed' : `co:${o}`, e);
@@ -1144,6 +1174,7 @@ async function loadUsage(env, now) {
     funnelV2,
     funnelV4,
     invWhy,
+    intentBy,
     window: { yesterday, weekAgo, today },
     storeTaps: { total: storeTotal, byStore: ranked(storeBy.store, 'store'), byPlace: ranked(storeBy.place, 'place') },
     sources: sources.map((r) => ({ source: r.source, n: r.n })),

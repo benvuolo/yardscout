@@ -66,7 +66,16 @@ const EVENTS = ['first-visit', 'zip-entered', 'watch-created', 'email-asked', 'e
  * is the first day either window holds one of its counters. */
 export const ALERT_CARD_EVENTS = ['alert-card-shown', 'alert-card', 'alert-card-x'];
 export const FREE_ALERT_EVENTS = ['free-alert-shown', 'free-alert-asked', 'free-alert-confirmed', 'free-alert-first-email'];
-EVENTS.push(...ALERT_CARD_EVENTS, ...FREE_ALERT_EVENTS);
+/* The alert at the moment of intent (docs/app.js, growth 2026-12-13; on the
+ * website from Dec 14, in the apps from the release after 1.13.7). It
+ * replaced the alert card: a visit that named a car with none near was
+ * offered a watch for it ('-shown') and tapped it ('-used'), each once a
+ * visit per place. One line under item 2: the places summed, then each. */
+export const INTENT_PLACES = ['search-none', 'link-none', 'strip-empty', 'parts-none'];
+export const INTENT_SHOWN = INTENT_PLACES.map((p) => `intent-ask/${p}-shown`);
+export const INTENT_USED = INTENT_PLACES.map((p) => `intent-ask/${p}-used`);
+const INTENT_PLACE_NAMES = { 'search-none': 'search box', 'link-none': 'link', 'strip-empty': 'empty list', 'parts-none': 'part search' };
+EVENTS.push(...ALERT_CARD_EVENTS, ...FREE_ALERT_EVENTS, ...INTENT_SHOWN, ...INTENT_USED);
 // The Monday email ask and the free emailed alert exist on the website only.
 const WEB_ONLY = new Set(['email-asked', 'email-submitted', 'email-confirmed', ...FREE_ALERT_EVENTS]);
 // How the Cars list was narrowed (docs/app.js NARROW_KINDS), one counter each.
@@ -262,11 +271,16 @@ export function computeScorecard({ today, rows = [], presence = [], v2 = {}, v3 
   const alertCard = { shown: metric('alert-card-shown'), used: metric('alert-card'), dismissed: metric('alert-card-x'), since: firstDay(ALERT_CARD_EVENTS) };
   const freeAlert = { shown: metric('free-alert-shown'), asked: metric('free-alert-asked'), confirmed: metric('free-alert-confirmed'),
     firstEmail: metric('free-alert-first-email'), since: firstDay(FREE_ALERT_EVENTS) };
+  // The places summed (null = no platform reported this week), and each place.
+  const iShown = INTENT_SHOWN.map(metric), iUsed = INTENT_USED.map(metric);
+  const sumCur = (ms) => (ms.every((m) => m.current == null) ? null : ms.reduce((a, m) => a + (m.current || 0), 0));
+  const intentAsk = { shown: sumCur(iShown), used: sumCur(iUsed), since: firstDay([...INTENT_SHOWN, ...INTENT_USED]),
+    byPlace: INTENT_PLACES.map((place, i) => ({ place, shown: iShown[i].current, used: iUsed[i].current })) };
 
   return {
     window: w, eventsError, counting,
     visitors: { ...visitors, bySource, otherTagged, noTag },
-    watches, emails, proSheet, subscribers, sourceRows, narrowing, alertCard, freeAlert,
+    watches, emails, proSheet, subscribers, sourceRows, narrowing, alertCard, freeAlert, intentAsk,
   };
 }
 
@@ -607,12 +621,23 @@ function countingNote(card) {
  * live yet, or nobody reached it); a first counter inside this week adds
  * "(counting started <day>)". */
 function sinceNote(since, w) { return since && since > w.current.from ? ` (counting started ${scDay(since)})` : ''; }
-export function alertCardLine(ac, w) {
+/* The alert card was removed (website Dec 14, the apps with the release after
+ * 1.13.7). Its line prints only while an older build still counted it this
+ * week; otherwise nothing (no "no data" line for a card that is gone), and
+ * never a "counting started" note (its counting began 2026-11-16). */
+export function alertCardLine(ac) {
   if (!ac) return '';
-  const head = 'alert card in the Cars feed';
-  if ([ac.shown, ac.used, ac.dismissed].every((m) => m.current == null)) return `${head}: no data`;
-  if (!ac.since || ac.since > w.current.to) return `${head}: nothing counted yet`;
-  return `${head}: shown ${nd(ac.shown.current)} → "Set an alert" ${nd(ac.used.current)} · dismissed ${nd(ac.dismissed.current)}${sinceNote(ac.since, w)}`;
+  if (![ac.shown, ac.used, ac.dismissed].some((m) => m.current)) return '';
+  const head = 'alert card in the Cars feed (removed Dec 14; older builds still count it)';
+  return `${head}: shown ${nd(ac.shown.current)} → "Set an alert" ${nd(ac.used.current)} · dismissed ${nd(ac.dismissed.current)}`;
+}
+export function intentAskLine(ia, w) {
+  if (!ia) return '';
+  const head = 'watch offered where none was near';
+  if (ia.shown == null && ia.used == null) return `${head}: no data`;
+  if (!ia.since || ia.since > w.current.to) return `${head}: nothing counted yet`;
+  const places = ia.byPlace.filter((x) => x.shown || x.used).map((x) => `${INTENT_PLACE_NAMES[x.place]} ${nd(x.shown)}/${nd(x.used)}`);
+  return `${head}: shown ${nd(ia.shown)} → tapped ${nd(ia.used)}${places.length ? ` (shown/tapped: ${places.join(' · ')})` : ''}${sinceNote(ia.since, w)}`;
 }
 export function freeAlertLine(fa, w) {
   if (!fa) return '';
@@ -661,9 +686,12 @@ export function scorecardItems(card) {
   });
   // How the checkout taps ended (v4 clients), under item 4 whatever it shows.
   items[3].lines.push(...outcomeLines(ps.outcomes));
-  // The alert card (a way to a watch) under item 2; the free emailed alert
-  // (the website's other email offer) under item 3. Whatever those show.
-  items[1].lines.push(alertCardLine(card.alertCard, card.window));
+  // The watch offered where none was near (a way to a watch) under item 2,
+  // then the removed alert card while older builds count it; the free
+  // emailed alert (the website's other email offer) under item 3.
+  items[1].lines.push(intentAskLine(card.intentAsk, card.window));
+  const acl = alertCardLine(card.alertCard);
+  if (acl) items[1].lines.push(acl);
   items[2].lines.push(freeAlertLine(card.freeAlert, card.window));
   return { range: rangeText(card.window), items, links: card.sourceRows.map(sourceRowText), note: countingNote(card) };
 }
