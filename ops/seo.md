@@ -189,6 +189,18 @@ Not tested with any crawler's user agent (rule 2).
   deploys on the push; state pages appear after the first scan that writes
   the new fields (next scan about 03:20 UTC 12-14). Until then they are 404
   noindex and nothing links to them.
+- **Live (hub, 2026-12-14 05:15 UTC):** the 02:58Z scan (data 03:56Z,
+  commit 3c8e80dca) wrote the state data. `landed/index.json` has
+  `stateMinOnLots` 25 / `stateMinWeek` 5 and a fifth field on 321 of 389
+  model rows: **2,883 state pages in 37 states** (CA 281, TX 226, FL 187,
+  GA 151 … IA 3, RI 3). `docs/data/landed` is 2.63 MB.
+  - `/landed/toyota/4runner/ca`: 200, `index,follow`. Its h1 is "Toyota
+    4Runner at junkyards in California"; the lead says 109 on the lots at 33
+    yards and 12 set out in the last 7 days.
+  - Sitemap 200, 4,011 URLs (2,883 of them state pages).
+  - `/llms.txt` lists the page type ("Ford F-150 at junkyards in Alabama
+    … 2,883 such pages").
+  - The owner can resubmit the sitemap now ("Needs the owner" item 2).
 
 ## Model pages: live (merged; 387 pages across 40 makes on the 2026-12-13T20:21Z scan). Built on branch `seo/model-pages` (2026-11-13)
 

@@ -6698,3 +6698,22 @@ from there; no app release is needed.
 
 Open: make Ram "C/V" (2012-15) is in no family. It is a Grand Caravan with the
 3.6, and joining it to mopar-pentastar needs a stated basis.
+
+### Live check (hub, 2026-12-14 05:15 UTC)
+
+The 02:58Z scan (run 49202101209, success; data commit 3c8e80dca, payload
+03:56Z) is the first with §33. In the published `interchange.json`
+(builtAt 03:57:21Z):
+- mopar-37, mopar-47, mopar-hemi57 and mopar-pentastar have no bare
+  "Ram*" app. Their Ram names are the pickup spellings only ("Ram", "Ram
+  1*", "Ram Pickup*", "Ram Quad*", "Ram Crew*" …; hemi57 also "Ram 2*",
+  "Ram 3*", "Ram Chassis*").
+- mopar-magnum keeps "Ram*" (1994-2001).
+- No lot car named as a van, wagon, C/V, cargo or ProMaster matches any of
+  the four (whole-word check over the 03:56Z lot data). They match 7,506
+  Ram-named lot cars under 14 names.
+- One car's name matches but its engine does not: a 2016 "Ram 1500 Diesel"
+  (Toronto) fits the pentastar and hemi57 name patterns. Its decode reads
+  "3.0L 6-cyl Diesel", and both the app (`pfEngineVerdict`) and the
+  scraper (`engine_matches_family`) drop diesel decodes, so it is never
+  shown as a donor.

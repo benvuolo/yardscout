@@ -5194,3 +5194,27 @@ the owner's next "ship".
   "LKQ Pick Your Part Wichita price list"; `/landed/toyota/4runner/ca` 404
   noindex (expected until the scan); `/landed/toyota/4runner` 200; sitemap
   200, 1,132 URLs, no state pages yet.
+
+## 2026-12-14 ~05:15 UTC hub: first scan after the SEO merge and §33 checked
+
+- **Scan:** 02:58Z (run 49202101209, success; data commit 3c8e80dca,
+  payload 03:56Z), the first with both §33 and the state-page writer.
+- **Ram engine families (task #48, closed):** the four pickup families
+  have no bare "Ram*" app, and no van, wagon, C/V or ProMaster lot car
+  matches them; mopar-magnum keeps "Ram*". A 2016 "Ram 1500 Diesel" fits
+  the name patterns, but its decode says diesel, so the app and the scraper
+  both drop it. Details in ops/interchange.md.
+- **State pages live:** 2,883 pages in 37 states; `docs/data/landed` is
+  2.63 MB. `/landed/toyota/4runner/ca` returns 200 and is indexable (109
+  on lots, 33 yards, 12 this week). The sitemap has 4,011 URLs, and
+  llms.txt names the page type. The owner can resubmit the sitemap.
+- **Pick-n-Pull:** still frozen. 48 yards hold 48,389 cars, the same
+  count as the 00:20Z scan. The newest set-out is 12-10 (9 cars); 43 yards
+  stop at 12-09.
+  - In the data, 47 yards are not yet marked: the app's "stale" mark
+    needs 3 full business days without a change, which is about the
+    12-15 scans. One yard (newest 12-09) is already "stale".
+  - Once marked, the app says so on each car and yard and tells people to
+    call ahead. At 10 business days it holds their cars out of Newest
+    arrivals.
+  - No contact made: a note to them waits on the owner's yes.
