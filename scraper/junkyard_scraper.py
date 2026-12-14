@@ -26894,6 +26894,14 @@ AUTOLISTING_SITES: dict[str, dict] = {
 }
 
 
+# Card photo (2026-12-14 photo audit): the listing card's preview image is the
+# yard's own listing photo on the plugin's ImageKit account (the same account
+# Weller's cards use), ~60 KB. Code "k{VIN folder}/{file}" so the app credits
+# the source "luckys", not Weller's (the app takes the first matching source).
+_AUTOLISTING_PHOTO_RE = re.compile(
+    r"^https://ik\.imagekit\.io/rm8xun1iy5t/([A-Za-z0-9]{1,20}/[A-Za-z0-9_-]{1,80}\.(?:jpg|jpeg|png|webp))$")
+
+
 def fetch_autolisting_site(source: str) -> list[dict]:
     """One AUTOLISTING_SITES yard: paged server-rendered listing cards."""
     import html as html_mod
@@ -26960,6 +26968,9 @@ def fetch_autolisting_site(source: str) -> list[dict]:
             color = spec.get("exterior-color", "")
             if color:
                 v["_color"] = color.title()
+            pm = _AUTOLISTING_PHOTO_RE.match((_WELLER_IMG_RE.search(body) or [None, ""])[1] or "")
+            if pm:
+                v["_photo"] = "k" + pm.group(1)
             vehicles.append(v)
         page_n += 1
     if expected and len(vehicles) < expected * AUTOLISTING_MIN_SHARE:

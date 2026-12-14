@@ -59,6 +59,20 @@
       ],
       "note": "Weller's own ImageKit account rm8xun1iy5t."
     },
+    "luckys": {
+      "enabled": true,
+      "label": "Photo: Lucky's Self Serve",
+      "host": "ik.imagekit.io",
+      "onCards": true,
+      "patterns": [
+        {
+          "code": "^k([A-Za-z0-9]{1,20}/[A-Za-z0-9_-]{1,80}\\.(?:jpg|jpeg|png|webp))$",
+          "card": "https://ik.imagekit.io/rm8xun1iy5t/{1}",
+          "large": "https://ik.imagekit.io/rm8xun1iy5t/{1}"
+        }
+      ],
+      "note": "Lucky's own listing photos on the listing plugin's ImageKit account (the account Weller's cards use too); ~60 KB JPEG (added 2026-12-14)."
+    },
     "ezpullit": {
       "enabled": true,
       "label": "Photo: Pasco EZ Pull It",
