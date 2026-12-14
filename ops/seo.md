@@ -326,3 +326,13 @@ logo, so those yards were avoided). Files renamed 01_cars … 06_value; the old
 Waiting on the owner's look. Upload: iOS goes up with the next
 `release-ios.yml` run with `submit=true` (needs "ship"); Play with a manual
 `store-listing.yml` dispatch.
+
+### For SEO (hub, 2026-12-14): cars dated after today
+
+The app now says "Coming Dec 15" for a car the yard dates after today (LKQ
+lists the next day's cars the evening before; see ops/design.md, 12-14).
+The site proxy still says "Set out Dec 15" for such a car (`share.js` car page,
+`descBits` and the meta line around line 657). The "Set out this week" counts
+may include them too. Suggest the same rule there: compare the date with the
+yard's local today (the proxy has the state) and say "Coming <day>". Not
+urgent: such cars are out the next morning.

@@ -821,3 +821,19 @@ and B turns those grey. Waiting on the owner's pick. Then:
 - no cut-off text at 200%, AA contrast;
 - keep `role="img"` and an honest label (a drawing, never passed off as a
   photo).
+
+## 2026-12-14 (hub) Cars dated after today: "Coming Dec 15" (done, not waiting on the tile pick)
+
+LKQ lists the next day's cars the evening before (its "Available" date), and
+Lucky's does at times. On 16 of the 30 scans to 12-14, counted by the yard's
+own day, 20 to 494 such cars were listed. The app said "New · Set out Dec 15"
+and sorted them ahead of everything. Fixed on its own (accuracy), not folded
+into the tile change:
+- `setOutAhead(date)` / `setOutWords(date)`: "Coming Dec 15" on tiles, alert
+  cards, Alerts matches and the saved list. The car screen says "Coming Dec 15
+  · not on the lot yet". No New badge on such a car. `isNewArrival` is
+  unchanged, so counts and alerts still treat it as new.
+- Newest arrivals: such a car sorts in the newest group by its yard's
+  distance, after that yard's cars already out.
+- Tests: `cars_feed_e2e.mjs` (1b) adds the rule, the words, and three
+  planted tomorrow-dated cars (always exercised, whatever the day's data).

@@ -4163,7 +4163,7 @@ function renderSavedSheet() {
           const names = partsByValue(parts, s.location).map(p => p.name);
           const partsTxt = !parts.length ? ''
             : `${parts.length} part${parts.length > 1 ? 's' : ''}: ${names.slice(0, 3).join(', ')}${parts.length > 3 ? ' and more' : ''}`;
-          const setOut = s.dateAdded ? 'Set out ' + (parseYardDate(s.dateAdded) ? parseYardDate(s.dateAdded).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : s.dateAdded) : '';
+          const setOut = s.dateAdded ? (setOutWords(s.dateAdded) || 'Set out ' + s.dateAdded) : '';
           return `
             <div class="saved-item${gone ? ' saved-gone' : ''}"${gone ? ' title="Not on the yard\u2019s current list \u2014 pulled or crushed since you saved it"' : ''}>
               ${rowPlateHtml(s.row)}
@@ -4419,7 +4419,7 @@ function renderCarDetail() {
   const pinfo = ex && ex[0] ? photoInfo(ex[0]) : null;
   box.innerHTML = `
     ${photoBoxHtml(pinfo, key, `${v.year} ${v.make} ${v.model}`, 'cd-photo', pinfo && pinfo.heavy ? illoSvgHtml(ex) : '')}
-    <p class="eyebrow">${dateStr ? 'Set out ' + dateStr : 'Set-out date unknown'}${isNewArrival(v) ? ' &middot; <span class="eyebrow-new">New</span>' : ''}</p>
+    <p class="eyebrow">${dateStr ? setOutWords(v.dateAdded) + (setOutAhead(v.dateAdded) ? ' &middot; not on the lot yet' : '') : 'Set-out date unknown'}${isNewArrival(v) && !setOutAhead(v.dateAdded) ? ' &middot; <span class="eyebrow-new">New</span>' : ''}</p>
     <h2 class="cd-name" id="car-detail-title">${escapeHtml(`${v.year} ${v.make} ${v.model}`)}</h2>
     ${specs.length ? `<p class="cd-spec">${specs.join(' &middot; ')}</p>` : ''}
     ${notableTrimOf(v) ? `<p class="cd-spec cd-trim">${notableTrimBadgeHtml(v)} The VIN names this trim (NHTSA decode).</p>` : ''}
@@ -4812,7 +4812,7 @@ function alertPushCardHtml(c) {
           <div class="cc-id">
             <h3 class="car-name">${escapeHtml(name)}</h3>
             ${c.yard ? `<div class="live-card-location">${ICON.pin} <span class="loc-name">${escapeHtml(c.yard)}</span></div>` : ''}
-            <div class="car-meta"><span class="car-meta-text">${dateStr ? `<span title="Set-out date published by the yard">Set out ${escapeHtml(dateStr)}</span>` : 'Set-out date unknown'}</span></div>
+            <div class="car-meta"><span class="car-meta-text">${dateStr ? `<span title="Set-out date published by the yard">${escapeHtml(setOutWords(c.setOut))}</span>` : 'Set-out date unknown'}</span></div>
           </div>
           <div class="car-badges"><span class="badge badge-alert">From your alert</span></div>
         </div>
@@ -5223,11 +5223,16 @@ function getFilteredLive() {
     const today = Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
     let top = 0;
     for (const x of dec) if (!x[4] && x[0] > top && x[0] <= today) top = x[0];
-    // x[5]: the day a car sorts under (the day before the newest sorts with it)
-    for (const x of dec) x.push(!x[4] && top && x[0] === top - 1 ? top : x[0]);
+    // A car dated after today is listed before it is out (setOutAhead): it
+    // sorts with the newest group too, by its yard's distance, after that
+    // yard's cars already out. It used to lead the whole list (2026-12-14).
+    const ahead = x => (x[0] > today ? 1 : 0);
+    // x[5]: the day a car sorts under (the day before the newest sorts with
+    // it, and so does a car dated after today)
+    for (const x of dec) x.push(!x[4] && top && (x[0] === top - 1 || ahead(x)) ? top : x[0]);
     const inTop = x => !x[4] && top > 0 && x[5] === top;
     dec.sort((x, y) => (x[4] - y[4]) || (y[5] - x[5])
-      || (inTop(x) ? (x[2] - y[2]) || (y[0] - x[0]) || (y[1] - x[1])
+      || (inTop(x) ? (x[2] - y[2]) || (ahead(x) - ahead(y)) || (y[0] - x[0]) || (y[1] - x[1])
                    : (y[1] - x[1]) || (x[2] - y[2])));
     filtered = dec.map(d => d[3]);
   } else if (keyFn) {
@@ -5835,6 +5840,26 @@ function setOutShort(v) {
   const d = parseYardDate(v.dateAdded);
   return d ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
 }
+/* A car the yard dates after the viewer's today is not on the lot yet. LKQ
+ * lists the next day's cars the evening before (its "Available" date), and
+ * Lucky's does too at times: on 16 of 30 scans to 2026-12-14, by the yard's
+ * own day, 20 to 494 such cars. It reads "Coming Dec 15", carries no New
+ * badge, and Newest arrivals keeps it after the cars already out at its
+ * yard (it used to say "New · Set out Dec 15" and lead the whole list).
+ * `now` is for tests. Pure. */
+function setOutAhead(dateStr, now) {
+  const d = parseYardDate(dateStr);
+  if (!d) return false;
+  const n = now || new Date();
+  return d.getTime() > new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
+}
+/* "Set out Dec 14", or "Coming Dec 15" for a car dated after today; '' when
+ * the day is unknown. */
+function setOutWords(dateStr, now) {
+  const d = parseYardDate(dateStr);
+  if (!d) return '';
+  return (setOutAhead(dateStr, now) ? 'Coming ' : 'Set out ') + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
 /* One tile. sampleKey: the free sample car in this view (its values open on
  * the car screen), badged so a free visitor can find it. */
 function carTileHtml(v, sampleKey) {
@@ -5847,7 +5872,7 @@ function carTileHtml(v, sampleKey) {
   // list has not changed for a while says that first, the same quiet way.
   const statusBadge = listStale
     ? yardListChipHtml(v.location)
-    : isNewArrival(v)
+    : isNewArrival(v) && !setOutAhead(v.dateAdded)
     ? '<span class="badge badge-new">New</span>'
     : leavingSoon
     ? '<span class="badge badge-soon" title="This car has been on the lot longer than ~80% of the historical average — yards rotate stock, so it may not be there much longer. An estimate, not a schedule.">Leaving soon</span>'
@@ -5859,7 +5884,7 @@ function carTileHtml(v, sampleKey) {
   const badges = [statusBadge, notableTrimBadgeHtml(v), manualBadge, sampleBadge].filter(Boolean).join(' ');
   const d = vehicleDistanceMi(v);
   // Where in the yard goes with the yard: "Pick-n-Pull - Fremont · 12 mi · Row 31".
-  const when = dateStr ? `Set out ${dateStr}` : 'Set-out date unknown';
+  const when = dateStr ? setOutWords(v.dateAdded) : 'Set-out date unknown';
   const row = v.row ? `Row ${escapeHtml(String(v.row))}` : 'No row yet';
   // The photo opens the car screen from a tile (the capture handler below);
   // keyboard focus goes to the tile's own button, not to the picture.
@@ -12680,7 +12705,7 @@ function alertMatchCardHtml(v, watchlist, alerted) {
           <div class="cc-id">
             <h3 class="car-name"><button type="button" class="car-open" data-vkey="${escapeHtml(key)}">${escapeHtml(`${v.year} ${v.make} ${v.model}`)}</button></h3>
             <div class="live-card-location">${ICON.pin} <span class="loc-name">${escapeHtml(v.location)}</span>${d != null ? ' <span class="dist">&middot; ' + Math.round(d) + ' mi</span>' : ''}${saleBadgeHtml(v.location)}</div>
-            <div class="car-meta"><span class="car-meta-text">${dateStr ? `<span title="Set-out date published by the yard">Set out ${dateStr}</span>` : 'Set-out date unknown'}${vinMetaHtml(v).warn}${matchedRules.length ? ` &middot; matched: ${escapeHtml(matchedRules.join(', '))}` : ''}</span></div>
+            <div class="car-meta"><span class="car-meta-text">${dateStr ? `<span title="Set-out date published by the yard">${setOutWords(v.dateAdded)}</span>` : 'Set-out date unknown'}${vinMetaHtml(v).warn}${matchedRules.length ? ` &middot; matched: ${escapeHtml(matchedRules.join(', '))}` : ''}</span></div>
           </div>
           <div class="car-badges">${notableTrimBadgeHtml(v)}${alerted ? '<span class="badge badge-alert">From your alert</span>' : '<span class="badge badge-new">Watch hit</span>'}</div>
         </div>

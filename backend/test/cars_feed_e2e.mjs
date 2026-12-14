@@ -212,11 +212,15 @@ try {
       // are one group, nearest yard first; held cars are not arrivals.
       let top = 0;
       for (const v of list) { if (!held(v)) { const d = day(v); if (d > top && d <= today) top = d; } }
-      const grp = (v) => !held(v) && top > 0 && (day(v) === top || day(v) === top - 1);
+      // A car dated after today (listed before it is out, 2026-12-14) sorts
+      // with the group, after its yard's cars already out.
+      const ahead = (v) => day(v) > today;
+      const grp = (v) => !held(v) && top > 0 && (day(v) === top || day(v) === top - 1 || ahead(v));
       const key = (v) => (grp(v) ? top : day(v));
-      let heldLast = true, dateOk = true, nearOk = true, yardDayOk = true, yardPhotoOk = true, photoOk = true, distOk = true, buried = 0, groupN = 0, mixed = 0;
+      let heldLast = true, dateOk = true, nearOk = true, yardDayOk = true, yardPhotoOk = true, photoOk = true, distOk = true, aheadOk = true, buried = 0, groupN = 0, mixed = 0, aheadN = 0;
       const groupDays = new Set();
       for (const v of list) if (grp(v)) { groupN++; groupDays.add(day(v)); }
+      for (const v of list) if (!held(v) && ahead(v)) aheadN++;
       for (let i = 1; i < list.length; i++) {
         const a = list[i - 1], b = list[i];
         if (held(a) > held(b)) heldLast = false;
@@ -226,8 +230,10 @@ try {
         if (grp(a) && grp(b)) {
           if (dist(a) > dist(b) + 1e-9) nearOk = false;
           else if (Math.abs(dist(a) - dist(b)) <= 1e-9) {
+            // the same yard: the cars already out before the ones dated after today
+            if (ahead(a) !== ahead(b)) { if (ahead(a)) aheadOk = false; }
             // the same yard: a newer car is never below an older one, photo or not
-            if (day(a) < day(b)) { yardDayOk = false; if (ph(a) && !ph(b)) buried++; }
+            else if (day(a) < day(b)) { yardDayOk = false; if (ph(a) && !ph(b)) buried++; }
             else if (day(a) === day(b) && ph(a) < ph(b)) yardPhotoOk = false;
           } else if (day(a) < day(b)) mixed++;   // a nearer car of the day before leads a farther car of the newest day
           continue;
@@ -244,18 +250,84 @@ try {
       const flagTrue = list.slice(0, 60).every((v) => { const ex = extrasFor(v); const info = ex && ex[0] ? photoInfo(ex[0]) : null; return ph(v) === (info && info.inList ? 1 : 0); });
       const fh = list.findIndex((v) => held(v)), arrivals = fh < 0 ? list : list.slice(0, fh);
       const unknownLast = (() => { const k = arrivals.findIndex((v) => !day(v)); return k < 0 || arrivals.slice(k).every((v) => !day(v)); })();
-      return { n: list.length, top, today, groupN, groupDays: groupDays.size, mixed, heldLast, nearOk, yardDayOk, yardPhotoOk,
+      // A car dated after today never leads the list while a car already out
+      // is at the same or a nearer yard.
+      const firstOut = list.findIndex((v) => !held(v) && !ahead(v) && day(v));
+      const aheadLead = list.length > 0 && ahead(list[0]) && firstOut > 0 && dist(list[firstOut]) <= dist(list[0]) + 1e-9;
+      return { n: list.length, top, today, groupN, groupDays: groupDays.size, mixed, heldLast, nearOk, yardDayOk, yardPhotoOk, aheadOk, aheadN, aheadLead,
         dateOk, buried, photoOk, distOk, mixedDays, flagTrue, unknownLast, boost: typeof PHOTO_DAY_BOOST,
         same: keys.length > 0 && keys.every((k, i) => vehicleKey(list[i]) === k), sort: document.getElementById('live-sort').value };
     });
     ok(o.sort === 'date-desc' && o.top > 0 && o.groupN > 0 && o.dateOk && o.heldLast && o.boost === 'undefined', 'the two newest days lead as one group, every older day follows strictly newest first, held cars last', o);
     ok(o.nearOk, 'inside the two-day group: the nearest yard first', o);
     ok(o.yardDayOk && o.buried === 0 && o.yardPhotoOk, 'inside the group, at one yard: the newer day first (never below an older car for lacking a photo), then the car whose photo shows', o);
+    ok(o.aheadOk && !o.aheadLead, `cars dated after today (${o.aheadN} in this list) sort in the group by their yard's distance, after that yard's cars already out, and never lead the list over a nearer car already out`, o);
     console.log(`   (group: ${o.groupN} cars over ${o.groupDays} day(s); ${o.mixed} places where a nearer car of the day before leads a farther car of the newest day)`);
     ok(o.mixedDays > 0 && o.photoOk && o.flagTrue, 'older days, within a day: cars whose photo shows in the list come before the ones without', o);
     ok(o.distOk, 'older days, within a day and the same photo state: the nearest first', o);
     ok(o.unknownLast, 'cars with no set-out date stay last', o);
     ok(o.same, 'the tiles on screen are the top of that list', o);
+    // The words for a car dated after today (LKQ lists the next day's cars
+    // the evening before): "Coming <day>", no New badge; today's car as before.
+    const w = await page.evaluate(() => {
+      const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const t = new Date(), tm = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1, 12);
+      const short = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const base = getFilteredLive().find((v) => !arrivalHeld(v) && !yardListStale(v.location));
+      const tile = (dateAdded) => carTileHtml({ ...base, dateAdded, _day: undefined, _ts: undefined }, null);
+      const tomorrowTile = tile(ymd(tm)), todayTile = tile(ymd(t));
+      return {
+        aheadTomorrow: setOutAhead(ymd(tm)), aheadToday: setOutAhead(ymd(t)), aheadUnknown: setOutAhead(''),
+        wordsTomorrow: setOutWords(ymd(tm)), wordsToday: setOutWords(ymd(t)), wantTomorrow: 'Coming ' + short(tm), wantToday: 'Set out ' + short(t),
+        tomorrowComing: tomorrowTile.includes('Coming ' + short(tm)), tomorrowNoNew: !tomorrowTile.includes('badge-new'),
+        todaySetOut: todayTile.includes('Set out ' + short(t)), todayNew: todayTile.includes('badge-new'),
+        // a fixed evening: 9 pm on Dec 14, a car dated Dec 15
+        fixed: setOutAhead('2026-12-15', new Date(2026, 11, 14, 21)) && !setOutAhead('2026-12-14', new Date(2026, 11, 14, 21))
+          && setOutWords('2026-12-15', new Date(2026, 11, 14, 21)) === 'Coming Dec 15',
+      };
+    });
+    ok(w.aheadTomorrow && !w.aheadToday && !w.aheadUnknown && w.fixed, 'setOutAhead: a car dated after the viewer\'s today, never today\'s or an unknown day', w);
+    ok(w.wordsTomorrow === w.wantTomorrow && w.wordsToday === w.wantToday, 'setOutWords: "Coming <day>" after today, "Set out <day>" otherwise', w);
+    ok(w.tomorrowComing && w.tomorrowNoNew && w.todaySetOut && w.todayNew, 'a tile dated tomorrow says "Coming <day>" with no New badge; today\'s says "Set out <day>" with it', w);
+    // The order with cars dated after today, whatever today's data holds:
+    // three copies of the nearest yard's cars, dated tomorrow, planted in the
+    // list. They sort after that yard's cars of the two newest days, before
+    // any farther yard's, and never first.
+    const p = await page.evaluate(() => {
+      const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const t = new Date(), tm = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1, 12);
+      const now = new Date(), today = Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+      const day = (v) => { const ts = yardDateMs(v.dateAdded); if (!ts) return 0; const d = new Date(ts); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
+      const dist = (v) => { const d = vehicleDistanceMi(v); return d == null ? 1e9 : d; };
+      const before = getFilteredLive();
+      const first = before.find((v) => !arrivalHeld(v));
+      if (!first) return { skipped: true };
+      let top = 0;
+      for (const v of before) { if (!arrivalHeld(v)) { const d = day(v); if (d > top && d <= today) top = d; } }
+      const plant = before.filter((v) => !arrivalHeld(v) && v.location === first.location).slice(0, 3)
+        .map((v, i) => ({ ...v, id: `test-ahead-${i}`, vin: '', dateAdded: ymd(tm), _day: undefined, _ts: undefined }));   // _ts/_day: the sort's cached day
+      liveInventory.push(...plant);
+      try {
+        const list = getFilteredLive();
+        const planted = (v) => String(v.id).startsWith('test-ahead-');
+        const at = list.map((v, i) => (planted(v) ? i : -1)).filter((i) => i >= 0);
+        const inGroup = (v) => !arrivalHeld(v) && !planted(v) && (day(v) === top || day(v) === top - 1);
+        const sameYardGroup = list.map((v, i) => (inGroup(v) && v.location === first.location ? i : -1)).filter((i) => i >= 0);
+        const fartherGroup = list.map((v, i) => (inGroup(v) && dist(v) > dist(first) + 1e-9 ? i : -1)).filter((i) => i >= 0);
+        return {
+          planted: at.length, first: at[0], notFirst: at.length === 3 && at[0] > 0,
+          afterYard: sameYardGroup.every((i) => i < at[0]),
+          beforeFarther: fartherGroup.every((i) => i > at[at.length - 1]),
+          tileComing: carTileHtml(list[at[0]], null).includes('Coming '),
+          late: sameYardGroup.filter((i) => i > at[0]).slice(0, 4).map((i) => ({ i, d: list[i].dateAdded, day: day(list[i]), dist: dist(list[i]), ph: listPhotoFlag(list[i]) })),
+          plantedAt: at.map((i) => ({ i, d: list[i].dateAdded, day: day(list[i]), dist: dist(list[i]) })), top, today,
+        };
+      } finally {
+        liveInventory.splice(liveInventory.length - plant.length, plant.length);
+      }
+    });
+    ok(!p.skipped && p.planted === 3 && p.notFirst && p.afterYard && p.beforeFarther && p.tileComing,
+      'planted cars dated tomorrow at the nearest yard: after that yard\'s cars of the two newest days, before any farther yard\'s, never first, tile says "Coming"', p);
     await ctx.close();
     // A returning visitor. Where the cars set out since the last visit all
     // lead, the divider marks where they end. Where they are mixed with the
