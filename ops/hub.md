@@ -5586,3 +5586,10 @@ the owner's next "ship".
   question on the Indy mirror and the Mac snapshot job.
 - Left on GitHub: branch hub/name-badge-1214 (merged; the proxy blocks
   deleting it).
+
+## 2026-12-14 ~22:42 UTC owner: "Rewrite that mail, these are car guys. Not professional clients"
+
+- Rewrote the reply to Brian (same Gmail draft, same thread and recipient):
+  casual, short, no business tone. Owner sends.
+- Owner preference for support replies from now on: write like one car person
+  to another. Plain and friendly, no customer-service phrasing.
