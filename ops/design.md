@@ -984,3 +984,43 @@ Checks:
 Not checked here: WebKit (iOS). Playwright here runs Chromium only. SVG
 gradient text is long-standing in WebKit, and no CSS `background-clip: text`
 or filters are used. Look at the next TestFlight build before shipping.
+
+## 2026-12-14 23:20 UTC (hub) Owner on look E: "Feel like this still doesnt look good"
+
+The owner's screenshot: desktop, Pull-N-Save Salt Lake City and Springville,
+a full screen of name badges and no photos.
+
+Why it falls short (hub's read):
+- 59 chains (70,028 cars, 21% of 330,123) list no photos at all. 108k cars
+  (33%) have none. In those yards every tile is a badge, so the page reads
+  as a wall of placeholders. Any decoration repeated 40 times would.
+- The badge repeats the title printed right under it and adds no facts.
+- On silver, white and gray paint the chrome lettering is low contrast
+  (Caravan, Focus, Fiesta, Countryman, XV Crosstrek).
+- A photo-sized slot that holds no photo costs height: about 6 cars per
+  desktop screen at 2000 px, 4 on a phone.
+
+Prototype, nothing deployed (`ops/mockups/tiles-1214/proto_textcard.cjs`
+injects CSS into the live page): the **paint-chip card**.
+- The photo slot shrinks to a 44 px band in the car's listed paint (subtle
+  sheen), or the card's own surface colour when no colour is listed. Share
+  and save stay on the band.
+- A new line under the yard: colour · engine · transmission from the VIN
+  decode / listing (`extras`). At the zero-photo chains: colour 56%,
+  engine 49%, transmission 10%; 28% have no extras row (line is omitted).
+- Footer (New + Set out) pinned to the bottom so rows line up.
+- Result: about 24 cars per desktop screen (was 12–18) and about 8 on a
+  phone (was 4); light and dark both read cleanly.
+- Screens: Salt Lake City 2000×1160 light/dark and 390×844, before/after.
+
+To settle before building:
+- Mixed rows (a photo tile next to a text tile, at most once per date group
+  since photo cars sort first): fixed band leaves a gap above the footer;
+  a growing band fills it with paint. Pick one with real screens.
+- Shorten long vPIC strings on tiles: "Flexible Fuel Vehicle (FFV)" →
+  "Flex fuel", "Continuously Variable Transmission (CVT)" → "CVT".
+- Parts donor cards and the car screen strip follow the same rule.
+- The badge code (`nameBadgeHtml`) then only remains for the car screen,
+  or goes.
+- The real fix is photos from the yards' own sites (yards workstream,
+  `ops/yards.md` 23:20 note).

@@ -1412,3 +1412,21 @@ is repeated below with today's second scan added.
      yard on their own site would show whether their index lags.
 - SiteGround four unchanged: Bevell's, Budget WG and Pull-N-Save x8 carried
   from 03:56; Route 34 missing 4 scans.
+
+## 2026-12-14 23:20 UTC (hub) Zero-photo chains, biggest first (for when the yards session has room)
+
+Owner, looking at a page of Pull-N-Save cars: "Feel like this still doesnt
+look good". 59 chains (70,028 cars, 21%) list no photo at all. Biggest:
+Pull-N-Save 11,063 (89 cars do carry an `s` photo code, so some exist),
+Pick-A-Part Jalopy Jungle 6,593, Harry's U-Pull-It 4,285, UAPI 4,239,
+RG Pick-a-Part 2,712, Ace Pick-A-Part 2,694, Budget U-Pull-It 2,516,
+Buddy's Upull 2,111, Pull & Save Auto Parts 2,023, Utah Pic-A-Part 1,704,
+Tear-A-Part 1,586, Cagle's 1,564, Youngstown 1,508, Trusty 1,397.
+Partial: U-Pull-It Auto Parts 36%, iPull-uPull 38%, Foss 51%.
+Ask: check each one's own site for per-car photos we could load from their
+URL (same rules as yards/photos-1214: their URL, credited, never hosted;
+no bot-check workarounds). Pull-N-Save first. Low priority next to the
+Indy fix and the 8 failing yards.
+
+Also small: 6 cars show Roman numerals title-cased ("Belvedere Ii",
+"Mark Iv", "Ltd Ii", "Silver Shadow Ii") in the model name.
