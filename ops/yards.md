@@ -1247,6 +1247,42 @@ source).
 The Monday OSM-only pass (11:17 UTC) had not started at 06:20 UTC; recent
 scheduled runs began hours late. This session checks it after it lands.
 
+**Result (2026-12-14, all 15 pending states now covered; `osm_pending` empty).**
+The scheduled pass had still not started at 12:15 UTC, so this session
+dispatched it three times (osm_pending=true), each run resuming where the last
+stopped:
+
+| Run | Started (UTC) | States covered | Tier A / B |
+|---|---|---|---|
+| 49284020057 | 12:15:54 | OK, OR, PA, RI, SC, SD, TN | 0 / 0 |
+| 49294606806 | 13:14:11 | TX, UT, VT, VA, WA | 0 / 0 |
+| 49307585890 | 14:20:25 | WV, WI, WY | 0 / 0 |
+
+No tier A, B, C or D yard anywhere: the sweep did not yield the 4th yard. New
+tier-E names (no website on the map), each checked by web search:
+- Pick-A-Part / G & R Auto Wreckers, Eugene OR: a directory points to
+  pickapart.net; this network could not reach it (proxy tunnel closed twice).
+  Worth a look from a normal connection.
+- Hanna's U-Pull It (Slatington PA), Lambert's Pick-a-Part (Powell TN),
+  Pic-A-Part "Junk Yard Barbie" (Morrisville PA), U-Pick U-Pull (Pasadena TX),
+  Pop's Pick & Pay (Mechanicsville VA), U-Pull-We-Pull (WA), Alan's Auto Parts
+  & U Pull It Yard (PA): no website found.
+- Danny's U Pull (Tulsa), Millerstown Pic-a-Part (PA): known (unreachable /
+  self-signed certificate earlier).
+- Pic-A-Part Fredericksburg VA is Pick-A-Part VA (tracked).
+
+**Where that leaves the count.** 299 with cars after the 12-14 merges (hub);
+Pic N Save makes 300 from the 15:08 scan (Rover fix merged). The quickest
+route past 300 is S&W U-Pull, U-Save (644 cars, reader built and switched
+off): an owner decision on its terms clause or a call to the yard. Other
+candidates are all waiting on the yards (A-Z empty list, emailed; Andersen
+frozen; Harold's/Southside/JDM stale) or on a hub call (Paul's Knox and
+Elkhart North, undated).
+
+**Lucky's** (hub asked after the STALE YARD warning): one read 14:3x UTC, the
+site's own count is 1,872 (1,871 frozen since 12-13), so the list has moved;
+page 1 is not date-sorted, so the scan will show the new set-outs.
+
 ### Hub merge (2026-12-14 ~06:25 UTC)
 
 Merged to main by the hub (`--no-ff`). One change at merge:
