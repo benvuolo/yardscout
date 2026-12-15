@@ -1065,6 +1065,12 @@ Checks:
   ops/interchange.md); it passed in the first run on the same app code.
 - Live (612480f58): Pages and Workers deploys green; sw `jh-v242` and
   `photo-band` in styles.css served at 01:15 UTC.
+- Live screens after the edge cache turned (01:20 UTC, one page load each):
+  Salt Lake City 390 px light/dark and 1440 px: 200/240 tiles all bands,
+  196/236 with a spec line, 0 old badge parts. Utah Pic-A-Part Ogden lists
+  no colours (plain bands); Pull-N-Save SLC shows paint. Gap seen: model
+  names keep the yard's "Ii" casing (1956 Plymouth Belvedere Ii), already
+  noted for the yards workstream (`ops/yards.md` 12-14 23:20).
 - Local screens: Salt Lake City 2000 px light (240 tiles, 236 spec lines),
   390 px dark, Phoenix 390 px (44 photo + 36 band) and 2000 px mixed.
 
