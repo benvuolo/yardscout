@@ -5639,3 +5639,21 @@ test `tools/test_traffic_sample.py`).
 - Run 2 (49449986606, 02:50–03:50 UTC) splits ChatGPT-User (a person's
   live ChatGPT request) from GPTBot / OAI-SearchBot and lists URL groups,
   to read the 28 page-only browser addresses.
+- Run 2 (49449986606, 02:50–03:50 UTC): 670 requests, 148 addresses;
+  105 (71%) declared bots or tools, 43 (29%) browser or app.
+  - ChatGPT-User (ChatGPT fetching our page live for someone's question):
+    39 addresses, 61 fetches of /landed 23, /yard 18, /car 16, /prices 3.
+    OAI-SearchBot (ChatGPT's search index) 11 addresses, 128 requests.
+    Semrush-type SEO tools 32 / 96; Brave Search 27 requests; Google 4.
+  - Browsers on home or mobile networks: 40 addresses, 267 requests
+    (/data 70, /styles.css 31, /car 21, / 15, /sw.js 12, /landed 10);
+    looks like real use (car data, shared car links, the what-landed
+    pages). Apps: 2 installs, 47 data requests.
+- Told the owner: ~70% of addresses are declared bots; browsers ~40 an
+  hour at a busy evening hour; real people roughly 100–300 a day (an
+  estimate: addresses are not people, and we count only NEW web visitors).
+  Ads answer stands (now "about $25–100 a month" at this size).
+- Gaps noted in their workstreams: daily-active count (ops/growth.md),
+  ChatGPT reads our pages ~60 times an hour but sends ~4 clicks a day
+  (ops/seo.md). Offered: block SEO-tool crawlers in robots.txt (owner's
+  call).

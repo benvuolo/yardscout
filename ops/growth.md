@@ -1995,3 +1995,14 @@ hub" above (ops_monitor.js is the hub's file). Suggested two-week read: 12-27.
   `intent_alert_e2e` 52/0.
 - Two-week read stays 12-27: `search-none-used / shown` against the old
   card's 0 of 63.
+
+## 2026-12-15 (hub) Gap: no daily-active count
+
+Owner asked about ads (and doubted the "25 a day"). The funnel counts
+first visits only; returning web visitors and app opens are not counted, so
+nobody can say how many people use YardScout on a day. Traffic sample
+(`ops/hub.md` 12-15, `traffic-sample.yml`): ~40 browser addresses an hour at
+a busy evening hour, ~70% of all addresses are declared bots. Proposed: one
+anonymous "active today" event per device per day (web and apps, no id
+kept), a "People active (yesterday / 7 d)" row per platform in the daily
+email. Waiting on the owner.

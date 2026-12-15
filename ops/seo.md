@@ -336,3 +336,13 @@ The site proxy still says "Set out Dec 15" for such a car (`share.js` car page,
 may include them too. Suggest the same rule there: compare the date with the
 yard's local today (the proxy has the state) and say "Coming <day>". Not
 urgent: such cars are out the next morning.
+
+## 2026-12-15 (hub) ChatGPT reads us far more than it sends us
+
+Traffic sample 02:50–03:50 UTC (`ops/hub.md` 12-15): ChatGPT-User (ChatGPT
+fetching a page live while answering someone) 61 fetches from 39 addresses
+in one hour: /landed 23, /yard 18, /car 16, /prices 3. OAI-SearchBot 128
+requests. Yet chatgpt.com sends ~26 clicks a week (scorecard Dec 7–13).
+Worth a look: what those pages give an assistant to quote, and whether
+each carries a reason to click through (the row and date, "set an alert
+for this model"). Not started.
