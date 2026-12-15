@@ -913,7 +913,7 @@ const SCREENS = [
       // load"); neither image shows on a card. The cards after those two have no
       // photo at all (a picked car can hold a car-screen-only photo, which
       // correctly badges "Photo on car page"). Colours are the cars' own, except
-      // the last card lists none (steel badge, "Color not listed").
+      // the last card lists none (a plain band, no paint).
       cards.forEach((c, k) => { const e = own(c); if (k === 0) e[0] = 'https://www.kikersupullit.com/inventory-feed/photos/stock-12345.jpg'; else if (k === 1) e[0] = 'tSTK12345'; else e[0] = ''; if (k === n - 1) e[1] = ''; else if (!painted(c)) e[1] = FIX_PAINT[k % FIX_PAINT.length]; vehicleExtras[c.dataset.eid] = e; });
       window.__mixFirst = all[i].dataset.eid;
       renderLive();
@@ -924,23 +924,23 @@ const SCREENS = [
       window.__shotClip = { x: 0, y: Math.max(0, top), width: innerWidth, height: bot - top };
       if (typeof cardPhotoHtml === 'undefined') return;   // an older app (before shots): no checks
       const boxes = four.map(c => photoOf(c));
-      const want = [['photo-box', 'has-illo'], ...cards.map(() => ['photo-illo'])];
+      const want = [['photo-box', 'has-illo'], ...cards.map(() => ['photo-band'])];
       boxes.forEach((b, k) => { if (!want[k].every(x => b.classList.contains(x))) throw new Error(`card ${k}: ${b.className}`); });
       const badge = (b) => (b && b.querySelector('.illo-badge') || {}).textContent || '';
       if (!/Photo on car page/.test(badge(boxes[1])) || !/Photo at yard · tap to load/.test(badge(boxes[2])) || (boxes[3] && badge(boxes[3]))) throw new Error('badges wrong: ' + boxes.map(badge).join(' | '));
       if (document.querySelector('#live-grid .car-card img[src*="kikersupullit"]')) throw new Error('car-screen-only photo on a card');
-      // Each photo-less card letters its own name (model, else make) on its
-      // badge, and every lettering line sits inside the badge.
+      // Each photo-less card: a slim band (a tap target tall, no lettering),
+      // and in words under the yard what its extras list (colour · engine ·
+      // transmission), the line hidden when they list none.
       four.slice(1).forEach((c, k) => {
-        const v = vOf(c), want = String(v.model || v.make || '').trim();
-        const shown = [...boxes[k + 1].querySelectorAll('.nb-svg g')].filter(g => getComputedStyle(g).display !== 'none');
-        const got = shown.length === 1 ? [...shown[0].querySelectorAll('text.nb-nm')].map(t => t.textContent).join(' ') : `${shown.length} chromes`;
-        if (got !== want) throw new Error(`card ${k + 1}: badge reads "${got}", car is "${want}"`);
-        shown[0].querySelectorAll('text.nb-nm').forEach(t => { const bb = t.getBBox(), W = t.ownerSVGElement.viewBox.baseVal.width; if (bb.x < -0.5 || bb.x + bb.width > W + 0.5) throw new Error(`card ${k + 1}: "${want}" runs off its badge`); });
+        const v = vOf(c), b = boxes[k + 1], hgt = b.getBoundingClientRect().height;
+        if (b.querySelector('svg.nb-svg, text') || Math.abs(hgt - 44) > 1) throw new Error(`card ${k + 1}: band ${hgt}px or lettered`);
+        const spec = c.querySelector('.tile-spec'), want = tileSpecText(extrasFor(v));
+        if (!spec || spec.textContent !== want || (getComputedStyle(spec).display === 'none') !== !want) throw new Error(`card ${k + 1}: spec "${spec && spec.textContent}", want "${want}"`);
       });
       if (document.querySelector('#live-grid .car-card img[src*="sturtevant"]')) throw new Error('heavy photo on a card');
-      { const last = boxes[n], steel = last.querySelector('.nb.nb-steel'), note = last.querySelector('.nb-note');
-        if (!steel || !!note === !!badge(last)) throw new Error(`last card: steel ${!!steel}, note ${!!note}, badge "${badge(last)}"`); }
+      { const last = boxes[n];
+        if (!last.classList.contains('band-plain') || last.style.getPropertyValue('--paint')) throw new Error(`last card: ${last.className} ${last.getAttribute('style')}`); }
       grid[at].scrollIntoView({ block: 'start' }); window.scrollBy(0, -70);
     });
     await page.waitForFunction(() => [...document.querySelectorAll('#live-grid .car-card img')].slice(0, 1).every(im => im.complete), null, { timeout: 15000 }).catch(() => {});

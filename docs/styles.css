@@ -74,7 +74,7 @@
     --on-ink: #FBFAF6;
     --on-accent: #FFFFFF;
     --illo-bg: #ECEAE3;
-    --nb-steel-1: #C9CDD2; --nb-steel-2: #AEB3B9; --nb-steel-yr: rgba(0,0,0,.6); --nb-steel-note: rgba(0,0,0,.62); --nb-steel-lt: none; --nb-steel-dk: inline;
+    --nb-steel-1: #C9CDD2; --nb-steel-2: #AEB3B9;
     color-scheme: light;
   }
   /* Dark theme: same paper-and-ink logic, inverted — night shift at the
@@ -123,7 +123,7 @@
     --on-ink: #1C1C1A;
     --on-accent: #1C1C1A;
     --illo-bg: #2E2E2B;
-    --nb-steel-1: #5A5F66; --nb-steel-2: #3C4045; --nb-steel-yr: rgba(255,255,255,.72); --nb-steel-note: rgba(255,255,255,.72); --nb-steel-lt: inline; --nb-steel-dk: none;
+    --nb-steel-1: #5A5F66; --nb-steel-2: #3C4045;
     color-scheme: dark;
     }
   }
@@ -169,7 +169,7 @@
     --on-ink: #1C1C1A;
     --on-accent: #1C1C1A;
     --illo-bg: #2E2E2B;
-    --nb-steel-1: #5A5F66; --nb-steel-2: #3C4045; --nb-steel-yr: rgba(255,255,255,.72); --nb-steel-note: rgba(255,255,255,.72); --nb-steel-lt: inline; --nb-steel-dk: none;
+    --nb-steel-1: #5A5F66; --nb-steel-2: #3C4045;
     color-scheme: dark;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -3148,13 +3148,14 @@ a { color: var(--accent); }
 .photo-box.photo-heavy:hover .photo-heavy-msg { border-color: var(--accent); }
 .photo-box.photo-heavy:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
-/* ---- Name badge (no list photo): the car's own name in chrome lettering on
-   the paint the yard lists, like the badge on a trunk lid; brushed steel and
-   "Color not listed" when it lists none. Lettering only, never passed off
-   as a photo (the box is role=img, labelled with the name). The lettering
-   is SVG text (nameBadgeHtml) so it scales with the box and not with the
-   OS text size; its chrome gradients are in index.html. Steel follows the
-   theme via the --nb-steel-* tokens. */
+/* ---- No list photo (2026-12-15): a card's slot is a slim band in the
+   paint the yard lists (.photo-band, card surface when none: band-plain) and
+   the facts go in words on the tile (.tile-spec). The paint layer (.nb) is
+   what sits under a real photo while it loads (or if it fails), on the car
+   screen's no-photo strip and in a row thumb; brushed steel when no colour
+   is listed. Paint only, never passed off as a photo. Steel follows the
+   theme via the --nb-steel-* tokens. (Before: chrome name lettering, look E;
+   owner: "still doesnt look good".) */
 .photo-box.photo-illo, .photo-box.has-illo { background: var(--illo-bg); }
 .photo-illo::before, .has-illo::before { content: none; }
 .photo-box.photo-illo { cursor: default; overflow: visible; max-height: none; }
@@ -3172,25 +3173,21 @@ a { color: var(--accent); }
     repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 1px, rgba(0,0,0,.05) 1px 2px, rgba(255,255,255,0) 2px 3px),
     linear-gradient(180deg, var(--nb-steel-1) 0%, var(--nb-steel-2) 100%);
 }
-/* The trunk lid's shut line, curving across the top. */
-.nb-lid { position: absolute; left: -45%; right: -45%; top: -262%; height: 300%; border-radius: 50%; border-bottom: 1.5px solid rgba(0,0,0,.42); box-shadow: 0 1.5px 0 rgba(255,255,255,.20); }
-/* Height cap: in a wide box held to a max height (a photo still loading in
-   a wide card) the lettering shrinks to fit rather than run off the bottom. */
-.nb-svg { position: absolute; left: 5%; top: 39%; width: 90%; height: auto; max-height: 56%; overflow: visible; }
-.nb svg text { font-family: var(--font-ui); }
-.nb-svg text { text-anchor: middle; }
-.nb-yr { font-weight: 700; letter-spacing: 3.2px; fill: rgba(255,255,255,.75); }
-.nb-light .nb-yr { fill: rgba(0,0,0,.6); }
-.nb-steel .nb-yr { fill: var(--nb-steel-yr); }
-.nb-svg g text { font-style: italic; font-weight: 800; letter-spacing: .01em; }
-.ch-lt .nb-s2 { fill: rgba(0,0,0,.22); }
-.ch-lt .nb-s1 { fill: rgba(0,0,0,.6); }
-.ch-dk .nb-s0 { fill: rgba(0,0,0,.25); }
-.ch-dk .nb-s1 { fill: rgba(255,255,255,.9); }
-.nb-steel .ch-lt { display: var(--nb-steel-lt); }
-.nb-steel .ch-dk { display: var(--nb-steel-dk); }
-.nb-note { position: absolute; left: 4.6%; bottom: 3%; width: 52%; height: auto; }
-.nb-note text { font-weight: 600; fill: var(--nb-steel-note); }
+/* The band: tall enough for a tile's share and save buttons (--tap), a soft
+   sheen over the paint. A wider card (Parts donors) has no buttons on it and
+   keeps it slimmer. A real photo that fails on a tile shrinks to the same
+   band (its paint shows), rather than leave a big empty block. */
+.photo-box.photo-band, .photo-box.card-photo.photo-band, #live-grid .car-tile .card-photo.photo-band,
+.car-tile .card-photo.has-illo.photo-failed, #live-grid .car-tile .card-photo.has-illo.photo-failed {
+  aspect-ratio: auto; height: var(--tap); min-height: 0; max-height: none;
+}
+.photo-box.photo-band {
+  cursor: pointer; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,0) 55%, rgba(0,0,0,.12) 100%), var(--paint, var(--surface2));
+}
+.photo-box.photo-band.band-plain { background: var(--surface2); }
+.photo-band::before { content: none; }
+.pf-row-card .photo-box.photo-band { height: 28px; }
 /* Layers: drawing (under) · blurred fill · photo · credit. The credit must
    sit above the photo (it was under it: cards read "-Pull"). */
 .photo-box .ph-fill { position: absolute; inset: -16px; z-index: 1; background: center / cover no-repeat; filter: blur(14px) brightness(0.8); opacity: 0; }
@@ -3207,12 +3204,16 @@ a { color: var(--accent); }
   .photo-box.card-photo { aspect-ratio: 3 / 2; max-height: none; }
   .photo-box.cd-photo { aspect-ratio: 3 / 2; max-height: 30rem; }
 }
-.photo-illo .illo-badge {
-  position: absolute; top: var(--s3); right: var(--s3); display: inline-flex; align-items: center; gap: 6px;
-  padding: 3px var(--s2); border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--border);
-  font: 600 var(--t-xs)/1.3 var(--font-ui); color: var(--text);
+/* "Photo on car page" / "Photo at yard · tap to load": a dark chip centred
+   on the band (the photo credit's style), readable on any paint. */
+.photo-band .illo-badge {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 6px;
+  max-width: calc(100% - 2 * var(--tap) - 8px); padding: 2px var(--s2); border-radius: var(--r-pill); white-space: nowrap; overflow: hidden;
+  background: rgba(20, 18, 14, 0.72); border: 1px solid rgba(255, 255, 255, 0.18); color: #fff;
+  font: 600 var(--t-xs)/1.3 var(--font-ui);
 }
-.photo-illo .illo-badge .ico { width: 14px; height: 14px; flex: none; }
+.pf-row-card .photo-band .illo-badge { max-width: calc(100% - 2 * var(--s3)); padding: 0 var(--s2); }
+.photo-band .illo-badge .ico { width: 14px; height: 14px; flex: none; }
 .photo-box.photo-heavy.has-illo .photo-heavy-msg { margin-top: auto; }
 /* Pull-sheet car names wrap inside the row (a long single word such as
    "Trailblazer" at 200% text on a 320px phone ran off the sheet). */
@@ -3268,9 +3269,6 @@ button.saved-item-name { max-width: 100%; min-width: 0; overflow-wrap: anywhere;
   position: relative; flex: none; width: 76px; aspect-ratio: 4 / 3; border-radius: var(--r-sm);
   background: var(--illo-bg); overflow: hidden;
 }
-/* Row thumbs: the name alone, centred (the year is printed beside it). */
-.yr-thumb .nb-lid, .yr-thumb .nb-yr { display: none; }
-.yr-thumb .nb-svg { left: 2%; width: 96%; top: 50%; transform: translateY(-58%); }
 .yr-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 2; }
 /* Same soft fill as the big photos: no beige bands (or the drawing behind
    peeking out) around a 16:9 or portrait photo. */
@@ -3681,16 +3679,11 @@ select { white-space: normal; height: auto; }
 .car-card.car-tile { display: flex; flex-direction: column; padding: 0; contain-intrinsic-size: auto 230px; }
 .car-tile .tile-media { position: relative; }
 .car-tile .card-photo { margin: 0; width: 100%; border-radius: var(--r) var(--r) 0 0; cursor: pointer; }
-.car-tile .photo-illo .illo-badge { top: auto; right: auto; bottom: var(--s2); left: var(--s2); max-width: calc(100% - 2 * var(--s2)); white-space: normal; }
-/* Grid tiles: a short dark "Photo" chip in the credit's style, so it stays
-   one line under the name badge (the long text wrapped over the name on a
-   phone); the car screen says where the photo is and how to load it. */
+/* Grid tiles: the short "Photo" chip between the share and save buttons;
+   the car screen says where the photo is and how to load it. */
 .illo-badge .ib-short { display: none; }
-.car-tile .photo-illo .illo-badge { background: rgba(20, 18, 14, 0.72); border-color: rgba(255, 255, 255, 0.18); color: #fff; }
-.car-tile .photo-illo .illo-badge .ib-long { display: none; }
-.car-tile .photo-illo .illo-badge .ib-short { display: inline; }
-.car-tile .nb-lift .nb-svg { top: 31%; }
-.car-tile .nb-lift .nb-lid { top: -270%; }
+.car-tile .photo-band .illo-badge .ib-long { display: none; }
+.car-tile .photo-band .illo-badge .ib-short { display: inline; }
 .tile-btn {
   position: absolute; top: 0; z-index: 4;
   display: inline-flex; align-items: center; justify-content: center;
@@ -3715,7 +3708,11 @@ select { white-space: normal; height: auto; }
 }
 .tile-open > span { display: block; min-width: 0; overflow-wrap: anywhere; }
 .car-tile .tile-name { margin: 0; font: 800 0.9375rem/1.25 var(--font-ui); letter-spacing: -0.01em; color: var(--text); }
-.tile-where, .tile-when { font-size: var(--t-xs); line-height: 1.35; color: var(--text-dim); }
+.tile-where, .tile-when, .tile-spec { font-size: var(--t-xs); line-height: 1.35; color: var(--text-dim); }
+.tile-open > .tile-spec:empty { display: none; }
+/* The date line sits at the tile's foot, so a row of tiles lines up even
+   when one tile has a longer name or a spec line. */
+.tile-open > .tile-when { margin-top: auto; }
 .tile-where .sale-pill { display: inline-flex; margin-left: 2px; }
 .tile-badges { display: inline; }
 .tile-badges .badge { display: inline-block; margin: 0 2px 0 0; padding: 1px 5px; line-height: 1.25; vertical-align: 1px; overflow-wrap: anywhere; max-width: 100%; }
@@ -3727,7 +3724,7 @@ select { white-space: normal; height: auto; }
 /* A tile for a car listed far past the typical stay: a quiet, neutral chip
    ("Listed 212 days"). The whole notice is on the car screen (.long-listed). */
 .badge-long { background: var(--surface2); color: var(--text); border: 1px solid var(--border-strong, var(--border)); text-transform: none; letter-spacing: 0.02em; }
-@media (min-width: 560px) { .car-tile .tile-name { font-size: 1rem; } .tile-where, .tile-when { font-size: var(--t-sm); } }
+@media (min-width: 560px) { .car-tile .tile-name { font-size: 1rem; } .tile-where, .tile-when, .tile-spec { font-size: var(--t-sm); } }
 /* The summary line that replaced the three stat tiles: wraps, never scrolls
    sideways, so "updated" is always on screen. */
 .feed-summary { margin: 0 0 var(--s2); min-height: 1.4em; }

@@ -443,9 +443,13 @@ try {
   {
     const c = await page.evaluate(() => [...document.querySelectorAll('#live-grid > .car-tile')].map(t => {
       const m = t.querySelector('.tile-media').getBoundingClientRect(), s = t.querySelector('.tile-share').getBoundingClientRect(), b = t.querySelector('.tile-save').getBoundingClientRect();
-      return s.width >= 43.5 && s.height >= 43.5 && b.width >= 43.5 && b.height >= 43.5 && s.left - m.left <= 1 && m.right - b.right <= 1 && s.top - m.top <= 1 && b.top - m.top <= 1 && s.right <= b.left && s.bottom <= m.top + m.height / 2 + 1;
+      // A photo-less tile's paint band is itself one tap tall: the buttons fill
+      // its height. A photo keeps them in its top half.
+      const band = !!t.querySelector('.tile-media > .photo-band');
+      return s.width >= 43.5 && s.height >= 43.5 && b.width >= 43.5 && b.height >= 43.5 && s.left - m.left <= 1 && m.right - b.right <= 1 && s.top - m.top <= 1 && b.top - m.top <= 1 && s.right <= b.left
+        && (band ? s.bottom <= m.bottom + 1 && b.bottom <= m.bottom + 1 : s.bottom <= m.top + m.height / 2 + 1);
     }));
-    ok(c.length && c.every(Boolean), 'every tile: share and bookmark, 44 px, each in a top corner of the picture');
+    ok(c.length && c.every(Boolean), 'every tile: share and bookmark, 44 px, each in a top corner of the picture (filling a paint band)');
     await page.evaluate(() => window.scrollTo(0, 0));
     const k = await page.evaluate(() => document.querySelector('#live-grid > .car-tile .tile-save').dataset.vkey);
     await page.tap('#live-grid > .car-tile .tile-save');

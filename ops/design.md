@@ -1024,3 +1024,43 @@ To settle before building:
   or goes.
 - The real fix is photos from the yards' own sites (yards workstream,
   `ops/yards.md` 23:20 note).
+
+## 2026-12-15 01:10 UTC (hub) Paint band built (owner: "Yes" to the paint-chip card; sw `jh-v242`, main)
+
+What a car with no list photo shows now, everywhere the old name badge was:
+- **Tiles and cards:** a 44 px band (`--tap`) in the car's listed paint with
+  a soft sheen; the card's own surface colour when no colour is listed
+  (`band-plain`). No lettering, no drawing. Share and save stay on it.
+- **Spec line** on tiles (`.tile-spec`): colour · engine · transmission from
+  `extras`, shortened (`shortEngine`: "6-cyl", "FFV", drops "0-cyl";
+  new `shortTrans`: "CVT", "e-CVT", "AMT", "DCT", "Manual"). Hidden when
+  empty. Photo tiles do not get it (their photo shows the car).
+- **Photo inside the car screen only** (heavy or not in list): a dark chip
+  on the band, "Photo at yard · tap to load" / "Photo on car page"; tiles
+  show the short "Photo".
+- **Yard rows, car screen badge:** a plain paint swatch (`paintSwatchHtml`).
+- **Parts donor cards:** a 28 px band.
+- **Pending** (legacy whole-file extras path only): a steel swatch until
+  `hydratePhotos` redraws the slot and fills the spec line.
+- **Mixed rows** (photo tile beside a band tile, about once per date group):
+  fixed band, white space above the pinned footer. Judged acceptable on
+  Phoenix 2000 px; revisit if the owner dislikes it.
+- Removed: `nameBadgeHtml`, `illoBoxHtml`, `nbLines`, `nbSize`, `NB_W`,
+  `paintIsLight`, the hidden chrome gradient `<svg>` in `index.html`, and
+  the `--nb-steel-*` tokens other than `-1`/`-2`.
+
+Checks:
+- all 40 `backend/test/*_unit.mjs` pass (`illo_unit.mjs` rewritten for the
+  band, chips, aria labels, spec text, `shortTrans`, `shortEngine`).
+- `photo_layout_e2e`: 622 checks, 0 failed.
+- `ui_no_truncation` (13 screens incl. cards-mixed, yard-rows-thumbs,
+  parts-intent-donors, photo-heavy; widths 320/390/768/1280; light/dark;
+  1x/2x text): 208 checks, ALL PASS.
+- `cars_feed_e2e`: first run 140 passed, 1 failed: "share and bookmark,
+  44 px, each in a top corner of the picture" wanted the buttons in the
+  picture's top half, which a 44 px band cannot hold. The check now lets
+  them fill a band (a photo keeps the top-half rule); rerun below.
+- Local screens: Salt Lake City 2000 px light (240 tiles, 236 spec lines),
+  390 px dark, Phoenix 390 px (44 photo + 36 band) and 2000 px mixed.
+
+Web only. The apps bundle `docs/`, so they get it with the next "ship".
