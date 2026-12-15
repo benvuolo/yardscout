@@ -5593,3 +5593,27 @@ the owner's next "ship".
   casual, short, no business tone. Owner sends.
 - Owner preference for support replies from now on: write like one car person
   to another. Plain and friendly, no customer-service phrasing.
+
+## 2026-12-15 ~01:16 UTC owner: "Yes, also see cloudflare screen shots. Should I start thinking about running ads? If so should I have an agent dedicated for that strategy?"
+
+- **Paint band live on the web** (612480f58, sw `jh-v242`; details
+  `ops/design.md` 01:10 entry). Photo-less cars: a band in the car's paint
+  plus a colour · engine · transmission line; the name badge is gone.
+  Tests: units 40/40, photo_layout 622/0, ui_no_truncation 208/0,
+  cars_feed 140/1 on both runs (first: a test assumption, fixed; rerun: the
+  known "token rides along" flake). Apps get it with the next "ship".
+- **Cloudflare screenshots** (30 d: 111.45k unique visitors, 453.55k
+  requests, ~21k spike 12-01/12-02; 24 h: 2.63k, 22.05k): Cloudflare counts
+  every IP that asks for anything (search and AI crawlers, link previews,
+  the apps' data fetches). Our own count: 24.9 new people a day (scorecard
+  Dec 7–13). Spike cause not verified from here; the 4,011-URL sitemap being
+  crawled fits.
+- **Ads answer given: not now.** At ~25 new people a day display ads would
+  bring tens of dollars a month, and auto ad networks fill with junk-car
+  buyers and parts sellers (the yards' competitors) on a site that depends
+  on yards' goodwill. Money now is Pro (11 paying; the Android price retry
+  went out in 1.13.7 on 12-13, next scorecard shows if the 5 failed sheet
+  opens stop). Later, at ~500 real visitors a day: eBay affiliate link on
+  the parts price row (API data only, rule 2), and possibly labelled yard
+  sale-day listings that Pro hides. No dedicated ads session now; revenue
+  stays with the growth session; revisit at the traffic line.

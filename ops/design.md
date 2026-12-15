@@ -1059,7 +1059,12 @@ Checks:
 - `cars_feed_e2e`: first run 140 passed, 1 failed: "share and bookmark,
   44 px, each in a top corner of the picture" wanted the buttons in the
   picture's top half, which a 44 px band cannot hold. The check now lets
-  them fill a band (a photo keeps the top-half rule); rerun below.
+  them fill a band (a photo keeps the top-half rule). Rerun: that check
+  passes; 140 passed, 1 failed: "the token rides along" (free-alert strip
+  empty after the click), the known flake (ops/hub.md 12-01,
+  ops/interchange.md); it passed in the first run on the same app code.
+- Live (612480f58): Pages and Workers deploys green; sw `jh-v242` and
+  `photo-band` in styles.css served at 01:15 UTC.
 - Local screens: Salt Lake City 2000 px light (240 tiles, 236 spec lines),
   390 px dark, Phoenix 390 px (44 photo + 36 band) and 2000 px mixed.
 
