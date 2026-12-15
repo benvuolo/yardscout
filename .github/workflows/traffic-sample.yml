@@ -1,0 +1,81 @@
+# Who is behind yardscout.io's traffic? (owner, 2026-12-15: "I have thousands
+# of unique ips per day and you think they're crawlers?")
+#
+# 1. Cloudflare's own 30-day numbers for the zone, if the token may read them
+#    (tools/cf_zone_analytics.py; best effort).
+# 2. A live sample: `wrangler tail` on the yardscout-site Worker, which every
+#    request to yardscout.io passes, for N minutes; then
+#    tools/traffic_sample.py sorts the requests into browsers, the apps,
+#    search and AI crawlers, SEO tools, link previews, probes and scripts.
+#
+# The repo and these logs are public: only counts are printed (job summary
+# and log). The raw tail never leaves the runner and is deleted at the end;
+# no address, user-agent string, header or query string is printed. Read-only:
+# nothing is deployed or changed.
+name: Traffic sample
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Minutes of live requests to sample (5-180)"
+        default: "60"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: traffic-sample
+  cancel-in-progress: false
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      MINUTES_IN: ${{ github.event.inputs.minutes || '60' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check inputs
+        run: |
+          python3 tools/test_traffic_sample.py
+          case "$MINUTES_IN" in ''|*[!0-9]*) echo "::error::minutes must be a number"; exit 1;; esac
+          m=$MINUTES_IN; [ "$m" -lt 5 ] && m=5; [ "$m" -gt 180 ] && m=180
+          echo "MINUTES=$m" >> "$GITHUB_ENV"
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::CLOUDFLARE_API_TOKEN secret missing"; exit 1; }
+      # Same account resolution as deploy-workers.yml.
+      - name: Resolve account
+        run: |
+          ids=$(curl -sfS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts?per_page=50" \
+                | python3 -c 'import json,sys; print("\n".join(a["id"] for a in json.load(sys.stdin)["result"]))')
+          n=$(printf '%s\n' "$ids" | grep -c .)
+          if [ "$n" -eq 1 ]; then acct="$ids";
+          elif printf '%s\n' "$ids" | grep -qx "$CLOUDFLARE_ACCOUNT_ID"; then acct="$CLOUDFLARE_ACCOUNT_ID";
+          else echo "::error::token sees $n accounts and CLOUDFLARE_ACCOUNT_ID matches none of them"; exit 1; fi
+          echo "::add-mask::$acct"
+          echo "CLOUDFLARE_ACCOUNT_ID=$acct" >> "$GITHUB_ENV"
+      - name: Cloudflare's 30-day numbers (best effort)
+        continue-on-error: true
+        run: python3 tools/cf_zone_analytics.py | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Sample live requests
+        working-directory: backend/site-proxy
+        run: |
+          echo "Sampling $MINUTES minutes from $(date -u +%H:%M) UTC"
+          set +e
+          timeout --signal=INT --kill-after=60 "${MINUTES}m" npx --yes wrangler@4 tail yardscout-site --format json \
+            > "$RUNNER_TEMP/tail.json" 2> "$RUNNER_TEMP/tail.err"
+          echo "tail exit $? (124 = stopped at the time limit, expected)"
+          echo "captured bytes: $(wc -c < "$RUNNER_TEMP/tail.json")"
+          # wrangler's own messages only (no request data goes to stderr).
+          grep -v '^\s*$' "$RUNNER_TEMP/tail.err" | grep -iv 'token' | tail -5
+          exit 0
+      - name: Summarise
+        run: python3 tools/traffic_sample.py "$RUNNER_TEMP/tail.json" --minutes "$MINUTES" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Delete the raw sample
+        if: always()
+        run: rm -f "$RUNNER_TEMP/tail.json" "$RUNNER_TEMP/tail.err"

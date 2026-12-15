@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Who is behind yardscout.io's traffic? Summarise a `wrangler tail` sample.
+
+Owner, 2026-12-15, on Cloudflare's "2.63k unique visitors" a day against the
+app's own ~25 new people a day: "Really? I have thousands of unique ips per
+day and you think they're crawlers?" This answers it with data instead of a
+guess: every request to yardscout.io passes the yardscout-site Worker, so a
+tail of that Worker sees all of them for the sample window.
+
+Input: the raw output of `wrangler tail yardscout-site --format json` (one
+JSON object per request, possibly pretty-printed). Output: Markdown tables of
+COUNTS ONLY. The repo and its Actions logs are public, so this never prints
+an IP address, a browser's user-agent string, a query string or a header
+value. Bot names come from the fixed list below, network names from
+Cloudflare's ASN data. Client addresses are only hashed in memory to count
+distinct clients and are never written anywhere.
+
+Usage: traffic_sample.py <tail-output-file> [--minutes N]
+Offline test: tools/test_traffic_sample.py
+"""
+import collections
+import hashlib
+import json
+import re
+import sys
+from urllib.parse import urlsplit
+
+# Self-declared crawlers by product name. Order matters: first match wins.
+BOTS = [
+    ('search', 'Googlebot', r'Googlebot|Google-InspectionTool|AdsBot-Google|Storebot-Google|GoogleOther|Mediapartners-Google|APIs-Google|FeedFetcher-Google'),
+    ('search', 'Bingbot', r'bingbot|BingPreview|msnbot|adidxbot'),
+    ('search', 'Applebot', r'Applebot'),
+    ('search', 'DuckDuckBot', r'DuckDuckBot|DuckAssistBot'),
+    ('search', 'YandexBot', r'Yandex'),
+    ('search', 'Baiduspider', r'Baiduspider'),
+    ('search', 'Other search engines', r'Qwantbot|SeznamBot|PetalBot|Sogou|Yeti/|coccocbot|MojeekBot|Bravebot|YisouSpider'),
+    ('ai', 'OpenAI (GPTBot, ChatGPT)', r'GPTBot|ChatGPT-User|OAI-SearchBot'),
+    ('ai', 'Anthropic (ClaudeBot)', r'ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai'),
+    ('ai', 'Perplexity', r'PerplexityBot|Perplexity-User'),
+    ('ai', 'Common Crawl (CCBot)', r'CCBot'),
+    ('ai', 'ByteDance (Bytespider)', r'Bytespider|TikTokSpider'),
+    ('ai', 'Amazon (Amazonbot)', r'Amazonbot'),
+    ('ai', 'Meta (meta-externalagent)', r'meta-externalagent|meta-externalfetcher|FacebookBot'),
+    ('ai', 'Other AI crawlers', r'cohere-ai|Diffbot|YouBot|MistralAI|AI2Bot|Timpibot|ImagesiftBot|omgili|PanguBot|Kangaroo Bot|Google-CloudVertexBot'),
+    ('seo', 'SEO tools (Ahrefs, Semrush, ...)', r'AhrefsBot|AhrefsSiteAudit|SemrushBot|SiteAuditBot|MJ12bot|DotBot|DataForSeoBot|BLEXBot|serpstatbot|Barkrowler|SEOkicks|MegaIndex|rogerbot|Screaming Frog|SiteCheckerBot|Seekport'),
+    ('preview', 'Link previews (chat and social apps)', r'facebookexternalhit|Twitterbot|Slackbot|Slack-ImgProxy|Discordbot|WhatsApp|TelegramBot|LinkedInBot|redditbot|Pinterest|Iframely|Embedly|SkypeUriPreview|vkShare|Snapchat|Google-PageRenderer|iMessage|bitlybot'),
+    ('monitor', 'Uptime monitors', r'UptimeRobot|Pingdom|StatusCake|Better ?Uptime|Site24x7|Checkly|uptime|HetrixTools|Freshping'),
+]
+BOT_RES = [(k, n, re.compile(p, re.I)) for k, n, p in BOTS]
+TOOL_RE = re.compile(r'^(curl|Wget|python-requests|python-urllib|Python/|Go-http-client|axios|node-fetch|undici|okhttp|Java/|Apache-HttpClient|libwww|PostmanRuntime|aiohttp|httpx|Scrapy|Ruby|PHP|Dart/|reqwest|got )|HeadlessChrome|PhantomJS|Puppeteer|Playwright|Cloudflare-Workers', re.I)
+GENERIC_BOT_RE = re.compile(r'bot\b|crawl|spider|slurp|scanner|scan/|fetcher|archiver|checker|monitor|preview|validator|feed', re.I)
+BROWSER_RE = re.compile(r'Mozilla/5\.0 \((Windows|Macintosh|X11|Linux|iPhone|iPad|iPod|Android)', re.I)
+# Probes for software we do not run: someone scanning for weaknesses.
+PROBE_RE = re.compile(r'\.php\b|/wp-|/\.env|/\.git|/xmlrpc|/phpmyadmin|/admin(/|$)|/cgi-bin|/\.aws|/config\.|/vendor/|/actuator|/boaform|/HNAP1|/owa/|/autodiscover', re.I)
+# Networks iCloud Private Relay (and similar privacy relays) exit from: a
+# browser there is most likely a real person.
+RELAY_ORG_RE = re.compile(r'Cloudflare|Akamai|Fastly|Apple', re.I)
+HOSTING_ORG_RE = re.compile(r'Amazon|AWS|Google|Microsoft|Azure|DigitalOcean|OVH|Hetzner|Linode|Oracle|Alibaba|Tencent|Huawei Cloud|Contabo|Vultr|Choopa|Constant Company|M247|Leaseweb|Scaleway|Online S\.?A\.?S|Hostinger|IONOS|GoDaddy|Datacamp|CDN77|Psychz|QuadraNet|Hurricane|Zenlayer|Cogent|HostRoyale|Clouvider|Packet|Equinix|Servers\.com|PhoenixNAP|ColoCrossing|Data ?center|Hosting|Cloud|Server|VPS|Selectel|Timeweb|Aeza|Stark Industries|FranTech|BuyVM|Kamatera|Hostwinds|Dedibox|netcup|IPXO|Tzulo|Latitude|Wholesale Internet|Velia|Bunny|Interserver|A100 ROW|Byte ?Dance', re.I)
+# Home internet from a company the list above would otherwise call hosting.
+HOME_ORG_RE = re.compile(r'Fiber|Fibre|Broadband|Residential|Wireless|Mobile|Cable|Telecom', re.I)
+APP_ORIGINS = {'capacitor://localhost': 'iPhone app', 'https://localhost': 'Android app'}
+
+KIND_LABEL = collections.OrderedDict([
+    ('browser-home', 'Browsers on home or mobile networks'),
+    ('browser-relay', 'Browsers via a privacy relay (iCloud Private Relay and similar)'),
+    ('browser-hosting', 'Browser-looking clients on data-centre networks'),
+    ('app', 'YardScout iPhone and Android apps'),
+    ('search', 'Search engine crawlers'),
+    ('ai', 'AI crawlers and assistants'),
+    ('seo', 'SEO tools'),
+    ('preview', 'Link previews'),
+    ('monitor', 'Uptime monitors'),
+    ('tool', 'Scripts and headless tools'),
+    ('probe', 'Probes for software we do not run (.php, /wp-, /.env ...)'),
+    ('other-bot', 'Other self-declared bots'),
+    ('unknown', 'Other (no browser signature)'),
+])
+PEOPLE_KINDS = ('browser-home', 'browser-relay', 'app')
+
+
+def parse_events(text):
+    """Every JSON object in `text`, in order (wrangler may pretty-print)."""
+    dec, i, n, out = json.JSONDecoder(), 0, len(text), []
+    while i < n:
+        j = text.find('{', i)
+        if j < 0:
+            break
+        try:
+            obj, end = dec.raw_decode(text, j)
+        except ValueError:
+            i = j + 1
+            continue
+        if isinstance(obj, dict):
+            out.append(obj)
+        i = end
+    return out
+
+
+def lower_headers(h):
+    if isinstance(h, dict):
+        return {str(k).lower(): str(v) for k, v in h.items()}
+    if isinstance(h, list):  # [[name, value], ...]
+        return {str(p[0]).lower(): str(p[1]) for p in h if isinstance(p, (list, tuple)) and len(p) == 2}
+    return {}
+
+
+def path_kind(path):
+    if path.startswith('/data/'):
+        return 'data'
+    if re.search(r'\.(js|mjs|css|png|jpe?g|webp|svg|ico|woff2?|ttf|json|webmanifest|xml|txt|map)$', path, re.I):
+        return 'asset'
+    return 'page'
+
+
+def classify(ua, origin, org, path):
+    """(kind, bot name or '') for one request."""
+    if origin in APP_ORIGINS:
+        return 'app', ''
+    if PROBE_RE.search(path):
+        return 'probe', ''
+    for kind, name, rx in BOT_RES:
+        if rx.search(ua):
+            return kind, name
+    if not ua.strip() or TOOL_RE.search(ua):
+        return 'tool', ''
+    if GENERIC_BOT_RE.search(ua):
+        return 'other-bot', ''
+    if BROWSER_RE.search(ua):
+        if RELAY_ORG_RE.search(org):
+            return 'browser-relay', ''
+        if HOSTING_ORG_RE.search(org) and not HOME_ORG_RE.search(org):
+            return 'browser-hosting', ''
+        return 'browser-home', ''
+    return 'unknown', ''
+
+
+def summarise(events, minutes=None):
+    salt = hashlib.sha256(b'%d' % id(events)).digest()  # per run, never stored
+    reqs = collections.Counter()
+    clients = collections.defaultdict(set)
+    pages = collections.Counter()
+    loaded_app = collections.defaultdict(set)   # client fetched app.js/styles/data
+    bot_reqs, bot_clients = collections.Counter(), collections.defaultdict(set)
+    hosting_orgs = collections.Counter()
+    status = collections.Counter()
+    ip_seen = 0
+    times = []
+    for ev in events:
+        e = ev.get('event') or {}
+        rq = e.get('request') if isinstance(e, dict) else None
+        if not isinstance(rq, dict) or not rq.get('url'):
+            continue
+        h = lower_headers(rq.get('headers'))
+        cf = rq.get('cf') if isinstance(rq.get('cf'), dict) else {}
+        ua = h.get('user-agent', '')
+        origin = h.get('origin', '')
+        org = str(cf.get('asOrganization') or '')
+        path = urlsplit(rq['url']).path or '/'
+        kind, name = classify(ua, origin, org, path)
+        ip = h.get('cf-connecting-ip') or h.get('x-real-ip') or ''
+        if ip and ip.upper() != 'REDACTED':
+            ip_seen += 1
+            key = ip
+        else:  # no address in the tail: approximate a client by network + software
+            key = f"{cf.get('asn', '')}|{ua}"
+        cid = hashlib.sha256(salt + key.encode()).hexdigest()[:16]
+        reqs[kind] += 1
+        clients[kind].add(cid)
+        pk = path_kind(path)
+        if pk == 'page':
+            pages[kind] += 1
+        if path in ('/app.js', '/styles.css') or pk == 'data':
+            loaded_app[kind].add(cid)
+        if name:
+            bot_reqs[name] += 1
+            bot_clients[name].add(cid)
+        if kind not in PEOPLE_KINDS and org:
+            hosting_orgs[org] += 1
+        resp = e.get('response') if isinstance(e, dict) else None
+        if isinstance(resp, dict) and resp.get('status'):
+            status[str(resp['status'])[0] + 'xx'] += 1
+        if isinstance(ev.get('eventTimestamp'), (int, float)):
+            times.append(ev['eventTimestamp'])
+    total = sum(reqs.values())
+    span = (max(times) - min(times)) / 60000 if len(times) > 1 else 0
+    return {
+        'total': total, 'minutes': minutes, 'span_min': span,
+        'ip_share': (ip_seen / total) if total else 0,
+        'rows': [(k, KIND_LABEL[k], reqs[k], len(clients[k]), pages[k], len(loaded_app[k]))
+                 for k in KIND_LABEL if reqs[k]],
+        'bots': [(n, bot_reqs[n], len(bot_clients[n])) for n, _ in bot_reqs.most_common(20)],
+        'orgs': hosting_orgs.most_common(12),
+        'status': sorted(status.items()),
+        'people_clients': sum(len(clients[k]) for k in PEOPLE_KINDS),
+        'all_clients': len(set().union(*clients.values())) if clients else 0,
+    }
+
+
+def render(s):
+    out = []
+    t = s['total']
+    win = f"{s['minutes']} min sample" if s['minutes'] else 'sample'
+    out.append(f"### yardscout.io traffic: {win}, {t} requests\n")
+    if not t:
+        out.append('No requests were captured (check the tail step).')
+        return '\n'.join(out)
+    pct = lambda a, b: f"{100 * a / b:.0f}%" if b else '-'
+    how = ('distinct addresses' if s['ip_share'] > 0.9
+           else 'distinct network + software pairs (the tail carried no addresses)')
+    out.append(f"Clients are counted as {how}. Events span {s['span_min']:.0f} min.\n")
+    out.append('| Who | Requests | Share | Clients | Page loads | Clients that loaded the app (app.js, styles or car data) |')
+    out.append('|---|---:|---:|---:|---:|---:|')
+    for _, label, r, c, p, la in s['rows']:
+        out.append(f'| {label} | {r} | {pct(r, t)} | {c} | {p} | {la} |')
+    out.append(f"\nLikely people (browsers on home, mobile or relay networks, plus the apps): "
+               f"**{s['people_clients']} of {s['all_clients']} clients** ({pct(s['people_clients'], s['all_clients'])}).\n")
+    if s['bots']:
+        out.append('| Crawler | Requests | Clients |')
+        out.append('|---|---:|---:|')
+        for n, r, c in s['bots']:
+            out.append(f'| {n} | {r} | {c} |')
+        out.append('')
+    if s['orgs']:
+        out.append('Networks of the non-people traffic (Cloudflare ASN names), by requests: '
+                   + ', '.join(f'{o} {n}' for o, n in s['orgs']) + '\n')
+    if s['status']:
+        out.append('Responses: ' + ', '.join(f'{k} {v}' for k, v in s['status']) + '\n')
+    return '\n'.join(out)
+
+
+def main(argv):
+    if not argv or argv[0] in ('-h', '--help'):
+        print(__doc__)
+        return 2
+    minutes = None
+    if '--minutes' in argv:
+        minutes = int(argv[argv.index('--minutes') + 1])
+    with open(argv[0], encoding='utf-8', errors='replace') as f:
+        events = parse_events(f.read())
+    print(render(summarise(events, minutes)))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
