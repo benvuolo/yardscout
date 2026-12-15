@@ -5657,3 +5657,14 @@ test `tools/test_traffic_sample.py`).
   ChatGPT reads our pages ~60 times an hour but sends ~4 clicks a day
   (ops/seo.md). Offered: block SEO-tool crawlers in robots.txt (owner's
   call).
+
+## 2026-12-15 ~18:30 UTC owner: "see reddit responses"
+
+r/CherokeeXJ post, comments since the 12-14 22:33 drafts: Victitious (add
+Pick-n-Pull), Kevman5 (make it a monthly bulletin), really_isnt_me (what
+"set out" means; Robertson's MA), thanks from DoctorHugocat, BigBry36.
+Drafts given in chat (owner posts). Facts from the 18:12 scan: Pick-n-Pull
+XJs set out 12/7-12/14: 3 (Sherwood OR, Portland South OR, Columbus OH);
+Pick-n-Pull's lists still unchanged since 12-10 (47 of 48 yards).
+Robertson's U-Pull-It Wareham: one XJ, 2000, row I 2 G, set out 10/26, no
+VIN. All Reddit threads already carry the reddit-drafted label (hourly task).
