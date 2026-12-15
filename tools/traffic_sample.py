@@ -34,9 +34,13 @@ BOTS = [
     ('search', 'YandexBot', r'Yandex'),
     ('search', 'Baiduspider', r'Baiduspider'),
     ('search', 'Other search engines', r'Qwantbot|SeznamBot|PetalBot|Sogou|Yeti/|coccocbot|MojeekBot|Bravebot|YisouSpider'),
-    ('ai', 'OpenAI (GPTBot, ChatGPT)', r'GPTBot|ChatGPT-User|OAI-SearchBot'),
-    ('ai', 'Anthropic (ClaudeBot)', r'ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai'),
-    ('ai', 'Perplexity', r'PerplexityBot|Perplexity-User'),
+    ('ai-user', 'ChatGPT reading a page for a person (ChatGPT-User)', r'ChatGPT-User'),
+    ('ai', 'OpenAI search index for ChatGPT (OAI-SearchBot)', r'OAI-SearchBot'),
+    ('ai', 'OpenAI training crawler (GPTBot)', r'GPTBot'),
+    ('ai-user', 'Claude reading a page for a person (Claude-User)', r'Claude-User'),
+    ('ai', 'Anthropic crawlers (ClaudeBot, Claude-SearchBot)', r'ClaudeBot|Claude-SearchBot|anthropic-ai'),
+    ('ai-user', 'Perplexity reading a page for a person (Perplexity-User)', r'Perplexity-User'),
+    ('ai', 'Perplexity crawler (PerplexityBot)', r'PerplexityBot'),
     ('ai', 'Common Crawl (CCBot)', r'CCBot'),
     ('ai', 'ByteDance (Bytespider)', r'Bytespider|TikTokSpider'),
     ('ai', 'Amazon (Amazonbot)', r'Amazonbot'),
@@ -66,7 +70,8 @@ KIND_LABEL = collections.OrderedDict([
     ('browser-hosting', 'Browser-looking clients on data-centre networks'),
     ('app', 'YardScout iPhone and Android apps'),
     ('search', 'Search engine crawlers'),
-    ('ai', 'AI crawlers and assistants'),
+    ('ai-user', 'AI assistants reading a page for a person right now'),
+    ('ai', 'AI crawlers (training and search indexes)'),
     ('seo', 'SEO tools'),
     ('preview', 'Link previews'),
     ('monitor', 'Uptime monitors'),
@@ -142,6 +147,7 @@ def summarise(events, minutes=None):
     loaded_app = collections.defaultdict(set)   # client fetched app.js/styles/data
     bot_reqs, bot_clients = collections.Counter(), collections.defaultdict(set)
     hosting_orgs = collections.Counter()
+    paths = collections.defaultdict(collections.Counter)  # kind -> first URL segment
     status = collections.Counter()
     ip_seen = 0
     times = []
@@ -167,6 +173,7 @@ def summarise(events, minutes=None):
         reqs[kind] += 1
         clients[kind].add(cid)
         pk = path_kind(path)
+        paths[kind]['/' + path.split('/')[1] if path != '/' else '/'] += 1
         if pk == 'page':
             pages[kind] += 1
         if path in ('/app.js', '/styles.css') or pk == 'data':
@@ -190,6 +197,7 @@ def summarise(events, minutes=None):
                  for k in KIND_LABEL if reqs[k]],
         'bots': [(n, bot_reqs[n], len(bot_clients[n])) for n, _ in bot_reqs.most_common(20)],
         'orgs': hosting_orgs.most_common(12),
+        'paths': [(KIND_LABEL[k], paths[k].most_common(8)) for k in KIND_LABEL if paths[k]],
         'status': sorted(status.items()),
         'people_clients': sum(len(clients[k]) for k in PEOPLE_KINDS),
         'all_clients': len(set().union(*clients.values())) if clients else 0,
@@ -223,6 +231,11 @@ def render(s):
     if s['orgs']:
         out.append('Networks of the non-people traffic (Cloudflare ASN names), by requests: '
                    + ', '.join(f'{o} {n}' for o, n in s['orgs']) + '\n')
+    if s.get('paths'):
+        out.append('What each group asked for (first part of the URL, by requests):\n')
+        for label, top in s['paths']:
+            out.append(f'- {label}: ' + ', '.join(f'{p} {n}' for p, n in top))
+        out.append('')
     if s['status']:
         out.append('Responses: ' + ', '.join(f'{k} {v}' for k, v in s['status']) + '\n')
     return '\n'.join(out)

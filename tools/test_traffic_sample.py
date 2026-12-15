@@ -34,6 +34,7 @@ events = [
     ev('/', 'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)', ip='192.0.2.5', org='OVH SAS'),
     ev('/', 'SomeRandomBot/1.0', ip='192.0.2.6', org='Example'),
     ev('/', 'facebookexternalhit/1.1', ip='192.0.2.7', org='Facebook, Inc.'),
+    ev('/junkyards/utah', 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot', ip='20.2.2.2', org='Microsoft Corporation'),
 ]
 # wrangler pretty-prints; mix in a banner line and a broken fragment.
 text = 'Successfully created tail\n' + '\n'.join(json.dumps(e, indent=2) for e in events) + '\n{"broken": \n'
@@ -51,7 +52,7 @@ ok(len(parsed) == len(events), f'parses pretty-printed events and skips noise ({
 kinds = [ts.classify(e['event']['request']['headers']['user-agent'], e['event']['request']['headers'].get('origin', ''),
                      e['event']['request']['cf']['asOrganization'], e['event']['request']['url'].split('yardscout.io')[1].split('?')[0])[0]
          for e in events]
-want = ['browser-home'] * 3 + ['browser-relay', 'browser-home', 'browser-hosting', 'app', 'search', 'ai', 'probe', 'tool', 'seo', 'other-bot', 'preview']
+want = ['browser-home'] * 3 + ['browser-relay', 'browser-home', 'browser-hosting', 'app', 'search', 'ai', 'probe', 'tool', 'seo', 'other-bot', 'preview', 'ai-user']
 ok(kinds == want, f'classifies each request: {kinds}')
 s = ts.summarise(parsed, minutes=5)
 rows = {r[0]: r for r in s['rows']}
@@ -63,6 +64,8 @@ out = ts.render(s)
 ok('203.0.113.9' not in out and '198.51.100' not in out and 'secret' not in out and 'Chrome/131' not in out,
    'output carries no address, query string or browser user-agent')
 ok('| Search engine crawlers | 1 |' in out, 'table row for crawlers')
+ok('ChatGPT reading a page for a person (ChatGPT-User) | 1 | 1 |' in out and 'OpenAI training crawler (GPTBot) | 1 | 1 |' in out, 'ChatGPT-User told apart from GPTBot')
+ok('/junkyards 1' in out and '/data 1' in out, 'first URL segment per group')
 # No addresses in the tail: falls back to network + software pairs.
 for e in parsed:
     e['event']['request']['headers']['cf-connecting-ip'] = 'REDACTED'

@@ -67,9 +67,9 @@ jobs:
         run: |
           echo "Sampling $MINUTES minutes from $(date -u +%H:%M) UTC"
           set +e
-          timeout --signal=INT --kill-after=60 "${MINUTES}m" npx --yes wrangler@4 tail yardscout-site --format json \
+          timeout --signal=TERM --kill-after=30 "${MINUTES}m" npx --yes wrangler@4 tail yardscout-site --format json \
             > "$RUNNER_TEMP/tail.json" 2> "$RUNNER_TEMP/tail.err"
-          echo "tail exit $? (124 = stopped at the time limit, expected)"
+          echo "tail exit $? (124 or 137 = stopped at the time limit, expected)"
           echo "captured bytes: $(wc -c < "$RUNNER_TEMP/tail.json")"
           # wrangler's own messages only (no request data goes to stderr).
           grep -v '^\s*$' "$RUNNER_TEMP/tail.err" | grep -iv 'token' | tail -5
