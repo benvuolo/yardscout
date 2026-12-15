@@ -5617,3 +5617,25 @@ the owner's next "ship".
   the parts price row (API data only, rule 2), and possibly labelled yard
   sale-day listings that Pro hides. No dedicated ads session now; revenue
   stays with the growth session; revisit at the traffic line.
+
+## 2026-12-15 ~01:40 UTC owner: "Really? I have thousands of unique ips per day and you think they're crawlers? Not doubting you just surprised"
+
+Measured instead of argued: new `traffic-sample.yml` (tails the
+yardscout-site Worker, which every yardscout.io request passes; counts
+only; raw tail deleted on the runner; `tools/traffic_sample.py`, offline
+test `tools/test_traffic_sample.py`).
+- Run 49441290153, 01:47–02:47 UTC (US evening), 659 requests from 168
+  distinct addresses: 125 (74%) self-declared bots or tools: OpenAI 61
+  addresses / 165 requests (Microsoft network), SEO tools 33 / 89 (Semrush),
+  Bingbot 5, other bots 13, probes 5, link previews 3, scripts 3.
+  43 (26%) browser or app addresses: 39 browsers on home or mobile
+  networks (only 11 loaded app.js, styles or car data), 1 via a privacy
+  relay, 3 app installs (54 requests). 2xx 630, 4xx 27.
+- Fits Cloudflare's 2.63k "unique visitors" a day (~170 addresses an hour,
+  bots rotating addresses). Our "24.9 a day" counts NEW people only;
+  returning users are on top of it (said so to the owner).
+- Cloudflare's own zone analytics: the deploy token lacks
+  "Zone: Analytics: Read" (GraphQL refused); not needed for this.
+- Run 2 (49449986606, 02:50–03:50 UTC) splits ChatGPT-User (a person's
+  live ChatGPT request) from GPTBot / OAI-SearchBot and lists URL groups,
+  to read the 28 page-only browser addresses.
