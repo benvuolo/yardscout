@@ -5,7 +5,8 @@
  * appHref). When the visitor reached the page from chatgpt.com (the
  * browser's document.referrer, nothing else: never the user agent), one
  * small inline script turns that into utm_source=chatgpt before anyone can
- * tap, so the app's first-visit attribution (docs/app.js ATTRIB) and the
+ * tap (also when the page's own URL says utm_source=chatgpt.com, the tag
+ * ChatGPT puts on its links: its phone app sends no referrer), so the app's first-visit attribution (docs/app.js ATTRIB) and the
  * weekly scorecard count the visit as ChatGPT's. utm_medium and
  * utm_campaign stay the page's own.
  *
@@ -22,10 +23,14 @@
  * built from its own source text, so the browser and the tests run the
  * same code. */
 
-/** 'chatgpt' when the referrer is chatgpt.com or one of its subdomains, else ''. */
+/** 'chatgpt' when the referrer is chatgpt.com or one of its subdomains, or
+ * (2026-12-17, seo/assistant-ref-2) when the page's own URL carries
+ * utm_source=chatgpt.com or utm_source=chatgpt: ChatGPT tags the links it
+ * shows that way, and its phone app opens them with no referrer. Else ''. */
 export function assistantSource(search, referrer) {
   var q = String(search || '');
   if (/[?&]s=[A-Za-z0-9][A-Za-z0-9-]{0,11}(&|#|$)/.test(q)) return '';
+  if (/[?&]utm_source=chatgpt(\.com)?(&|#|$)/i.test(q)) return 'chatgpt';
   var host = '';
   try { host = new URL(String(referrer || '')).hostname.toLowerCase(); } catch (e) { host = ''; }
   return /(^|\.)chatgpt\.com$/.test(host) ? 'chatgpt' : '';

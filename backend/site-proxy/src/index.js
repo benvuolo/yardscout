@@ -101,6 +101,15 @@ export function edgeCacheTtl(pathname) {
   return /^\/data\/(inv\/manifest\.json|inventory_meta\.json)$/.test(String(pathname || '')) ? 30 : 300;
 }
 
+/** Only the utm_* pairs of a URL's query, as sent (''), so a redirect from
+ * an iPhone "Open the app" link keeps the page button's source, medium and
+ * campaign (seo/assistant-ref-2). At most 5 pairs of 100 characters each.
+ * Pure (tested). */
+export function utmQuery(url) {
+  return String(url.search || '').replace(/^\?/, '').split('&')
+    .filter((kv) => /^utm_[a-z]{1,12}=[^&]{0,100}$/.test(kv)).slice(0, 5).join('&');
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -127,13 +136,17 @@ export default {
       }
       if (url.pathname === '/open' || url.pathname === '/open/') {
         const ua = req.headers.get('user-agent') || '';
+        // The page button's utm_* tags survive (2026-12-17) like /app's: the
+        // site gets them, Play gets them as the install referrer. Apple's
+        // store link has no place for them.
+        const q = utmQuery(url);
         const to = /iPhone|iPad|iPod|Macintosh/.test(ua) && url.searchParams.get('app') === '1' ? IOS_URL
-          : /Android/.test(ua) ? PLAY_URL : 'https://yardscout.io/';
+          : /Android/.test(ua) ? PLAY_URL + (q ? '&referrer=' + encodeURIComponent(q) : '') : 'https://yardscout.io/' + (q ? '?' + q : '');
         return Response.redirect(to, 302);
       }
       if (url.searchParams.get('app') === '1') {
         const cm = url.pathname.match(/^\/car\/([^/]+)\/?$/);
-        if (cm) return Response.redirect('https://yardscout.io/#car=' + cm[1], 302);
+        if (cm) { const q = utmQuery(url); return Response.redirect('https://yardscout.io/' + (q ? '?' + q : '') + '#car=' + cm[1], 302); }
       }
       const page = renderedRoute(url.pathname);
       if (page) {

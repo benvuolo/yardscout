@@ -600,11 +600,14 @@ function layout({ title, desc, canonical, body, status = 200, robots = 'index,fo
  * from ANOTHER domain, so iPhone buttons point at www.yardscout.io (a
  * separate domain to iOS; the Worker sends it on to the web or the store
  * when the app isn't installed). Android uses an intent link with a
- * browser fallback. Desktop keeps the plain web link. */
+ * browser fallback. Desktop keeps the plain web link. The button's utm_*
+ * tags ride along (2026-12-17): on the www link, which the Worker passes on,
+ * and as Play's install referrer on the Android store fallback. */
 document.addEventListener('DOMContentLoaded',function(){var ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),and=/Android/.test(ua);if(!ios&&!and)return;
 var PLAY='${PLAY_URL}';document.querySelectorAll('a[data-app-path]').forEach(function(a){var p=a.getAttribute('data-app-path'),web=a.getAttribute('href');
-if(ios){a.href='https://www.yardscout.io'+p+(p.indexOf('?')<0?'?':'&')+'app=1';}
-else{var fb=a.getAttribute('data-fallback')=='store'?PLAY:web;a.href='intent://yardscout.io'+p+'#Intent;scheme=https;package=io.yardscout.app;S.browser_fallback_url='+encodeURIComponent(fb)+';end';}});});
+var u=((web.split('#')[0].split('?')[1])||'').split('&').filter(function(k){return /^utm_[a-z]+=/.test(k);}).join('&');
+if(ios){a.href='https://www.yardscout.io'+p+(p.indexOf('?')<0?'?':'&')+'app=1'+(u?'&'+u:'');}
+else{var fb=a.getAttribute('data-fallback')=='store'?PLAY+(u?'&referrer='+encodeURIComponent(u):''):web;a.href='intent://yardscout.io'+p+'#Intent;scheme=https;package=io.yardscout.app;S.browser_fallback_url='+encodeURIComponent(fb)+';end';}});});
 </script>
 <script>
 (function(){var b=document.getElementById('theme-toggle');if(!b)return;b.addEventListener('click',function(){var h=document.documentElement,p=h.getAttribute('data-theme');var cur=(p=='dark'||p=='light')?p:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var n=cur=='dark'?'light':'dark';h.setAttribute('data-theme',n);try{localStorage.setItem('ys_theme',n);}catch(e){}});})();
