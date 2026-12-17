@@ -832,3 +832,12 @@ package*.json`: build.gradle and project.pbxproj bumps only).
   Chromium: web ok / 503 / unreachable / offline, a reload counts again, a
   refresh does not; the Android shell ok / 403 / refused). Also run: all 39
   backend unit files exit 0; funnel_events_e2e 172 PASS, 0 FAIL.
+
+## iPhone 1.13.7 build 50 REJECTED (hub, 2026-12-17)
+
+Owner: "Apple Store rejected latest ship". asc-status 49963730287: version
+1.13.7 state=REJECTED, review submission (sent 2026-12-13 16:38)
+UNRESOLVED_ISSUES. 1.13.5 (46) stays on sale, so users are unaffected.
+Apple's reason is not in the API or the Gmail inbox: waiting for the
+owner to paste the App Review message (App Store Connect → the app →
+App Review). Fix, then resubmit only on the owner's "ship" (rule 1).
