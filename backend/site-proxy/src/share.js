@@ -25,6 +25,7 @@
  */
 const API = 'https://yardscout-api.yardscout.workers.dev';
 import { landedCountScript } from './landed_count.js';
+import { assistantRefScript } from './assistant_ref.js';
 
 const SITE = 'https://yardscout.io';
 export const IOS_URL = 'https://apps.apple.com/app/yardscout-junkyard-parts/id6817126581';
@@ -342,17 +343,9 @@ function commonPricesHtml(prices) {
 <div class="car-card">${rows.length ? priceTable(rows) : ''}<p class="note"${rows.length ? '' : ' style="margin-top:0"'}>${link}. ${PRICE_NOTE}</p></div>`;
 }
 
-/* Yard set-out dates are plain YYYY-MM-DD strings in the yard's local day;
- * compare against UTC midnight so "today" never reads as day 0 vs day 1
- * depending on the viewer's timezone. */
-function daysSince(dateStr) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr || '');
-  if (!m) return null;
-  const added = Date.UTC(+m[1], +m[2] - 1, +m[3]);
-  const today = new Date(); const now = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
-  const d = Math.floor((now - added) / 86400000);
-  return d < 0 ? 0 : d;
-}
+/** A row's date in a list: "Dec 14, 2026", or "Coming Dec 15, 2026" when
+ * the yard dates the car after its own today. */
+const rowDate = (dateStr, state) => (yardDays(dateStr, state) < 0 ? setOutWords(dateStr, state) : fmtDate(dateStr));
 
 function fmtDate(dateStr) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr || '');
@@ -361,10 +354,69 @@ function fmtDate(dateStr) {
     .toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 }
 
+/* Scan stamps carry the year (seo/assistant-pages, 2026-12-17): an assistant
+ * quotes "as of Dec 17, 2026, 4:57 AM UTC", and that stays true next year. */
 function fmtStamp(iso) {
   const d = new Date(iso || 0);
-  return isNaN(d) ? '' : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }) + ' UTC';
+  return isNaN(d) ? '' : d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }) + ' UTC';
 }
+
+/* ---- The yard's own day (seo/assistant-pages, 2026-12-17) ----
+ * LKQ lists the next day's cars the evening before (its "Available" date),
+ * and Lucky's does at times (ops/design.md 12-14). A car the yard dates after
+ * its own today is not on the lot yet: the app says "Coming Dec 15"
+ * (docs/app.js setOutAhead / setOutWords), and these pages now say the same.
+ * The yard's today is read in its state's time zone: one zone per state or
+ * province, the one most of its people live in (a yard in the other zone of
+ * a split state is off by an hour at most, around midnight). */
+const STATE_TZ = {
+  AL: 'America/Chicago', AK: 'America/Anchorage', AZ: 'America/Phoenix', AR: 'America/Chicago', CA: 'America/Los_Angeles',
+  CO: 'America/Denver', CT: 'America/New_York', DE: 'America/New_York', DC: 'America/New_York', FL: 'America/New_York',
+  GA: 'America/New_York', HI: 'Pacific/Honolulu', ID: 'America/Boise', IL: 'America/Chicago', IN: 'America/Indiana/Indianapolis',
+  IA: 'America/Chicago', KS: 'America/Chicago', KY: 'America/New_York', LA: 'America/Chicago', ME: 'America/New_York',
+  MD: 'America/New_York', MA: 'America/New_York', MI: 'America/Detroit', MN: 'America/Chicago', MS: 'America/Chicago',
+  MO: 'America/Chicago', MT: 'America/Denver', NE: 'America/Chicago', NV: 'America/Los_Angeles', NH: 'America/New_York',
+  NJ: 'America/New_York', NM: 'America/Denver', NY: 'America/New_York', NC: 'America/New_York', ND: 'America/Chicago',
+  OH: 'America/New_York', OK: 'America/Chicago', OR: 'America/Los_Angeles', PA: 'America/New_York', RI: 'America/New_York',
+  SC: 'America/New_York', SD: 'America/Chicago', TN: 'America/Chicago', TX: 'America/Chicago', UT: 'America/Denver',
+  VT: 'America/New_York', VA: 'America/New_York', WA: 'America/Los_Angeles', WV: 'America/New_York', WI: 'America/Chicago',
+  WY: 'America/Denver',
+  AB: 'America/Edmonton', BC: 'America/Vancouver', MB: 'America/Winnipeg', NB: 'America/Moncton', NL: 'America/St_Johns',
+  NS: 'America/Halifax', ON: 'America/Toronto', PE: 'America/Halifax', QC: 'America/Toronto', SK: 'America/Regina',
+};
+/** The yard's today as YYYY-MM-DD, in its state's zone (UTC when the state
+ * is unknown, as these pages did before). `now` is for tests. Pure. */
+export function yardToday(state, now = new Date()) {
+  const tz = STATE_TZ[String(state || '').toUpperCase()] || 'UTC';
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })
+      .formatToParts(now).map((x) => [x.type, x.value]));
+    return `${p.year}-${p.month}-${p.day}`;
+  } catch (e) {
+    return now.toISOString().slice(0, 10);
+  }
+}
+/** Whole days from the car's set-out date to the yard's today: 0 = set out
+ * today, negative = dated after today (coming), null = no date. Pure. */
+export function yardDays(dateStr, state, now = new Date()) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr || '');
+  if (!m) return null;
+  const t = /^(\d{4})-(\d{2})-(\d{2})$/.exec(yardToday(state, now));
+  return Math.round((Date.UTC(+t[1], +t[2] - 1, +t[3]) - Date.UTC(+m[1], +m[2] - 1, +m[3])) / 86400000);
+}
+/** "Set out Dec 14, 2026", or "Coming Dec 15, 2026" for a car the yard dates
+ * after its own today; '' when there is no date. Exact dates, never "3 days
+ * ago", so a quote of the page stays true. Pure. */
+export function setOutWords(dateStr, state, now = new Date()) {
+  const d = fmtDate(dateStr);
+  if (!d) return '';
+  return (yardDays(dateStr, state, now) < 0 ? 'Coming ' : 'Set out ') + d;
+}
+/** YYYY-MM-DD minus n days (UTC calendar arithmetic). */
+const minusDays = (ymd, n) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || '');
+  return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]) - n * 86400000).toISOString().slice(0, 10) : '';
+};
 
 /** A yard row's list freshness (scraper/yard_freshness.py: listChangedAt,
  * listState, listReadAt, listFlushAt, named in yardFields; a directory from
@@ -398,6 +450,15 @@ const yardListNote = (l) => {
   const s = yardListSentence(l);
   return s ? `<p class="long-listed list-note" role="note">${esc(s)}${l.state === 'frozen' ? ' Until it changes, its cars are left out of new arrivals and alerts.' : ''}</p>` : '';
 };
+
+/** One plain sentence on how long cars stay at the yard (avgLifespanDays and
+ * its basis), '' when there is not enough history. An average, worded as
+ * one: never "within N days". */
+export function stayLine(avg, basis) {
+  if (!avg) return '';
+  const where = basis === 'yard' ? 'Cars at this yard' : basis === 'chain' ? 'Cars at this chain\'s yards' : 'Cars at the yards we track';
+  return `${where} stay about ${avg} days on average before they leave.`;
+}
 
 /** Crush-window copy. Factual day count vs the yard's historical average —
  * worded as an estimate, never a schedule (same rules as the app card). */
@@ -550,7 +611,7 @@ else{var fb=a.getAttribute('data-fallback')=='store'?PLAY:web;a.href='intent://y
 </script>
 <main class="share-main">
 ${body}
-</main>${tail}</body></html>`;
+</main>${tail}${assistantRefScript()}</body></html>`;
   return new Response(html, {
     status,
     headers: {
@@ -637,8 +698,13 @@ ${HUB_LINKS}${storesLine()}`,
   // countdown against the typical stay (the list itself may be behind).
   const list = yardListOf(yf, yrow);
   const listStale = !!yardListSentence(list);
-  const daysOn = daysSince(v.dateAdded);
-  const cw = crushWindow(daysOn, avg, basis);
+  // Days counted to the yard's own today; a car dated after it is "coming".
+  const dayN = yardDays(v.dateAdded, y.state);
+  const ahead = dayN != null && dayN < 0;
+  const daysOn = dayN == null ? null : Math.max(0, dayN);
+  const cw = ahead
+    ? { line: `Listed as coming ${fmtDate(v.dateAdded)}. The yard lists some cars the evening before it sets them out, so this one is not on the lot yet.`, soon: false, left: null }
+    : crushWindow(daysOn, avg, basis);
   const name = `${v.year} ${v.make} ${v.model}`.trim();
   const yardName = y.location || 'a covered yard';
   const place = y.location ? yardPlace(idx, y.location) : null;
@@ -649,19 +715,19 @@ ${HUB_LINKS}${storesLine()}`,
   const drive = vp[3] ? String(vp[3]).split('/')[0] : '';
   const yardHref = y.location ? `${SITE}/yard/${slugify(yardName)}` : `${SITE}/yards`;
   const makeHref = v.make ? `${SITE}/landed/${slugify(v.make)}` : '';
-  const isNew = daysOn != null && daysOn <= 7 && !yardListHeld(list, v.dateAdded);
+  const isNew = !ahead && daysOn != null && daysOn <= 7 && !yardListHeld(list, v.dateAdded);
   const modelHref = modelPageUrl(midx, v.make, v.model);
 
   const descBits = [`${name} at ${yardName}`];
   if (v.row) descBits.push(`Row ${v.row}`);
-  if (v.dateAdded) descBits.push(`set out ${fmtDate(v.dateAdded)}`);
+  if (v.dateAdded) descBits.push(`${ahead ? 'coming' : 'set out'} ${fmtDate(v.dateAdded)}`);
   if (listStale) descBits.push(`yard list unchanged since ${fmtDate(list.changedAt)}, call before you go`);
-  else if (daysOn != null && avg) descBits.push(cw.left > 0 ? `~${cw.left} days left at this yard's typical pace` : 'past this yard\'s typical stay');
+  else if (!ahead && daysOn != null && avg) descBits.push(cw.left > 0 ? `~${cw.left} days left at this yard's typical pace` : 'past this yard\'s typical stay');
   const desc = descBits.join(' · ') + '. Live self-service yard inventory on YardScout.';
 
-  const meta = [v.dateAdded ? `Set out ${esc(fmtDate(v.dateAdded))}` : 'Set-out date not published',
+  const meta = [v.dateAdded ? (ahead ? `Coming ${esc(fmtDate(v.dateAdded))} &middot; not on the lot yet` : `Set out ${esc(fmtDate(v.dateAdded))}`) : 'Set-out date not published',
     v.vin ? `&middot; VIN ${esc(v.vin)}` : ''].join(' ');
-  const shortClock = avg && daysOn != null && !listStale
+  const shortClock = ahead ? null : avg && daysOn != null && !listStale
     ? { short: daysOn > avg ? `On the lot ${daysOn} days · past the ~${avg} typical` : `Day ${daysOn + 1} on the lot · ~${avg} typical ${basis === 'yard' ? 'at this yard' : basis === 'chain' ? 'for this chain' : 'across yards'}`, soon: cw.soon }
     : (daysOn != null ? { short: `Day ${daysOn + 1} on the lot`, soon: false } : null);
 
@@ -678,14 +744,31 @@ ${HUB_LINKS}${storesLine()}`,
     makeHref ? `<a href="${makeHref}">${esc(v.make)} arrivals at self-service yards this week</a>` : '',
     place && place.city ? `<a href="${place.cityUrl}">Junkyards in ${esc(place.city.name)}, ${esc(place.st.code)}</a>` : '',
   ].filter(Boolean).join(' · ');
+  // What an assistant can quote, in plain sentences near the top: the car,
+  // the yard and its town, the row, the yard's own date, the yard's typical
+  // stay, and when we read the list. Exact dates only (seo/assistant-pages).
+  const pname = y.location ? yardPageName(yardName) : yardName;
+  const specs = [trim, drive].filter(Boolean).join(', ');
+  const facts = [`${name}${specs ? ` (${specs})` : ''} at ${pname}${where ? ` in ${where}` : ''}${v.row ? `, row ${v.row}` : ''}.`,
+    !v.dateAdded ? 'The yard does not publish the date it set this car out.'
+      : ahead ? `The yard lists it as coming ${fmtDate(v.dateAdded)}: it is not on the lot yet.`
+      : `The yard set it out on ${fmtDate(v.dateAdded)}.`,
+    listStale ? yardListSentence(list) : stayLine(avg, basis),
+    `Inventory as of ${fmtStamp(d.scrapedAt)}, from the yard's own published list.`].filter(Boolean).join(' ');
+  // The one thing only the app does for this reader: watch for the next one.
+  const nextName = [v.year, v.make, v.model].filter(Boolean).join(' ');
+  const watchHash = `#watch=${encodeURIComponent(v.make || '')}|${encodeURIComponent(v.model || '')}${v.year ? '|' + encodeURIComponent(v.year) : ''}`;
   const body = `${crumbKicker(trail)}
 <h1 class="share-h">${esc(name)} at ${esc(yardName)}</h1>
+<p class="share-sub" id="facts">${esc(facts)}</p>
 ${carCard({ name: '', yardName, where, row: v.row, metaHtml: meta, specs: [trim, drive].filter(Boolean).join(' · '), clock: shortClock, badge: isNew ? 'New' : '' })}
 <div class="car-card">
-${listStale ? yardListNote(list) : `<div class="clock${cw.soon ? ' soon' : ''}">${esc(cw.line)}<small>Based on how long departed cars sat on this lot before they left — an estimate, not a schedule. Call the yard before a long drive.</small></div>`}
+${listStale ? yardListNote(list) : `<div class="clock${cw.soon ? ' soon' : ''}">${esc(cw.line)}${ahead ? '' : `<small>Based on how long departed cars sat on this lot before they left — an estimate, not a schedule. Call the yard before a long drive.</small>`}</div>`}
 </div>
 ${yardLinks}
-<div class="cta">${appBtn(appHref('car', `${v.make} ${v.model}`, `#car=${encodeURIComponent(key)}`), 'Open in YardScout', true, ` data-app-path="/car/${encodeURIComponent(key)}"`)}${appBtn(appHref('car', `${v.make} ${v.model}`, '#tab=alerts'), `Alert me when the next ${esc(v.make)} ${esc(v.model)} lands near me`)}</div>
+<div class="section">In the app</div>
+<p class="share-sub">YardScout reads every tracked yard's published list every 4 hours. Set an alert and it tells you when another ${esc(nextName)} is set out at a yard near you.</p>
+<div class="cta">${v.make && v.model ? appBtn(appHref('car', `${v.make} ${v.model}`, watchHash), `Get an alert when another ${esc(nextName)} lands near you`, true) : ''}${appBtn(appHref('car', `${v.make} ${v.model}`, `#car=${encodeURIComponent(key)}`), 'Open in YardScout', !(v.make && v.model), ` data-app-path="/car/${encodeURIComponent(key)}"`)}</div>
 ${more ? `<p class="links">${more}</p>` : ''}
 ${storesLine()}
 <p class="note">Row and set-out date come straight from the yard's own published list, refreshed every 4 hours (inventory as of ${esc(fmtStamp(d.scrapedAt))}). Yards track cars, not the parts still on them — a car that has sat a while may be picked over.</p>`;
@@ -724,12 +807,19 @@ export async function renderYardPage(slug) {
   const total = rows.length;
   // New arrivals leave out a frozen list's cars and those that came in with
   // its flush (yardListHeld); they are still counted on the lot.
-  const recent = rows.filter((r) => { const d = daysSince(r[iDate]); return d != null && d <= 7 && !yardListHeld(list, r[iDate]); })
-    .sort((a, b) => String(b[iDate]).localeCompare(String(a[iDate])) || String(a[iMake]).localeCompare(String(b[iMake])));
+  // Counted to the yard's own today. A car the yard dates after it is
+  // "coming" (listed the evening before): not in the set-out count, listed
+  // apart with its day.
+  const today = yardToday(state);
+  const since = minusDays(today, 7);
+  const byNewest = (a, b) => String(b[iDate]).localeCompare(String(a[iDate])) || String(a[iMake]).localeCompare(String(b[iMake]));
+  const recent = rows.filter((r) => { const d = yardDays(r[iDate], state); return d != null && d >= 0 && d <= 7 && !yardListHeld(list, r[iDate]); }).sort(byNewest);
+  const coming = rows.filter((r) => { const d = yardDays(r[iDate], state); return d != null && d < 0 && !yardListHeld(list, r[iDate]); }).sort(byNewest).reverse();
+  const comingDays = [...new Set(coming.map((r) => fmtDate(r[iDate])))];
   const where = [city, state].filter(Boolean).join(', ');
   // A yard that publishes no set-out dates has no "new this week" figure at
   // all, which is different from zero new cars.
-  const dated = rows.some((r) => daysSince(r[iDate]) != null);
+  const dated = rows.some((r) => yardDays(r[iDate], state) != null);
   const pname = yardPageName(name);   // "LKQ Pick Your Part Wichita" for "Pick Your Part - Wichita"
   const headline = `${pname} inventory`;
   const shareHeadline = `What's at ${pname} this week`;
@@ -767,11 +857,13 @@ export async function renderYardPage(slug) {
     : [];
   // A taste, not a search tool: the full list (and filters) live in the app.
   const SHOW = 30;
-  const items = recent.slice(0, SHOW).map((r) => {
+  const item = (r) => {
     const key = r[iVin] || String(r[iId]);
     const car = `${r[iYear]} ${r[iMake]} ${r[iModel]}`.trim();
-    return `<li><a href="${SITE}/car/${encodeURIComponent(key)}">${esc(car)}</a><span class="meta">${r[iRow] ? 'Row ' + esc(r[iRow]) + '<br>' : ''}${esc(fmtDate(r[iDate]))}</span></li>`;
-  }).join('');
+    return `<li><a href="${SITE}/car/${encodeURIComponent(key)}">${esc(car)}</a><span class="meta">${r[iRow] ? 'Row ' + esc(r[iRow]) + '<br>' : ''}${esc(yardDays(r[iDate], state) < 0 ? setOutWords(r[iDate], state) : fmtDate(r[iDate]))}</span></li>`;
+  };
+  const items = recent.slice(0, SHOW).map(item).join('');
+  const comingItems = coming.slice(0, SHOW).map(item).join('');
   const [ySite, yPrices] = [(recent.length && pypStoreUrl(recent[0][iId], name)) || await yardSiteFor(name), await yardPrices(name)];
   const lifeLine = avg
     ? `Cars typically last ~${avg} days here${basis === 'chain' ? ' (chain average)' : basis === 'all' ? ' (all-yards average)' : ''}, based on when departed cars arrived and left.`
@@ -789,7 +881,19 @@ export async function renderYardPage(slug) {
     mapUrl ? `<a href="${mapUrl}" target="_blank" rel="noopener">Map &#8599;</a>` : '',
   ].filter(Boolean).join(' &middot; ');
   const stamp = esc(fmtStamp(dir.scrapedAt));
-  const summary = `${plural(total, 'car')} ${total === 1 ? 'is' : 'are'} on the lot at ${esc(pname)}${where ? ` in ${esc(where)}` : ''}${dated ? `, ${recent.length.toLocaleString()} of them set out in the last 7 days` : ''}. Counted from the yard's own published inventory as of ${stamp}.`;
+  // What an assistant can quote (seo/assistant-pages): the count, the
+  // week's arrivals with exact dates, the top makes, the typical stay, and
+  // when we last read the yard's own list. listReadAt is null when the
+  // current scan read it (scraper/yard_freshness.py).
+  const readAt = (list && list.readAt) || dir.scrapedAt;
+  const top3 = allMakes.slice(0, 3).map(([mk, n]) => `${mk} ${n.toLocaleString()}`).join(', ');
+  const summary = esc([
+    `${plural(total, 'car')} ${total === 1 ? 'is' : 'are'} on the lot at ${pname}${where ? ` in ${where}` : ''}.`,
+    dated ? `${recent.length.toLocaleString()} ${recent.length === 1 ? 'was' : 'were'} set out from ${fmtDate(since)} to ${fmtDate(today)}${coming.length ? `, and ${plural(coming.length, 'more car')} ${coming.length === 1 ? 'is' : 'are'} listed as coming ${comingDays.join(' and ')}` : ''}.` : 'The yard does not publish set-out dates.',
+    top3 ? `Most common makes: ${top3}.` : '',
+    stayLine(avg, basis),
+    `We last read the yard's own list on ${fmtStamp(readAt)}.`,
+  ].filter(Boolean).join(' '));
   const makesBlock = topMakes.length ? `<div class="section">On the lot now, by make <span>· ${plural(allMakes.length, 'make')}</span></div>
 <ul class="grid">${topMakes.map(([mk, n]) => `<li><a href="${SITE}/landed/${slugify(mk)}">${esc(mk)}<small>${n.toLocaleString()} on this lot</small></a></li>`).join('')}</ul>
 <p class="note" style="margin-top:.5rem">${allMakes.length > topMakes.length ? `The ${topMakes.length} most common of ${allMakes.length} makes on this lot. ` : ''}Each make links to its arrivals at every tracked yard this week.</p>` : '';
@@ -803,7 +907,7 @@ export async function renderYardPage(slug) {
   ].filter(Boolean).join(' · ') : `<a href="${SITE}/junkyards">Junkyards by state</a> · <a href="${SITE}/yards">All covered yards</a>`;
   const body = `${place ? crumbKicker(place.crumbs, pname) : `<p class="kicker">Self-service yard · ${esc(where)}</p>`}
 <h1 class="share-h">${esc(headline)}</h1>
-<p class="share-sub">${summary}</p>
+<p class="share-sub" id="facts">${summary}</p>
 ${yardListNote(list)}
 <div class="stats-bar"><div class="stat-card"><span class="label">On the lot</span><span class="value">${total.toLocaleString()}</span></div><div class="stat-card"><span class="label">New this week</span><span class="value accent">${dated ? recent.length.toLocaleString() : '—'}</span></div><div class="stat-card"><span class="label">Typical stay</span><span class="value">${avg ? '~' + avg + ' days' : '—'}</span></div></div>
 <p class="share-sub">${esc(lifeLine)}${outLinks ? ' ' + outLinks : ''}</p>
@@ -811,8 +915,12 @@ ${makesBlock}
 ${modelsBlock}
 <div class="section">New arrivals: set out in the last 7 days <span>· ${dated ? recent.length.toLocaleString() : 'no dates published'}</span></div>
 <div class="car-card">${items ? `<ul class="rowlist">${items}</ul>` : `<p style="margin:0;color:var(--text-dim);font-size:.875rem">${noArrivals}</p>`}${recent.length > SHOW ? `<p class="note">Showing the newest ${SHOW} of ${recent.length.toLocaleString()}. The full list is in the app.</p>` : ''}</div>
+${coming.length ? `<div class="section">Coming: listed ahead of the yard's day <span>· ${coming.length.toLocaleString()}</span></div>
+<div class="car-card"><ul class="rowlist">${comingItems}</ul><p class="note">The yard lists some cars the evening before it sets them out. These are not on the lot yet.${coming.length > SHOW ? ` Showing ${SHOW} of ${coming.length.toLocaleString()}.` : ''}</p></div>` : ''}
 ${commonPricesHtml(yPrices)}
-<div class="cta">${appBtn(appHref('yard', slug, '#yard=' + encodeURIComponent(name)), 'Search this yard in YardScout', true)}${appBtn(appHref('yard', slug, '#tab=alerts'), 'Alert me when a car I want lands here')}</div>
+<div class="section">In the app</div>
+<p class="share-sub">The full list of ${plural(total, 'car')} here, with search and filters, is in YardScout. It reads this yard's list every 4 hours and can alert you when a car you want is set out here or at another yard near you.</p>
+<div class="cta">${appBtn(appHref('yard', slug, '#tab=alerts'), 'Get an alert when a car you want lands here', true)}${appBtn(appHref('yard', slug, '#yard=' + encodeURIComponent(name)), 'Search this yard in YardScout')}</div>
 ${nearest.length ? `<div class="section">Nearest tracked yards</div>
 <div class="car-card">${yardRows(nearest, place.y)}</div>` : ''}
 <p class="links">${placeLinks}</p>
@@ -939,11 +1047,26 @@ export async function renderLandedPage(slug) {
     const topBlock = topModels.length ? `<div class="section">Top models this week <span>· by set-outs</span></div>
 <ul class="grid">${topModels.map((x) => `<li><a href="${x.url}">${esc(x.mk)} ${esc(x.md)}<small>${x.week.toLocaleString()} this week · ${x.total.toLocaleString()} on lots</small></a></li>`).join('')}</ul>
 <div class="section">Every make <span>· this week</span></div>` : '';
+    // The quotable line (seo/assistant-pages): the count, the dates it
+    // covers (the scraper keeps set-out dates on or after the scan's UTC day
+    // minus `days`), the busiest makes, and the scan time.
+    const scanDay = String(landed.scrapedAt || '').slice(0, 10);
+    const top3 = Object.entries(landed.makes).filter(([, m]) => m.recentCount > 0).sort((a, b) => b[1].recentCount - a[1].recentCount || a[0].localeCompare(b[0])).slice(0, 3);
+    const lead = [
+      // "carry a set-out date", not "were set out": a yard may list the next
+      // day's cars the evening before, and those are in the count.
+      `${plural(weekTotal, 'car')} at ${plural(activeYards, 'self-service junkyard')} we track ${weekTotal === 1 ? 'carries' : 'carry'} a set-out date of ${fmtDate(minusDays(scanDay, landed.days))} or later on the yards' own lists (the ${landed.days} days to ${fmtDate(scanDay)}).`,
+      top3.length ? `Most by make: ${top3.map(([mk, m]) => `${mk} ${m.recentCount.toLocaleString()}`).join(', ')}.` : '',
+      `As of ${fmtStamp(landed.scrapedAt)}.`,
+    ].filter(Boolean).join(' ');
     const body = `<p class="kicker">Last ${landed.days} days</p><h1 class="share-h">What landed in self-service junkyards this week</h1>
+<p class="share-sub" id="facts">${esc(lead)}</p>
 <div class="stats-bar"><div class="stat-card"><span class="label">Set out this week</span><span class="value accent">${weekTotal.toLocaleString()}</span></div><div class="stat-card"><span class="label">Yards with arrivals</span><span class="value">${activeYards}</span></div><div class="stat-card"><span class="label">Updated</span><span class="value value-sm">${stamp}</span></div></div>
 <p class="share-sub">Every car that set out at a tracked self-service yard in the last ${landed.days} days, by make.${unlisted > 0 ? ` ${unlisted.toLocaleString()} more set out from makes with fewer than 20 cars on the lots.` : ''}</p>
 ${topBlock}<ul class="grid">${makes.map(([mk, m]) => `<li><a href="${SITE}/landed/${slugify(mk)}">${esc(mk)}<small>${m.recentCount.toLocaleString()} this week · ${m.total.toLocaleString()} on lots</small></a></li>`).join('')}</ul>
-<div class="cta">${appBtn(appHref('landed', 'all'), 'Search near your zip', true)}${appBtn(appHref('landed', 'all', '#tab=alerts'), 'Get the weekly recap for a model you want')}</div>
+<div class="section">In the app</div>
+<p class="share-sub">YardScout reads every tracked yard's published list every 4 hours. Tell it the car you want and it can alert you when one is set out at a yard near you.</p>
+<div class="cta">${appBtn(appHref('landed', 'all', '#tab=alerts'), 'Get an alert when the car you want lands near you', true)}${appBtn(appHref('landed', 'all'), 'Search near your zip')}</div>
 <p class="links"><a href="${SITE}/junkyards">Junkyards by state and city</a> · <a href="${SITE}/yards">All covered yards</a></p>${storesLine()}`;
     return layout({ title: `Junkyard new arrivals this week: ${weekTotal.toLocaleString()} cars set out at ${plural(activeYards, 'self-service yard')}, by make — YardScout`, ogTitle: 'What landed in the junkyards this week', desc: `${weekTotal.toLocaleString()} cars set out at ${plural(activeYards, 'self-service junkyard')} in the last ${landed.days} days, by make, with row numbers and yards. As of ${fmtStamp(landed.scrapedAt)}.`, ogDesc: `New set-outs at ${plural(activeYards, 'self-service yard')} in the last ${landed.days} days, by make.`, canonical: SITE + '/landed', body, cache: 900, spec: `${weekTotal.toLocaleString()} NEW THIS WEEK`, lastModified: landed.scrapedAt, utm: ['landed', 'all'] });
   }
@@ -964,7 +1087,7 @@ ${topBlock}<ul class="grid">${makes.map(([mk, m]) => `<li><a href="${SITE}/lande
   const mp = modelPagesOf(midx, mk);
   const modelHead = (model) => { const u = mp && mp.urls.get(model); return u ? `<a href="${u}">${esc(mk)} ${esc(model)}</a>` : `${esc(mk)} ${esc(model)}`; };
   const blocks = models.map(([model, rows]) => `<div class="section">${modelHead(model)} <span>· ${rows.length}</span></div>
-<div class="car-card"><ul class="rowlist">${rows.map((r) => `<li><a href="${SITE}/car/${encodeURIComponent(r[5])}" rel="nofollow">${esc(r[0])} ${esc(mk)} ${esc(model)}<span class="where">${esc(yardName(r[6]))}${yardState(r[6]) ? ', ' + esc(yardState(r[6])) : ''}</span></a><span class="meta">${r[3] ? 'Row ' + esc(r[3]) + '<br>' : ''}${esc(fmtDate(r[4]))}</span></li>`).join('')}</ul></div>`).join('');
+<div class="car-card"><ul class="rowlist">${rows.map((r) => `<li><a href="${SITE}/car/${encodeURIComponent(r[5])}" rel="nofollow">${esc(r[0])} ${esc(mk)} ${esc(model)}<span class="where">${esc(yardName(r[6]))}${yardState(r[6]) ? ', ' + esc(yardState(r[6])) : ''}</span></a><span class="meta">${r[3] ? 'Row ' + esc(r[3]) + '<br>' : ''}${esc(rowDate(r[4], yardState(r[6])))}</span></li>`).join('')}</ul></div>`).join('');
   const truncated = m.recentCount > shown.length ? `<p class="note" style="margin-top:0">Showing the newest ${shown.length} of ${m.recentCount.toLocaleString()} set-outs this week. The full list, filters and alerts are in the app.</p>` : '';
   const desc = `${m.recentCount.toLocaleString()} ${mk} set out at self-service yards in the last ${landed.days} days (${m.total.toLocaleString()} on the lots right now), with row numbers and yards. As of ${fmtStamp(landed.scrapedAt)}.`;
   // Where this make landed, as links to the state pages. Counted from the
@@ -978,15 +1101,22 @@ ${topBlock}<ul class="grid">${makes.map(([mk, m]) => `<li><a href="${SITE}/lande
 <ul class="grid">${stateList.map(([code, n]) => `<li><a href="${SITE}/junkyards/${stateSlug(code)}">Junkyards in ${esc(regionName(code))}<small>${n.toLocaleString()} ${esc(mk)} set out</small></a></li>`).join('')}</ul>` : '';
   const canonical = `${SITE}/landed/${slug}`;
   const count = `${m.recentCount.toLocaleString()} ${m.recentCount === 1 ? mk : makePlural(mk)}`;
-  const body = `<p class="kicker">Last ${landed.days} days · <a href="${SITE}/landed">all makes</a></p>
+  const scanDay = String(landed.scrapedAt || '').slice(0, 10);
+  const lead = `${plural(m.recentCount, `${mk} car`)} at self-service junkyards we track ${m.recentCount === 1 ? 'carries' : 'carry'} a set-out date of ${fmtDate(minusDays(scanDay, landed.days))} or later on the yards' own lists (the ${landed.days} days to ${fmtDate(scanDay)}). ${m.total.toLocaleString()} ${m.total === 1 ? 'is' : 'are'} on the lots now. As of ${fmtStamp(landed.scrapedAt)}.`;
+  // The kicker names the breadcrumb's first step ("What landed this week"),
+  // as the JSON-LD BreadcrumbList does.
+  const body = `<p class="kicker"><a href="${SITE}/landed">What landed this week</a> · ${esc(mk)} · last ${landed.days} days</p>
 <h1 class="share-h">${esc(count)} landed in self-service junkyards this week</h1>
+<p class="share-sub" id="facts">${esc(lead)}</p>
 <div class="stats-bar"><div class="stat-card"><span class="label">This week</span><span class="value accent">${m.recentCount.toLocaleString()}</span></div><div class="stat-card"><span class="label">On the lots now</span><span class="value">${m.total.toLocaleString()}</span></div><div class="stat-card"><span class="label">Yards scanned</span><span class="value">${landed.yards.length}</span></div></div>
 <p class="share-sub">Self-service yards crush cars to make room for new ones, so a car on this list won't be there for long. Each car's page shows how long it has been on the lot and, where there is enough history, how long cars typically last at that yard.</p>
 ${truncated}${blocks}
 ${mp && mp.models.length ? `<div class="section">Every ${esc(mk)} model with its own page <span>· ${mp.models.length}</span></div>
 <ul class="grid">${mp.models.map(([md, s, total, week]) => `<li><a href="${SITE}/landed/${mp.slug}/${s}">${esc(md)}<small>${week.toLocaleString()} this week · ${total.toLocaleString()} on lots</small></a></li>`).join('')}</ul>` : ''}
 ${statesBlock}
-<div class="cta">${appBtn(appHref('make', slug, '#tab=alerts'), `Alert me when a ${esc(mk)} I want lands near me`, true)}${appBtn(appHref('make', slug, '#cars=' + encodeURIComponent(mk)), `See every ${esc(mk)} near you`)}</div>${storesLine()}
+<div class="section">In the app</div>
+<p class="share-sub">YardScout reads every tracked yard's published list every 4 hours. Pick the ${esc(mk)} model you want and it can alert you when one is set out at a yard near you.</p>
+<div class="cta">${appBtn(appHref('make', slug, '#watch=' + encodeURIComponent(mk)), `Get an alert when the ${esc(mk)} you want lands near you`, true)}${appBtn(appHref('make', slug, '#cars=' + encodeURIComponent(mk)), `See every ${esc(mk)} near you`)}</div>${storesLine()}
 <p class="note">Straight from each yard's published list, refreshed every 4 hours (as of ${stamp}). Row numbers and dates are the yard's; call ahead before a long drive.</p>`;
   return layout({ title: `${mk} in junkyards: ${m.total.toLocaleString()} on self-service lots, ${m.recentCount.toLocaleString()} new this week — YardScout`, ogTitle: `${count} landed in junkyards this week`, desc, canonical, body, cache: 900, spec: `${m.recentCount.toLocaleString()} ${mk.toUpperCase()} THIS WEEK`, ld: [ldBreadcrumb([['What landed this week', SITE + '/landed'], [mk, canonical]])], lastModified: landed.scrapedAt, utm: ['make', slug], tail: landedCountScript(slug) });
 }
@@ -1109,7 +1239,7 @@ export async function renderLandedModelPage(makeArg, modelArg) {
   const carLine = (r) => {
     const drive = r[4] === '4x4' ? ' <strong>4x4</strong>' : r[4] ? ' ' + esc(r[4]) : '';
     const trim = r[5] ? ` <span class="trimw">${esc(r[5])}</span>` : '';
-    return `<li><a href="${SITE}/car/${encodeURIComponent(r[6])}" rel="nofollow">${esc(r[0])} ${esc(name)}${drive}${trim}</a><span class="meta">${r[2] ? 'Row ' + esc(r[2]) + '<br>' : ''}${esc(fmtDate(r[3]))}</span></li>`;
+    return `<li><a href="${SITE}/car/${encodeURIComponent(r[6])}" rel="nofollow">${esc(r[0])} ${esc(name)}${drive}${trim}</a><span class="meta">${r[2] ? 'Row ' + esc(r[2]) + '<br>' : ''}${esc(rowDate(r[3], (yards[r[1]] || [])[2]))}</span></li>`;
   };
   const stateBlocks = states.map((s) => `<div class="section" id="${anchor(s.code)}">${esc(s.name)} <span>· ${s.n.toLocaleString()} set out · ${plural(s.yards.length, 'yard')}</span></div>
 <div class="car-card">${s.yards.map((g) => `<div class="yardh">${g.y[0] ? `<a href="${SITE}/yard/${slugify(g.y[0])}">${esc(g.y[0])}</a>` : 'Yard not named'}${g.y[1] ? ` <span>· ${esc(g.y[1])}</span>` : ''}</div>
@@ -1224,7 +1354,7 @@ export async function renderLandedModelStatePage(makeArg, modelArg, stateArg) {
   const carLine = (r) => {
     const drive = r[4] === '4x4' ? ' <strong>4x4</strong>' : r[4] ? ' ' + esc(r[4]) : '';
     const trim = r[5] ? ` <span class="trimw">${esc(r[5])}</span>` : '';
-    return `<li><a href="${SITE}/car/${encodeURIComponent(r[6])}" rel="nofollow">${esc(r[0])} ${esc(name)}${drive}${trim}</a><span class="meta">${r[2] ? 'Row ' + esc(r[2]) + '<br>' : ''}${esc(fmtDate(r[3]))}</span></li>`;
+    return `<li><a href="${SITE}/car/${encodeURIComponent(r[6])}" rel="nofollow">${esc(r[0])} ${esc(name)}${drive}${trim}</a><span class="meta">${r[2] ? 'Row ' + esc(r[2]) + '<br>' : ''}${esc(rowDate(r[3], (yards[r[1]] || [])[2]))}</span></li>`;
   };
   const weekBlock = n
     ? `<div class="section" id="this-week">Set out in ${esc(st)} this week <span>· ${n.toLocaleString()} · ${plural(weekYards.length, 'yard')}</span></div>
