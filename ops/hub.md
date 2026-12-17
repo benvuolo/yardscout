@@ -5668,3 +5668,21 @@ XJs set out 12/7-12/14: 3 (Sherwood OR, Portland South OR, Columbus OH);
 Pick-n-Pull's lists still unchanged since 12-10 (47 of 48 yards).
 Robertson's U-Pull-It Wareham: one XJ, 2000, row I 2 G, set out 10/26, no
 VIN. All Reddit threads already carry the reddit-drafted label (hourly task).
+
+## 2026-12-17 05:20 UTC (hub) Daily active count and assistant pages handed out
+
+Owner (12-17): "Don't think we should block seo's ... Start the daily active
+count, do the chatgpt thing, and whatever else you think would help this grow".
+- No crawler blocking: Semrush, Ahrefs and the other SEO tools stay allowed.
+- Growth builder session_016ZzJfLbFe86QqNdH3agKwK, branch growth/daily-active:
+  one anonymous "active" event per device per day (web now, apps at next
+  release), plus a "People active" row in the daily email. Hub merges.
+- SEO builder session_016ZzJfHjrVNmu5YdcnzoYRw, branch seo/assistant-pages:
+  /landed, /yard, /car and /prices pages get quotable facts (exact dates,
+  row, yard), an "alert me when another lands" reason to click, links tagged
+  when the referrer is chatgpt.com, and "Coming <day>" for future-dated
+  cars. Hub merges (a push to backend/** deploys).
+- Pick-n-Pull: 46 of 48 lists changed on 12-16 and 2 on 12-15, so the freeze
+  is over. The 16:20 UTC reminder (trig_01REPas6shD4oedKKjFwk3BW) will find
+  that, so it sends nothing to Pick-n-Pull, and it still checks Meeks.
+- asc-status 05:17 UTC: 1.13.7 build 50 WAITING_FOR_REVIEW; 1.13.5 READY_FOR_SALE.
