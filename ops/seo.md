@@ -504,3 +504,32 @@ Liberty at Lucky's Grand Rapids shows its facts line and the
 #watch=Jeep|Liberty|2005 button, which the app's parseWatchHash reads.
 Follow-up sent to the builder: also read an incoming utm_source=chatgpt.com
 and keep utm_* through the iPhone ?app=1 redirect (branch seo/assistant-ref-2).
+
+### 2026-12-17 (SEO) Follow-up: branch `seo/assistant-ref-2` (3abe58a), pushed, NOT merged
+
+Both follow-ups the hub approved are done, all in `backend/site-proxy/`:
+- `utm_source=chatgpt.com` (or `chatgpt`) on the page's own URL now also
+  counts as ChatGPT, so clicks from the phone app (which sends no referrer)
+  are caught. The app buttons switch to `utm_source=chatgpt` in the browser,
+  and /landed view counts log `landed-src/chatgpt/…`. An explicit `?s=`
+  still wins, and the server HTML is byte-identical with or without the tag
+  (tested on car, yard, /landed, /landed/<make>).
+- The "Open the app" buttons keep their `utm_*` tags. On iPhone, the
+  `www.yardscout.io/…?app=1` link carries them, and the Worker passes them on:
+  `/car/<key>?app=1` goes to `yardscout.io/?utm_…#car=<key>`, and on Android
+  or desktop `/open` sends them to Play as the install referrer or to the
+  site. Android's store fallback for the intent link carries them as Play's
+  install referrer. Only `utm_*` pairs are passed on (`utmQuery`, at most 5,
+  ≤100 chars each). Limits, not fixable here: the App Store link has no place
+  for them. And when the app is installed, iOS hands the www link to the
+  native app; whether the shell passes `utm_*` to the web app is up to the
+  native code and docs/app.js, which I did not check or touch.
+- Tests: assistant_pages_unit `ALL PASS (81)`, redirects_unit `ALL PASS`
+  (7 new checks), landed_count_unit `ALL PASS (39)`. All 13 site-proxy
+  unit files exit 0, and all 41 `backend/test/*_unit.mjs` exit 0. Real browser
+  (wrangler dev + Chromium, iPhone 13 emulation) on
+  /car/1J4FY29S2SP208114?utm_source=chatgpt.com with no referrer: header
+  `www.yardscout.io/open?app=1&utm_source=chatgpt&utm_medium=car&utm_campaign=jeep-wrangler`,
+  car button `www.yardscout.io/car/1J4FY29S2SP208114?app=1&utm_source=chatgpt&…`,
+  and the alert `yardscout.io/?utm_source=chatgpt&…#watch=Jeep|Wrangler|1995`.
+  Desktop with no tag or referrer: `utm_source=page`.
