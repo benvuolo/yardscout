@@ -841,3 +841,17 @@ UNRESOLVED_ISSUES. 1.13.5 (46) stays on sale, so users are unaffected.
 Apple's reason is not in the API or the Gmail inbox: waiting for the
 owner to paste the App Review message (App Store Connect → the app →
 App Review). Fix, then resubmit only on the owner's "ship" (rule 1).
+- Reason (owner's screenshot, review 2026-12-16 on iPad Air 11" M3):
+  Guideline 2.3.7 Accurate Metadata: screenshots reference price; "free"
+  counts as a price reference. Culprit: slide 05_alerts sub-line "Free on
+  one watch. Pro on every watch."
+- Fixed: sub-line now "Set a watch. We check every yard near you." in
+  `tools/capture_store_shots.py` and repainted on both 05_alerts.png (iOS
+  1320x2868, Android 1080x2160; same capture, Inter Medium, same colours;
+  Python Playwright is not on this container, so no recapture). Other
+  slides read: no app-price wording. 06_value shows part prices ("Yard
+  $44.99 · Save ~$85–$260"): part data, not the app's price; left as is.
+- Resubmit: release-ios.yml submit_only=true, marketing_version 1.13.7,
+  build_number 50 (deliver uploads the screenshots with the version).
+  Waits for the owner's "ship" (rule 1). Play listing images updated in the
+  repo; they go up with the next store-listing run.
