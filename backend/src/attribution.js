@@ -137,7 +137,7 @@ export async function handleAttribution(req, env) {
     if (!rows.has(key)) rows.set(key, { source: r.source, campaign: r.campaign, medium: r.medium, platform: r.platform, events: {} });
     rows.get(key).events[r.event] = r.n;
   }
-  const FUNNEL = ['first-visit', 'first-view-guess', 'zip-entered', 'guess-replaced', 'part-first-search', 'watch-created', 'email-asked', 'email-submitted',
+  const FUNNEL = ['first-visit', 'active', 'first-view-guess', 'zip-entered', 'guess-replaced', 'part-first-search', 'watch-created', 'email-asked', 'email-submitted',
     'email-confirmed', 'free-alert-shown', 'free-alert-asked', 'free-alert-confirmed', 'free-alert-first-email',
     'push-enabled', 'store-click', 'paywall', 'checkout-start', 'pro-converted'];
   return json({ since, days, funnel: FUNNEL, channels: [...rows.values()] });

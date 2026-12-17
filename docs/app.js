@@ -70,6 +70,9 @@ const FUNNEL_EVENTS = {
   // APP AFTER THE FIRST CARS): came into view (once a visit), dismissed. Its
   // button is a store-link tap, store-click/<store>-cars, like every other.
   'app-card-shown': 'app-card-shown', 'app-card-x': 'app-card-x',
+  // People active (2026-12-17, owner approved): one 'active' per device per
+  // local calendar day (PEOPLE ACTIVE TODAY below). No id: a +1 on the day.
+  'active': 'active',
 };
 /* Our own search pages tag their buttons utm_source=page (2026-11-16,
  * backend/site-proxy/src/share.js). That is an internal hop, not a channel:
@@ -386,6 +389,37 @@ function checkoutEnd(outcome) {
   return true;
 }
 try { if (!localStorage.getItem('ys_seen')) { localStorage.setItem('ys_seen', '1'); track('first-visit'); } } catch (e) { /* private mode */ }
+/* PEOPLE ACTIVE TODAY (2026-12-17, owner approved; ops/growth.md 12-15).
+ * First visits alone cannot say how many people use YardScout on a day, so
+ * each device sends one anonymous 'active' per local calendar day: when the
+ * app or page opens, and again when it comes back to the foreground on a new
+ * day (an app left open overnight still counts). The only thing kept is the
+ * last day sent (localStorage ys_active_day, "YYYY-MM-DD"); no id, no hash,
+ * no counter, and the day itself is never sent (the API stamps its own).
+ * Storage that throws (private mode): this page load's memory decides, so
+ * at most one per page load and day, never one per foreground. */
+const ACTIVE_DAY_KEY = 'ys_active_day';
+let _activeDayMem = '';
+// localDayStr (the local YYYY-MM-DD) is the one under NEW SINCE YOUR LAST VISIT.
+function trackActive(now) {
+  try {
+    const day = localDayStr(now || new Date());
+    if (_activeDayMem === day) return false;
+    let stored = null;
+    try { stored = localStorage.getItem(ACTIVE_DAY_KEY); } catch (e) { stored = null; }
+    _activeDayMem = day;
+    if (stored === day) return false;
+    try { localStorage.setItem(ACTIVE_DAY_KEY, day); } catch (e) { /* private mode: memory only */ }
+    track('active');
+    return true;
+  } catch (e) { return false; }
+}
+trackActive();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') trackActive();
+});
+// Capacitor fires 'resume' on app foreground (see refreshIfStale below).
+document.addEventListener('resume', () => trackActive());
 if (GOATCOUNTER_CODE) {
   window.goatcounter = { endpoint: 'https://' + GOATCOUNTER_CODE + '.goatcounter.com/count' };
   const gcScript = document.createElement('script');
