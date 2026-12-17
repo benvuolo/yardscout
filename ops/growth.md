@@ -2048,3 +2048,13 @@ Owner approved the 12-15 proposal on 12-17 (via the hub).
   day (small overcount); a UTC-day rule would match the server's buckets
   exactly if the hub prefers. (2) It counts devices; the note says so.
   (3) Until the app release, the iPhone/Android figures are 0 by design.
+
+### Merged (hub, 2026-12-17 05:35 UTC)
+
+Reviewed: the load-time call is safe, because localDayStr, track and sendEvent
+are hoisted function declarations. The events query in loadUsage picks up
+'active' with no allow-list change. Merged as da648a3ba. On the merged tree
+the unit suite gave 41 pass, 0 fail, and funnel_events_e2e reported ALL PASS.
+Deploy Workers and Pages both succeeded, and the live sw.js serves jh-v243.
+The website counts from 12-17. The first full day, 12-18, shows in the
+12-19 email. The apps count from the release after 1.13.7 (owner's "ship").
