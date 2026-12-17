@@ -533,3 +533,13 @@ Both follow-ups the hub approved are done, all in `backend/site-proxy/`:
   car button `www.yardscout.io/car/1J4FY29S2SP208114?app=1&utm_source=chatgpt&…`,
   and the alert `yardscout.io/?utm_source=chatgpt&…#watch=Jeep|Wrangler|1995`.
   Desktop with no tag or referrer: `utm_source=page`.
+
+### Merged (hub, 2026-12-17 05:44 UTC): assistant-ref-2
+
+Merged as edb62557f. On the merged tree the site-proxy and backend unit tests
+gave 54 pass, 0 fail, and Deploy Workers succeeded. Live check:
+www /car/<key>?app=1&utm_source=chatgpt&... returns 302 to
+yardscout.io/?utm_source=chatgpt&utm_medium=car&utm_campaign=jeep-liberty#car=<key>.
+Open for 1.13.8 (hub): when the app is installed, iOS hands the link to the
+native app. Check that the native shell passes utm_* through to the app's
+first-visit attribution. The App Store link itself cannot carry tags.
