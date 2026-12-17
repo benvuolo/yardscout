@@ -4,6 +4,11 @@ YardScout (yardscout.io) tracks cars on US self-service junkyard lots and
 tells owners which parts to pull. Owner: Ben (GitHub benvuolo,
 yardscout.io@gmail.com, they/them). Accuracy and dependability come first.
 
+**Business:** YardScout is run by an LLC (single owner). The Apple developer
+account is a company account; its legal entity became the LLC on 2026-11-05
+(new vendor number, `ops/hub.md` 11-19). Store payouts, banking and tax
+answers start from that, never from "individual developer".
+
 ## Standing rules (the owner set these; do not relax them)
 
 1. **Never dispatch a store release without the owner's explicit "ship".**
