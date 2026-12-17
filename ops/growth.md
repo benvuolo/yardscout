@@ -2006,3 +2006,45 @@ a busy evening hour, ~70% of all addresses are declared bots. Proposed: one
 anonymous "active today" event per device per day (web and apps, no id
 kept), a "People active (yesterday / 7 d)" row per platform in the daily
 email. Waiting on the owner.
+
+## 2026-12-17 (growth) People active: built on `growth/daily-active` (d6d9cda), not merged
+
+Owner approved the 12-15 proposal on 12-17 (via the hub).
+- **App (`docs/app.js`, PEOPLE ACTIVE TODAY, after the first-visit line):**
+  `trackActive()` sends one anonymous `active` per device per local
+  calendar day, on page/app open, on `visibilitychange` to visible and on
+  Capacitor `resume` (an app left open overnight counts on the next
+  foreground). Keeps only localStorage `ys_active_day` (last day sent);
+  no id, hash or counter, and the day is never sent. Storage that throws:
+  memory decides, at most one per page load and day. Reuses the existing
+  `localDayStr`, platform tagging and test-device hold. `sw.js` jh-v243.
+- **API:** `/v1/events` already takes any well-formed name, so nothing
+  needed allow-listing; `active` added to the admin attribution FUNNEL list.
+- **Daily email (`ops_monitor.js`):** above the funnel table, text and
+  HTML: "People active: yesterday N (web a / iPhone b / Android c), last 7
+  days avg M a day". While counting is under 7 days old: "avg M a day over
+  the N days counted so far (since <day>, that day only partly)". Before
+  any count: "not counted yet". A note under the funnel says what it counts
+  (devices, not people: phone + laptop = 2; private browsing and cleared
+  data count again). No funnel table row (a 7-day sum of person-days misleads).
+- **Scorecard:** one line under "New visitors a day": average a day this
+  week by platform, "over N of 7 days (counting started <day>)" when new;
+  nothing when no platform reported.
+- **Tests:** new `backend/test/active_day_unit.mjs` (50 checks, ALL PASS):
+  same day = 1, next day = 1 more, reload = 0, private mode 25 foregrounds
+  = 1 with no crash, local day ≠ UTC day, beacon keys unchanged, iOS/Android
+  tags, wiring, email line (full week, partial, none), whole daily report
+  on SQLite, scorecard line. Whole unit suite: "files exit 0: 41,
+  non-zero: 0" (`scorecard_unit` ALL PASS (182), `funnel_counters_unit`
+  ALL PASS). `funnel_events_e2e`: exit 0, ALL PASS. One failure on the way,
+  fixed before the push: `scorecard_unit` "nothing reported in either week"
+  failed because my line added a second "no data" line; it now prints nothing then.
+- **Hub to do:** review and merge `growth/daily-active`; deploy the Worker
+  (email line) and check the web serves jh-v243. The first email with a
+  number is the one after the first full UTC day live. The apps count only
+  from the next store release (owner's "ship").
+- **Caveats / suggestions:** (1) local-day rule as specified: a device
+  active late at night around UTC midnight can land 2 events on one UTC
+  day (small overcount); a UTC-day rule would match the server's buckets
+  exactly if the hub prefers. (2) It counts devices; the note says so.
+  (3) Until the app release, the iPhone/Android figures are 0 by design.
