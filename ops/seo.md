@@ -345,4 +345,151 @@ in one hour: /landed 23, /yard 18, /car 16, /prices 3. OAI-SearchBot 128
 requests. Yet chatgpt.com sends ~26 clicks a week (scorecard Dec 7–13).
 Worth a look: what those pages give an assistant to quote, and whether
 each carries a reason to click through (the row and date, "set an alert
-for this model"). Not started.
+for this model"). Done on a branch: see the next section (12-17).
+
+## 2026-12-17 (SEO) Assistant pages: branch `seo/assistant-pages`, pushed, NOT merged
+
+Owner approved 12-17. One commit (a98c210) on `seo/assistant-pages`, all in
+`backend/site-proxy/` (a merge to main deploys the site worker). For the hub
+to review and merge. docs/app.js untouched.
+
+**What changed**
+- Quotable facts in a plain `<p id="facts">` right under the h1, exact dates
+  only. Car: year make model (trim, drive), yard, city/state, row, the yard's
+  set-out date, the yard's average stay (avgLifespanDays, with its basis),
+  scan time. Yard: cars on the lot, set-outs with the date range, top 3
+  makes, average stay, when we last read the yard's list (listReadAt, or the
+  scan time when the scan read it). /landed and /landed/<make>: the count,
+  the date range, top makes (index) or cars on the lots (make), scan time.
+  Every scan stamp on these pages now has the year ("Dec 17, 2026, 4:57 AM
+  UTC").
+- "In the app" section on each: what the app does (reads every list every
+  4 hours, alerts). Car pages lead with "Get an alert when another 1995 Jeep
+  Wrangler lands near you" → `#watch=Jeep|Wrangler|1995` (the app's existing
+  watch link, prefilled). /landed/<make> → `#watch=<Make>`. Yard and /landed
+  lead with the alert button (`#tab=alerts`).
+- Wording: the average stay is said as an average ("stay about 86 days on
+  average before they leave"), not "usually leave within N days": an
+  average is not a "within".
+- Tagging: new `src/assistant_ref.js`, an inline script at the end of every
+  rendered page. When `document.referrer` is chatgpt.com (or a subdomain) it
+  turns `utm_source=page` into `utm_source=chatgpt` on the app buttons
+  (medium and campaign kept). In the browser on purpose: the pages are
+  cached `public`, and the server HTML stays the same for everyone (no
+  Referer or user-agent tagging; tested). An explicit `?s=` on /landed still
+  wins. `landed_count.js` now also counts chatgpt.com as a referrer source
+  (`landed-src/chatgpt/<page>` in the ops email).
+- "Cars dated after today" (hub 12-14): the yard's today is read in its
+  state's time zone (one zone per state/province). Such a car: "Coming Dec
+  17, 2026 · not on the lot yet", no New badge, no day count or countdown,
+  "coming" in the meta description. Yard pages list them in a "Coming"
+  block and leave them out of the set-out count ("169 were set out …, and
+  21 more cars are listed as coming Dec 17, 2026" on Hesperia at 05:30Z).
+  /landed, make, model and model-state rows say "Coming <day>".
+- JSON-LD: checked. These pages carry only BreadcrumbList and ItemList, and
+  every name in them is on the page (tested). One fix: the /landed/<make>
+  kicker now reads "What landed this week · <Make>", the breadcrumb's names.
+
+**Tests (verbatim tails)**
+- New `backend/site-proxy/test/assistant_pages_unit.mjs`: `ALL PASS (66)`
+  (date rules at a fixed evening clock, facts text, buttons, Coming, the
+  referrer script run in a vm and from an esbuild bundle, identical server
+  HTML with a chatgpt.com Referer or an assistant user agent, JSON-LD names
+  shown).
+- Site-proxy suite, all exit 0: assistant_pages 66 PASS, edge_ttl 11,
+  junkyards 236, landed_count `ALL PASS (38)`, lkq_pages 14, llms_txt 21,
+  model_pages 66, model_state_pages 44, prices 39, redirects 52,
+  trial_entitlements `37 passed, 0 failed`, yard_list_pages 23, geo
+  `13 passed, 0 failed`.
+- Changed on purpose in old tests: the stamp strings (year added), the yard
+  and make button assertions (new wording, alert first, `#watch=Ford`), and
+  four fixtures now date cars by the Pacific day instead of UTC (otherwise
+  they fail every evening US time, when a UTC-today car is "Coming"); the
+  flush fixture in yard_list_pages moved its flush a day earlier for the
+  same reason.
+- `for t in backend/test/*_unit.mjs; do node "$t"; done`: all 40 exit 0
+  (e.g. scorecard `ALL PASS (182)`, share_watch `ALL PASS`).
+- landed_count_unit needs esbuild: it failed with ERR_MODULE_NOT_FOUND until
+  `npm install` in backend/ (wrangler brings it). Pre-existing, not a code bug.
+- Real browser: wrangler dev + Chromium, /car/1J4FY29S2SP208114 opened with
+  referer chatgpt.com → all three app links
+  `utm_source=chatgpt&utm_medium=car&utm_campaign=jeep-wrangler`; with
+  google.com or no referrer → `utm_source=page`.
+- Not run: share_watch_e2e.mjs (it mocks these pages, so unaffected).
+
+**Before (live yardscout.io, 12-17 ~05:20Z), car page text**
+```
+Junkyards · Indiana · South Bend · Pick Your Part - South Bend
+1995 Jeep Wrangler at Pick Your Part - South Bend
+[] Pick Your Part - South Bend · South Bend, INRow Ford-36
+Set out Dec 16, 2026 · VIN 1J4FY29S2SP208114
+SE · 4WD
+Day 2 on the lot · ~86 typical at this yard
+New
+Day 2 on the lot. Cars typically last ~86 days at this yard, so roughly 85 days left if this one follows the average. …
+Open in YardScout   Alert me when the next Jeep Wrangler lands near me
+… (inventory as of Dec 17, 4:57 AM UTC) …
+```
+**After (wrangler dev, same car, live data)**
+```
+Junkyards · Indiana · South Bend · Pick Your Part - South Bend
+1995 Jeep Wrangler at Pick Your Part - South Bend
+1995 Jeep Wrangler (SE, 4WD) at LKQ Pick Your Part South Bend in South Bend, IN, row Ford-36. The yard set it out on Dec 16, 2026. Cars at this yard stay about 86 days on average before they leave. Inventory as of Dec 17, 2026, 4:57 AM UTC, from the yard's own published list.
+[] Pick Your Part - South Bend · South Bend, INRow Ford-36
+Set out Dec 16, 2026 · VIN 1J4FY29S2SP208114
+SE · 4WD
+Day 2 on the lot · ~86 typical at this yard
+New
+Day 2 on the lot. Cars typically last ~86 days at this yard, so roughly 85 days left if this one follows the average. …
+In the app
+YardScout reads every tracked yard's published list every 4 hours. Set an alert and it tells you when another 1995 Jeep Wrangler is set out at a yard near you.
+Get an alert when another 1995 Jeep Wrangler lands near you   Open in YardScout
+… (inventory as of Dec 17, 2026, 4:57 AM UTC) …
+```
+A car the yard dates ahead (Hesperia, CA, at 05:30Z) now reads: "2006 Acura
+TL (BASE) at LKQ Pick Your Part Hesperia in Hesperia, CA. The yard lists it
+as coming Dec 17, 2026: it is not on the lot yet. …" and "Coming Dec 17,
+2026 · not on the lot yet". Before, the page said "Set out Dec 17, 2026" and
+"Day 1".
+
+**Before, yard page text (top)**
+```
+LKQ Pick Your Part South Bend inventory
+967 cars are on the lot at LKQ Pick Your Part South Bend in South Bend, IN, 81 of them set out in the last 7 days. Counted from the yard's own published inventory as of Dec 17, 4:57 AM UTC.
+On the lot 967 · New this week 81 · Typical stay ~86 days
+```
+**After**
+```
+LKQ Pick Your Part South Bend inventory
+967 cars are on the lot at LKQ Pick Your Part South Bend in South Bend, IN. 81 were set out from Dec 10, 2026 to Dec 17, 2026. Most common makes: Chevrolet 155, Ford 154, Nissan 100. Cars at this yard stay about 86 days on average before they leave. We last read the yard's own list on Dec 17, 2026, 4:57 AM UTC.
+On the lot 967 · New this week 81 · Typical stay ~86 days
+…
+In the app
+The full list of 967 cars here, with search and filters, is in YardScout. It reads this yard's list every 4 hours and can alert you when a car you want is set out here or at another yard near you.
+Get an alert when a car you want lands here   Search this yard in YardScout
+```
+/landed after: "26,530 cars at 256 self-service junkyards we track carry a
+set-out date of Dec 10, 2026 or later on the yards' own lists (the 7 days to
+Dec 17, 2026). Most by make: Ford 3,860, Chevrolet 3,606, Nissan 2,579. As
+of Dec 17, 2026, 4:57 AM UTC." ("carry a set-out date", not "were set out":
+the scraper's count includes cars listed the evening before.)
+
+**For the owner / hub (suggestions)**
+1. ChatGPT's phone app opens links with no referrer, so those clicks stay
+   `page`. ChatGPT adds `?utm_source=chatgpt.com` to the links it shows;
+   honoring that incoming tag too would catch them. Not done: the brief said
+   referrer only. Recommend yes.
+2. On iPhone, "Open in YardScout" and the header button go through
+   `www.yardscout.io/…?app=1`, whose redirect drops the query, so only the
+   alert button keeps the tag there. Recommend carrying `utm_*` through the
+   `?app=1` redirect in index.js (small, site worker).
+3. The scorecard groups by source + campaign, so ChatGPT clicks will be
+   split across many campaigns (jeep-wrangler, pick-your-part-south-bend…).
+   A per-source total line would show them at a glance (scorecard owner).
+4. Scraper (not this workstream): landed.json and landed/*.json count cars
+   listed the evening before as set out; a separate "coming" count there
+   would let /landed say "set out" plainly. Model-page ItemList names say
+   "set out …" and can include such cars.
+5. Time zone is one per state; a yard in the minority zone of a split state
+   (west Texas, Florida panhandle, …) is off by an hour around midnight.
+   /junkyards city "newest" lists were not changed (outside the four types).
