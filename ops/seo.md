@@ -493,3 +493,14 @@ the scraper's count includes cars listed the evening before.)
 5. Time zone is one per state; a yard in the minority zone of a split state
    (west Texas, Florida panhandle, …) is off by an hour around midnight.
    /junkyards city "newest" lists were not changed (outside the four types).
+
+### Merged (hub, 2026-12-17 05:38 UTC)
+
+seo/assistant-pages merged as ce657458c. On the merged tree the site-proxy and
+backend unit tests gave 54 pass, 0 fail, and Deploy Workers succeeded. Live
+check: /landed shows the facts line ("26,530 cars at 256 self-service
+junkyards ... As of Dec 17, 2026, 4:57 AM UTC"). The car page for 2005 Jeep
+Liberty at Lucky's Grand Rapids shows its facts line and the
+#watch=Jeep|Liberty|2005 button, which the app's parseWatchHash reads.
+Follow-up sent to the builder: also read an incoming utm_source=chatgpt.com
+and keep utm_* through the iPhone ?app=1 redirect (branch seo/assistant-ref-2).
