@@ -855,3 +855,7 @@ App Review). Fix, then resubmit only on the owner's "ship" (rule 1).
   build_number 50 (deliver uploads the screenshots with the version).
   Waits for the owner's "ship" (rule 1). Play listing images updated in the
   repo; they go up with the next store-listing run.
+- Owner "Yes" (= ship) 2026-12-17. release-ios 49973797705 (submit_only,
+  1.13.7 build 50, same notes): six screenshots re-uploaded incl. the new
+  05_alerts, "Successfully submitted the app for review" 04:14 UTC,
+  automatic release on approval.
