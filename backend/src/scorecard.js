@@ -75,7 +75,11 @@ export const INTENT_PLACES = ['search-none', 'link-none', 'strip-empty', 'parts-
 export const INTENT_SHOWN = INTENT_PLACES.map((p) => `intent-ask/${p}-shown`);
 export const INTENT_USED = INTENT_PLACES.map((p) => `intent-ask/${p}-used`);
 const INTENT_PLACE_NAMES = { 'search-none': 'search box', 'link-none': 'link', 'strip-empty': 'empty list', 'parts-none': 'part search' };
-EVENTS.push(...ALERT_CARD_EVENTS, ...FREE_ALERT_EVENTS, ...INTENT_SHOWN, ...INTENT_USED);
+/* People active (2026-12-17, docs/app.js PEOPLE ACTIVE TODAY): one 'active'
+ * per device per local day it is opened. One line under item 1: this week's
+ * average a day over the days counted, by platform. */
+export const ACTIVE_EVENT = 'active';
+EVENTS.push(...ALERT_CARD_EVENTS, ...FREE_ALERT_EVENTS, ...INTENT_SHOWN, ...INTENT_USED, ACTIVE_EVENT);
 // The Monday email ask and the free emailed alert exist on the website only.
 const WEB_ONLY = new Set(['email-asked', 'email-submitted', 'email-confirmed', ...FREE_ALERT_EVENTS]);
 // How the Cars list was narrowed (docs/app.js NARROW_KINDS), one counter each.
@@ -276,11 +280,18 @@ export function computeScorecard({ today, rows = [], presence = [], v2 = {}, v3 
   const sumCur = (ms) => (ms.every((m) => m.current == null) ? null : ms.reduce((a, m) => a + (m.current || 0), 0));
   const intentAsk = { shown: sumCur(iShown), used: sumCur(iUsed), since: firstDay([...INTENT_SHOWN, ...INTENT_USED]),
     byPlace: INTENT_PLACES.map((place, i) => ({ place, shown: iShown[i].current, used: iUsed[i].current })) };
+  // People active: averaged over the days of this week it was counted on.
+  const act = metric(ACTIVE_EVENT), actSince = firstDay([ACTIVE_EVENT]);
+  const actDays = !actSince || actSince > w.current.to ? 0
+    : actSince <= w.current.from ? 7 : Math.round((Date.parse(w.current.to) - Date.parse(actSince)) / DAY_MS) + 1;
+  const actAvg = (n) => (n == null || !actDays ? null : Math.round((n / actDays) * 10) / 10);
+  const active = { current: act.current, since: actSince, days: actDays, perDay: actAvg(act.current),
+    byPlatform: Object.fromEntries(SC_PLATFORMS.map(([p]) => [p, actAvg(act.byPlatform[p] && act.byPlatform[p].current)])) };
 
   return {
     window: w, eventsError, counting,
     visitors: { ...visitors, bySource, otherTagged, noTag },
-    watches, emails, proSheet, subscribers, sourceRows, narrowing, alertCard, freeAlert, intentAsk,
+    watches, emails, proSheet, subscribers, sourceRows, narrowing, alertCard, freeAlert, intentAsk, active,
   };
 }
 
@@ -639,6 +650,17 @@ export function intentAskLine(ia, w) {
   const places = ia.byPlace.filter((x) => x.shown || x.used).map((x) => `${INTENT_PLACE_NAMES[x.place]} ${nd(x.shown)}/${nd(x.used)}`);
   return `${head}: shown ${nd(ia.shown)} → tapped ${nd(ia.used)}${places.length ? ` (shown/tapped: ${places.join(' · ')})` : ''}${sinceNote(ia.since, w)}`;
 }
+/** "people active: 28.3 a day (Web 22.1 · iPhone app 4 · Android app 2.1)" */
+export function activeLine(a, w) {
+  if (!a) return '';
+  const head = 'people active (devices that opened YardScout, once a day each)';
+  // No platform reported this week: item 1 already says so in one line.
+  if (a.current == null) return '';
+  if (!a.days) return `${head}: nothing counted yet`;
+  const plats = SC_PLATFORMS.filter(([p]) => a.byPlatform[p] != null).map(([p, name]) => `${name} ${perDayText(a.byPlatform[p])}`);
+  return `${head}: ${perDayText(a.perDay)} a day${plats.length ? ` (${plats.join(' · ')})` : ''}`
+    + `${a.days < 7 ? ` over ${a.days} of 7 days` : ''}${sinceNote(a.since, w)}`;
+}
 export function freeAlertLine(fa, w) {
   if (!fa) return '';
   const head = 'free email alert (website)';
@@ -689,6 +711,9 @@ export function scorecardItems(card) {
   // The watch offered where none was near (a way to a watch) under item 2,
   // then the removed alert card while older builds count it; the free
   // emailed alert (the website's other email offer) under item 3.
+  // People active (once a day per device) under item 1, whatever it shows.
+  const al = activeLine(card.active, card.window);
+  if (al) items[0].lines.push(al);
   items[1].lines.push(intentAskLine(card.intentAsk, card.window));
   const acl = alertCardLine(card.alertCard);
   if (acl) items[1].lines.push(acl);

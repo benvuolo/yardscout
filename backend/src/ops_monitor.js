@@ -705,6 +705,41 @@ const FUNNEL_ROWS = [
   // to the watched car, or the third day of use.
   ['review-prompt/alert-car', 'Rating: after an alert'], ['review-prompt/third-day', 'Rating: 3rd day of use'],
 ];
+/* People active (2026-12-17, owner approved; ops/growth.md 12-15). Each
+ * device (a browser or an app install) sends one anonymous 'active' per
+ * local calendar day it is opened (docs/app.js PEOPLE ACTIVE TODAY), so a
+ * day's count is the devices that used YardScout that day. No ids: a +1 per
+ * device and day. u.funnel.active holds yesterday and the 7-day sum per
+ * platform; u.activeSince the first day any 'active' arrived (all time), so
+ * the average covers only the days counted. */
+export const ACTIVE_EVENT = 'active';
+const ACTIVE_NAMES = [['web', 'web'], ['ios', 'iPhone'], ['android', 'Android']];
+/** {yesterday, by: {web, ios, android}, week, days, avg, since} or null before any was counted. */
+export function peopleActive(u) {
+  const w = (u && u.window) || {}, since = (u && u.activeSince) || null;
+  if (!since || !w.yesterday || since > w.yesterday) return null;
+  const f = ((u && u.funnel) || {})[ACTIVE_EVENT] || { yesterday: 0, week: 0, by: {} };
+  const by = {};
+  for (const [p] of ACTIVE_NAMES) by[p] = ((f.by || {})[p] || {}).yesterday || 0;
+  const from = w.weekAgo && since < w.weekAgo ? w.weekAgo : since;
+  const days = Math.min(7, dayDiff(from, w.yesterday) + 1);
+  return { yesterday: f.yesterday || 0, by, week: f.week || 0, days, avg: Math.round((f.week || 0) / days), since };
+}
+/** "People active: yesterday 31 (web 25 / iPhone 4 / Android 2), last 7 days avg 28 a day" */
+export function peopleActiveLine(u) {
+  const a = peopleActive(u);
+  if (!a) return 'People active: not counted yet (the website counts from the day this is deployed; the apps from the release after 1.13.7)';
+  const split = ACTIVE_NAMES.map(([p, name]) => `${name} ${fmtInt(a.by[p])}`).join(' / ');
+  const avg = a.days >= 7 ? `last 7 days avg ${fmtInt(a.avg)} a day`
+    : `avg ${fmtInt(a.avg)} a day over the ${a.days} day${a.days === 1 ? '' : 's'} counted so far (since ${shortDay(a.since)}, that day only partly)`;
+  return `People active: yesterday ${fmtInt(a.yesterday)} (${split}), ${avg}`;
+}
+/** The note under the funnel: what the line counts. */
+export function peopleActiveNote() {
+  return 'People active: devices that opened YardScout on a day, each counted once a day (a browser or an app install; no ids).'
+    + ' One person on a phone and a laptop counts twice; private browsing and cleared site data count again.'
+    + ' The website counts from the day this was deployed; the apps from the release after 1.13.7 (until then their figures read 0).';
+}
 const OUTCOME_ROWS = new Set(['co:cancelled', 'co:pending', 'co:incomplete', 'co:failed', 'co:unconfirmed', 'co:noresult', 'co:product-failed']);
 /* The funnel by platform (2026-11-12). One column pair per platform, exactly
  * as each client reported: nothing is apportioned or estimated. A cell that
@@ -858,6 +893,7 @@ export function funnelNotes(u) {
   notes.push(oc);
   notes.push(invLoadNote(u));
   notes.push(intentNote(u));
+  notes.push(peopleActiveNote());
   return notes;
 }
 const STORE_NAMES = { appstore: 'App Store', play: 'Google Play' };
@@ -904,6 +940,7 @@ function usageLines(u, audience) {
   L.push(`  ${recapLineText(audience && audience.recap)}`);
   L.push(`  ${freeAlertLineText(audience && audience.freeAlert)}`);
   const num = (v) => String(v == null ? '–' : fmtInt(v)).padStart(7);
+  L.push(`  ${peopleActiveLine(u)}`);
   L.push(`  Funnel by platform (yesterday / 7 d)`);
   L.push(`    ${''.padEnd(22)}${FUNNEL_PLATFORMS.map(([, name]) => name.padStart(11).padEnd(14)).join('')}`.trimEnd());
   L.push(`    ${''.padEnd(22)}${FUNNEL_PLATFORMS.map(() => `${'yest'.padStart(7)}${'7 d'.padStart(7)}`).join('')}`);
@@ -1028,7 +1065,7 @@ async function loadUsage(env, now) {
   const today = utcDay(now), yesterday = utcDay(now - DAY), weekAgo = utcDay(now - 7 * DAY);
   const iso = (ms) => new Date(ms).toISOString();
   const watchesOk = `watches_json IS NOT NULL AND json_valid(watches_json)`;
-  const [dev, users, webWatches, events, sources, top, gateRows, pfRows, v2Rows, storeRows, v4Rows] = (await env.DB.batch([
+  const [dev, users, webWatches, events, sources, top, gateRows, pfRows, v2Rows, storeRows, v4Rows, activeRows] = (await env.DB.batch([
     env.DB.prepare(
       `SELECT platform, tier, COUNT(*) AS n,
               SUM(CASE WHEN apns_token IS NOT NULL OR fcm_token IS NOT NULL THEN 1 ELSE 0 END) AS push,
@@ -1082,6 +1119,8 @@ async function loadUsage(env, now) {
     ).bind(weekAgo, today),
     // First day each platform sent an event on counting rules v4 (checkout outcomes).
     env.DB.prepare(FUNNEL_V4_SINCE_SQL),
+    // First day any device counted itself active (all time; peopleActive).
+    env.DB.prepare(`SELECT MIN(day) AS since FROM events_daily WHERE event = '${ACTIVE_EVENT}'`),
   ])).map((r) => r.results || []);
   const gates = new Map();
   for (const r of gateRows) {
@@ -1175,6 +1214,7 @@ async function loadUsage(env, now) {
     funnelV4,
     invWhy,
     intentBy,
+    activeSince: (activeRows[0] && activeRows[0].since) || null,
     window: { yesterday, weekAgo, today },
     storeTaps: { total: storeTotal, byStore: ranked(storeBy.store, 'store'), byPlace: ranked(storeBy.place, 'place') },
     sources: sources.map((r) => ({ source: r.source, n: r.n })),
@@ -1345,7 +1385,8 @@ export function composeDailyHtml(r) {
         return `<td style="${fTD}${pair.length <= 9 ? 'white-space:nowrap;' : ''}">${pair}</td>`;
       }).join('')}</tr>`;
     }).join('');
-    let funnelHtml = `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">`
+    let funnelHtml = `<div style="font-size:14px;color:${C.ink};margin:2px 0 8px;"><strong>${esc(peopleActiveLine(u))}</strong></div>`;
+    funnelHtml += `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">`
       + `<tr><th style="${TH}"></th>${FUNNEL_PLATFORMS.map(([, name]) => `<th style="${fTH}">${esc(name)}</th>`).join('')}</tr>${fRows}</table>`;
     const fNotes = funnelNotes(u);
     if (fNotes.length) funnelHtml += `<div style="font-size:13px;line-height:1.5;color:${C.dim};margin-top:8px;">${fNotes.map(esc).join('<br>')}</div>`;
