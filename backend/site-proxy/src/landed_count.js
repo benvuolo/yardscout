@@ -34,6 +34,9 @@ export function landedSource(search, referrer) {
     try { w = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { w = ''; }
     if (/^[A-Za-z0-9][A-Za-z0-9-]{0,11}$/.test(w)) return { src: w.toLowerCase(), explicit: true };
   }
+  // ChatGPT tags its links utm_source=chatgpt.com; its phone app sends no
+  // referrer (2026-12-17). Counted like the referrer, buttons left alone.
+  if (/[?&]utm_source=chatgpt(\.com)?(&|#|$)/i.test(q)) return { src: 'chatgpt', explicit: false };
   var host = '';
   try { host = new URL(String(referrer || '')).hostname.toLowerCase(); } catch (e) { host = ''; }
   if (!host) return { src: '', explicit: false };

@@ -60,6 +60,7 @@ check('?s=reddit: view + landed-src/reddit/toyota-4runner', J(r.sent.map((x) => 
 check('?s=reddit: app buttons carry utm_source=reddit, medium and campaign kept; other links untouched', r.links[0] === 'https://yardscout.io/?utm_source=reddit&utm_medium=model&utm_campaign=toyota-4runner#cars=Toyota%7C4Runner' && r.links[1] === 'https://yardscout.io/landed/toyota', J(r.links));
 r = runScript('toyota-4runner', { referrer: 'https://www.google.com/' });
 check('google referrer: view + landed-src/google/toyota-4runner; buttons unchanged', J(r.sent.map((x) => x.body.e)) === J(['landed-view/toyota-4runner', 'landed-src/google/toyota-4runner']) && r.links[0].includes('utm_source=page'), J(r));
+check('?utm_source=chatgpt.com, no referrer (ChatGPT phone app, 2026-12-17): source chatgpt, not explicit', J(landedSource('?utm_source=chatgpt.com', '')) === J({ src: 'chatgpt', explicit: false }) && J(landedSource('?s=reddit&utm_source=chatgpt.com', '')) === J({ src: 'reddit', explicit: true }));
 r = runScript('toyota-4runner', { referrer: 'https://chatgpt.com/' });
 check('chatgpt.com referrer (2026-12-17): view + landed-src/chatgpt/toyota-4runner; this script leaves the buttons to assistant_ref.js', J(r.sent.map((x) => x.body.e)) === J(['landed-view/toyota-4runner', 'landed-src/chatgpt/toyota-4runner']) && r.links[0].includes('utm_source=page'), J(r));
 check('automated browser: nothing sent', runScript('toyota-4runner', { webdriver: true }).sent.length === 0);

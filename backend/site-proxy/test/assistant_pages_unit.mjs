@@ -174,6 +174,46 @@ for (const path of ['/car/1J4FY29S2SP208114', '/yard/pick-your-part-south-bend',
   const none = runRef(plain.html, {});
   check(`${path}: no referrer, links keep utm_source=page`, none.hrefs.filter((h) => h.startsWith('https://yardscout.io/?')).every((h) => h.includes('utm_source=page&')));
 }
+/* ---- seo/assistant-ref-2: ChatGPT's own utm tag on the page URL (its phone app sends no referrer) ---- */
+check('assistantSource: ?utm_source=chatgpt.com or chatgpt, no referrer → chatgpt', assistantSource('?utm_source=chatgpt.com', '') === 'chatgpt' && assistantSource('?utm_source=chatgpt', '') === 'chatgpt' && assistantSource('?x=1&utm_source=ChatGPT.com&utm_medium=y', '') === 'chatgpt');
+check('assistantSource: other tags and look-alikes are ""', ['?utm_source=google', '?utm_source=chatgpt.community', '?utm_source=notchatgpt.com', '?xutm_source=chatgpt.com'].every((q) => assistantSource(q, '') === ''));
+check('assistantSource: an explicit ?s=<word> still wins over the tag', assistantSource('?s=reddit&utm_source=chatgpt.com', '') === '');
+for (const path of ['/car/1J4FY29S2SP208114', '/yard/pick-your-part-south-bend', '/landed', '/landed/nissan']) {
+  const plain = await get(path);
+  const r2 = await worker.fetch(new Request(`https://yardscout.io${path}?utm_source=chatgpt.com&t=${++n}`), {});
+  const tagged = await r2.text();
+  check(`${path}?utm_source=chatgpt.com: server HTML identical to the plain page`, plain.html.replace(/\?t=\d+/g, '') === tagged);
+  const a2 = runRef(plain.html, { search: '?utm_source=chatgpt.com' });
+  const app2 = a2.hrefs.filter((h) => h.startsWith('https://yardscout.io/?'));
+  check(`${path}: with ?utm_source=chatgpt.com and no referrer the app links say utm_source=chatgpt`, app2.length >= 2 && app2.every((h) => h.startsWith('https://yardscout.io/?utm_source=chatgpt&')), J(app2));
+}
+/* The iPhone and Android "Open the app" rewrite (the header script) after the
+ * referrer script: the www link and the Play fallback carry the button's tags. */
+{
+  const html = (await get('/car/1J4FY29S2SP208114')).html;
+  const header = (html.match(/<script>\n\/\* "Open the app" buttons[\s\S]*?<\/script>/) || [''])[0].replace(/^<script>|<\/script>$/g, '');
+  const run = (ua) => {
+    const links = [...html.matchAll(/<a ([^>]*)>/g)].map((m) => {
+      const attrs = {}; for (const x of m[1].matchAll(/([a-z-]+)="([^"]*)"/g)) attrs[x[1]] = x[2].replace(/&amp;/g, '&');
+      const a = { attrs, get href() { return attrs.href; }, set href(v) { attrs.href = v; }, getAttribute: (k) => (k in attrs ? attrs[k] : null), setAttribute: (k, v) => { attrs[k] = v; } };
+      return a;
+    });
+    const doc = { referrer: 'https://chatgpt.com/', querySelectorAll: (sel) => (sel === 'a[data-app-path]' ? links.filter((a) => a.attrs['data-app-path']) : sel === 'a[href*="utm_source=page"]' ? links.filter((a) => (a.attrs.href || '').includes('utm_source=page')) : []) };
+    const ref = (html.match(/<script>\(function\(\)\{try\{var __name=function\(f\)\{return f;\};\nvar s=[\s\S]*?<\/script>/) || [''])[0].replace(/^<script>|<\/script>$/g, '');
+    let onReady = null;
+    const ctx = { document: { ...doc, addEventListener: (ev, fn) => { onReady = fn; } }, navigator: { userAgent: ua, maxTouchPoints: 5 }, location: { search: '' }, URL, encodeURIComponent };
+    vm.runInNewContext(header, ctx);
+    vm.runInNewContext(ref, ctx);
+    if (onReady) onReady();
+    return links.filter((a) => a.attrs['data-app-path']).map((a) => a.attrs.href);
+  };
+  const ios = run('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)');
+  check('iPhone from ChatGPT: "Open in YardScout" www link keeps the tags', ios.includes('https://www.yardscout.io/car/1J4FY29S2SP208114?app=1&utm_source=chatgpt&utm_medium=car&utm_campaign=jeep-wrangler'), J(ios));
+  check('iPhone from ChatGPT: header "Open the app" www link keeps the tags', ios.includes('https://www.yardscout.io/open?app=1&utm_source=chatgpt&utm_medium=car&utm_campaign=jeep-wrangler'), J(ios));
+  const and = run('Mozilla/5.0 (Linux; Android 14; Pixel 8)');
+  check('Android from ChatGPT: the store fallback carries the tags as Play\'s install referrer', and.some((h) => h.includes(encodeURIComponent('https://play.google.com/store/apps/details?id=io.yardscout.app&referrer=' + encodeURIComponent('utm_source=chatgpt&utm_medium=car&utm_campaign=jeep-wrangler')))), J(and));
+  check('Android: the car button\'s web fallback keeps its tags too', and.some((h) => h.includes(encodeURIComponent('https://yardscout.io/?utm_source=chatgpt&utm_medium=car&utm_campaign=jeep-wrangler#car='))), J(and));
+}
 check('the referrer script is the last thing in <body>, after the buttons', /<\/main>[\s\S]*var s=\(function assistantSource[\s\S]*<\/script><\/body><\/html>$/.test((await get('/yard/pick-your-part-south-bend')).html));
 check('the referrer script names no other host and reads no user agent', !/https?:\/\//.test(assistantRefScript()) && !/userAgent/.test(assistantRefScript()));
 

@@ -1,6 +1,7 @@
 /* /app and /get (and /open) send phones to their store. Run from
  * backend/site-proxy/:  node test/redirects_unit.mjs */
-import worker from '../src/index.js';
+import worker, { utmQuery } from '../src/index.js';
+import { PLAY_URL } from '../src/share.js';
 
 let failures = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : ' — ' + detail}`); if (!ok) failures++; };
@@ -86,6 +87,22 @@ check('www home -> 301 apex (existing rule)', r.status === 301 && loc(r) === 'ht
 globalThis.fetch = async () => { throw new Error('no network in this test'); };
 r = await go('/landed', DESKTOP).catch(() => new Response('offline', { status: 502 }));
 check('apex rendered page is not redirected', r.status < 300 || r.status >= 400, r.status);
+
+/* utm_* through the iPhone/Android "Open the app" redirects (seo/assistant-ref-2, 2026-12-17) */
+const TAGS = 'utm_source=chatgpt&utm_medium=car&utm_campaign=jeep-wrangler';
+r = await www('/car/1J4FY29S2SP208114?app=1&' + TAGS, IPHONE);
+check('www/car/<vin>?app=1&utm_* -> the web app with the same tags, then #car=', r.status === 302 && loc(r) === `https://yardscout.io/?${TAGS}#car=1J4FY29S2SP208114`, `${r.status} ${loc(r)}`);
+r = await www('/car/1J4FY29S2SP208114?app=1&' + TAGS + '&foo=bar&s=x', IPHONE);
+check('only utm_* pairs are carried (no other query)', loc(r) === `https://yardscout.io/?${TAGS}#car=1J4FY29S2SP208114`, loc(r));
+r = await www('/car/1J4FY29S2SP208114?app=1&utm_source=' + 'x'.repeat(200), IPHONE);
+check('an over-long utm value is dropped, not passed on', loc(r) === 'https://yardscout.io/#car=1J4FY29S2SP208114', loc(r));
+r = await www('/open?app=1&' + TAGS, IPHONE);
+check('www/open?app=1 iPhone with tags -> App Store (no place for tags there)', r.status === 302 && /^https:\/\/apps\.apple\.com/.test(loc(r) || ''), loc(r));
+r = await www('/open?app=1&' + TAGS, ANDROID);
+check('www/open?app=1 Android with tags -> Play with them as the install referrer', loc(r) === `${PLAY_URL}&referrer=${encodeURIComponent(TAGS)}`, loc(r));
+r = await www('/open?' + TAGS, DESKTOP);
+check('www/open desktop with tags -> the site with the same tags', loc(r) === `https://yardscout.io/?${TAGS}`, loc(r));
+check('utmQuery: utm pairs only, in order', utmQuery(new URL('https://x/?a=1&utm_source=chatgpt&app=1&utm_campaign=y')) === 'utm_source=chatgpt&utm_campaign=y' && utmQuery(new URL('https://x/')) === '');
 
 console.log(failures ? `\n${failures} FAILURES` : '\nALL PASS');
 process.exit(failures ? 1 : 0);
