@@ -10,8 +10,12 @@ import { buildJunkyardIndex } from '../src/share.js';
 let failures = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : ' — ' + detail}`); if (!ok) failures++; };
 
-const today = new Date().toISOString().slice(0, 10);
-const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+// Yard-local days (seo/assistant-pages): a date after the yard's own today
+// reads "Coming", so fixtures date cars by the westernmost fixture yard's day
+// (Pacific), never by UTC, which runs ahead of every US yard in the evening.
+const pacificDay = (n) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date(Date.now() - n * 86400000));
+const today = pacificDay(0);
+const daysAgo = (n) => pacificDay(n);
 // junkyards.json rows: [location, pageCity, state, lat, lng, carsOnLot, setOutLast7Days]
 const JUNKYARDS = {
   scrapedAt: '2026-10-30T11:58:45Z', days: 7,
@@ -153,7 +157,7 @@ check('index: Texas with 5 yards · 290 cars', /junkyards\/texas">Texas<small>5 
 check('index: multi-word state slug', r.html.includes('href="https://yardscout.io/junkyards/new-mexico"'));
 check('index: provinces under Canada', /Canada <span>· 1 province<\/span><\/div><ul class="grid"><li><a href="https:\/\/yardscout.io\/junkyards\/alberta">/.test(r.html));
 check('index: unknown state code not listed', !r.html.includes('Mystery Yard') && !r.html.includes('/junkyards/zz'));
-check('index: scan time shown', r.html.includes('Oct 30, 11:58 AM UTC'));
+check('index: scan time shown', r.html.includes('Oct 30, 2026, 11:58 AM UTC'));
 check('index: cacheable', /max-age=900/.test(r.headers.get('cache-control') || ''));
 
 r = await get('/junkyards/texas');
@@ -195,7 +199,7 @@ check('city: model escaped (no script injection)', !r.html.includes('<script>ale
 // The city page's button opens the app near the city, tagged (2026-11-16): a point among its yards.
 check('city: the app button lands near the city, tagged', r.html.includes('href="https://yardscout.io/?utm_source=page&amp;utm_medium=city&amp;utm_campaign=tx-dallas#near=32.7,-96.8,Dallas%2C%20TX" rel="nofollow">See the cars in Dallas</a>'), (r.html.match(/<div class="cta">[\s\S]*?<\/div>/) || [''])[0]);
 check('city: the alert button is tagged', r.html.includes('href="https://yardscout.io/?utm_source=page&amp;utm_medium=city&amp;utm_campaign=tx-dallas#tab=alerts" rel="nofollow">Alert me when a car I want lands nearby</a>'));
-check('city: scan time + coverage caveat', r.html.includes('Oct 30, 11:58 AM UTC') && r.html.includes('only tracks self-service yards that post their inventory online'));
+check('city: scan time + coverage caveat', r.html.includes('Oct 30, 2026, 11:58 AM UTC') && r.html.includes('only tracks self-service yards that post their inventory online'));
 
 r = await get('/junkyards/texas/houston');
 check('dateless city: no arrivals list, says why', r.status === 200 && r.html.includes("doesn't publish set-out dates"));
@@ -305,7 +309,7 @@ check('yard: title is "<Yard> inventory: N cars on the lot, n new this week (Cit
 check('yard: og:title keeps the share wording', meta(r.html, 'og:title') === 'What&#39;s at Pick-n-Pull - Dallas South this week', meta(r.html, 'og:title'));
 check('yard: description from the same counts, with the top makes', meta(r.html, 'description') === '5 cars on the lot at Pick-n-Pull - Dallas South (Dallas, TX): Ford 3, Honda 1, Toyota 1. 2 set out in the last 7 days. Cars typically last ~45 days here. Live inventory, refreshed every 4 hours.', meta(r.html, 'description'));
 check('yard: og:description keeps the share wording', meta(r.html, 'og:description') === '5 cars on the lot at Pick-n-Pull - Dallas South (Dallas, TX), 2 set out in the last 7 days, cars typically last ~45 days here. Live list, refreshed every 4 hours.', meta(r.html, 'og:description'));
-check('yard: summary sentence states the lot', r.html.includes('5 cars are on the lot at Pick-n-Pull - Dallas South in Dallas, TX, 2 of them set out in the last 7 days.') && r.html.includes('as of Oct 30, 11:58 AM UTC'));
+check('yard: summary sentence states the lot', r.html.includes('5 cars are on the lot at Pick-n-Pull - Dallas South in Dallas, TX.') && /2 were set out from [A-Z][a-z]{2} \d{1,2}, \d{4} to [A-Z][a-z]{2} \d{1,2}, \d{4}\./.test(r.html) && r.html.includes("We last read the yard&#39;s own list on Oct 30, 2026, 11:58 AM UTC."), (r.html.match(/<p class="share-sub">\d[^<]*/) || [''])[0]);
 check('yard: stats (on the lot, new this week, typical stay)', r.html.includes('<span class="label">On the lot</span><span class="value">5</span>') && r.html.includes('<span class="label">New this week</span><span class="value accent">2</span>') && r.html.includes('<span class="value">~45 days</span>'));
 const modelsBlock = section(r.html, 'Most common models on this lot');
 check('yard: models with counts and model-year span', modelsBlock.includes('<span class="tile">Ford F-150<small>2 cars · 2008–2009</small></span>') && modelsBlock.includes('<span class="tile">Honda Civic<small>1 car · 2012</small></span>') && modelsBlock.includes('· 4 models'), modelsBlock.slice(0, 400));
@@ -317,8 +321,8 @@ check('yard: short common-parts table instead of the full price list', (commonBl
 check('yard: an accessory row never stands in for the part; no engine row', !commonBlock.includes('BRACKET') && !commonBlock.includes('SOLENOID') && !commonBlock.includes('ENGINE') && !commonBlock.includes('RADIATOR'));
 check('yard: links to the full price list page', commonBlock.includes('<a href="https://yardscout.io/prices/pick-n-pull">Full Pick-n-Pull price list</a> (9 parts)') && r.html.includes('<a href="https://yardscout.io/prices/pick-n-pull">Pick-n-Pull price list</a>'));
 check('yard: no filter box, no 472-row list', !r.html.includes('id="pl-q"') && !r.html.includes('id="pl-rows"') && !r.html.includes('tap to open'));
-check('yard: "Search this yard" opens the app on this yard, tagged', r.html.includes(`<a class="btn btn-primary" href="https://yardscout.io/?utm_source=page&amp;utm_medium=yard&amp;utm_campaign=pick-n-pull-dallas-south#yard=Pick-n-Pull%20-%20Dallas%20South" rel="nofollow">Search this yard in YardScout</a>`), (r.html.match(/<div class="cta">[\s\S]*?<\/div>/) || [''])[0]);
-check('yard: the alert button is tagged', r.html.includes(`href="https://yardscout.io/?utm_source=page&amp;utm_medium=yard&amp;utm_campaign=pick-n-pull-dallas-south#tab=alerts" rel="nofollow">Alert me when a car I want lands here</a>`));
+check('yard: "Search this yard" opens the app on this yard, tagged', r.html.includes(`href="https://yardscout.io/?utm_source=page&amp;utm_medium=yard&amp;utm_campaign=pick-n-pull-dallas-south#yard=Pick-n-Pull%20-%20Dallas%20South" rel="nofollow">Search this yard in YardScout</a>`) && r.html.includes('<a class="btn" href="https://yardscout.io/?utm_source=page&amp;utm_medium=yard&amp;utm_campaign=pick-n-pull-dallas-south#yard='), (r.html.match(/<div class="cta">[\s\S]*?<\/div>/) || [''])[0]);
+check('yard: the alert button is tagged, and leads (seo/assistant-pages)', r.html.includes(`<a class="btn btn-primary" href="https://yardscout.io/?utm_source=page&amp;utm_medium=yard&amp;utm_campaign=pick-n-pull-dallas-south#tab=alerts" rel="nofollow">Get an alert when a car you want lands here</a>`));
 check('yard: header "Open the app" tagged', r.html.includes(`href="https://yardscout.io/?utm_source=page&amp;utm_medium=yard&amp;utm_campaign=pick-n-pull-dallas-south" rel="nofollow" data-app-path="/open"`));
 check('yard: breadcrumb Junkyards > State > City > Yard', ldOf(r.html, 'BreadcrumbList').itemListElement.map((e) => e.item).join() === 'https://yardscout.io/junkyards,https://yardscout.io/junkyards/texas,https://yardscout.io/junkyards/texas/dallas,https://yardscout.io/yard/pick-n-pull-dallas-south');
 check('yard: links to its city and state pages', r.html.includes('href="https://yardscout.io/junkyards/texas/dallas">Junkyards in Dallas, TX</a>') && r.html.includes('href="https://yardscout.io/junkyards/texas">Junkyards in Texas</a>'));
@@ -398,7 +402,7 @@ for (const p of ['/prices/pick-n-pull/duke-city-u-pull', '/prices/tear-a-part', 
   r = await get('/junkyards');
   check('junkyards hub: tagged, no place (state, all)', cta(r.html).includes(`href="${J}state&amp;utm_campaign=all" rel="nofollow">Search near your zip</a>`), cta(r.html));
   r = await get('/landed/ford');
-  check('make page: the secondary button carries #cars=Make, tagged', cta(r.html).includes(`href="${J}make&amp;utm_campaign=ford#cars=Ford" rel="nofollow">See every Ford near you</a>`) && cta(r.html).includes(`href="${J}make&amp;utm_campaign=ford#tab=alerts" rel="nofollow"`), cta(r.html));
+  check('make page: the secondary button carries #cars=Make, the alert #watch=Make, tagged', cta(r.html).includes(`href="${J}make&amp;utm_campaign=ford#cars=Ford" rel="nofollow">See every Ford near you</a>`) && cta(r.html).includes(`href="${J}make&amp;utm_campaign=ford#watch=Ford" rel="nofollow"`), cta(r.html));
   r = await get('/landed');
   check('landed hub: tagged', cta(r.html).includes(`href="${J}landed&amp;utm_campaign=all" rel="nofollow">Search near your zip</a>`) && cta(r.html).includes(`${J}landed&amp;utm_campaign=all#tab=alerts`), cta(r.html));
   r = await get('/yards');

@@ -13,7 +13,8 @@
  *
  * Source: an explicit ?s=<word> on the URL (letters, digits, hyphen, at most
  * 12, lowercased; anything else is ignored) wins; else the referrer's site
- * when it is one of reddit, google, bing, duckduckgo, facebook, youtube;
+ * when it is one of reddit, google, bing, duckduckgo, facebook, youtube,
+ * chatgpt (2026-12-17; the buttons then say so too, assistant_ref.js);
  * else none. With an explicit ?s=<word>, the page's app buttons also carry
  * it as utm_source=<word> (their utm_medium and utm_campaign stay): the
  * app's own first-visit attribution (docs/app.js ATTRIB) reads utm_source.
@@ -37,7 +38,8 @@ export function landedSource(search, referrer) {
   try { host = new URL(String(referrer || '')).hostname.toLowerCase(); } catch (e) { host = ''; }
   if (!host) return { src: '', explicit: false };
   var sites = { reddit: /(^|\.)reddit\.com$/, google: /(^|\.)google\.[a-z]{2,3}(\.[a-z]{2})?$/, bing: /(^|\.)bing\.com$/,
-    duckduckgo: /(^|\.)duckduckgo\.com$/, facebook: /(^|\.)facebook\.com$/, youtube: /(^|\.)youtube\.com$/ };
+    duckduckgo: /(^|\.)duckduckgo\.com$/, facebook: /(^|\.)facebook\.com$/, youtube: /(^|\.)youtube\.com$/,
+    chatgpt: /(^|\.)chatgpt\.com$/ };
   for (var k in sites) if (Object.prototype.hasOwnProperty.call(sites, k) && sites[k].test(host)) return { src: k, explicit: false };
   return { src: '', explicit: false };
 }

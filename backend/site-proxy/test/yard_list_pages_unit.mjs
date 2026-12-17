@@ -17,7 +17,11 @@ import { yardListOf, yardListSentence, yardListHeld } from '../src/share.js';
 let failures = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : ' — ' + detail}`); if (!ok) failures++; };
 
-const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+// Yard-local days (seo/assistant-pages): a date after the yard's own today
+// reads "Coming", so fixtures date cars by the westernmost fixture yard's day
+// (Pacific), never by UTC, which runs ahead of every US yard in the evening.
+const pacificDay = (n) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date(Date.now() - n * 86400000));
+const daysAgo = (n) => pacificDay(n);
 const isoAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().replace(/\.\d+Z$/, 'Z');
 const SCAN = isoAgo(0);
 const BASE_YF = ['location', 'city', 'state', 'lat', 'lng', 'avgLifespanDays', 'lifespanBasis'];
@@ -25,7 +29,7 @@ const YF = [...BASE_YF, 'listChangedAt', 'listState', 'listReadAt', 'listFlushAt
 const YARDS = [
   ['Stale Yard - Austin', 'Austin', 'TX', 30.2, -97.7, 60, 'yard', '2026-11-06T11:46:31Z', 'stale', null, null],
   ['Frozen Yard - Waco', 'Waco', 'TX', 31.5, -97.1, 60, 'yard', '2026-10-22T02:14:15Z', 'frozen', '2026-11-17T23:47:19Z', null],
-  ['Flush Yard - Tyler', 'Tyler', 'TX', 32.3, -95.3, 60, 'yard', isoAgo(1), '', null, isoAgo(1)],
+  ['Flush Yard - Tyler', 'Tyler', 'TX', 32.3, -95.3, 60, 'yard', isoAgo(1), '', null, isoAgo(2)],
   ['Live Yard - Bryan', 'Bryan', 'TX', 30.6, -96.3, 60, 'yard', SCAN, '', null, null],
 ];
 let directory = { scrapedAt: SCAN, yardFields: YF, yards: YARDS, counts: { yards: 4, vehicles: 6 } };

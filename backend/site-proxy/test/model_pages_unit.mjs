@@ -16,8 +16,12 @@ import { fitTitle } from '../src/share.js';
 let failures = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : ' — ' + detail}`); if (!ok) failures++; };
 
-const today = new Date().toISOString().slice(0, 10);
-const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+// Yard-local days (seo/assistant-pages): a date after the yard's own today
+// reads "Coming", so fixtures date cars by the westernmost fixture yard's day
+// (Pacific), never by UTC, which runs ahead of every US yard in the evening.
+const pacificDay = (n) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date(Date.now() - n * 86400000));
+const today = pacificDay(0);
+const daysAgo = (n) => pacificDay(n);
 const SCAN = '2026-11-13T07:41:48Z';
 const LAST_MODIFIED = 'Fri, 13 Nov 2026 07:41:48 GMT';
 // make file rows: [year, yard, row, date, drive, trim, key]
@@ -97,9 +101,9 @@ check('title fits 65 chars with the brand', titleOf(r.html) === 'Nissan Xterra j
 check('canonical', canonical(r.html) === 'https://yardscout.io/landed/nissan/xterra', canonical(r.html));
 check('indexable, cached like the landed pages', meta(r.html, 'robots') === 'index,follow' && /max-age=900/.test(r.headers.get('cache-control')));
 check('Last-Modified is the scan time', r.headers.get('last-modified') === LAST_MODIFIED, r.headers.get('last-modified'));
-check('meta description carries the counts', meta(r.html, 'description') === '6 Nissan Xterra set out at 5 self-service junkyards in 2 states and 1 Canadian province in the last 7 days, by state, with yard, row and date. 1,078 on the lots now. As of Nov 13, 7:41 AM UTC.', meta(r.html, 'description'));
+check('meta description carries the counts', meta(r.html, 'description') === '6 Nissan Xterra set out at 5 self-service junkyards in 2 states and 1 Canadian province in the last 7 days, by state, with yard, row and date. 1,078 on the lots now. As of Nov 13, 2026, 7:41 AM UTC.', meta(r.html, 'description'));
 check('og:title', meta(r.html, 'og:title') === '6 Nissan Xterra set out in junkyards this week', meta(r.html, 'og:title'));
-check('first paragraph: count, yards, states, data time', text(r.html).includes('In the last 7 days, 6 Nissan Xterra set out at 5 self-service junkyards in 2 states and 1 Canadian province. 1,078 are on the lots right now. Inventory as of Nov 13, 7:41 AM UTC'));
+check('first paragraph: count, yards, states, data time', text(r.html).includes('In the last 7 days, 6 Nissan Xterra set out at 5 self-service junkyards in 2 states and 1 Canadian province. 1,078 are on the lots right now. Inventory as of Nov 13, 2026, 7:41 AM UTC'));
 const ld = ldBlocks(r.html);
 check('JSON-LD: BreadcrumbList + ItemList only', ld.map((b) => b['@type']).join() === 'BreadcrumbList,ItemList' && !FORBIDDEN_LD.test(r.html), ld.map((b) => b['@type']).join());
 check('breadcrumb: landed > make > model', ld[0].itemListElement.map((e) => e.item).join() === 'https://yardscout.io/landed,https://yardscout.io/landed/nissan,https://yardscout.io/landed/nissan/xterra');

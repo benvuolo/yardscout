@@ -17,8 +17,12 @@ import worker from '../src/index.js';
 let failures = 0, passes = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : ' — ' + detail}`); if (ok) passes++; else failures++; };
 
-const today = new Date().toISOString().slice(0, 10);
-const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+// Yard-local days (seo/assistant-pages): a date after the yard's own today
+// reads "Coming", so fixtures date cars by the westernmost fixture yard's day
+// (Pacific), never by UTC, which runs ahead of every US yard in the evening.
+const pacificDay = (n) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date(Date.now() - n * 86400000));
+const today = pacificDay(0);
+const daysAgo = (n) => pacificDay(n);
 const SCAN = '2026-12-13T20:21:21Z';
 const LAST_MODIFIED = 'Sun, 13 Dec 2026 20:21:21 GMT';
 const TOYOTA = {
@@ -87,8 +91,8 @@ check('canonical is lowercase code', canonical(r.html) === 'https://yardscout.io
 check('indexable, cached 900s', meta(r.html, 'robots') === 'index,follow' && /max-age=900/.test(r.headers.get('cache-control')));
 check('Last-Modified is the scan time', r.headers.get('last-modified') === LAST_MODIFIED, r.headers.get('last-modified'));
 check('lead: on lots, yards, set out this week, scan time (counts from the file)',
-  text(r.html).includes('60 Toyota 4Runner are on the lots at 3 self-service junkyards in California right now, and 3 set out there in the last 7 days. Inventory as of Dec 13, 8:21 PM UTC'), text(r.html).slice(0, 900));
-check('meta description carries the counts', meta(r.html, 'description') === '60 Toyota 4Runner on the lots at 3 self-service junkyards in California now, 3 set out in the last 7 days, by yard with row and date. As of Dec 13, 8:21 PM UTC.', meta(r.html, 'description'));
+  text(r.html).includes('60 Toyota 4Runner are on the lots at 3 self-service junkyards in California right now, and 3 set out there in the last 7 days. Inventory as of Dec 13, 2026, 8:21 PM UTC'), text(r.html).slice(0, 900));
+check('meta description carries the counts', meta(r.html, 'description') === '60 Toyota 4Runner on the lots at 3 self-service junkyards in California now, 3 set out in the last 7 days, by yard with row and date. As of Dec 13, 2026, 8:21 PM UTC.', meta(r.html, 'description'));
 const wk = r.html.slice(r.html.indexOf('id="this-week"'), r.html.indexOf('id="on-lots"'));
 check('this week: only California cars (not the Phoenix one)', wk.includes('JT3HN86R030000001') && wk.includes('JT3GN86R0X0000002') && wk.includes('JTEBU14R060000003') && !r.html.includes('JT3HN86R010000004'));
 const wkYards = [...wk.matchAll(/<div class="yardh"><a href="[^"]+">([^<]*)<\/a>/g)].map((m) => m[1]);
