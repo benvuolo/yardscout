@@ -5689,3 +5689,4 @@ count, do the chatgpt thing, and whatever else you think would help this grow".
 - 2026-12-17 05:35 UTC: growth/daily-active merged (da648a3ba) and live (jh-v243, Worker deployed); details in ops/growth.md.
 - 2026-12-17 05:38 UTC: seo/assistant-pages merged (ce657458c) and live; follow-up seo/assistant-ref-2 sent to the SEO builder.
 - 2026-12-17 05:44 UTC: seo/assistant-ref-2 merged (edb62557f) and live; native-app utm check noted for 1.13.8.
+- 2026-12-17 16:25 UTC: scheduled Pick-n-Pull/Meeks check found both recovered, so nothing was sent. Pick-n-Pull: all 48 stores have set-outs after 12-10 (3,662 cars). Meeks: newest set-out 12-15. Logged in ops/yard-outreach-drafts.md section I.

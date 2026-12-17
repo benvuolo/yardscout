@@ -693,6 +693,12 @@ Draft (plain text, no links but our own address):
 > Ben
 > YardScout
 
+
+**Recovered on 2026-12-16, so not sent (hub, 2026-12-17 16:25 UTC, scheduled check).** In the 15:54 UTC scan
+all 48 stores list set-outs after 12-10 (3,662 cars). Newest set-out:
+12-16 at 41 stores, 12-15 at 5, 12-17 at 1, 12-12 at 1. 48,354 cars in all.
+Meeks Pic-N-Pull - Martinsville is also moving (905 cars, newest set-out 12-15), so it was not sent either.
+
 ### J. Sent by the yards session, 2026-12-14 06:19 UTC (CLAUDE.md email exception, 11-29)
 
 | To | About | Address source |
