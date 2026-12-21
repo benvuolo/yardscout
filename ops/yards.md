@@ -1558,3 +1558,5 @@ others; follow-up sent 12-21, section L).
 New in the 19:15 scan (run 50878270093): Pick Your Part (pyp.com) had
 ReadTimeouts on 36 yards and 48 yards were stale-kept. The 15:23 scan had
 none, so this may be a blip on their side; checking the 20:37 scan.
+
+PYP check (hub, 2026-12-21 22:01 UTC): the 20:37 scan read 71,613 cars, 0 timeouts, 0 PYP stale-keeps. The 19:15 failure was a one-off.

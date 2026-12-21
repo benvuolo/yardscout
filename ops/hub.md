@@ -5709,3 +5709,4 @@ count, do the chatgpt thing, and whatever else you think would help this grow".
   yards. Hub to fix in ops_monitor.js.
 - 2026-12-21 16:22 UTC: yards/fix-1221 merged (b16f9ad33), logging only. Yards' pages are fine from the builder's container; only GitHub runners get small pages (unconfirmed block). Pull-A-Part's own site is frozen too (no fix needed). VinPlus follow-up sent by the builder (section L). A check after the next scan is scheduled.
 - 2026-12-21 20:45 UTC: the 12-18 independent-yard outage cleared on its own by the 15:23 scan (no outreach sent). The 19:15 scan had Pick Your Part timeouts on 36 yards; checking the next scan. Details in ops/yards.md.
+- 2026-12-21 22:01 UTC: 20:37 scan (run 50893694819): Pick Your Part 71,613 cars on 60 yards, 0 timeouts, so the 19:15 failure was a one-off on pyp.com.
