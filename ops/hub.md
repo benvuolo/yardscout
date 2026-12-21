@@ -5707,3 +5707,4 @@ count, do the chatgpt thing, and whatever else you think would help this grow".
 - Gap: the 12-21 verdict said "All good" with 45 yards re-served. The daily
   verdict should flag a chain whose yards are all frozen, or 10+ re-served
   yards. Hub to fix in ops_monitor.js.
+- 2026-12-21 16:22 UTC: yards/fix-1221 merged (b16f9ad33), logging only. Yards' pages are fine from the builder's container; only GitHub runners get small pages (unconfirmed block). Pull-A-Part's own site is frozen too (no fix needed). VinPlus follow-up sent by the builder (section L). A check after the next scan is scheduled.
