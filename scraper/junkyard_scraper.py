@@ -19274,7 +19274,8 @@ def fetch_ruperts_inventory() -> list[dict]:
                 page = r.text
                 break
             print(f"  [Rupert's] attempt {attempt} returned page without inventory "
-                  f"({len(r.content)} bytes)", file=sys.stderr)
+                  f"({len(r.content)} bytes; {_unexpected_page_note(r.status_code, r.text)})",
+                  file=sys.stderr)
         except Exception as e:
             print(f"  [Rupert's] attempt {attempt} failed: {e}", file=sys.stderr)
         time.sleep(5)
@@ -19817,8 +19818,8 @@ def fetch_partsgalore_inventory() -> list[dict]:
         return []
     m = _PG_TABLE_RE.search(page)
     if not m:
-        print("  [Parts Galore] table#alldata not found — site layout changed?",
-              file=sys.stderr)
+        print("  [Parts Galore] table#alldata not found — site layout changed? "
+              f"({_unexpected_page_note(r.status_code, page)})", file=sys.stderr)
         return []
     _indep_cache_raw("partsgalore_home.html", page.encode())
 
@@ -21362,6 +21363,13 @@ def _unexpected_page_note(status: int, text: str) -> str:
     bot = (("sgcaptcha" in body) or (status == 202 and len(body) < 2000
            and 'http-equiv="refresh"' in body.lower()))
     note = f"HTTP {status}, {len(body)}b: {head!r}"
+    # 2026-12-21: the page's own <title> names what answered (a host's block
+    # page, a maintenance page...) when the opening bytes are all boilerplate.
+    tm = re.search(r"<title[^>]*>(.*?)</title>", body[:20000], re.S | re.I)
+    if tm:
+        title = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", tm.group(1))).strip()[:80]
+        if title:
+            note += f", title {title!r}"
     return note + (" — the site's host served its bot check; not worked around" if bot else "")
 IIS_UPULL_DELAY_SEC = 2.0
 IIS_UPULL_TIMEOUT_RETRY_PAUSE = 30.0
@@ -22071,7 +22079,8 @@ def _yardconnect_fetch_lot(session: "requests.Session", site: dict, yard: dict,
                 r.raise_for_status()
                 if "data-stock-number" not in r.text and "yardconnect" not in r.text:
                     print(f"  [{label}] attempt {attempt} returned page without "
-                          f"inventory ({len(r.content)} bytes)", file=sys.stderr)
+                          f"inventory ({len(r.content)} bytes; "
+                          f"{_unexpected_page_note(r.status_code, r.text)})", file=sys.stderr)
                     time.sleep(5)
                     continue
                 return r.text
@@ -26333,7 +26342,8 @@ def fetch_candc_inventory() -> list[dict]:
     _indep_cache_raw("candc_inventory.html", page.encode())
     m = _CANDC_TABLE_RE.search(page)
     if not m:
-        print("  [C&C] inventoryTable not found — page layout changed?", file=sys.stderr)
+        print("  [C&C] inventoryTable not found — page layout changed? "
+              f"({_unexpected_page_note(r.status_code, page)})", file=sys.stderr)
         return []
     vehicles: list[dict] = []
     dupes: dict[str, int] = {}
@@ -27122,8 +27132,8 @@ def fetch_recycauto_inventory() -> list[dict]:
     _indep_cache_raw("recycauto_inventory.html", r.content)
     vehicles, problem = _recycauto_parse(r.text)
     if problem:
-        print(f"  [{label}] {problem} — site layout changed? skipping the yard this scan",
-              file=sys.stderr)
+        print(f"  [{label}] {problem} — site layout changed? skipping the yard this scan "
+              f"({_unexpected_page_note(r.status_code, r.text)})", file=sys.stderr)
         return []
     if len(vehicles) < RECYCAUTO_MIN_ROWS:
         print(f"  [{label}] only {len(vehicles)} rows — skipping the yard this scan rather "
