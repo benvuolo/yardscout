@@ -1543,3 +1543,18 @@ All 59 `scraper/test_*.py` pass on the branch (59 run, 0 failed).
 yard data. No real-page fixtures were added: no parser changed, and the
 existing `test_diyautoparts`, `test_midwestpullnsave` and `test_recycauto`
 fixtures still pass.
+
+## 2026-12-21 20:45 UTC (hub) The 12-18 outage cleared by itself
+
+The nine yards from the 12-21 handover (Barry's, Midwest Pull N Save, DIY,
+Sunshine, Parts Galore, C&C, Recyc-Auto, Rupert's, Chuck & Eddie's) and
+Route 34 read normally again by the 15:23 UTC scan (run 50833314515).
+That was before the logging merge, so the page that answered the runners
+was never seen. Pull-N-Save also returned 10,038 cars across 8 yards in the
+19:15 scan. No outreach was sent. The extra logging stays in, so a repeat
+will name what answered.
+Still out: the VinPlus yards (Chesterfield, Go Pull-It, Prestige and
+others; follow-up sent 12-21, section L).
+New in the 19:15 scan (run 50878270093): Pick Your Part (pyp.com) had
+ReadTimeouts on 36 yards and 48 yards were stale-kept. The 15:23 scan had
+none, so this may be a blip on their side; checking the 20:37 scan.
