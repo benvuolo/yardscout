@@ -1430,3 +1430,116 @@ Indy fix and the 8 failing yards.
 
 Also small: 6 cars show Roman numerals title-cased ("Belvedere Ii",
 "Mark Iv", "Ltd Ii", "Silver Shadow Ii") in the model name.
+
+## 2026-12-21 ~16:30 UTC (yards) 45 yards on their last copy: cause per yard (branch `yards/fix-1221`, not merged)
+
+Hub's task of 12-21 (scan 50789866131). Rule 2 held throughout: nothing was
+retried, renamed or routed around. Every check below was one or two plain
+requests from this session's container, with the scanner's own headers.
+
+### A + B: nine yards fail only from the runners (no layout change)
+
+| Yard | Runner got (12-21 12:37 scan) | This container got (12-21, one GET) | Current reader on that page |
+|---|---|---|---|
+| Barry's U Pull It - Mobile | 200, 7,179 b, `<meta charset="utf8">` page | 200, 529 KB, table#vehicles, "Updated: 12/20/26" | 707 cars, newest 12-18 |
+| Midwest Pull N Save - Tulsa | 200, 7,103 b, same page | 200, 548 KB, table, "Updated: 12/21/26" | 896 cars |
+| DIY Auto Parts - Denmark | 200, 7,076 b, same page | 200, 75 KB, table | 641 cars, newest 12-18 |
+| Sunshine Auto Salvage - Orangeburg | 200, 12,065 b, same opening | 200, 1.2 MB, table | 722 cars, newest 12-19 |
+| Parts Galore - Detroit | "table#alldata not found" | 200, 293 KB, table#alldata | 1,046 cars, newest 12-18 |
+| C&C Pick A Part - Greenwood | "inventoryTable not found" | 200, 177 KB, table#inventoryTable | 1,021 cars |
+| Recyc-Auto - Napierville | "table#list not found" | 200, 1.1 MB, table#list | 317 cars, newest 12-18 |
+| Rupert's - Fredericksburg | "page without inventory", 12.1 KB, twice | 200, 7.0 MB in 35 s, 1,640 stock numbers | 820 cars, newest 12-18 |
+| Chuck & Eddie's - Southington | "page without inventory", 12.5 KB, twice | 200, 5.9 MB, 1,758 stock numbers | 879 cars, newest 12-16 |
+
+**Cause:** not a vendor redesign. The pages are unchanged and the unchanged
+readers parse all nine. The runners get a different, small page. The four
+`<meta charset="utf8">` sites are on four unrelated hosts (Sucuri, two
+GoDaddy addresses, Newfold), so this is not one vendor's template. Most
+likely something answers GitHub's runner addresses with a block or
+challenge page. **Not confirmed:** the runner's page was never seen, and the
+raw cache is gitignored, not kept.
+
+**Fix on the branch (logging only, no parser change):** `_unexpected_page_note`
+now adds the page's `<title>`. Parts Galore, C&C, Recyc-Auto, Rupert's and
+yardconnect (Chuck & Eddie's) now log status, size, first bytes and title
+too. Before, they logged only "not found". Request counts are unchanged.
+The first scan after merge names what answers the runners.
+
+**Outreach: none sent yet.** Reason: the cause is not confirmed, and an email
+saying "your site blocks us" could be wrong. Once a scan logs the title:
+- If it is a host or WAF block page: one short email per yard to a published
+  address. C&C has autoparts@candcmetal.com (mailto on its inventory page;
+  emailed 11-29 for the same symptom). The others had no address found on
+  11-29: Rupert's, Parts Galore, Chuck & Eddie's, Sunshine. Barry's, Midwest
+  and DIY were not checked yet.
+- If it is the same page on unrelated hosts (a shared CDN or bot service
+  turning away cloud ranges), say so to the owner. One note to that service
+  may fix several yards at once.
+
+**Deadline:** stale-keep drops a yard 120 h after its last good read. These
+yards are still carried today, so they drop around 12-23/24 unless reads
+come back.
+
+### C: Pull-N-Save (7-8 stores)
+
+Still HTTP 202 with a meta refresh (the SiteGround check) on all three tries.
+Left alone (rule 2, task #56). info@pullnsave.com was emailed 12-14 (thread
+`1a19e4588fae129e`). Gmail on 12-21: no reply. Route 34, Bevell's and Budget
+WG show the same 202 page in this scan.
+
+### D: Pull-A-Part (35 yards): their own site is frozen too, nothing to fix
+
+- Our reader calls `inventoryservice.pullapart.com/Vehicle/Search`, the same
+  call pullapart.com's own inventory page makes (their `app.js`, 12-21).
+  It is read live each scan; there is no cache and no old endpoint.
+- Canton, Chevrolet, one live search (12-21 ~16:15 UTC): 251 cars, newest
+  set-out 12-17. Ours: 251 cars, newest 12-17, the same.
+- The site's "new on yard" call (`Vehicle/NewOnYard`, 7 days) shows the same
+  dates: Canton newest 12-17, Louisville 12-18, Denver 12-18.
+- Houston's NewOnYard also stops at 12-18, but our Search read has Houston
+  at 12-21. So NewOnYard lags on their side as well.
+- Ten yards are still moving (Houston, Orlando, Nashville, Aurora and
+  others; listReadAt 12-21).
+- Four requests in all. **No code change.**
+- Suggestion: if it lasts past about 12-28, one plain note to Pull-A-Part,
+  in the same form as section I's Pick-n-Pull draft. The owner decides.
+
+### E: VinPlus (22 yards answered 429 in this scan; "too many requests" since 11-22)
+
+- Gmail (all folders, trash included), from texnrewards.com/.net since
+  11-20: **no reply** to info@ (11-24, 11-29) or parker@ (12-02).
+- **Sent 12-21 ~16:20 UTC:** a short follow-up to parker@texnrewards.com, in
+  the 12-02 thread (`1a238a2a341cf9c9`, message `1a29961852d6103b`).
+  Logged in ops/yard-outreach-drafts.md (L).
+- This goes against H2's "no second bump"; the hub's task of 12-21 asked
+  for it.
+- Next lever: a phone call to TexN, (972) 944-7489. The owner decides.
+
+### Tests (on `yards/fix-1221`, verbatim tails)
+
+```
+== python3 scraper/test_page_note_title.py
+
+all passed
+== python3 scraper/test_sg_botcheck_log.py
+
+all passed
+== python3 scraper/test_diyautoparts.py
+
+all passed
+== python3 scraper/test_midwestpullnsave.py
+
+all passed
+== python3 scraper/test_recycauto.py
+
+all passed
+== python3 scraper/test_parts_gaps.py
+
+ALL PASS
+```
+
+All 59 `scraper/test_*.py` pass on the branch (59 run, 0 failed).
+`test_page_note_title.py` is new; its block page is made up and has no
+yard data. No real-page fixtures were added: no parser changed, and the
+existing `test_diyautoparts`, `test_midwestpullnsave` and `test_recycauto`
+fixtures still pass.

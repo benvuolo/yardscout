@@ -785,3 +785,18 @@ call (phone or form). Text, if wanted:
 Also from the hub (12-14): pickapart.net (Pick-A-Part / G & R, Eugene OR)
 answered HTTP 503 twice to the hub's fetch path; down or refusing. Left for
 next month's sweep.
+
+### L. VinPlus follow-up, sent by the yards session 2026-12-21 ~16:20 UTC (hub's task of 12-21)
+
+| To | About | Address source | Gmail |
+|---|---|---|---|
+| parker@texnrewards.com | VinPlus still answers 429 a month on: asking for a yes, a no, or the right person; any slower setup is fine | printed on texnrewards.com (H); copied from the 12-02 sent message | reply in thread `1a238a2a341cf9c9`, message `1a29961852d6103b` |
+
+Plain text, first person, no links, signed Ben / YardScout. Before sending,
+Gmail (all folders, trash included) had no reply from texnrewards since
+11-20. This is the fourth email to TexN (info@ 11-24 and 11-29, parker@
+12-02). H2 had said no second bump; the hub's 12-21 task allowed this one.
+No more emails after this one. A call to (972) 944-7489 is the owner's call.
+
+Not sent on 12-21: emails to the nine yards that fail only from the
+runners (ops/yards.md, 12-21). Wait for the next scan to log the page's title.
