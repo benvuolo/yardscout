@@ -5690,3 +5690,20 @@ count, do the chatgpt thing, and whatever else you think would help this grow".
 - 2026-12-17 05:38 UTC: seo/assistant-pages merged (ce657458c) and live; follow-up seo/assistant-ref-2 sent to the SEO builder.
 - 2026-12-17 05:44 UTC: seo/assistant-ref-2 merged (edb62557f) and live; native-app utm check noted for 1.13.8.
 - 2026-12-17 16:25 UTC: scheduled Pick-n-Pull/Meeks check found both recovered, so nothing was sent. Pick-n-Pull: all 48 stores have set-outs after 12-10 (3,662 cars). Meeks: newest set-out 12-15. Logged in ops/yard-outreach-drafts.md section I.
+
+## 2026-12-21 16:07 UTC (hub) Owner "update?" (trader status submitted)
+
+- The owner submitted Play trader status (LLC details) and is switching payouts to Mercury.
+- Stores: iPhone 1.13.7 build 50 READY_FOR_SALE (live 12-19). Play production 1.13.7 (51) at 100%.
+- Daily email 12-21, week Dec 14–20:
+  - New visitors 48.6 a day (340, +95%). Watches 39 (18 the week before).
+  - People active 16 yesterday, avg 19 over 4 days (web only until 1.13.8).
+  - Sources: reddit/cherokee-xj 81 visits → 9 watches. chatgpt.com 19 + chatgpt-tagged 3.
+  - Pro sheet 71 → checkout 5 → bought 0. Play free trials 2. 11 paying.
+- Yards: 45 re-served from the last saved copy.
+  - Pull-A-Part's 35 yards have had identical sets since 12-17..20.
+  - About 13 independent yards return 0 since 12-18/19. Barry's, Midwest, DIY and Sunshine share a template and all fail on "table#vehicles not found".
+  - Started yards builder session_016ZzJfHuiot9KJCeAYKD5WC on branch yards/fix-1221. Rule 2 holds.
+- Gap: the 12-21 verdict said "All good" with 45 yards re-served. The daily
+  verdict should flag a chain whose yards are all frozen, or 10+ re-served
+  yards. Hub to fix in ops_monitor.js.
