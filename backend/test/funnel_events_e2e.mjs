@@ -339,6 +339,34 @@ try {
     await w.page.waitForTimeout(200);
     await w.clear();
 
+    // 5b. an engine, both ways (2026-12-22): the Engine filter, then a row of the box
+    const eng = await w.page.evaluate(() => {
+      const by = new Map();
+      for (const v of _scopedVehicles) if (v.make && !isNoPickModel(v.make, v.model)) { const k = v.make + '|' + canonicalModel(v.make, v.model); by.set(k, (by.get(k) || 0) + 1); }
+      for (const [k] of [...by].sort((a, b) => b[1] - a[1])) {
+        const [make, model] = k.split('|'), t = modelEngines(make, model), o = t && t.many && t.opts.find(x => x.l && !x.d);
+        if (o) return { make, model, id: o.id, l: o.l, label: o.label };
+      }
+      return null;
+    });
+    check('narrow e2e: fixture has a model with several engines', !!eng);
+    await pickModelInFilters(eng.make, eng.model);
+    await w.clear();
+    await w.page.selectOption('#live-filter-engine', eng.id);
+    await w.page.waitForTimeout(250);
+    ev = await narrow();
+    check('narrow e2e: the Engine filter = one narrow/engine (and nothing for the box showing it)', JSON.stringify(ev) === JSON.stringify(['narrow/engine']), JSON.stringify(ev));
+    await w.page.click('#car-search-clear');
+    await w.page.waitForTimeout(200);
+    await w.clear();
+    await typeIn(`${eng.model} ${eng.l}`);
+    const okEng = await clickSuggestion(new RegExp(`^${esc(eng.make)} ${esc(eng.model)} · ${esc(eng.label)}$`));
+    ev = await narrow();
+    check('narrow e2e: an engine row = one narrow/search-engine, no narrow/engine, no Filters event', okEng && JSON.stringify(ev) === JSON.stringify(['narrow/search-engine']), JSON.stringify([eng, ev]));
+    await w.page.click('#car-search-clear');
+    await w.page.waitForTimeout(200);
+    await w.clear();
+
     // 6. a #cars= link: one link event, nothing else
     await w.page.evaluate((h) => { location.hash = h; }, `#cars=${encodeURIComponent(pick.make + '|' + pick.models[0])}`);
     await w.page.waitForFunction((m) => [...selectedModels].join() === m, pick.models[0], { timeout: 15000 });

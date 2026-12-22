@@ -7,7 +7,7 @@
  *   - carSearchFind: the entry a #cars= link names, or null
  *   - carSearchReadings / carSearchAnswer (2026-12-22): years in the text
  *     ("2002 tacoma", "99-04 civic", "2005+"), words that name nothing, and a
- *     car that is only elsewhere in the scan
+ *     car that is only elsewhere in the scan (engines: engine_filter_unit.mjs)
  * Run: node backend/test/car_search_unit.mjs */
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -21,7 +21,7 @@ const fn = (name) => {
   return lines.slice(i, j + 1).join('\n');
 };
 const names = ['carSearchSquash', 'parseCarsHash', 'parseWatchHash', 'carSearchMatch', 'carSearchClearMatch', 'carSearchFind',
-  'carSearchTrimMatch', 'carSearchReadings', 'carSearchAnswer', 'yearsLabel', 'carSearchLabel', 'intentNames', 'intentMatch'];
+  'carSearchTrimMatch', 'carSearchReadings', 'carSearchNamed', 'carSearchNames', 'carSearchAnswer', 'yearsLabel', 'carSearchLabel', 'intentNames', 'intentMatch'];
 const ctx = vm.createContext({});
 vm.runInContext([...names.map(fn), `globalThis.__t = { ${names.join(', ')} };`].join('\n'), ctx);
 const { carSearchSquash: squash, parseCarsHash: parse, parseWatchHash, carSearchMatch: match,

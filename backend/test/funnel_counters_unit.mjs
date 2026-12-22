@@ -362,10 +362,10 @@ function boot({ hostname = 'yardscout.io', webdriver = false, native = false, an
   check('narrow: the beacon is an ordinary anonymous counter (event, utm fields, platform, v5)',
     b.beacons.length === 1 && Object.keys(b.beacons[0]).sort().join() === 'cmp,e,med,p,src,v' && b.beacons[0].v === 5 && b.beacons[0].p === 'web', JSON.stringify(b.beacons));
   check('narrow: the day is kept on the device only, per kind', JSON.parse(b.store.ys_narrow).search === today, b.store.ys_narrow);
-  for (const k of ['search-trim', 'filters-model', 'filters-make', 'trim', 'link']) b.api.trackNarrow(k);
-  for (const k of ['search-trim', 'filters-model', 'filters-make', 'trim', 'link']) b.api.trackNarrow(k);
+  for (const k of ['search-trim', 'search-engine', 'filters-model', 'filters-make', 'trim', 'engine', 'link']) b.api.trackNarrow(k);
+  for (const k of ['search-trim', 'search-engine', 'filters-model', 'filters-make', 'trim', 'engine', 'link']) b.api.trackNarrow(k);
   check('narrow: each kind counts once a day, independently of the others',
-    JSON.stringify(b.events()) === JSON.stringify(['narrow/search', 'narrow/search-trim', 'narrow/filters-model', 'narrow/filters-make', 'narrow/trim', 'narrow/link']), JSON.stringify(b.events()));
+    JSON.stringify(b.events()) === JSON.stringify(['narrow/search', 'narrow/search-trim', 'narrow/search-engine', 'narrow/filters-model', 'narrow/filters-make', 'narrow/trim', 'narrow/engine', 'narrow/link']), JSON.stringify(b.events()));
   const later = boot({ storage: { ys_narrow: JSON.stringify({ search: today, link: yesterday }) } });
   later.api.trackNarrow('search'); later.api.trackNarrow('link'); later.api.trackNarrow('link');
   check('narrow: a reload the same day does not count again; a new day does (once)', JSON.stringify(later.events()) === JSON.stringify(['narrow/link']), JSON.stringify(later.events()));
@@ -389,8 +389,8 @@ function boot({ hostname = 'yardscout.io', webdriver = false, native = false, an
   off.api.trackNarrow('search');
   check('narrow: a local copy sends nothing', off.beacons.length === 0);
   // Wiring: one route per action.
-  check('narrow: the search pick counts a search (or a trim row) and hands over the route',
-    /narrowRouteTaken\(\);\n  trackNarrow\(trimRow \? 'search-trim' : 'search'\);/.test(src) && !/track\('car-search'\)/.test(src));
+  check('narrow: the search pick counts a search (or a trim or engine row) and hands over the route',
+    /narrowRouteTaken\(\);\n  trackNarrow\(e\.eng \? 'search-engine' : trimRow \? 'search-trim' : 'search'\);/.test(src) && !/track\('car-search'\)/.test(src));
   check('narrow: a #cars= link counts as link (not car-link, which reached only the switched-off analytics)',
     /function startCarsIntent\(c\) \{\n  narrowRouteTaken\(\);\n  trackNarrow\('link'\);/.test(src) && !/track\('car-link'\)/.test(src));
   check('narrow: the box syncing to the filters never counts', !/trackNarrow/.test(fn('carSearchSync') || 'trackNarrow'));

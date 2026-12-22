@@ -451,6 +451,23 @@ const appSheetOff = async (page) => {
     refreshUpgradeFoot();
   });
 };
+/* The hardest engine to fit: the longest make, model and engine in range, one
+ * whose note has something to say first. */
+const engineCase = (page) => page.evaluate(() => {
+  const seen = new Set(), all = [];
+  for (const v of _scopedVehicles) {
+    if (!v.make || isNoPickModel(v.make, v.model)) continue;
+    const model = canonicalModel(v.make, v.model), t = seen.has(v.make + '|' + model) ? null : modelEngines(v.make, model);
+    seen.add(v.make + '|' + model);
+    if (!t || !t.many) continue;
+    const cars = modelCars(v.make, model).filter(x => !yardDormant(x.location));
+    for (const o of t.opts) if (cars.some(x => engineIs(t.car.get(x), o))) all.push({ make: v.make, model, id: o.id, label: o.label, unknown: cars.filter(x => engineMaybe(t.car.get(x), o)).length });
+  }
+  const size = (g) => (g.make + g.model + g.label).length;
+  all.sort((a, b) => (b.unknown > 0) - (a.unknown > 0) || size(b) - size(a));
+  if (!all.length) throw new Error('no model with several engines in range (no extras in the data?)');
+  return all[0];
+});
 const carSearchOff = async (page) => {
   await page.evaluate(() => { carSearchClearAll(); document.getElementById('car-search-input').blur(); });
   await settle(page, 300);
@@ -682,6 +699,26 @@ const SCREENS = [
     await settle(page, 400);
     if (await page.evaluate(() => !selectedModels.has('Xterra'))) throw new Error('Enter did not pick Nissan Xterra');
     await page.evaluate(() => window.scrollTo(0, 0));
+  }, carSearchOff],
+  // Engines (2026-12-22): the longest row the box can offer ("<model> <engine>"),
+  // and its answer when no car in range has that engine.
+  ['car-search-engine', async (page) => {
+    await tab(page, 'live');
+    const g = await engineCase(page);
+    await page.click('#car-search-input');
+    await page.fill('#car-search-input', `${g.make} ${g.model} ${g.label}`);
+    await settle(page, 200);
+    const row = await page.evaluate(() => (document.querySelector('#car-search-suggest .compare-suggest-item span') || {}).textContent || '');
+    if (!row.includes(g.label)) throw new Error(`no engine row for "${g.make} ${g.model} ${g.label}": ${row}`);
+  }, carSearchOff],
+  ['car-search-engine-none', async (page) => {
+    await tab(page, 'live');
+    const g = await engineCase(page);
+    await page.click('#car-search-input');
+    await page.fill('#car-search-input', `${g.make} ${g.model} 9.9`);
+    await settle(page, 200);
+    const said = await page.evaluate(() => (document.querySelector('#car-search-suggest .compare-suggest-empty') || {}).textContent || '');
+    if (!/9\.9L/.test(said)) throw new Error('nothing said about the missing engine: ' + said);
   }, carSearchOff],
   ['car-search-note', async (page) => {
     await tab(page, 'live');
@@ -1993,6 +2030,26 @@ const SCREENS = [
       } else if (g.unknown && document.getElementById('live-filter-trim-note').hidden) throw new Error('no "no single trim" note');
       document.getElementById('live-filter-trim-wrap').scrollIntoView({ block: 'center' });
     });
+  }, async (page) => {
+    await page.evaluate(() => {
+      carSearchClearAll(); document.getElementById('car-search-input').blur();
+      if (document.getElementById('live-filter-toggle').classList.contains('open')) document.getElementById('live-filter-toggle').click();
+    });
+    await settle(page, 300);
+  }],
+  // The Engine choice made, with the note on cars that list none (2026-12-22).
+  ['cars-filters-engine', async (page) => {
+    await tab(page, 'live');
+    const g = await engineCase(page);
+    await page.evaluate((g) => {
+      if (!document.getElementById('live-filter-toggle').classList.contains('open')) document.getElementById('live-filter-toggle').click();
+      carSearchSetFilter(g.make, g.model);
+      setLiveEngine(g.id);
+      renderLive();
+      if (document.getElementById('live-filter-engine-wrap').hidden) throw new Error('Engine control not shown');
+      if (g.unknown && document.getElementById('live-filter-engine-note').hidden) throw new Error('no note on the cars that list no engine');
+      document.getElementById('live-filter-engine-wrap').scrollIntoView({ block: 'center' });
+    }, g);
   }, async (page) => {
     await page.evaluate(() => {
       carSearchClearAll(); document.getElementById('car-search-input').blur();

@@ -242,6 +242,15 @@
             <div class="trim-pro-wrap" id="live-filter-trim-pro" hidden></div>
             <p class="ctl-hint trim-note" id="live-filter-trim-note" hidden></p>
           </div>
+          <!-- Engine: shown with one model picked that comes with several
+               (docs/app.js ENGINE). -->
+          <div class="ctl ctl-trim" id="live-filter-engine-wrap" hidden>
+            <label for="live-filter-engine">Engine</label>
+            <select id="live-filter-engine" title="Engine sizes, from the VIN or the yard's own list">
+              <option value="">Any engine</option>
+            </select>
+            <p class="ctl-hint trim-note" id="live-filter-engine-note" hidden></p>
+          </div>
           <div class="ctl ctl-pair">
             <label for="live-filter-year-min">Years (optional)</label>
             <div style="display:flex;gap:0.4rem;align-items:center;">

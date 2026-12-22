@@ -28,8 +28,8 @@
  *
  * How people narrowed the Cars list (2026-11-13): one short block directly
  * under the scorecard, last 7 full days only (no week-on-week): search box
- * picks, Filters Make -> Model (and make only), #cars= links, the Trim
- * filter. Counted by v3 clients only (docs/app.js EVENTS_V 3, at most once a
+ * picks, Filters Make -> Model (and make only), #cars= links, the Trim and
+ * Engine filters. Counted by v3 clients only (docs/app.js EVENTS_V 3, at most once a
  * day per device per kind); a platform/day is "reporting" when its
  * 'funnel-v3' marker exists, so "no data" (no v3 client in use) is never
  * shown as 0, and "counting starts <date>" stands until 7 days are covered.
@@ -95,7 +95,10 @@ const WEB_ONLY = new Set(['email-asked', 'email-submitted', 'email-confirmed', .
 // 'narrow/chip' (2026-11-16, counting rules v5): a make or model chip above
 // the Cars grid. The chips did not exist before v5, so an older client's 0
 // is a real 0 and the block needs no separate "counting starts" for them.
-export const NARROW_EVENTS = ['narrow/search', 'narrow/search-trim', 'narrow/filters-model', 'narrow/filters-make', 'narrow/trim', 'narrow/link', 'narrow/chip'];
+// 'narrow/search-engine' and 'narrow/engine' (2026-12-22): the engine picked in
+// the search box ("tacoma 2.7") or in Filters; new too, so 0 before it is real.
+export const NARROW_EVENTS = ['narrow/search', 'narrow/search-trim', 'narrow/search-engine', 'narrow/filters-model', 'narrow/filters-make', 'narrow/trim', 'narrow/engine',
+  'narrow/link', 'narrow/chip'];
 // How a checkout attempt ended (docs/app.js checkoutEnd), v4 clients only.
 export const CHECKOUT_TRY = 'checkout-try';
 export const CHECKOUT_END_PREFIX = 'checkout-end/';
@@ -326,9 +329,9 @@ export function computeNarrowing({ today, rows = [], v3 = {}, v3Presence = [], e
     by[r.platform][r.event] += Number(r.n) || 0;
   }
   const routes = (c) => ({
-    search: c['narrow/search'] + c['narrow/search-trim'], searchTrim: c['narrow/search-trim'],
+    search: c['narrow/search'] + c['narrow/search-trim'] + c['narrow/search-engine'], searchTrim: c['narrow/search-trim'], searchEngine: c['narrow/search-engine'],
     filters: c['narrow/filters-model'] + c['narrow/filters-make'], filtersModel: c['narrow/filters-model'], filtersMake: c['narrow/filters-make'],
-    link: c['narrow/link'], trim: c['narrow/trim'], chip: c['narrow/chip'],
+    link: c['narrow/link'], trim: c['narrow/trim'], engine: c['narrow/engine'], chip: c['narrow/chip'],
   });
   const platforms = {};
   for (const [p] of SC_PLATFORMS) platforms[p] = reporting.has(p) ? routes(by[p]) : null;
@@ -785,9 +788,10 @@ export function narrowingItems(n) {
       lines: [start ? `counting starts ${start}` : 'counting starts with the first visit to the updated website'] };
   }
   const t = n.total;
-  const route = (x) => `search box ${fmt(x.search)} · chips ${fmt(x.chip)} · Filters ${fmt(x.filters)} · link ${fmt(x.link)} · trim filter ${fmt(x.trim)}`;
+  const route = (x) => `search box ${fmt(x.search)} · chips ${fmt(x.chip)} · Filters ${fmt(x.filters)} · link ${fmt(x.link)} · trim filter ${fmt(x.trim)} · engine filter ${fmt(x.engine)}`;
   const lines = [];
-  lines.push(`search box: ${fmt(t.search - t.searchTrim)} make or model, ${fmt(t.searchTrim)} trim row${t.searchTrim === 1 ? '' : 's'}`
+  const rowsOf = (n2, what) => `${fmt(n2)} ${what} row${n2 === 1 ? '' : 's'}`;
+  lines.push(`search box: ${fmt(t.search - t.searchTrim - t.searchEngine)} make or model, ${rowsOf(t.searchTrim, 'trim')}, ${rowsOf(t.searchEngine, 'engine')}`
     + ` · Filters: ${fmt(t.filtersModel)} model, ${fmt(t.filtersMake)} make only`);
   if (SC_PLATFORMS.some(([p]) => p !== 'web' && n.platforms[p])) {
     for (const [p, name] of SC_PLATFORMS) lines.push(n.platforms[p] ? `${name}: ${route(n.platforms[p])}` : `${name}: no data`);

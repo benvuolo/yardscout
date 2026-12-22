@@ -243,7 +243,7 @@ try {
   await typeIn(page, `${Y.year} ${Y.model.toLowerCase()}`);
   await typeIn(page, `blue ${Y.model.toLowerCase()} headlight`);
   const drop = await boxText();
-  check('words that name nothing are left out, and it says so', /^.blue headlight. is left out: this box finds cars by year, make and model\. For a part, use the Parts tab\./.test(drop) && (await suggestions(page))[0] === `${Y.make} ${Y.model}`, drop);
+  check('words that name nothing are left out, and it says so', /^.blue headlight. is left out: this box finds cars by year, make, model and engine\. For a part, use the Parts tab\./.test(drop) && (await suggestions(page))[0] === `${Y.make} ${Y.model}`, drop);
   await typeIn(page, '2004');
   check('a year alone: asks for the car', /^Now the make or model/.test(await boxText()), await boxText());
   await page.close();

@@ -248,6 +248,8 @@ function paywallIsProspect(trigger, pro) {
  * narrow/<kind>:
  *   search         a make or model picked from the search box
  *   search-trim    a trim row picked from the search box
+ *   search-engine  an engine row ("Tacoma · 2.7L 4-cyl") picked from the search
+ *                  box, with or without a trim (2026-12-22)
  *   filters-model  a model selection applied in Filters (Make -> Model; on
  *                  closing the Model list with a changed, non-empty choice,
  *                  not per checkbox tick)
@@ -256,6 +258,7 @@ function paywallIsProspect(trigger, pro) {
  *                  on: another make, leaving the tab, closing Filters, the
  *                  page going to the background)
  *   trim           the Filters Trim control set to a trim
+ *   engine         the Filters Engine control set to an engine (2026-12-22)
  *   link           a #cars= link opened
  *   chip           a make or model chip above the Cars grid picked (feed,
  *                  2026-11-16; counting rules v5). All / New / This week
@@ -264,7 +267,7 @@ function paywallIsProspect(trigger, pro) {
  * day each kind last counted is kept in this browser's own storage
  * (ys_narrow) and never sent. The search box showing what Filters or a link
  * set is not a pick; a week chip is none of these. */
-const NARROW_KINDS = ['search', 'search-trim', 'filters-model', 'filters-make', 'trim', 'link', 'chip'];
+const NARROW_KINDS = ['search', 'search-trim', 'search-engine', 'filters-model', 'filters-make', 'trim', 'engine', 'link', 'chip'];
 const _narrowMem = {};
 let _narrowMakePending = false;   // a Filters make waiting to see if a model follows
 function narrowDayIsNew(seen, kind, day) {
@@ -918,7 +921,7 @@ function vinMetaHtml(v, unlocked = false) {
 /* Engine strings from the yards/vPIC are long ("5.3L 8-cyl Flexible Fuel
  * Vehicle (FFV)"); the card wants the short form ("5.3L 8-cyl FFV"). */
 function shortEngine(s) {
-  return String(s || '').replace(/Flexible Fuel Vehicle\s*\(FFV\)/i, 'FFV')
+  return String(s || '').replace(/^(?:Not Applicable$|0\.0L\s*)/i, '').replace(/Flexible Fuel Vehicle\s*\(FFV\)/i, 'FFV')
     .replace(/\s*\bGasoline\b/i, '').replace(/\b(\d+)cyl\b/i, '$1-cyl')
     .replace(/(^|\s)0-cyl\b/i, '').replace(/\s{2,}/g, ' ').trim();
 }
@@ -1594,6 +1597,13 @@ function tileShowsBand(v) {
   const info = ex && ex[extraIdx.photo] ? photoInfo(ex[extraIdx.photo]) : null;
   return !(info && info.inList);
 }
+/* The tile's line of words. Beside a photo it is empty, but for a list of one
+ * model that comes with several engines (ENGINE): there it names the car's. */
+function tileSpec(v) {
+  const ex = extrasFor(v);
+  if (tileShowsBand(v)) return tileSpecText(ex);
+  return ex && engineVaries() ? shortEngine(ex[extraIdx.engine]) : '';
+}
 /* The car screen with no photo: the slim strip (Worth pulling stays near the
  * top, design 2026-11-06) in the car's paint, brushed steel when none is
  * listed, with the plain fact on it. The title under it names the car, so no
@@ -1679,6 +1689,7 @@ function loadVehicleExtrasFile() {
       setExtraFields(d.extraFields);
       vehicleExtras = d.extras;
       photoEpochBump();
+      if (liveTrimKey()) renderLiveQuiet();   // one model: its engines are known now
       hydratePhotos();
     })
     .catch(() => { /* enrichment is optional */ });
@@ -1952,7 +1963,7 @@ function hydratePhotos() {
       box.outerHTML = tile ? tilePhotoHtml(v, key) : cardPhotoHtml(v, key);
       // A tile that now shows the band says in words what it lists.
       const spec = tile && card.querySelector(':scope > .tile-open > .tile-spec');
-      if (spec) spec.textContent = tileShowsBand(v) ? tileSpecText(extrasFor(v)) : '';
+      if (spec) spec.textContent = tileSpec(v);
     }
   }
   // The car screen drew its no-photo badge before the extras arrived (or
@@ -5517,6 +5528,10 @@ function getFilteredLive() {
   // (cars per notable trim, cars that might be it) feed the Trim control.
   const trimKey = liveTrimKey(), trimWord = liveTrimWord();
   const trimStats = trimKey && notableTrims ? { key: trimKey, words: new Map(), unknown: new Map() } : null;
+  // Engine (ENGINE): likewise. Each control's counts leave out only its own choice.
+  const engines = trimKey ? modelEngines(makeFilter, [...selectedModels][0]) : null;
+  const engWant = engines && liveEngineId() ? engineOf(engines, liveEngineId()) : null;
+  const engStats = engines ? { key: trimKey, opts: engines.opts, many: engines.many, n: new Map(), unknown: 0 } : null;
 
   let filtered = liveInventory.filter(v => {
     if (makeFilter && v.make !== makeFilter) return false;
@@ -5532,14 +5547,17 @@ function getFilteredLive() {
       const d = vehicleDistanceMi(v);
       if (d == null || d > radiusMi) return false;
     }
-    if (trimStats) {
-      const hits = notableTrimHitsOf(v);
+    const hits = trimStats ? notableTrimHitsOf(v) : [], eng = engines ? engines.car.get(v) : null;
+    const trimOk = !trimStats || !trimWord || hits.includes(trimWord), engOk = !engWant || engineIs(eng, engWant);
+    if (trimStats && engOk) {
       for (const w of hits) trimStats.words.set(w, (trimStats.words.get(w) || 0) + 1);
-      if (trimWord && !hits.includes(trimWord)) {
-        if (notableTrimMaybe(v, trimWord)) trimStats.unknown.set(trimWord, (trimStats.unknown.get(trimWord) || 0) + 1);
-        return false;
-      }
+      if (!trimOk && notableTrimMaybe(v, trimWord)) trimStats.unknown.set(trimWord, (trimStats.unknown.get(trimWord) || 0) + 1);
     }
+    if (engStats && trimOk) {
+      for (const o of engines.opts) if (engineIs(eng, o)) engStats.n.set(o.id, (engStats.n.get(o.id) || 0) + 1);
+      if (!engOk && engineMaybe(eng, engWant)) engStats.unknown++;
+    }
+    if (!trimOk || !engOk) return false;
     // 'manual' is the only Show option besides All cars. (The old 'valuable
     // parts' option was removed in the Oct 2026 needs-first copy rework —
     // a value-first filter was seller-framing baked into the UI; value info
@@ -5674,7 +5692,7 @@ function getFilteredLive() {
       || (tieAscEff ? x[1] - y[1] : y[1] - x[1]));
     filtered = dec.map(d => d[2]);
   }
-  if (!focusedCarKey) _trimStats = trimStats;
+  if (!focusedCarKey) { _trimStats = trimStats; _engStats = engStats; }
   return filtered;
 }
 
@@ -5683,6 +5701,7 @@ function updateLiveFilterCount() {
   if (document.getElementById('live-filter-make').value) n++;
   if (selectedModels.size) n++;
   if (liveTrimWord()) n++;
+  if (liveEngineId()) n++;
   if (document.getElementById('live-filter-year-min').value
       || document.getElementById('live-filter-year-max').value) n++;
   if (document.getElementById('live-filter-location').value) n++;
@@ -6393,7 +6412,7 @@ function carTileHtml(v, sampleKey) {
   // No list photo: the slot is a slim paint band and the facts go in words
   // under the yard (always present, empty and hidden otherwise;
   // hydratePhotos fills it when the extras arrive late).
-  const spec = tileShowsBand(v) ? tileSpecText(extrasFor(v)) : '';
+  const spec = tileSpec(v);
   return `
       <article class="car-card car-tile ${v.hasMatch ? 'match-card' : 'dim-card'}" data-eid="${escapeHtml(String(v.id))}" data-vkey="${k}">
         <div class="tile-media">
@@ -6430,6 +6449,7 @@ function renderLive() {
   carSearchSync();
   const vehicles = getFilteredLive();
   renderTrimControl();
+  renderEngineControl();
 
   // KPIs describe what the user is LOOKING AT (their zip/filters), not the
   // whole national database — that's what a parts hunter actually cares about.
@@ -6848,7 +6868,9 @@ document.getElementById('live-grid').addEventListener('click', (e) => {
  * model page yardscout.io/landed/<make>/<model> when the site has one (it
  * does exactly when data/landed/index.json lists the model: the page
  * renderLandedModelPage in backend/site-proxy/src/share.js reads the same
- * index), else a tagged #cars= link that opens this list near the reader. */
+ * index), else a tagged #cars= link that opens this list near the reader.
+ * Narrowed further (years, a trim, an engine), always the link: it carries
+ * them, and the page would show every one. */
 let _landedIndexP = null, _landedIndex;
 function landedIndexLoad() {
   if (!_landedIndexP) {
@@ -6858,11 +6880,18 @@ function landedIndexLoad() {
   }
   return _landedIndexP;
 }
-function listShareUrlFrom(idx, make, model) {
+/* more: the #cars= fields after the model ("2000-2004||2.7"), '' for none. */
+function listShareUrlFrom(idx, make, model, more) {
   const e = idx && idx.makes && idx.makes[make];
-  const hit = e && e.slug && Array.isArray(e.models) && e.models.find(m => Array.isArray(m) && m[0] === model && m[1]);
+  const hit = !more && e && e.slug && Array.isArray(e.models) && e.models.find(m => Array.isArray(m) && m[0] === model && m[1]);
   if (hit) return `https://yardscout.io/landed/${encodeURIComponent(e.slug)}/${encodeURIComponent(hit[1])}`;
-  return `https://yardscout.io/?utm_source=share&utm_medium=list#cars=${encodeURIComponent(make)}|${encodeURIComponent(model)}`;
+  return `https://yardscout.io/?utm_source=share&utm_medium=list#cars=${[make, model, ...(more ? more.split('|') : [])].map(encodeURIComponent).join('|')}`;
+}
+/* The years, trim and engine the list is narrowed to, as those fields. */
+function listShareMore() {
+  const lo = yearVal('live-filter-year-min'), hi = yearVal('live-filter-year-max'), id = liveEngineId(), o = id && engineOption(id);
+  return [lo || hi ? (lo === hi ? lo : `${lo || ''}-${hi || ''}`) : '', liveTrimWord(),
+    o ? engineWordsLabel({ l: o.l, c: o.c, f: o.d ? 'd' : id === 'ev' ? 'e' : '' }) : ''].join('|').replace(/\|+$/, '');
 }
 function listShareHtml(n) {
   const make = document.getElementById('live-filter-make').value;
@@ -6870,16 +6899,16 @@ function listShareHtml(n) {
   landedIndexLoad();   // ready before the tap, so the share sheet opens at once
   const model = [...selectedModels][0];
   const r = activeZipCoords ? effectiveRadiusMi() : null;
-  return `<div class="list-share" style="grid-column:1/-1;"><p><b>${n.toLocaleString()}</b> ${escapeHtml(`${make} ${model}`)} ${r ? `within ${r} mi` : 'listed'}</p>
-    <button type="button" class="btn btn-quiet list-share-btn" data-make="${escapeHtml(make)}" data-model="${escapeHtml(model)}" data-n="${n}">${ICON.share} Share this list</button></div>`;
+  return `<div class="list-share" style="grid-column:1/-1;"><p><b>${n.toLocaleString()}</b> ${escapeHtml(carSearchNow())} ${r ? `within ${r} mi` : 'listed'}</p>
+    <button type="button" class="btn btn-quiet list-share-btn" data-make="${escapeHtml(make)}" data-model="${escapeHtml(model)}" data-more="${escapeHtml(listShareMore())}" data-label="${escapeHtml(carSearchNow())}" data-n="${n}">${ICON.share} Share this list</button></div>`;
 }
 async function shareList(btn) {
   const make = btn.dataset.make, model = btn.dataset.model, n = +btn.dataset.n || 0;
   // Normally loaded while the list rendered; never wait long for it.
   const idx = _landedIndex !== undefined ? _landedIndex
     : await Promise.race([landedIndexLoad(), new Promise(r => setTimeout(() => r(null), 400))]);
-  const url = listShareUrlFrom(idx, make, model);
-  const text = `${n.toLocaleString()} ${make} ${model} ${n === 1 ? 'is' : 'are'} on self-service yard lots near me right now (YardScout)`;
+  const url = listShareUrlFrom(idx, make, model, btn.dataset.more);
+  const text = `${n.toLocaleString()} ${btn.dataset.label} ${n === 1 ? 'is' : 'are'} on self-service yard lots near me right now (YardScout)`;
   track('share-list');
   const touchDevice = IS_NATIVE || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   if (navigator.share && touchDevice) {
@@ -6908,7 +6937,7 @@ function feedSignature(vehicles) {
   const val = (id) => document.getElementById(id).value;
   return [val('live-filter-make'), [...selectedModels].sort().join(','), val('live-filter-year-min'), val('live-filter-year-max'),
     val('live-filter-location'), val('live-sort'), effectiveRadiusMi(), activeZipCoords ? activeZipCoords.lat + ',' + activeZipCoords.lng : '',
-    liveWeekOnly, liveNewOnly, liveSinceOnly, liveTrimWord(), isPro(), focusedCarKey || '', liveScrapedAt || '',
+    liveWeekOnly, liveNewOnly, liveSinceOnly, liveTrimWord(), liveEngineId(), isPro(), focusedCarKey || '', liveScrapedAt || '',
     vehicles.length, vehicles.length ? vehicleKey(vehicles[0]) : ''].join('|');
 }
 function feedTilesHtml(from, to) {
@@ -7185,6 +7214,172 @@ document.getElementById('live-filter-trim').addEventListener('change', (e) => {
   renderLive();
 });
 
+/* ===== ENGINE (2026-12-22) =====
+ * A reader under the owner's Reddit post: "I wish the pick/pull description
+ * said v6 or v4. I've been trying to track down a 2.7 builder engine in
+ * Colorado for a year now." Each car's engine is in its extras (from the VIN,
+ * or as the yard lists it), so a list of one model narrows to one: the Engine
+ * choice beside Trim in Filters, and "tacoma 2.7" or "4runner v6" in the
+ * search box. The list then names each car's engine. Free, as Trim is; the
+ * counts in the options are Pro. An option's id says what it means:
+ *   "2.7"  that size    "5.9d"  that size, diesel    "ev"  electric
+ *   "c6"   every 6-cylinder    "d"  every diesel (offered when the model has
+ *          two or more sizes of it beside others)
+ * A car that lists no engine is never shown as having one, and the note under
+ * the choice says how many those are. Only what is listed; nothing is worked
+ * out from the model or the year. */
+const _engTexts = new Map();
+/* "2.7L 4-cyl" -> { l: '2.7', c: 4, f: 'g' }; null when it names no engine.
+ * f: 'd' diesel, 'e' electric, '?' a yard's own words ("5.9L 6cyl"), which
+ * never say diesel, 'g' all others. */
+function engineParts(text) {
+  const t = String(text || '');
+  let p = _engTexts.get(t);
+  if (p === undefined) {
+    const l = (/^(\d{1,2}\.\d)L\b/.exec(t) || [])[1] || '', c = +(/\b(\d{1,2})-?cyl\b/i.exec(t) || [])[1] || 0;
+    p = { l: l === '0.0' ? '' : l, c, f: /diesel/i.test(t) ? 'd' : !l && /^(?:0-cyl )?electric/i.test(t) ? 'e' : /\dcyl\b/i.test(t) ? '?' : 'g' };
+    if (!p.l && !p.c && (p.f === 'g' || p.f === '?')) p = null;
+    _engTexts.set(t, p);
+  }
+  return p;
+}
+/* An option from its id: { id, l, c (cylinders, 0 not known), d (diesel; null
+ * either way), label }. cyl: the count the model's cars of that size have. */
+function engineOption(id, cyl) {
+  const m = /^(?:(\d+\.\d)(d?)|c(\d+)|(d)|ev)$/.exec(id) || [];
+  const l = m[1] || '', d = !!(m[2] || m[4]), c = +m[3] || cyl || 0;
+  return { id, l, c, d: m[3] ? null : d, label: [l && l + 'L', c && c + '-cyl', d && 'diesel', id === 'ev' && 'electric'].filter(Boolean).join(' ') };
+}
+/* The cars in range of one model, as the Model list names it; of the whole
+ * make without one. */
+let _modelCars = new Map(), _modelCarsOf = null;
+function modelCars(make, model) {
+  if (_modelCarsOf !== _scopedVehicles) { _modelCars = new Map(); _modelCarsOf = _scopedVehicles; }
+  let of = _modelCars.get(make);
+  if (!of) {
+    _modelCars.set(make, of = { all: _scopedVehicles.filter(v => v.make === make), by: new Map() });
+    for (const v of of.all) {
+      const m = canonicalModel(make, v.model), l = of.by.get(m);
+      if (l) l.push(v); else of.by.set(m, [v]);
+    }
+  }
+  return model ? of.by.get(model) || [] : of.all;
+}
+/* The engines those cars list: { opts (groups first, then by size), car: each
+ * car's own { id, l, c, d }, many: two sizes or more }. null until the extras
+ * are in. A yard's "5.9L 6cyl" takes its fuel from the model's other 5.9s with
+ * six cylinders; when they are of both kinds, or all have another count, its
+ * fuel stays unknown (d null, no id). */
+let _engTables = new Map(), _engTablesOf = null, _engTablesEx = null;
+function modelEngines(make, model) {
+  if (!vehicleExtras) return null;
+  if (_engTablesOf !== _scopedVehicles || _engTablesEx !== vehicleExtras) { _engTables = new Map(); _engTablesOf = _scopedVehicles; _engTablesEx = vehicleExtras; }
+  const key = make + '\u0000' + model;
+  if (_engTables.has(key)) return _engTables.get(key);
+  const read = [];
+  const fuels = new Set();   // "5.9d6": a 5.9 said to be a 6-cylinder diesel (0: no count said); "5.9d": of any count
+  for (const v of modelCars(make, model)) {
+    const ex = extrasFor(v), p = ex ? engineParts(ex[extraIdx.engine]) : null;
+    if (!p) continue;
+    read.push([v, p]);
+    if (p.l && p.f !== '?') fuels.add(p.l + p.f + p.c).add(p.l + p.f);
+  }
+  const car = new Map(), sizes = new Map();   // sizes: id -> cylinders -> cars
+  for (const [v, { l, c, f }] of read) {
+    let d = f === 'd' ? true : f === 'e' || (l && f === 'g') ? false : null;
+    if (l && f === '?') {
+      const has = (x) => (c ? fuels.has(l + x + c) || fuels.has(l + x + 0) : fuels.has(l + x)), dsl = has('d');
+      d = dsl !== has('g') ? dsl : fuels.has(l + 'd') || fuels.has(l + 'g') ? null : false;
+    }
+    const id = f === 'e' ? 'ev' : l && d !== null ? l + (d ? 'd' : '') : '';
+    car.set(v, { id, l, c, d });
+    if (!id) continue;
+    const n = sizes.get(id) || sizes.set(id, new Map()).get(id);
+    n.set(c, (n.get(c) || 0) + 1);
+  }
+  // A size's cylinder count, when at least 4 in 5 of the cars that give one agree.
+  const opts = [...sizes].map(([id, n]) => {
+    const said = [...n].filter(x => x[0]).sort((a, b) => b[1] - a[1]), all = said.reduce((s, x) => s + x[1], 0);
+    return engineOption(id, said.length && said[0][1] >= all * 0.8 ? said[0][0] : 0);
+  }).sort((a, b) => (parseFloat(a.l) || 99) - (parseFloat(b.l) || 99) || a.d - b.d);
+  const cyl = new Map(opts.map(o => [o.id, o.c]));
+  for (const e of car.values()) if (!e.c && e.id) e.c = cyl.get(e.id);
+  const many = opts.length > 1, diesels = opts.filter(o => o.d), counts = [...new Set(opts.map(o => o.c).filter(Boolean))].sort((a, b) => a - b);
+  const groups = (counts.length > 1 ? counts : []).map(c => opts.filter(o => o.c === c))
+    .filter(g => g.length > 1 && !(g.length === diesels.length && g.every(o => o.d))).map(g => engineOption('c' + g[0].c));
+  if (diesels.length > 1 && diesels.length < opts.length) groups.push(engineOption('d'));
+  const t = { opts: [...groups, ...opts], car, many };
+  _engTables.set(key, t);
+  return t;
+}
+function engineOf(t, id) { return t.opts.find(o => o.id === id) || engineOption(id); }
+/* Is this car's engine the one asked for? (e: its entry in the table) */
+function engineIs(e, o) {
+  if (!e) return false;
+  return o.id === 'd' ? e.d === true : o.id[0] === 'c' ? e.c === o.c : e.id === o.id;
+}
+/* ...or could it be, for all the listing says? Those are counted in the note. */
+function engineMaybe(e, o) {
+  if (!e) return true;
+  if (engineIs(e, o) || e.id === 'ev' || o.id === 'ev') return false;
+  if (e.id && o.id[0] !== 'c') return false;   // its size and fuel are known
+  return (!e.l || !o.l || e.l === o.l) && (!e.c || !o.c || e.c === o.c) && (e.d === null || o.d === null || e.d === o.d);
+}
+
+/* Cars Filters -> Engine: shown once one model is picked and its cars in
+ * range have two engines or more. The choice belongs to that make + model,
+ * as the trim does. */
+let liveEngine = { key: '', id: '' };
+let _engStats = null;     // from getFilteredLive: { key, opts, many, n: cars per option, unknown }
+function liveEngineId() {
+  const key = liveTrimKey();
+  if (liveEngine.id && liveEngine.key !== key) liveEngine = { key: '', id: '' };
+  return key ? liveEngine.id : '';
+}
+function setLiveEngine(id) {
+  liveEngine = { key: liveTrimKey(), id: id || '' };
+}
+/* The chosen engine in words ("2.7L 4-cyl"), '' when none is. */
+function liveEngineLabel() {
+  const id = liveEngineId();
+  if (!id) return '';
+  const t = modelEngines(document.getElementById('live-filter-make').value, [...selectedModels][0]);
+  return (t ? engineOf(t, id) : engineOption(id)).label;
+}
+/* The list is one model that comes with several engines: its tiles name them. */
+function engineVaries() {
+  return !!_engStats && _engStats.many && _engStats.key === liveTrimKey();
+}
+function engineOptionText(o) {
+  return (o.id === 'd' || o.id[0] === 'c' ? 'All ' : '') + (o.id === 'ev' ? 'Electric' : o.label);
+}
+function renderEngineControl() {
+  const wrap = document.getElementById('live-filter-engine-wrap');
+  const sel = document.getElementById('live-filter-engine');
+  const note = document.getElementById('live-filter-engine-note');
+  const id = liveEngineId(), st = _engStats && _engStats.key === liveTrimKey() ? _engStats : null;
+  const opts = st ? st.opts.filter(o => o.id === id || st.n.get(o.id)) : [];
+  if (id && !opts.some(o => o.id === id)) opts.push(engineOption(id));
+  wrap.hidden = !id && !(st && st.many && opts.length);
+  if (wrap.hidden) return;
+  const pro = isPro();   // counts are Pro intel, as in the Make/Model lists
+  sel.disabled = !activeZipCoords;
+  sel.innerHTML = '<option value="">Any engine</option>' + opts.map(o =>
+    `<option value="${escapeHtml(o.id)}">${escapeHtml(engineOptionText(o))}${pro ? ` (${(st && st.n.get(o.id)) || 0})` : ''}</option>`).join('');
+  sel.value = id;
+  const n = id && st ? st.unknown : 0, model = [...selectedModels][0] || '';
+  note.textContent = n ? `${engineUnlisted(model, n)} and ${n === 1 ? 'is' : 'are'} not shown.` : '';
+  note.hidden = !n;
+}
+function engineUnlisted(model, n) {
+  return `${n.toLocaleString()} ${trimPlural(model, n)} ${n === 1 ? 'does not list its' : 'do not list their'} engine`;
+}
+document.getElementById('live-filter-engine').addEventListener('change', (e) => {
+  setLiveEngine(e.target.value);
+  if (e.target.value) trackNarrow('engine');
+  renderLive();
+});
+
 /* ===== CAR SEARCH (2026-11-12) =====
  * From the r/XTerra post: "I'd like to see donor cars near me without
  * specifying a part." The Cars tab always listed every car near the zip,
@@ -7201,16 +7396,20 @@ document.getElementById('live-filter-trim').addEventListener('change', (e) => {
  * takes an optional 4th field, #cars=Subaru|Forester||XT. Both are small on
  * purpose: the badge and the Filters Trim control work without the box.
  * Years (2026-12-22): "2002 tacoma", "99-04 civic" set the Years filter too,
- * and words that name nothing are left out, said in a line (carSearchAnswer). */
+ * and words that name nothing are left out, said in a line (carSearchNames).
+ * Engines (2026-12-22): "tacoma 2.7", "4runner v6", "ram 2500 diesel" set the
+ * Engine filter too (carSearchAnswer), and a link takes a 5th field,
+ * #cars=Toyota|Tacoma|||2.7. */
 
 /* Lowercase alphanumerics: "4 Runner" = "4Runner", "f150" = "F-150". */
 function carSearchSquash(s) {
   return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-/* #cars=<make>|<model>|<years>|<trim>: model, years and trim optional;
+/* #cars=<make>|<model>|<years>|<trim>|<engine>: all but the make optional;
  * years are "2005-2015", "2005-", "-2015" or "2007" (or empty, as in
- * #cars=Subaru|Outback||XT). null when there is no make. */
+ * #cars=Subaru|Outback||XT), the engine as typed in the box ("2.7", "v6").
+ * null when there is no make. */
 function parseCarsHash(hash) {
   // Also after a place: #yard=<name>&cars=… / #near=…&cars=… (2026-11-16).
   const m = /(?:#|&)cars=([^&]*)/.exec(String(hash || ''));
@@ -7218,14 +7417,14 @@ function parseCarsHash(hash) {
   let raw = m[1];
   try { raw = decodeURIComponent(raw.replace(/\+/g, ' ')); } catch (e) { /* keep as typed */ }
   const clean = (v) => String(v || '').replace(/[\u0000-\u001f<>"]/g, '').trim().slice(0, 60);
-  const [make, model, yrs, trim] = raw.split('|').map(clean);
+  const [make, model, yrs, trim, engine] = raw.split('|').map(clean);
   if (!make) return null;
   const y = /^(\d{4})?(?:-(\d{4})?)?$/.exec(yrs || '');
   const ok = (n) => (n >= 1900 && n <= 2100 ? n : null);
   const yrMin = y ? ok(+y[1]) : null;
   const yrMax = y ? ok(/-/.test(yrs) ? +y[2] : +y[1]) : null;
   return { make, model: model || '', yrMin, yrMax: yrMin && yrMax && yrMax < yrMin ? null : yrMax,
-    ...(trim && model ? { trim: trim.slice(0, 30) } : {}) };
+    ...(trim && model ? { trim: trim.slice(0, 30) } : {}), ...(engine && model ? { engine: engine.slice(0, 30) } : {}) };
 }
 
 /* Suggestions for what was typed. entries: { make, model, n, alts } where
@@ -7330,7 +7529,91 @@ function carSearchReadings(q) {
   return soft;
 }
 
-/* What the box answers to q, from the cars in range (entries). Pure.
+/* Engines as people type them: "2.7", "2.7L", "1.8t", "5.9 cummins", "v6",
+ * "straight 6", "4 cyl", "diesel". -> { l: '2.7', c: 6, f: 'd' (diesel) or 'e'
+ * (electric), rest: the text without them, words: as typed }, or null. Pure. */
+function carSearchEngineWords(q) {
+  let text = ` ${String(q || '').replace(/[\u2010-\u2014]/g, '-')} `;
+  const out = { l: '', c: 0, f: '', words: [] };
+  const N = { three: 3, four: 4, five: 5, six: 6, eight: 8, ten: 10, twelve: 12 }, NUM = '(\\d{1,2}|' + Object.keys(N).join('|') + ')';
+  const cyl = (s) => { const n = N[String(s).toLowerCase()] || +s; return Object.values(N).includes(n) ? n : 0; };
+  for (const [re, read] of [
+    ['(\\d{1,2}\\.\\d)(?:[\\s-]?(?:l|liters?|litres?)|t|i|(td|tdi|cdi|d))?', (m) => { out.l = m[1]; if (m[2]) out.f = 'd'; return true; }],
+    ['(?:v[\\s-]?|vr-?|w-?)(\\d{1,2})', (m) => (out.c = cyl(m[1]))],
+    ['[il]-?([4-6])', (m) => (out.c = +m[1])],
+    ['h-?([46])', (m) => (out.c = +m[1])],
+    ['(?:inline|straight|flat|boxer)[\\s-]?' + NUM, (m) => (out.c = cyl(m[1]))],
+    [NUM + '[\\s-]?(?:cyl(?:inders?)?\\.?|bangers?)', (m) => (out.c = cyl(m[1]))],
+    ['(?:turbo[\\s-]?)?diesel|tdi|cdi|bluetec|cummins|duramax|power[\\s-]?stroke|eco[\\s-]?diesel', () => (out.f = 'd')],
+    ['electric|ev', () => (out.f = out.f || 'e')],
+  ]) {
+    const m = new RegExp(`\\s(?:${re})(?=\\s)`, 'i').exec(text);
+    if (!m || !read(m)) continue;
+    out.words.push(m[0].trim());
+    text = `${text.slice(0, m.index)} ${text.slice(m.index + m[0].length)}`;
+  }
+  return out.words.length ? { ...out, rest: text.replace(/\s+/g, ' ').trim() } : null;
+}
+/* "2.7L", "6-cyl", "5.9L diesel": the engine asked for, as the list writes it. */
+function engineWordsLabel(w) {
+  return [w.l && w.l + 'L', w.c && w.c + '-cyl', w.f === 'd' ? 'diesel' : w.f && 'electric'].filter(Boolean).join(' ');
+}
+/* The options of a model's table (or of the id alone, before the extras are
+ * in) that are the engine asked for: the size, else the kind or the count. */
+function enginesAsked(t, w) {
+  if (w.l && t) return t.opts.filter(o => o.l === w.l && (!w.c || !o.c || o.c === w.c) && (w.f !== 'd' || o.d));
+  return [engineOf(t || { opts: [] }, w.l ? w.l + (w.f === 'd' ? 'd' : '') : w.f === 'e' ? 'ev' : w.f || 'c' + w.c)];
+}
+
+/* What names q: models, a make, a model's trims. */
+function carSearchNamed(entries, q) {
+  return [...carSearchTrimMatch(entries, q, 4), ...carSearchMatch(entries, q, 8)].slice(0, 8);
+}
+
+/* What the box answers to q, from the cars in range (entries): the names and
+ * years in it (carSearchNames), and with an engine in the text ("tacoma 2.7")
+ * those cars with that engine. A row with eng (an option id, engLabel its
+ * words) also sets the Engine filter; "toyota 2.7" lists the make's models
+ * that come with one. Pure. Besides carSearchNames' fields:
+ *   engineOnly  just an engine so far
+ *   noEngine    { car (when one was asked for), label, unlisted }: in range,
+ *               but none with that engine; the rows are then those cars with
+ *               any engine (anyEng: true)
+ * o.engines(row, words): that model's rows with the engine and the number of
+ * its cars that list none; left out until the engines are in. */
+function carSearchAnswer(entries, q, o) {
+  const w = o.engines ? carSearchEngineWords(q) : null;
+  if (!w) return carSearchNames(entries, q, o);
+  // A name that holds the word itself (V60, Bolt EV, 9-3) is that car.
+  const flat = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '.'), sq = carSearchSquash;
+  const own = carSearchNamed(entries, q).filter(e => w.words.every(x => (/^\d/.test(x) ? flat(e.model + ' ' + (e.trim || '')).includes(flat(x)) : sq(e.model + (e.trim || '')).includes(sq(x)))));
+  const out = { rows: own, miss: null, asked: null, dropped: '', yearOnly: false };
+  const a = w.rest ? carSearchNames(entries, w.rest, o) : null;
+  if (!a || a.yearOnly) return { ...out, engineOnly: !own.length };
+  const sure = own.filter(e => e.tier === 0);
+  if (!a.rows.length || (sure.length && a.dropped)) return own.length ? out : { ...a, engine: w };
+  const withIt = (list) => {
+    const mk = list.filter(e => !e.model), all = mk.length === 1 || (mk[0] && mk[0].tier === 0) ? mk[0] : null;
+    const cars = [...(all ? entries.filter(x => x.model && x.make === all.make).map(x => ({ ...all, model: x.model, tier: all.tier + 1 })) : []),
+      ...list.filter(e => e.model && !(all && e.make === all.make))];
+    const rows = cars.flatMap(e => o.engines(e, w).rows);
+    return all ? rows.sort((x, y) => x.tier - y.tier || y.n - x.n).slice(0, 6) : rows;
+  };
+  const asked = a.rows.filter(e => !e.every);
+  const hit = withIt(asked), every = withIt(a.rows.filter(e => e.every)).slice(0, hit.length ? 1 : 4);
+  if (!hit.length && own.length) return out;
+  const seen = new Set();
+  const rows = [...sure, ...hit, ...every, ...own.filter(e => e.tier > 0)].filter(e => {
+    const k = [e.make, e.model, e.trim, e.eng, e.yrMin, e.yrMax, e.every].join('|');
+    return !seen.has(k) && seen.add(k);
+  });
+  if (hit.length) return { ...a, rows: rows.slice(0, 8), engine: w };
+  const car = carSearchClearMatch(asked), plain = (asked.length ? asked : a.rows).slice(0, 4).map(e => ({ ...e, anyEng: true, tier: e.tier + 5 }));
+  return { ...a, rows: [...rows, ...plain], engine: w,
+    noEngine: asked.length ? { car, label: engineWordsLabel(w), unlisted: car && car.model ? o.engines(car, w).unlisted : 0 } : null };
+}
+
+/* The names and the years in q.
  *   rows     what can be picked, best first. A row with yrMin/yrMax also sets
  *            the Years filter; one with every: true is that car in every year
  *   miss     the one car asked for, when it is in range but not those years
@@ -7340,8 +7623,8 @@ function carSearchReadings(q) {
  * o.count(rows, y): the cars in range of each row from those years.
  * o.far(text): the names in the whole scan (intentMatch), so a car that is
  * only elsewhere ("civic del sol") is not cut back to one that is near. */
-function carSearchAnswer(entries, q, o) {
-  const named = (text) => [...carSearchTrimMatch(entries, text, 4), ...carSearchMatch(entries, text, 8)].slice(0, 8);
+function carSearchNames(entries, q, o) {
+  const named = (text) => carSearchNamed(entries, text);
   const left = (m) => (m.rows.length ? m.dropped.split(' ').filter(Boolean).length : Infinity);
   const find = (text) => {
     const rows = named(text);
@@ -7427,17 +7710,23 @@ function carSearchIndex() {
   return _csIndex;
 }
 
-/* How many cars in range each row names from these years (one pass). */
+/* The cars in range a row names: its make, model and trim, from years y. */
+function carSearchCars(e, y) {
+  return modelCars(e.make, e.model).filter(v =>
+    (!(y.yrMin || y.yrMax) || (v.year && v.year >= (y.yrMin || 0) && v.year <= (y.yrMax || 9999)))
+    && (!e.trim || notableTrimHitsOf(v).includes(e.trim)));
+}
 function carSearchCount(rows, y) {
-  const n = rows.map(() => 0);
-  for (const v of _scopedVehicles) {
-    if (!v.year || v.year < (y.yrMin || 0) || v.year > (y.yrMax || 9999)) continue;
-    rows.forEach((e, i) => {
-      if (v.make === e.make && (!e.model || canonicalModel(v.make, v.model) === e.model)
-        && (!e.trim || notableTrimHitsOf(v).includes(e.trim))) n[i]++;
-    });
-  }
-  return n;
+  return rows.map(e => carSearchCars(e, y).length);
+}
+/* A model's row, once per engine asked for that its cars have, and how many
+ * of them list no engine. The row as it is when every one of its cars fits. */
+function carSearchEngineRows(e, w) {
+  const t = modelEngines(e.make, e.model), cars = carSearchCars(e, e), opts = enginesAsked(t, w);
+  const rows = opts.map(o => ({ ...e, eng: o.id, engLabel: o.label, n: cars.filter(v => engineIs(t.car.get(v), o)).length })).filter(r => r.n);
+  const any = w.l ? { id: '?', l: w.l, c: w.c, d: w.f === 'd' ? true : null } : opts[0];
+  return { rows: rows.length === 1 && rows[0].n === cars.length ? [{ ...e, n: cars.length }] : rows,
+    unlisted: cars.filter(v => engineMaybe(t.car.get(v), any)).length };
 }
 
 /* Set the Cars filters to a make (and model) the way Filters does: the Make
@@ -7482,16 +7771,16 @@ function carSearchDropYears() {
   return mine;
 }
 
-function carSearchLabel(make, models, trim, years) {
+function carSearchLabel(make, models, trim, years, engine) {
   if (!make) return '';
   const y = years ? years + ' ' : '';
-  if (models.length === 1) return `${y}${make} ${models[0]}${trim ? ` \u00b7 ${trim}` : ''}`;
+  if (models.length === 1) return `${y}${make} ${[models[0], trim, engine].filter(Boolean).join(' \u00b7 ')}`;
   return y + (models.length ? `${make} (${models.length} models)` : make);
 }
 /* The label of what the filters hold now. */
 function carSearchNow() {
   return carSearchLabel(document.getElementById('live-filter-make').value, [...selectedModels], liveTrimWord(),
-    yearsLabel(yearVal('live-filter-year-min'), yearVal('live-filter-year-max')));
+    yearsLabel(yearVal('live-filter-year-min'), yearVal('live-filter-year-max')), liveEngineLabel());
 }
 
 /* Grow the box with its text (field-sizing where supported). */
@@ -7539,9 +7828,16 @@ function carSearchRowHtml(e, i, pro) {
   const name = e.model ? `${y}${escapeHtml(e.make)} <strong>${escapeHtml(e.model)}</strong>` : `${y}<strong>${escapeHtml(e.make)}</strong> &middot; all models`;
   return `
       <div class="compare-suggest-item" role="option" id="cs-opt-${i}" aria-selected="false" data-i="${i}">
-        <span>${name}${e.trim ? ` &middot; <strong>${escapeHtml(e.trim)}</strong>` : ''}${e.every ? ' &middot; every year' : ''}</span>
+        <span>${name}${[e.trim, e.engLabel].map(x => (x ? ` &middot; <strong>${escapeHtml(x)}</strong>` : '')).join('')}${e.every ? ' &middot; every year' : ''}${e.anyEng ? ' &middot; any engine' : ''}</span>
         ${pro ? `<span class="csi-count">${e.n.toLocaleString()} ${e.n === 1 ? 'car' : 'cars'}</span>` : ''}
       </div>`;
+}
+/* The one car asked for is in range, but none with that engine: said above
+ * its rows, with how many of them do not list one. */
+function carSearchNoEngineHtml(x, r) {
+  const where = r ? `within ${r}&nbsp;mi` : 'in the inventory';
+  return (x.car ? `No <strong>${escapeHtml(`${intentCarLabel(x.car)}${x.car.trim ? ' ' + x.car.trim : ''} ${x.label}`)}</strong> ${where} right now.` : `None of these with ${escapeHtml(x.label)} ${where} right now.`)
+    + (x.unlisted ? ` ${escapeHtml(engineUnlisted(x.car.model, x.unlisted))}.` : '');
 }
 // _csMiss: the rows on screen are not what was asked for (Enter picks none).
 let _csResults = [], _csActive = -1, _csMiss = false;
@@ -7559,17 +7855,21 @@ function carSearchRender() {
   } else if (!liveLoaded || (_inv && !liveComplete && invViewPending())) {
     html = empty('Loading the cars near you&hellip;');
   } else {
-    const a = carSearchAnswer(carSearchIndex(), q, { count: carSearchCount, far: (t) => intentMatch(intentNationalIndex() || [], t, 1) });
+    const a = carSearchAnswer(carSearchIndex(), q, { count: carSearchCount, far: (t) => intentMatch(intentNationalIndex() || [], t, 1), engines: vehicleExtras && carSearchEngineRows });
     _csResults = a.rows;
-    _csMiss = !!a.asked && a.rows.length > 0 && a.rows.every(e => e.every);
+    _csMiss = a.rows.length > 0 && a.rows.every(e => e.every || e.anyEng);
     const r = effectiveRadiusMi();
     const pro = isPro();   // counts are Pro intel, as in the Make/Model lists
     if (a.yearOnly) html = empty('Now the make or model, e.g. &ldquo;2004 Xterra&rdquo;.');
-    else if (!a.rows.length) html = carSearchNoneHtml(q, r, a.asked);   // THE ALERT AT THE MOMENT OF INTENT
+    else if (a.engineOnly) html = empty('Now the make or model, e.g. &ldquo;Tacoma 2.7&rdquo;.');
+    else if (!a.rows.length) html = carSearchNoneHtml(q, r, a.asked, a.engine);   // THE ALERT AT THE MOMENT OF INTENT
     else {
+      // The start of a year or an engine ("tacoma 2", "2.") is not a word left out.
+      const typing = /^(?:\d{1,3}\.?|[vil]-?|c|cy|cyl)$/i.test(a.dropped) && q.endsWith(a.dropped) && !/\s$/.test(input.value);
       html = (a.miss ? intentMissHtml(a.miss, r)
+        : a.noEngine ? empty(carSearchNoEngineHtml(a.noEngine, r))
         : _csMiss ? empty(`None of these from ${escapeHtml(yearsLabel(a.asked.yrMin, a.asked.yrMax))} ${r ? `within ${r}&nbsp;mi` : 'in the inventory'} right now.`) : '')
-        + (a.dropped ? empty(`&ldquo;${escapeHtml(a.dropped)}&rdquo; is left out: this box finds cars by year, make and model. For a part, use the Parts tab.`) : '')
+        + (a.dropped && !typing ? empty(`&ldquo;${escapeHtml(a.dropped)}&rdquo; is left out: this box finds cars by year, make, model and engine. For a part, use the Parts tab.`) : '')
         + a.rows.map((e, i) => carSearchRowHtml(e, i, pro)).join('');
       if (a.dropped && !intentNationalIndex()) carSearchAgain(q);
     }
@@ -7604,10 +7904,12 @@ function carSearchPick(e) {
   if (e.yrMin || e.yrMax || e.every) setYearRange(e.yrMin, e.yrMax); else carSearchDropYears();
   if (!carSearchSetFilter(e.make, e.model)) { setYearRange(...was); _csYears = had; return; }
   _csYears = e.yrMin || e.yrMax ? carSearchYearsNow() : '';
+  // Exactly what the row says: a plain one takes an earlier trim or engine away.
   const trimRow = !!(e.trim && notableTrimsShown());
-  if (trimRow) setLiveTrim(e.trim);
+  setLiveTrim(trimRow ? e.trim : '');
+  setLiveEngine(e.eng);
   narrowRouteTaken();
-  trackNarrow(trimRow ? 'search-trim' : 'search');
+  trackNarrow(e.eng ? 'search-engine' : trimRow ? 'search-trim' : 'search');
   carSearchNote('');
   carSearchHide();
   const input = document.getElementById('car-search-input');
@@ -7644,8 +7946,8 @@ function startCarsIntent(c) {
   trackNarrow('link');
   focusedCarKey = null;
   carsIntent = c;
-  const input = document.getElementById('car-search-input');
-  input.value = carSearchLabel(c.make, c.model ? [c.model] : [], notableTrimsShown() ? c.trim : '', yearsLabel(c.yrMin, c.yrMax));
+  const input = document.getElementById('car-search-input'), eng = carSearchEngineWords(c.engine);
+  input.value = carSearchLabel(c.make, c.model ? [c.model] : [], notableTrimsShown() ? c.trim : '', yearsLabel(c.yrMin, c.yrMax), eng && engineWordsLabel(eng));
   // Keep the prefill until the filters actually change.
   _csSyncKey = carSearchNow() + '\u0001' + [...selectedModels].join('\u0000');
   document.getElementById('car-search-clear').hidden = false;
@@ -7687,6 +7989,15 @@ function applyCarsIntent() {
     const w = [...words].find(x => carSearchSquash(x) === want);
     if (w) setLiveTrim(w);
     else _csLinkNote = `No ${escapeHtml(c.trim)} trim to pick for the ${escapeHtml(hit.model)} &mdash; showing every ${escapeHtml(`${hit.make} ${hit.model}`)} near you.`;
+  }
+  const eng = hit.model ? carSearchEngineWords(c.engine) : null;
+  if (eng) {
+    // The engine the same way: none of them near leaves the model listed,
+    // with a note. Before the extras are in, the choice waits for them.
+    const car = { make: hit.make, model: hit.model, yrMin: c.yrMin, yrMax: c.yrMax, trim: liveTrimWord() };
+    const got = vehicleExtras ? carSearchEngineRows(car, eng) : { rows: [{ eng: enginesAsked(null, eng)[0].id }] };
+    if (got.rows.length) setLiveEngine(got.rows[0].eng);
+    else _csLinkNote = `${carSearchNoEngineHtml({ car, label: engineWordsLabel(eng), unlisted: got.unlisted }, effectiveRadiusMi())} Showing every ${escapeHtml(intentCarLabel(car))} near you.`;
   }
 }
 
@@ -7868,13 +8179,14 @@ function intentMissHtml(c, r) {
     </div>`;
 }
 /** The search box's answer when nothing in range matches q (asked: the years
- * read in it with the rest of the text, or null). */
-function carSearchNoneHtml(q, r, asked) {
+ * read in it with the rest of the text, or null; eng: the engine, likewise.
+ * A watch holds no engine, so the offer says it covers every one). */
+function carSearchNoneHtml(q, r, asked, eng) {
   _intentRows = [];
-  const plain = `<div class="compare-suggest-empty">No car called &ldquo;${escapeHtml(q)}&rdquo; ${r ? `within ${r}&nbsp;mi` : 'in the inventory'} right now. This box finds cars by year, make and model, e.g. &ldquo;2004 Xterra&rdquo;. Looking for a part? Use the Parts tab.</div>`;
+  const plain = `<div class="compare-suggest-empty">No car called &ldquo;${escapeHtml(q)}&rdquo; ${r ? `within ${r}&nbsp;mi` : 'in the inventory'} right now. This box finds cars by year, make, model and engine, e.g. &ldquo;2004 Xterra&rdquo;. Looking for a part? Use the Parts tab.</div>`;
   const idx = intentNationalIndex();
   if (!idx) { carSearchAgain(q); return plain; }
-  const m = intentMatch(idx, asked ? asked.rest : q);
+  const m = intentMatch(idx, asked ? asked.rest : eng ? eng.rest : q);
   // A car that IS in range is never offered as "none here" (text cut back to
   // "forester" from "forester xt" when Foresters are near but no XT).
   const local = carSearchIndex();
@@ -7887,7 +8199,8 @@ function carSearchNoneHtml(q, r, asked) {
   const head = one
     ? `No <strong>${escapeHtml(intentCarLabel(one))}</strong> ${r ? `within ${r}&nbsp;mi` : 'near you'} right now.`
     : `None of these ${r ? `within ${r}&nbsp;mi` : 'near you'} right now.`;
-  const dropped = m.dropped ? ` <span class="intent-dropped">(&ldquo;${escapeHtml(m.dropped)}&rdquo; is not a model name: the watch covers every one.)</span>` : '';
+  const dropped = m.dropped ? ` <span class="intent-dropped">(&ldquo;${escapeHtml(m.dropped)}&rdquo; is not a model name: the watch covers every one.)</span>`
+    : eng ? ' <span class="intent-dropped">(The watch covers every engine.)</span>' : '';
   const rows = _intentRows.map((c, i) => `<div class="intent-row">${intentCarHtml(c)}${intentButtonHtml(c, i)}</div>`).join('');
   intentCount('search-none', 'shown');
   return `<div class="intent-ask cs-intent" role="group" aria-label="Watch for a car not near you">
@@ -13909,6 +14222,12 @@ function stripForecastMount() {
     lat: activeZipCoords ? activeZipCoords.lat : null, lng: activeZipCoords ? activeZipCoords.lng : null,
     radiusMi: r || null, where: 'cars' });
 }
+/* The list is narrower than its watch: a watch made here holds the model and
+ * the years, so with a trim or an engine picked the strip says it covers more. */
+function stripWiderNote() {
+  const t = liveTrimWord(), e = liveEngineLabel();
+  return t || e ? ` It covers every ${[t && 'trim', e && 'engine'].filter(Boolean).join(' and ')}, not just the ${escapeHtml([t, e].filter(Boolean).join(' '))}.` : '';
+}
 function watchStripBodyHtml(nCars) {
   if (focusedCarKey) return '';
   const sc = liveWatchScope();
@@ -13921,7 +14240,7 @@ function watchStripBodyHtml(nCars) {
     const faNote = fa && fa.label === falertLabel({ make: sc.make, model: sc.models[0], yrMin: sc.yrMin, yrMax: sc.yrMax })
       ? (fa.state === 'on' ? ' Its free email alert is on.' : ' Check your inbox to turn on its email alert.') : '';
     return `<div class="watch-strip watching" style="grid-column:1/-1;">${ICON.check}
-      <span>Watching <strong>${escapeHtml(sc.label)}</strong> &mdash; ${IS_NATIVE ? 'we&rsquo;ll tell you when another lands' : 'new ones light up in Alerts'}.${faNote}</span>
+      <span>Watching <strong>${escapeHtml(sc.label)}</strong> &mdash; ${IS_NATIVE ? 'we&rsquo;ll tell you when another lands' : 'new ones light up in Alerts'}.${stripWiderNote()}${faNote}</span>
       <button type="button" class="linklike" onclick="jhOpenAlertsTab()">Manage</button></div>`;
   }
   const r = activeZipCoords ? effectiveRadiusMi() : null;
@@ -13929,7 +14248,7 @@ function watchStripBodyHtml(nCars) {
   if (mail) return mail;
   const where = r ? ` within ${r}\u00a0mi` : (isPro() ? ' anywhere' : ' near you');
   return `<div class="watch-strip" style="grid-column:1/-1;">${ICON.bell}
-    <span>${nCars ? 'Want the next one?' : 'None here right now.'} Get pinged when ${nCars ? 'another' : 'one'} <strong>${escapeHtml(sc.label)}</strong> lands${where}.${isPro() ? '' : ` <span class="watch-strip-note">${freeDeliveryNote()}</span>`}</span>
+    <span>${nCars ? 'Want the next one?' : 'None here right now.'} Get pinged when ${nCars ? 'another' : 'one'} <strong>${escapeHtml(sc.label)}</strong> lands${where}.${stripWiderNote()}${isPro() ? '' : ` <span class="watch-strip-note">${freeDeliveryNote()}</span>`}</span>
     <button type="button" class="btn btn-primary btn-sm" onclick="jhWatchSearch()">Watch</button>${proBoxHtml(PRO_PUSH_LINE, 'watch-toast', '', 'strip-pro')}</div>`;
 }
 
@@ -14059,7 +14378,7 @@ function stripMailHtml(sc, nCars, r) {
     const justFa = '<button type="button" class="linklike strip-just-watch" onclick="falertToastDismiss(); jhWatchSearch()">or just watch it here</button>';
     return `<div class="watch-strip strip-mail strip-falert" style="grid-column:1/-1;">${ICON.bell}
     <div class="mail-ask strip-ask">
-      <span class="mail-line">${nCars ? 'Want the next one?' : 'None here right now.'} Free email alert for <strong>${escapeHtml(falertLabel(car))}</strong>: we email you when ${nCars ? 'another' : 'one'} is set out within ${falertRadiusMi(car)}&nbsp;mi${ofWhere}, usually the same day. One car, one address, no account.</span>
+      <span class="mail-line">${nCars ? 'Want the next one?' : 'None here right now.'} Free email alert for <strong>${escapeHtml(falertLabel(car))}</strong>: we email you when ${nCars ? 'another' : 'one'} is set out within ${falertRadiusMi(car)}&nbsp;mi${ofWhere}, usually the same day. One car, one address, no account.${stripWiderNote()}</span>
       ${falertForecastSlotHtml(askZip ? null : falertForecastCtx(car, ownCenter()))}
       <form class="watch-zip-row mail-form strip-form" novalidate>
         ${zipField}<input type="email" class="watch-zip-input mail-email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"
@@ -14074,14 +14393,14 @@ function stripMailHtml(sc, nCars, r) {
   if (kind === 'recap-add') {
     return `<div class="watch-strip strip-mail" style="grid-column:1/-1;">${ICON.bell}
       <div class="mail-ask strip-ask">
-        <span class="mail-line">Add ${what} to your free Monday email?</span>
+        <span class="mail-line">Add ${what} to your free Monday email?${stripWiderNote()}</span>
         <div class="strip-row">${zipField}<button type="button" class="btn btn-primary btn-sm" data-act="recap-add">Add</button>${just}</div>
         <span class="watch-zip-msg mail-msg" role="status"></span>
       </div>${proBoxHtml(PRO_PUSH_LINE, 'watch-toast', '', 'strip-pro')}</div>`;
   }
   return `<div class="watch-strip strip-mail" style="grid-column:1/-1;">${ICON.bell}
     <div class="mail-ask strip-ask">
-      <span class="mail-line">${nCars ? 'Want the next one?' : 'None here right now.'} Get a free Monday email with every ${what} set out within ${escapeHtml(String(r))}&nbsp;mi${ofWhere}.</span>
+      <span class="mail-line">${nCars ? 'Want the next one?' : 'None here right now.'} Get a free Monday email with every ${what} set out within ${escapeHtml(String(r))}&nbsp;mi${ofWhere}.${stripWiderNote()}</span>
       <form class="watch-zip-row mail-form strip-form" novalidate>
         ${zipField}<input type="email" class="watch-zip-input mail-email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"
           placeholder="Email" aria-label="Email address for the Monday email" maxlength="254" value="${escapeHtml(st ? st.email : '')}">

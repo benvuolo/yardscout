@@ -61,6 +61,8 @@
  * client's events bump a 'funnel-v5' marker per (day, platform), so the
  * scorecard can say which numbers predate it. Event names are not
  * allow-listed here (EVENT_RE only); the scorecard decides what it reads.
+ * Engines (2026-12-22, no version step): narrow/search-engine and
+ * narrow/engine, counted like the other kinds.
  *
  * Free emailed alert (2026-11-17, web only, free_email_alert.js; no version
  * step): 'free-alert-shown' (the ask came into view, once per visit) and
