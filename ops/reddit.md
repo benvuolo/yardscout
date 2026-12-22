@@ -115,3 +115,20 @@ chat (bold state names, real bullets, links as links), exactly as the
 playbook's step 3 says. A code block does not: its symbols paste as typed.
 So: always give the post as normal rendered chat text between two rules,
 never in a code block; the plain-text version is only a fallback.
+
+## 2026-12-22 r/1stGenTacomas (1st gen Tacoma post, 14 days)
+
+- First reply, u/blue_arrow69: "I wish the pick/pull description said v6 or
+  v4", looking for a 2.7 in Colorado for a year. Draft given to the owner.
+- `tools/landed_post.py` now names the engine on every line ("2.7L 4-cyl"),
+  for cars with a full VIN. The owner got the same post again with engines, to
+  replace the text of the posted one.
+- What the lists say (every day since 10-15, six Colorado yards): 20 different
+  1st gen Tacomas, 96-00 4Runners and T100s, one with a 2.7 (a 1996 4Runner at
+  Pull-A-Part Denver, gone by 10-25). Nearest on 12-22: Ogden and Salt Lake City.
+- VIN tip used in the draft, checked on our lists: on 1996 and newer Tacomas,
+  T100s and 3rd gen 4Runners the 5th character is the engine (L 2.4, M 2.7,
+  N 3.4); it fits all 121 Tacomas, and none of the six 1995 ones.
+- **Feature request: search and alerts by engine.** We know the engine on 82%
+  of cars, and 57% of cars are models with two or more common engine sizes.
+  The Cars filters and the watches have drive and trim, not engine.
