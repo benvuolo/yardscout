@@ -1074,7 +1074,7 @@ function _pricingRefreshViews() {
     // Otherwise re-render in place: same scroll, same cards left open.
     const sort = document.getElementById('live-sort').value;
     const y = window.scrollY;
-    if (!(y >= 400 && isPro() && (sort === 'smart-profit' || sort === 'fastest-sell'))) {
+    if (!stripBusy() && !(y >= 400 && isPro() && (sort === 'smart-profit' || sort === 'fastest-sell'))) {
       const open = [...document.querySelectorAll('#live-grid .car-card[data-eid] details[open]')]
         .map(d => d.closest('.car-card').dataset.eid);
       renderLive();
@@ -1088,6 +1088,19 @@ function _pricingRefreshViews() {
   if (carDetailKey) renderCarDetail();
   if (active('tab-yards')) renderYards();
   if (compareSuggest.style.display !== 'none') renderCompareSuggest();
+}
+/* Data that comes in on its own (prices, yard dates, a newer scan) never
+ * redraws the list over a watch strip in use: someone typing in it, waiting
+ * for its answer, or just told to check their inbox (2026-12-22: the price
+ * lists came in a second after a sign-up and took that sentence away). Their
+ * next tap draws the list with everything in. */
+function stripBusy() {
+  const el = document.querySelector('#live-grid .strip-mail');
+  return !!el && (el.dataset.recapDone === '1' || !!el._stripEntries || el.contains(document.activeElement)
+    || [...el.querySelectorAll('input')].some(i => i.value !== i.defaultValue));
+}
+function renderLiveQuiet() {
+  if (liveLoaded && !stripBusy()) renderLive();
 }
 
 /* Expand a fetched inventory payload into app state + render. `quiet` is the
@@ -1138,7 +1151,7 @@ function afterInventoryChange({ quiet = false } = {}) {
     }
     if (document.getElementById('tab-yards').classList.contains('active')) renderYards();
   } else if (window.scrollY < 400 && !document.querySelector('#live-grid details[open]')) {
-    renderLive();
+    renderLiveQuiet();
   }
   // An alert's car waiting for the list (ALERT ARRIVAL): redraw the Alerts
   // tab as its region lands, until the car is there.
@@ -1713,7 +1726,7 @@ fetch(DATA_BASE + 'data/yard_health.json')
     if (!d || !d.yards) return;
     yardHealth = d.yards;
     updateCoverageCounts();
-    if (liveLoaded) renderLive();
+    renderLiveQuiet();
     if (document.getElementById('tab-yards').classList.contains('active')) renderYards();
   })
   .catch(() => { /* freshness labels are optional */ });
@@ -1799,7 +1812,7 @@ let modelLifespan = null;
 const LIFESPAN_FAST_RATIO = 0.7;
 fetch(DATA_BASE + 'data/model_lifespan.json')
   .then(r => (r.ok ? r.json() : null))
-  .then(d => { if (d && d.yards) { modelLifespan = d; if (liveLoaded) renderLive(); } })
+  .then(d => { if (d && d.yards) { modelLifespan = d; renderLiveQuiet(); } })
   .catch(() => { /* optional */ });
 function lifespanFor(v) {
   const ml = modelLifespan;
@@ -1838,7 +1851,7 @@ fetch(DATA_BASE + 'data/sale_events.json')
     if (!d || !d.events || !d.events.length) return;
     saleEvents = d.events;
     if (liveLoaded) {
-      renderLive();
+      renderLiveQuiet();
       if (document.getElementById('tab-yards').classList.contains('active')) renderYards();
     }
   })

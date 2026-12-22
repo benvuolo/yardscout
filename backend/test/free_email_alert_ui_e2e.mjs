@@ -595,6 +595,17 @@ try {
     await v.page.evaluate(() => { renderLive(); renderLive(); });
     await v.page.evaluate(() => document.querySelector('#live-grid .watch-strip').scrollIntoView({ block: 'center' }));
     check('strip: ...and not again on a re-render', count(await v.events(), 'free-alert-shown') === 1);
+    // Data that comes in on its own meanwhile (price lists, a scan's last
+    // regions, yard dates) does not redraw the strip under someone using it.
+    const landed = () => v.page.evaluate(() => { _pricingRefreshViews(); afterInventoryChange({ quiet: true }); renderLiveQuiet(); });
+    await v.page.evaluate(() => window.scrollTo(0, 0));
+    await v.page.focus('#live-grid .strip-falert .mail-email');
+    await v.page.keyboard.type('half-typed');
+    await landed();
+    check('strip: data coming in leaves the field, what is typed in it and the cursor alone', await v.page.evaluate(() => {
+      const i = document.querySelector('#live-grid .strip-falert .mail-email');
+      return !!i && i.value === 'half-typed' && document.activeElement === i;
+    }));
     await v.page.fill('#live-grid .strip-falert .mail-email', ' Visitor@Example.com ');
     await v.page.click('#live-grid .strip-falert .mail-form .btn');
     await v.page.waitForFunction(() => /Check your inbox/.test((document.querySelector('#live-grid .strip-falert') || {}).innerText || ''), null, { timeout: 8000 }).catch(() => {});
@@ -604,8 +615,9 @@ try {
       wl.length === 2 && JSON.stringify(wl[0]) === JSON.stringify(JSON.parse(ONE)[0]) && `${wl[1].make} ${wl[1].model}` === label && wl[1].radiusMi === 100, JSON.stringify(wl));
     check('strip: one request, a copy of the NEW watch (50 mi, rounded centre, no addedAt)', v.sent.length === 1 && req.body.email === EMAIL
       && JSON.stringify(req.body.watch) === JSON.stringify({ make: pick.make, model: pick.model, yearMin: null, yearMax: null, lat: 33.45, lng: -112.07, radiusMi: 50 }) && !/addedAt/.test(JSON.stringify(req.body)), JSON.stringify(v.sent));
+    await landed();
     s = await strip();
-    check('strip: "check your inbox" for the alert, and the car is watched', /Check your inbox\. Tap the link we sent to v•••@example\.com to turn on your email alert for/.test(s.text) && s.text.includes(`Watching ${label}`), s.text);
+    check('strip: "check your inbox" for the alert, and the car is watched (still there when data comes in)', /Check your inbox\. Tap the link we sent to v•••@example\.com to turn on your email alert for/.test(s.text) && s.text.includes(`Watching ${label}`), s.text);
     const st = await v.state();
     check('strip: the alert is pending in its own key, for the new watch', st && st.state === 'pending' && st.key === wl[1].addedAt && st.label === label && st.r === 50, JSON.stringify(st));
     ev = await v.events();
