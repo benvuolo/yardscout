@@ -5,17 +5,19 @@
   look   robots.txt, then the yard-inventory page and the script file that page
          loads for itself: prints the code around each data call, so the reader
          can be rewritten for the 2026-12-22 redesign. 3 requests, 2 s apart.
-         Stops after robots.txt when that closes one of the paths to everyone,
-         or turns away AI agents by name (the owner decides then). It does stop
-         there today: robots.txt read 2026-12-22 (run 51116776104) allows every
-         crawler but turns away ClaudeBot, Claude-Web, anthropic-ai and others,
-         and a Claude session starting this is such an agent.
+         Stops after robots.txt when that closes one of the paths to everyone.
+         It also stops when robots.txt turns away AI agents by name, as pyp.com
+         does (read 2026-12-22, run 51116776104: every crawler allowed, but
+         ClaudeBot, Claude-Web, anthropic-ai and others turned away), unless the
+         owner said a session may look: "owner-ok". Owner, 2026-12-22: "Take a
+         look, I got permission from employees a while back" - the inventory
+         page, its script and one yard's list, for this site only.
   full   the live reader on its own, with a per-yard table.
 
 Same headers as the scan. No retry; any refusal ends it (CLAUDE.md rule 2).
 Commits nothing.
 
-    python3 scraper/_probe_pyp.py look
+    python3 scraper/_probe_pyp.py look owner-ok
 """
 from __future__ import annotations
 
@@ -52,16 +54,14 @@ def get(path: str):
     return r
 
 
-def robots_says_no(text: str) -> list[str]:
-    """Reasons to stop (pure): a path closed to everyone, or an AI agent that
-    is turned away by name."""
+def robots_says_no(text: str) -> tuple[list[str], list[str]]:
+    """(paths closed to every crawler, AI agents turned away by name) (pure)."""
     rp = RobotFileParser()
     rp.parse(text.splitlines())
-    why = [f"{p} is closed to every crawler" for p in PATHS if not rp.can_fetch("*", js.PYP_BASE + p)]
-    for name in re.findall(r"(?im)^\s*user-agent:\s*(\S+)", text):
-        if AI_AGENT.search(name) and not rp.can_fetch(name, js.PYP_BASE + "/yard-inventory/"):
-            why.append(f"turns away {name}")
-    return why
+    closed = [p for p in PATHS if not rp.can_fetch("*", js.PYP_BASE + p)]
+    ai = [n for n in re.findall(r"(?im)^\s*user-agent:\s*(\S+)", text)
+          if AI_AGENT.search(n) and not rp.can_fetch(n, js.PYP_BASE + "/yard-inventory/")]
+    return closed, ai
 
 
 def windows(code: str, before: int = 200, after: int = 500, cap: int = 24000) -> list[str]:
@@ -84,15 +84,15 @@ def windows(code: str, before: int = 200, after: int = 500, cap: int = 24000) ->
     return out
 
 
-def look() -> int:
+def look(owner_ok: bool = False) -> int:
     r = get("/robots.txt")
     if r is None or r.status_code not in (200, 404):
         return 1
     if r.status_code == 200:
-        print("----- robots.txt\n" + r.text[:4000] + "\n-----")
-        why = robots_says_no(r.text)
-        if why:
-            print("STOP, robots.txt: " + "; ".join(why))
+        closed, ai = robots_says_no(r.text)
+        print(f"robots.txt: closed to every crawler {closed}; AI agents turned away {ai}")
+        if closed or (ai and not owner_ok):
+            print("STOP, robots.txt")
             return 0
     print("robots.txt leaves these open: " + ", ".join(PATHS))
     time.sleep(DELAY)
@@ -136,4 +136,4 @@ def full() -> int:
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "look"
-    sys.exit({"look": look, "full": full}[mode]())
+    sys.exit(full() if mode == "full" else look("owner-ok" in sys.argv[2:]))

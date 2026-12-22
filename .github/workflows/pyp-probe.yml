@@ -12,6 +12,10 @@ on:
         type: choice
         options: [look, full]
         default: look
+      owner_ok:
+        description: "look: the owner said a session may look although robots.txt turns AI agents away (2026-12-22, this site only)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,4 +37,5 @@ jobs:
       - name: Probe pyp.com
         env:
           MODE: ${{ github.event.inputs.mode || 'look' }}
-        run: python scraper/_probe_pyp.py "$MODE"
+          OWNER_OK: ${{ github.event.inputs.owner_ok == 'true' && 'owner-ok' || '' }}
+        run: python scraper/_probe_pyp.py "$MODE" $OWNER_OK
