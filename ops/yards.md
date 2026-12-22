@@ -1679,8 +1679,9 @@ a refusal aimed at us, and the LKQ draft (section M) is on hold.
 - Tests: test_pyp_stores_fallback "all passed"; scraper suite 60 run, 0 failed.
 - NOT verified yet: that the new page parses, or that the inventory call still
   answers. The next scan's "[Pick Your Part]" lines will say.
-- Open: customer links still use the old /inventory/ address (pypStoreUrl in
-  docs/app.js and backend/site-proxy/src/share.js, YARD_INVENTORY_PAGES in
-  app.js, gen_yard_site_links.py). They need the new per-yard address from the
-  owner. The apps bundle app.js, so they get it with 1.13.8.
+- Customer links (13:07 UTC): the per-yard pages (/inventory/<town>-<code>/,
+  pypStoreUrl) still open; the owner checked Sun Valley only, the other 59
+  yards were not checked. Those links are unchanged. The general chain link
+  was the dead page and now goes to /yard-inventory/ (gen_yard_site_links.py,
+  sw jh-v244). The apps bundle app.js, so they get it with 1.13.8.
 - Open: sale_events.py finds no _locationList on the /deals/ page either.

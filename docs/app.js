@@ -7719,7 +7719,7 @@ const YARD_INVENTORY_PAGES = [
   [/^utah pic-a-part - orem/i, 'https://utpap.com/orem-inventory/'],
   [/^budget u-pull-it - bartow/i, 'http://budgetupullit.s3softwaresolutions.com/inventory.aspx'],
   [/^pick[\s-]*n[\s-]*pull/i, 'https://www.picknpull.com/check-inventory'],
-  [/^pick your part/i, 'https://www.pyp.com/inventory/'],
+  [/^pick your part/i, 'https://www.pyp.com/yard-inventory/'],
   [/^pull[\s-]*a[\s-]*part/i, 'https://www.pullapart.com/used-auto-parts/search-car-inventory/'],
   [/^tear[\s-]*a[\s-]*part/i, 'https://tearapart.com/inventory/'],
   [/wrench[\s-]*a[\s-]*part/i, 'https://wrenchapart.com/vehicle-search.html'],

@@ -61,7 +61,10 @@ ENTRIES: list[tuple[str, str | None, str | None, str]] = [
     (r"^pick[\s-]*n[\s-]*pull", None,
      "https://www.picknpull.com/check-inventory", "Pick-n-Pull"),
     (r"^pick your part", None,
-     "https://www.pyp.com/inventory/", "LKQ Pick Your Part (pyp.com)"),
+     "https://www.pyp.com/yard-inventory/",
+     "LKQ Pick Your Part (pyp.com; was /inventory/ until 2026-12-22, which now "
+     "says not found. The per-yard pages /inventory/<town>-<code>/ still open: "
+     "owner checked Sun Valley the same day)"),
     (r"^pull[\s-]*a[\s-]*part", None,
      "https://www.pullapart.com/used-auto-parts/search-car-inventory/",
      "Pull-A-Part (their ?Locations=&MakeID= deep-link params exist in app.js "
