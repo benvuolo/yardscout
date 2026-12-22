@@ -17494,6 +17494,14 @@ PYP_STORE_NAMES = {
     "1586": "East St. Louis", "1205": "Erdman", "1207": "Hawkins Point", "1262": "Help Yourself",
     "1235": "Houston Northville", "1239": "Houston SW", "1236": "Houston Wallisville",
 }
+# The new list puts these four 2 to 10 km from their own street address
+# (Census address finder, 2026-12-22); the pins we had are within 200 m of it.
+PYP_STORE_PINS = {
+    "1348": (42.759964, -85.663324),    # Grand Rapids: 4676 Division, Wayland MI
+    "1163": (32.084302, -81.162615),    # Savannah: 1321 US 80 W
+    "1582": (41.63206, -87.673087),     # Blue Island: 2247 W 141st St
+    "1282": (33.916785, -118.039428),   # Santa Fe Springs: 13780 Imperial Hwy
+}
 
 
 class PypStoreListError(RuntimeError):
@@ -17509,7 +17517,7 @@ def _parse_pyp_locations(rows) -> list[dict]:
         code, slug = str(x.get("gyant_iid") or "").strip(), str(x.get("slug") or "").strip()
         city = PYP_STORE_NAMES.get(code) or str(x.get("public_name") or "").strip()
         try:
-            lat, lng = float(x.get("latitude")), float(x.get("longitude"))
+            lat, lng = PYP_STORE_PINS.get(code) or (float(x.get("latitude")), float(x.get("longitude")))
         except (TypeError, ValueError):
             continue
         if not code.isdigit() or not slug or not city or code in seen:

@@ -155,6 +155,10 @@ check("yard list: Wilmington keeps our name Help Yourself, Sun Valley its own",
       [(x["code"], x["name"], x["city"]) for x in stores]
       == [("1262", "Pick Your Part - Help Yourself", "Help Yourself"), ("1263", "Pick Your Part - Sun Valley", "Sun Valley")], stores)
 check("...eleven names are kept", len(js.PYP_STORE_NAMES) == 11)
+st = js._parse_pyp_locations([{"gyant_iid": "1348", "public_name": "Grand Rapids", "slug": "4676-division-ave-s",
+                               "state": "MI", "latitude": 42.673921, "longitude": -85.644744}])[0]
+check("...Grand Rapids keeps the pin at its street address, not theirs in the middle of Wayland",
+      (st["lat"], st["lng"]) == (42.759964, -85.663324), st)
 
 # --- first scan: every page; an address with spaces works ------------------------
 s = fresh_site()
