@@ -12,6 +12,10 @@
          owner said a session may look: "owner-ok". Owner, 2026-12-22: "Take a
          look, I got permission from employees a while back" - the inventory
          page, its script and one yard's list, for this site only.
+  yard   robots.txt (same rule), the yard list the inventory page loads, one
+         yard's page and the scripts that page adds: prints the fields of the
+         list and the code around the calls that bring the cars. At most 6
+         requests, 2 s apart.
   full   the live reader on its own, with a per-yard table.
 
 Same headers as the scan. No retry; any refusal ends it (CLAUDE.md rule 2).
@@ -22,6 +26,7 @@ Commits nothing.
 from __future__ import annotations
 
 import collections
+import json
 import re
 import sys
 import time
@@ -84,28 +89,62 @@ def windows(code: str, before: int = 200, after: int = 500, cap: int = 24000) ->
     return out
 
 
-def look(owner_ok: bool = False) -> int:
+def shape(x, pad: str = "  ", depth: int = 0) -> list[str]:
+    """Field names, types and one short sample value each (pure)."""
+    if isinstance(x, dict):
+        out = []
+        for k, v in x.items():
+            if isinstance(v, (dict, list)) and depth < 3:
+                out.append(f"{pad}{k}: {type(v).__name__} {len(v)}")
+                out += shape(v, pad + "  ", depth + 1)
+            else:
+                out.append(f"{pad}{k}: {type(v).__name__} {json.dumps(v)[:90]}")
+        return out
+    if isinstance(x, list):
+        return [f"{pad}[0 of {len(x)}]"] + shape(x[0], pad + "  ", depth + 1) if x else []
+    return [f"{pad}{type(x).__name__} {json.dumps(x)[:90]}"]
+
+
+def open_to_us(owner_ok: bool) -> bool:
+    """robots.txt first, for every look."""
     r = get("/robots.txt")
     if r is None or r.status_code not in (200, 404):
-        return 1
+        return False
     if r.status_code == 200:
         closed, ai = robots_says_no(r.text)
         print(f"robots.txt: closed to every crawler {closed}; AI agents turned away {ai}")
         if closed or (ai and not owner_ok):
             print("STOP, robots.txt")
-            return 0
-    print("robots.txt leaves these open: " + ", ".join(PATHS))
+            return False
     time.sleep(DELAY)
+    return True
+
+
+def scripts_of(page: str) -> list[str]:
+    return list(dict.fromkeys(re.findall(r"""<script[^>]+src=["']([^"']+)["']""", page)))
+
+
+def describe(page: str) -> None:
+    body = re.sub(r"\s+", " ", re.sub(r"(?s)<svg.*?</svg>", "", page))
+    title = re.search(r"<title>(.*?)</title>", body)
+    print("title: " + (title.group(1) if title else "-"))
+    for m in re.finditer(r"<script(?![^>]+src=)[^>]*>(.*?)</script>", body):
+        if "googletagmanager" not in m.group(1):
+            print("page script: " + m.group(1)[:1500])
+    for m in re.finditer(r"<(?:div|main|section)[^>]*\b(?:data-|id=\"[^\"]*(?:app|vue|root))[^>]*>", body):
+        print("page mount: " + m.group(0)[:1500])
+    print("scripts: " + ", ".join(scripts_of(page)))
+
+
+def look(owner_ok: bool = False) -> int:
+    if not open_to_us(owner_ok):
+        return 0
     r = get("/yard-inventory/")
     if r is None or r.status_code != 200 or "Pick Your Part" not in r.text:
         return 1
     page = r.text
-    body = re.sub(r"\s+", " ", re.sub(r"(?s)<svg.*?</svg>", "", page))
-    for m in re.finditer(r"<script(?![^>]+src=)[^>]*>(.*?)</script>", body):
-        print("page script: " + m.group(1)[:1500])
-    for m in re.finditer(r"<(?:div|main|section)[^>]*\b(?:data-|id=\"[^\"]*(?:app|vue|root))[^>]*>", body):
-        print("page mount: " + m.group(0)[:1500])
-    own = [u for u in re.findall(r"""<script[^>]+src=["']([^"']+)["']""", page) if "yard-inventory" in u]
+    describe(page)
+    own = [u for u in scripts_of(page) if "yard-inventory" in u]
     if not own:
         print("no yard-inventory script on the page")
         return 1
@@ -115,6 +154,39 @@ def look(owner_ok: bool = False) -> int:
         return 1
     for w in windows(r.text):
         print(w)
+    return 0
+
+
+# Files every page of theirs loads (seen on /yard-inventory/ 2026-12-22).
+SHARED = re.compile(r"/build/(?:lib-|navbar|app\.|5954|9139|7698|9374|yard-inventory\.)")
+
+
+def yard(owner_ok: bool = False) -> int:
+    if not open_to_us(owner_ok):
+        return 0
+    r = get("/api/locations?only_in_use=1")
+    if r is None or r.status_code != 200:
+        return 1
+    try:
+        print("\n".join(shape(r.json())))
+    except ValueError:
+        print("not JSON: " + r.text[:300])
+        return 1
+    time.sleep(DELAY)
+    r = get("/inventory/sun-valley-1263/")
+    if r is None:
+        return 1
+    print("chain: " + js._pyp_redirect_chain(r))
+    if r.status_code != 200 or "Pick Your Part" not in r.text:
+        return 1
+    describe(r.text)
+    for u in [u for u in scripts_of(r.text) if "/build/" in u and not SHARED.search(u)][:3]:
+        time.sleep(DELAY)
+        c = get(u)
+        if c is None or c.status_code != 200:
+            return 1
+        for w in windows(c.text):
+            print(w)
     return 0
 
 
@@ -136,4 +208,5 @@ def full() -> int:
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "look"
-    sys.exit(full() if mode == "full" else look("owner-ok" in sys.argv[2:]))
+    ok = "owner-ok" in sys.argv[2:]
+    sys.exit({"look": lambda: look(ok), "yard": lambda: yard(ok), "full": full}[mode]())
