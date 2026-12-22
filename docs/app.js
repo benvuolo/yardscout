@@ -1305,7 +1305,11 @@ const DATA_CACHE = 'jh-data-v1';
  * host; anything else is ignored and the photo behaves as it did before. A
  * resized photo that fails to load gives way to the yard's own file where
  * that may show in lists (onCards), else to the drawing. `card` and `large`
- * are always the yard's own URLs (the removal request names `large`). */
+ * are always the yard's own URLs (the removal request names `large`).
+ *
+ * A pattern may also publish `more` (further photos of the same car) and a
+ * source `blank` (the picture its server sends for a photo it does not
+ * have): see MORE PHOTOS OF ONE CAR, by the photo viewer. */
 const PHOTO_RESIZE_HOSTS = ['wsrv.nl'];
 function resizedPhotoUrl(u, thumbHost, srcHost) {
   if (!u || !thumbHost || !srcHost) return '';
@@ -1317,7 +1321,7 @@ function resizedPhotoUrl(u, thumbHost, srcHost) {
   } catch (e) { return ''; }
 }
 let publishedPhotoSources = null;
-let _photoRules = [];   // compiled [{key, label, host, rx, card, large, thumbHost, thumb, thumbLarge}]
+let _photoRules = [];   // compiled [{key, label, host, rx, card, large, thumbHost, thumb, thumbLarge, shot, more, blank}]
 function setPublishedPhotoSources(ps) {
   // Each manifest / extras file replaces the last: data without photoSources
   // (older data, or a full takedown) clears every rule, so a switch-off never
@@ -1341,7 +1345,10 @@ function setPublishedPhotoSources(ps) {
       rules.push({ key, label: src.label, host: src.host.toLowerCase(), rx, card: pat.card, large: pat.large,
         onCards: src.onCards !== false && !heavy, heavy, approxKB: heavy && Number.isFinite(kb) && kb > 0 ? Math.round(kb) : null,
         thumbHost, thumb: thumbHost && typeof pat.thumb === 'string' ? pat.thumb : '',
-        thumbLarge: thumbHost && typeof pat.thumbLarge === 'string' ? pat.thumbLarge : '' });
+        thumbLarge: thumbHost && typeof pat.thumbLarge === 'string' ? pat.thumbLarge : '',
+        shot: typeof pat.label === 'string' ? pat.label : '',
+        more: Array.isArray(pat.more) ? pat.more.filter(p => p && ['label', 'card', 'large'].every(k => typeof p[k] === 'string')) : [],
+        blank: Array.isArray(src.blank) && src.blank.length === 2 && src.blank.every(n => Number.isInteger(n) && n > 0) ? src.blank.join('x') : '' });
     }
   }
   publishedPhotoSources = ps;
@@ -1352,7 +1359,8 @@ let vehicleExtras = null;
 /* Photo for a car's extras code, or null: {url (card), large (viewer),
  * label (credit), key, w, h (aspect hint for the box)}. thumb / thumbLarge:
  * the resized copies, '' when the source publishes none. inList: the photo
- * may show in lists (its own file is light enough, or it has a thumb). */
+ * may show in lists (its own file is light enough, or it has a thumb).
+ * blank: "259x194", the size of the server's own no-such-photo picture. */
 const PHOTO_ASPECT = { wapj: [240, 320], weller: [960, 1280] };
 function photoInfo(code) {
   if (!code || typeof code !== 'string' || code.length > 600) return null;
@@ -1369,9 +1377,28 @@ function photoInfo(code) {
     const thumb = r.thumb ? resizedPhotoUrl(fill(r.thumb), r.thumbHost, r.host) : '';
     const thumbLarge = r.thumbLarge ? resizedPhotoUrl(fill(r.thumbLarge), r.thumbHost, r.host) : '';
     return { url: urls[0], large: urls[1], label: r.label, key: r.key, w, h, onCards: r.onCards, heavy: r.heavy, approxKB: r.approxKB,
-      thumb, thumbLarge, inList: r.onCards || !!thumb };
+      thumb, thumbLarge, inList: r.onCards || !!thumb, blank: r.blank };
   }
   return null;
+}
+/* Every photo of one car, for the car screen and the viewer: [{label, url
+ * (card size), large}], the car's own photo first. Never asked for a list:
+ * photoInfo alone decides there. An address off the source's own host is left
+ * out, like a photo the yard's server turned out not to have (_blankShots). */
+const _blankShots = new Set();   // card addresses, this session only (memory, never stored)
+function photoShots(code, info) {
+  const own = { label: '', url: info.url, large: info.large };
+  if (info.heavy) return [own];
+  for (const r of _photoRules) {
+    const m = r.rx.exec(code);
+    if (!m) continue;
+    const fill = (t) => t.replace(/\{([1-9])\}/g, (x, i) => m[+i] || '');
+    const onHost = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && x.hostname.toLowerCase() === r.host; } catch (e) { return false; } };
+    own.label = r.shot;
+    return [own, ...r.more.map(p => ({ label: p.label, url: fill(p.card), large: fill(p.large) })).filter(s => onHost(s.url) && onHost(s.large))]
+      .filter(s => !_blankShots.has(s.url));
+  }
+  return [own];
 }
 /* The photo box: fixed 4:3, the whole image shown (contain: never cropped,
  * so a chain's watermark is never cut off), a plain placeholder under it, and
@@ -1404,7 +1431,7 @@ function photoBoxHtml(info, key, title, cls, under) {
   // Where the source's own file may show in lists, a resized copy that fails falls back to it.
   const direct = onCard && info.thumb && info.onCards ? info.url : '';
   return `<button type="button" class="photo-box ${under ? 'has-illo ' : ''}${cls || ''}" data-photo-vkey="${key}" aria-label="View photo of the ${escapeHtml(title)}">
-      ${under || ''}<span class="ph-fill" aria-hidden="true"></span><img src="${escapeHtml(src)}" alt="" ${tapped ? '' : 'loading="lazy" '}decoding="async" width="${info.w}" height="${info.h}"${direct ? ` data-direct="${escapeHtml(direct)}"` : ''} onload="photoFill(this)" onerror="photoImgFail(this)">
+      ${under || ''}<span class="ph-fill" aria-hidden="true"></span><img src="${escapeHtml(src)}" alt="" ${tapped ? '' : 'loading="lazy" '}decoding="async" width="${info.w}" height="${info.h}"${direct ? ` data-direct="${escapeHtml(direct)}"` : ''}${info.blank ? ` data-blank="${info.blank}"` : ''} onload="photoFill(this)" onerror="photoImgFail(this)">
       <span class="photo-credit">${escapeHtml(info.label)}</span>
     </button>`;
 }
@@ -1413,6 +1440,8 @@ function photoBoxHtml(info, key, title, cls, under) {
  * the box is marked failed and the name badge under it stays, or a row
  * thumb's image is removed so its badge shows. */
 function photoImgFail(img) {
+  const slide = img.closest('.ps-slide');
+  if (slide) { stripSync(slide.closest('.photo-strip')); return; }   // one photo of several: the others stay
   const d = img.dataset ? img.dataset.direct : '';
   if (d) { delete img.dataset.direct; img.src = d; return; }
   const box = img.closest('.photo-box');
@@ -1422,12 +1451,22 @@ function photoImgFail(img) {
 /* Once a photo has loaded, the space around it (its shape differs from the
  * box) shows a soft blur of the same photo instead of grey bars. Same image,
  * already in the browser's memory: no second download. The photo itself is
- * never cropped. */
+ * never cropped. The server's own no-such-photo picture (data-blank, told by
+ * its size) is never shown as a car: it counts as a photo that failed. */
 function photoFill(img) {
-  const box = img.closest('.photo-box, .yr-thumb'), fill = box && box.querySelector('.ph-fill');
-  if (!fill || !img.currentSrc) return;
-  fill.style.backgroundImage = 'url("' + img.currentSrc.replace(/["\\\n]/g, encodeURIComponent) + '")';
-  box.classList.add('ph-filled');
+  const slide = img.closest('.ps-slide');
+  if (img.dataset.blank && img.dataset.blank === img.naturalWidth + 'x' + img.naturalHeight) {
+    if (slide) { stripDrop(slide.dataset.shot); return; }
+    delete img.dataset.direct;
+    photoImgFail(img);
+    return;
+  }
+  const box = slide || img.closest('.photo-box, .yr-thumb'), fill = box && box.querySelector('.ph-fill');
+  if (fill && img.currentSrc) {
+    fill.style.backgroundImage = 'url("' + img.currentSrc.replace(/["\\\n]/g, encodeURIComponent) + '")';
+    box.classList.add('ph-filled');
+  }
+  if (slide) stripSync(slide.closest('.photo-strip'));
 }
 /* Positions in a car's extras row, by the published extraFields names
  * (photo, color, engine, trans, transSrc, body); defaults match today's order. */
@@ -4481,37 +4520,185 @@ document.getElementById('zip-chip').addEventListener('click', () => {
   if (z) z.focus({ preventScroll: true });
 });
 
+/* ===== MORE PHOTOS OF ONE CAR (2026-12-22) =====
+ * Owner: "I don't want it to mess with the flow but if it doesn't then sure."
+ * Where the yard's own site shows several photos of a car under one number
+ * (the published `more`; Pick Your Part: ten), the car screen's photo box
+ * holds them side by side. Same box, same place, same first photo, plus a
+ * small "1/10". A sideways swipe (arrows with a mouse, arrow keys) shows the
+ * next one; a tap opens the viewer on the photo in view, and closing it comes
+ * back to the photo seen last. List cards keep their one photo.
+ * Loading: the photo in view, then one ahead, never the whole set. A photo
+ * the yard's server turns out not to have (its no-such-photo picture,
+ * photoFill) leaves the strip, and the count follows. One that failed to load
+ * keeps its place and is asked for again when the person comes back to it. */
+let _stripShot = '';   // the photo the car screen is on (its card address), kept when the screen is drawn again
+/* More than the car's own photo to show? (Or its own turned out not to exist
+ * and another does.) */
+function photoIsStrip(info, shots) {
+  return shots.length > 1 || (shots.length === 1 && shots[0].url !== info.url);
+}
+function stripNavHtml() {
+  return `<button type="button" class="ps-nav ps-prev" aria-label="Previous photo">${ICON.back}</button><button type="button" class="ps-nav ps-next" aria-label="Next photo">${ICON.chevR}</button>`;
+}
+function photoStripHtml(info, shots, key, title) {
+  const k = escapeHtml(key), t = escapeHtml(title);
+  return `<div class="photo-box cd-photo photo-strip" role="group" aria-label="Photos of the ${t}" data-title="${t}" data-say="View photo">
+      <div class="ps-track">${shots.map((s, i) => `<button type="button" class="ps-slide" data-photo-vkey="${k}" data-shot="${escapeHtml(s.url)}" data-label="${escapeHtml(s.label)}"${i ? ' tabindex="-1" aria-hidden="true"' : ''}><span class="ph-fill" aria-hidden="true"></span><img ${i ? 'data-src' : 'src'}="${escapeHtml(s.url)}" alt="" decoding="async" draggable="false" width="${info.w}" height="${info.h}"${info.blank ? ` data-blank="${info.blank}"` : ''} onload="photoFill(this)" onerror="photoImgFail(this)"></button>`).join('')}</div>
+      <span class="photo-credit">${escapeHtml(info.label)}</span>
+      <span class="ps-count" aria-hidden="true">1/${shots.length}</span>
+      ${stripNavHtml()}
+    </div>`;
+}
+/* The viewer's strip: each photo in its card size (already here when it was
+ * looked at on the car screen), then the large one over it. */
+function viewerStripHtml(info, shots, title) {
+  const img = (u) => `<img data-src="${escapeHtml(u)}" alt="" decoding="async" draggable="false"${info.blank ? ` data-blank="${info.blank}"` : ''} onload="photoFill(this)" onerror="photoImgFail(this)">`;
+  return `<div class="photo-strip pv-strip" role="group" aria-label="Photos of the ${escapeHtml(title)}" data-title="${escapeHtml(title)}" data-say="Photo">
+      <div class="ps-track">${shots.map(s => `<div class="ps-slide" role="img" aria-hidden="true" data-shot="${escapeHtml(s.url)}" data-label="${escapeHtml(s.label)}" data-large="${escapeHtml(s.large)}">${img(s.url)}${img(s.large)}</div>`).join('')}</div>
+      ${stripNavHtml()}
+    </div>`;
+}
+const stripSlides = (strip) => [...strip.querySelectorAll('.ps-slide')];
+const stripImgs = (slide) => [...slide.querySelectorAll('img')];
+function stripLoad(slide) {
+  for (const m of stripImgs(slide)) if (m.dataset.src) { const u = m.dataset.src; delete m.dataset.src; m.src = u; }
+}
+/* What the strip shows now: the count, the arrows, what a screen reader
+ * hears, and what to load. Called after a scroll, a load and a photo taken out. */
+function stripSync(strip) {
+  if (!strip) return;
+  const track = strip.querySelector('.ps-track'), slides = stripSlides(strip), n = slides.length;
+  strip.classList.toggle('photo-failed', !n);
+  strip.classList.toggle('ps-one', n < 2);
+  if (!n) return;
+  const i = Math.max(0, Math.min(n - 1, Math.round(track.scrollLeft / (track.clientWidth || 1)))), cur = slides[i];
+  const arrived = strip._cur !== cur, said = `${i + 1}/${n}`;
+  strip._cur = cur;
+  if (arrived || strip._said !== said) {
+    strip._said = said;
+    const at = document.activeElement, focusLeft = at !== cur && slides.includes(at);
+    for (const s of slides) {
+      if (s === cur) s.removeAttribute('aria-hidden'); else s.setAttribute('aria-hidden', 'true');
+      if (s.matches('button')) s.tabIndex = s === cur ? 0 : -1;
+    }
+    cur.setAttribute('aria-label', `${strip.dataset.say}${n > 1 ? ` ${i + 1} of ${n}` : ''} of the ${strip.dataset.title}${cur.dataset.label ? ': ' + cur.dataset.label.toLowerCase() : ''}`);
+    if (focusLeft) cur.focus({ preventScroll: true });
+    const count = strip.querySelector('.ps-count');
+    if (count) count.textContent = said;
+    strip.querySelector('.ps-prev').setAttribute('aria-disabled', String(i === 0));
+    strip.querySelector('.ps-next').setAttribute('aria-disabled', String(i === n - 1));
+    // Back on a photo that failed to load: ask once more.
+    if (arrived) for (const m of stripImgs(cur)) if (!m.dataset.src && m.complete && !m.naturalWidth) { const u = m.src; m.src = u; }
+  }
+  stripLoad(cur);
+  if (slides[i + 1] && stripImgs(cur).every(m => m.complete)) stripLoad(slides[i + 1]);
+  if (strip._onShot) strip._onShot(cur, i, n);
+}
+/* Once the strip is on the page. shot: the photo to stand on, else the first. */
+function stripStart(strip, shot, onShot) {
+  let raf = 0;
+  strip._onShot = onShot;
+  strip.querySelector('.ps-track').addEventListener('scroll', () => {
+    strip._moved = Date.now();
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; stripSync(strip); });
+  }, { passive: true });
+  stripShow(strip, shot);
+}
+/* Straight to one photo, no movement. */
+function stripShow(strip, shot) {
+  const to = shot && stripSlides(strip).find(s => s.dataset.shot === shot);
+  if (to) strip.querySelector('.ps-track').scrollLeft = to.offsetLeft;
+  stripSync(strip);
+}
+/* An arrow or arrow key: one photo along. A second press while the first is
+ * still gliding counts from the photo that one is going to. */
+function stripGo(strip, by) {
+  const slides = stripSlides(strip);
+  const from = Date.now() - (strip._goingAt || 0) < 500 && slides.includes(strip._going) ? strip._going : strip._cur;
+  const to = slides[slides.indexOf(from) + by];
+  if (!to) return;
+  strip._going = to;
+  strip._goingAt = Date.now();
+  stripLoad(to);
+  strip.querySelector('.ps-track').scrollTo({ left: to.offsetLeft, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+/* The yard's server has no such photo: out of every strip on the page. */
+function stripDrop(shot) {
+  _blankShots.add(shot);
+  for (const s of document.querySelectorAll('.photo-strip .ps-slide')) {
+    if (s.dataset.shot === shot) { s.classList.add('ps-blank'); stripTakeOut(s); }
+  }
+}
+function stripTakeOut(slide) {
+  const strip = slide.closest('.photo-strip');
+  if (!strip) return;
+  // Not while the strip moves under a finger: taking one out then would jerk it.
+  if (Date.now() - (strip._moved || 0) < 250) { setTimeout(() => stripTakeOut(slide), 150); return; }
+  const cur = strip._cur;
+  slide.remove();
+  if (cur && cur !== slide && cur.isConnected) strip.querySelector('.ps-track').scrollLeft = cur.offsetLeft;
+  stripSync(strip);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.ps-nav');
+  if (b) stripGo(b.closest('.photo-strip'), b.classList.contains('ps-next') ? 1 : -1);
+});
+document.addEventListener('keydown', (e) => {
+  if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey) return;
+  const at = document.activeElement;
+  const strip = document.querySelector('#photo-viewer.open') ? document.querySelector('#photo-viewer .photo-strip') : at && at.closest('.photo-strip');
+  if (!strip) return;
+  e.preventDefault();
+  stripGo(strip, e.key === 'ArrowRight' ? 1 : -1);
+});
+
 /* ===== PHOTO VIEWER =====
  * The large form of a chain-hosted photo, shown whole (contain), with its
  * credit, a link to the car on the yard's own site, and a removal request
- * link for the photo's owner. Back / Escape close it. */
-function openPhotoViewer(key) {
+ * link for the photo's owner. Back / Escape close it. A car with several
+ * photos opens on the one named by shot (MORE PHOTOS OF ONE CAR), else on
+ * the first; the credit line and the removal request follow the photo. */
+function openPhotoViewer(key, shot) {
   const v = liveInventory.find(x => vehicleKey(x) === key);
   const ex = v && extrasFor(v);
   const info = ex && ex[0] ? photoInfo(ex[0]) : null;
   if (!info || (info.heavy && !info.thumbLarge && !heavyPhotosLoaded.has(key))) return;
   const el = document.getElementById('photo-viewer');
   const img = document.getElementById('photo-viewer-img');
+  const title = `${v.year} ${v.make} ${v.model}`;
+  const shots = photoShots(ex[0], info), several = photoIsStrip(info, shots);
   img.removeAttribute('src');
-  el.classList.remove('pv-failed');
-  img.onerror = () => el.classList.add('pv-failed');
-  // A multi-megabyte original is never loaded on its own: the viewer shows
-  // its resized large copy unless the person already tapped to load the file.
-  img.src = info.heavy && info.thumbLarge && !heavyPhotosLoaded.has(key) ? info.thumbLarge : info.large;
-  img.alt = `${v.year} ${v.make} ${v.model}`;
+  img.hidden = several;
+  el.classList.remove('pv-failed', 'pv-shot-failed');
+  if (!several) {
+    img.onerror = () => el.classList.add('pv-failed');
+    // A multi-megabyte original is never loaded on its own: the viewer shows
+    // its resized large copy unless the person already tapped to load the file.
+    img.src = info.heavy && info.thumbLarge && !heavyPhotosLoaded.has(key) ? info.thumbLarge : info.large;
+    img.alt = title;
+  }
   const link = yardPageUrl(v);
-  const subject = encodeURIComponent('Photo removal request');
-  const body = encodeURIComponent(`Please remove this photo from YardScout.\n\nPhoto: ${info.large}\nCar: ${v.year} ${v.make} ${v.model}, ${v.location}${v.vin ? ', VIN ' + v.vin : ''}\n`);
-  document.getElementById('photo-viewer-foot').innerHTML = `
-    <p class="pv-credit">${escapeHtml(info.label)}</p>
+  const removal = (photo) => `mailto:yardscout.io@gmail.com?subject=${encodeURIComponent('Photo removal request')}&body=${encodeURIComponent(`Please remove this photo from YardScout.\n\nPhoto: ${photo}\nCar: ${title}, ${v.location}${v.vin ? ', VIN ' + v.vin : ''}\n`)}`;
+  const foot = document.getElementById('photo-viewer-foot');
+  foot.innerHTML = `
+    <p class="pv-credit"${several ? ' aria-live="polite"' : ''}>${escapeHtml(info.label)}</p>
     <p class="pv-fail-note">This photo didn’t load from the yard’s site.</p>
     <div class="pv-links">
       ${link ? `<a class="locator-link" href="${escapeHtml(link.url)}" target="_blank" rel="noopener">View on ${escapeHtml(v.location)} ↗</a>` : ''}
-      <a class="pv-remove" href="mailto:yardscout.io@gmail.com?subject=${subject}&body=${body}">Photo owner? Request removal</a>
+      <a class="pv-remove" href="${removal(info.large)}">Photo owner? Request removal</a>
     </div>`;
   el.classList.add('open');
   el.setAttribute('aria-hidden', 'false');
   document.documentElement.classList.add('cd-lock');
+  if (several) {
+    img.insertAdjacentHTML('afterend', viewerStripHtml(info, shots, title));
+    stripStart(el.querySelector('.pv-strip'), shot, (s, i, n) => {
+      const credit = foot.querySelector('.pv-credit'), words = `${info.label}${n > 1 ? ` · ${s.dataset.label ? s.dataset.label + ', ' : ''}${i + 1} of ${n}` : ''}`;
+      if (credit.textContent !== words) { credit.textContent = words; foot.querySelector('.pv-remove').href = removal(s.dataset.large); }
+      el.classList.toggle('pv-shot-failed', stripImgs(s).every(m => !m.dataset.src && m.complete && !m.naturalWidth));
+    });
+  }
   try { history.pushState({ ysPhoto: key, ysCar: history.state && history.state.ysCar }, ''); } catch (e) { /* sandboxed */ }
   document.getElementById('photo-viewer-close').focus({ preventScroll: true });
   track('photo-viewer/' + info.key);
@@ -4522,6 +4709,13 @@ function hidePhotoViewer() {
   el.classList.remove('open');
   el.setAttribute('aria-hidden', 'true');
   document.getElementById('photo-viewer-img').removeAttribute('src');
+  const strip = el.querySelector('.pv-strip');
+  if (strip) {
+    // The car screen underneath stands on the photo seen last.
+    const below = document.querySelector('#car-detail.open .photo-strip');
+    strip.remove();
+    if (below && strip._cur) stripShow(below, strip._cur.dataset.shot);
+  }
   if (!document.querySelector('#car-detail.open, #yard-rows.open')) document.documentElement.classList.remove('cd-lock');
   return true;
 }
@@ -4537,7 +4731,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && document.querySelector('#photo-viewer.open')) { e.stopImmediatePropagation(); closePhotoViewer(); }
 }, true);
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('.photo-box[data-photo-vkey]');
+  const b = e.target.closest('.photo-box[data-photo-vkey], .ps-slide[data-photo-vkey]');
   // A tile's picture opens the car screen (CARS FEED); the viewer is one
   // more tap, on the car screen's own photo.
   const tile = b && b.closest('.car-tile[data-vkey]');
@@ -4545,7 +4739,7 @@ document.addEventListener('click', (e) => {
   if (!b || b.classList.contains('photo-failed')) return;
   e.preventDefault();
   e.stopPropagation();
-  openPhotoViewer(b.dataset.photoVkey);
+  openPhotoViewer(b.dataset.photoVkey, b.dataset.shot);
 }, true);
 /* Heavy photo: tap loads the original into the same box (nothing auto-loads). */
 document.addEventListener('click', (e) => {
@@ -4636,8 +4830,10 @@ function renderCarDetail() {
   const scan = carScanLineHtml(v);
   const hours = yardMapsUrl(v.location, v.city, v.state);
   const pinfo = ex && ex[0] ? photoInfo(ex[0]) : null;
+  const shots = pinfo ? photoShots(ex[0], pinfo) : [];
   box.innerHTML = `
-    ${pinfo ? photoBoxHtml(pinfo, key, `${v.year} ${v.make} ${v.model}`, 'cd-photo', pinfo.heavy ? illoUnderHtml(v, ex) : '') : cdBadgeHtml(v, ex)}
+    ${pinfo && photoIsStrip(pinfo, shots) ? photoStripHtml(pinfo, shots, key, `${v.year} ${v.make} ${v.model}`)
+      : pinfo ? photoBoxHtml(pinfo, key, `${v.year} ${v.make} ${v.model}`, 'cd-photo', pinfo.heavy ? illoUnderHtml(v, ex) : '') : cdBadgeHtml(v, ex)}
     <p class="eyebrow">${dateStr ? setOutWords(v.dateAdded) + (setOutAhead(v.dateAdded) ? ' &middot; not on the lot yet' : '') : 'Set-out date unknown'}${isNewArrival(v) && !setOutAhead(v.dateAdded) ? ' &middot; <span class="eyebrow-new">New</span>' : ''}</p>
     <h2 class="cd-name" id="car-detail-title">${escapeHtml(`${v.year} ${v.make} ${v.model}`)}</h2>
     ${specs.length ? `<p class="cd-spec">${specs.join(' &middot; ')}</p>` : ''}
@@ -4675,6 +4871,8 @@ function renderCarDetail() {
       ${scan ? `<div class="cd-scan">${scan}</div>` : ''}
     </section>
     ${moreLikeThisHtml(v)}`;
+  const strip = box.querySelector('.photo-strip');
+  if (strip) stripStart(strip, _stripShot, (s) => { _stripShot = s.dataset.shot; });
   document.getElementById('car-detail-actions').innerHTML = `
     ${pullBtnHtml(key, true)}
     <button type="button" class="btn btn-quiet watch-btn cd-icon-btn ${hasWatchFor(v.make, v.model) ? 'watching' : ''}" data-make="${escapeHtml(v.make || '')}" data-model="${escapeHtml(v.model || '')}" title="${hasWatchFor(v.make, v.model) ? 'Watching \u2014 tap to stop' : 'Watch this model \u2014 get alerted when another shows up'}" aria-label="Watch this model">${ICON.bell}</button>
@@ -4686,6 +4884,7 @@ function openCarDetail(key, opener) {
   const wasOpen = el.classList.contains('open');
   carDetailKey = key;
   carDetailOpener = opener || document.activeElement;
+  _stripShot = '';   // every car opens on its first photo
   renderCarDetail();
   el.scrollTop = 0;
   const sc = document.getElementById('car-detail-scroll'); if (sc) sc.scrollTop = 0;
@@ -8499,7 +8698,7 @@ function yardRowThumb(v) {
   const info = ex && ex[extraIdx.photo] ? photoInfo(ex[extraIdx.photo]) : null;
   if (info && info.inList) {
     const direct = info.thumb && info.onCards ? info.url : '';
-    return `<span class="yr-thumb has-illo">${illoUnderHtml(v, ex)}<span class="ph-fill" aria-hidden="true"></span><img src="${escapeHtml(info.thumb || info.url)}" alt="" loading="lazy" decoding="async" width="${info.w}" height="${info.h}"${direct ? ` data-direct="${escapeHtml(direct)}"` : ''} onload="photoFill(this)" onerror="photoImgFail(this)"></span>`;
+    return `<span class="yr-thumb has-illo">${illoUnderHtml(v, ex)}<span class="ph-fill" aria-hidden="true"></span><img src="${escapeHtml(info.thumb || info.url)}" alt="" loading="lazy" decoding="async" width="${info.w}" height="${info.h}"${direct ? ` data-direct="${escapeHtml(direct)}"` : ''}${info.blank ? ` data-blank="${info.blank}"` : ''} onload="photoFill(this)" onerror="photoImgFail(this)"></span>`;
   }
   // No photo: the car's paint alone (its name is printed beside the thumb).
   return `<span class="yr-thumb">${paintSwatchHtml(ex)}</span>`;

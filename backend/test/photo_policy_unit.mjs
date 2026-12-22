@@ -30,12 +30,12 @@ vm.runInContext([
   one(/^const PHOTO_RESIZE_HOSTS = /), fn('resizedPhotoUrl'),
   one(/^let publishedPhotoSources = /), one(/^let _photoRules = /), one(/^const PHOTO_ASPECT = /),
   one(/^let _photoEpoch = /), one(/^function photoEpochBump\(/),
-  fn('setPublishedPhotoSources'), fn('photoInfo'),
+  fn('setPublishedPhotoSources'), fn('photoInfo'), one(/^const _blankShots = /), fn('photoShots'), fn('photoIsStrip'),
   one(/^const heavyPhotosLoaded = /), fn('photoSizeText'), fn('photoBoxHtml'),
   "function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;'); }",
-  'globalThis.__t = { photoInfo, setPublishedPhotoSources, photoBoxHtml, heavyPhotosLoaded };',
+  'globalThis.__t = { photoInfo, setPublishedPhotoSources, photoBoxHtml, heavyPhotosLoaded, photoShots, photoIsStrip, _blankShots };',
 ].join('\n'), ctx);
-const { photoInfo, setPublishedPhotoSources, photoBoxHtml, heavyPhotosLoaded } = ctx.__t;
+const { photoInfo, setPublishedPhotoSources, photoBoxHtml, heavyPhotosLoaded, photoShots, photoIsStrip, _blankShots } = ctx.__t;
 
 /* Same shape junkyard_scraper.py published_photo_sources() writes. */
 const publish = (srcs) => Object.fromEntries(Object.entries(srcs)
@@ -182,6 +182,34 @@ check('a look-alike of the resizing host is ignored', b1 && b1.thumb === '');
 b1 = bad('wsrv.nl', 'https://wsrv.nl/?url=https://x.example/{1}.jpg&w=640');
 check('a valid resized address makes a car-screen-only source show in lists', b1 && b1.thumb === 'https://wsrv.nl/?url=https://x.example/12.jpg&w=640' && b1.inList === true && b1.onCards === false);
 // Older data (no thumb fields) behaves exactly as before: checked by every test above this block.
+
+/* More photos of one car (2026-12-22): `more` per pattern, `blank` per
+ * source, the shape junkyard_scraper.py published_photo_sources() writes. */
+const publishMore = (srcs) => { const out = publish(srcs); for (const [k, s] of Object.entries(srcs)) if (out[k]) { if (s.blank) out[k].blank = s.blank; out[k].patterns.forEach((p, i) => { if (s.patterns[i].more) { p.more = s.patterns[i].more; p.label = s.patterns[i].label; } }); } return out; };
+setPublishedPhotoSources(publishMore(sources));
+const pi = photoInfo(C.pyp), ten = photoShots(C.pyp, pi);
+check('Pick Your Part: ten photos, the car\u2019s own first, then the engine bay and the interior',
+  ten.length === 10 && ten[0].url === pi.url && ten[0].large === pi.large && ten.slice(0, 3).map(x => x.label).join() === 'Front left,Engine bay,Interior', JSON.stringify(ten.map(x => x.label)));
+check('every one of them carries this car\u2019s number and is on the yard\u2019s own host',
+  ten.every(x => [x.url, x.large].every(u => u.startsWith('https://cdn.pypapps.com/carbuy/') && u.includes('_48213397_') && !u.includes('{'))) && new Set(ten.map(x => x.large)).size === 10);
+check('the first photo is the same one as before, in lists and on the car screen', pi.url === lk.url && pi.large === lk.large && pi.inList === true);
+check('the size of the server\u2019s no-such-photo picture goes on the photo, on cards too',
+  pi.blank === '259x194' && photoBoxHtml(pi, 'k', 't', 'card-photo').includes(' data-blank="259x194"') && !photoBoxHtml(photoInfo(C.pnp), 'k', 't', 'card-photo').includes('data-blank'));
+check('every other source keeps its one photo', Object.entries(C).filter(([k]) => k !== 'pyp').every(([, c]) => { const i = photoInfo(c); return !i || (photoShots(c, i).length === 1 && !photoIsStrip(i, photoShots(c, i))); }));
+_blankShots.add(ten[1].url);
+check('a photo the server turned out not to have is left out', photoShots(C.pyp, pi).length === 9 && !photoShots(C.pyp, pi).some(x => x.label === 'Engine bay'));
+ten.slice(2).forEach(x => _blankShots.add(x.url));
+check('only its own left: one photo, no strip', !photoIsStrip(pi, photoShots(C.pyp, pi)));
+_blankShots.clear(); _blankShots.add(ten[0].url); ten.slice(2).forEach(x => _blankShots.add(x.url));
+check('its own missing and one other there: that one is shown', photoIsStrip(pi, photoShots(C.pyp, pi)) && photoShots(C.pyp, pi)[0].label === 'Engine bay');
+_blankShots.clear();
+const oneMore = (more, src = {}) => { setPublishedPhotoSources({ x: { label: 'Photo: X', host: 'x.example', ...src, patterns: [{ code: 'x(\\d+)', card: 'https://x.example/{1}.jpg', large: 'https://x.example/{1}.jpg', more }] } }); const i = photoInfo('x12'); return i && photoShots('x12', i).map(x => x.url).join(' '); };
+const okMore = { label: 'Rear', card: 'https://x.example/{1}r.jpg', large: 'https://x.example/{1}r.jpg' };
+check('a further photo off the source\u2019s own host, or malformed, is ignored; the rest stay',
+  oneMore([{ ...okMore, card: 'https://evil.example/{1}.jpg' }, { ...okMore, large: 'http://x.example/{1}.jpg' }, { label: 'x' }, null, 'x', okMore]) === 'https://x.example/12.jpg https://x.example/12r.jpg'
+  && oneMore('x') === 'https://x.example/12.jpg' && oneMore(undefined) === 'https://x.example/12.jpg');
+check('a tap-to-load source never gets a strip', oneMore([okMore], { heavy: true }) === 'https://x.example/12.jpg');
+check('a malformed blank size is ignored', [[259], '259x194', [0, 194], [1.5, 2]].every(b => { oneMore([okMore], { blank: b }); return photoInfo('x12').blank === ''; }));
 
 // Newer data without photoSources (older format, or a full takedown) clears everything.
 setPublishedPhotoSources(publish(sources));
