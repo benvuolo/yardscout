@@ -151,8 +151,9 @@ const sameWatch = (a, b) => String(a.make).toLowerCase() === String(b.make).toLo
   && (a.year_min || null) === (b.year_min || null) && (a.year_max || null) === (b.year_max || null)
   && Math.abs(a.lat - b.lat) < 0.005 && Math.abs(a.lng - b.lng) < 0.005 && a.radius_mi === b.radius_mi;
 
+/** "2003–2009 Toyota 4Runner", "2002 Toyota Tacoma" (falertLabel in docs/app.js). */
 export function watchLabel(w) {
-  const yrs = w.year_min || w.year_max ? `${w.year_min || ''}–${w.year_max || ''} ` : '';
+  const yrs = !w.year_min && !w.year_max ? '' : +w.year_min === +w.year_max ? `${w.year_min} ` : `${w.year_min || ''}–${w.year_max || ''} `;
   return `${yrs}${w.make}${w.model ? ' ' + w.model : ''}`.trim();
 }
 

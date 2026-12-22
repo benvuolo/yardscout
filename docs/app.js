@@ -7987,8 +7987,8 @@ function pfNoneAskHtml(s, specs, radius) {
   const tierNote = (c) => (c.tier === 'verified'
     ? '<span class="intent-tier is-verified">Verified fit</span>'
     : '<span class="intent-tier">Likely fit &mdash; check the part number</span>');
-  const rows = d.rows.map(c => `<div class="intent-row"><span class="intent-car">${escapeHtml(`${c.yrMin}–${c.yrMax}`)} ${escapeHtml(c.make)} <strong>${escapeHtml(c.model)}</strong>${tierNote(c)}</span>${hasWatchFor(c.make, c.model) ? intentWatchedHtml()
-    : `<button type="button" class="btn btn-line btn-sm pf-donor-watch" data-make="${escapeHtml(c.make)}" data-model="${escapeHtml(c.model)}" data-ymin="${c.yrMin}" data-ymax="${c.yrMax}" aria-label="Watch for a ${escapeHtml(`${c.yrMin}–${c.yrMax} ${c.make} ${c.model}`)}">Watch</button>`}</div>`).join('');
+  const rows = d.rows.map(c => `<div class="intent-row"><span class="intent-car">${escapeHtml(yearsLabel(c.yrMin, c.yrMax))} ${escapeHtml(c.make)} <strong>${escapeHtml(c.model)}</strong>${tierNote(c)}</span>${hasWatchFor(c.make, c.model) ? intentWatchedHtml()
+    : `<button type="button" class="btn btn-line btn-sm pf-donor-watch" data-make="${escapeHtml(c.make)}" data-model="${escapeHtml(c.model)}" data-ymin="${c.yrMin}" data-ymax="${c.yrMax}" aria-label="Watch for a ${escapeHtml(`${yearsLabel(c.yrMin, c.yrMax)} ${c.make} ${c.model}`)}">Watch</button>`}</div>`).join('');
   const donors = d.rows.length ? `<div class="intent-ask pf-donor-ask"><p class="intent-line">Other donor model${d.rows.length + d.more === 1 ? '' : 's'} for this part, none ${radius ? `within ${radius}&nbsp;mi` : 'in range'} right now. ${intentDeliveryHtml(radius, true)}</p>${rows}${d.more ? `<p class="intent-more">and ${d.more} more donor model${d.more === 1 ? '' : 's'}.</p>` : ''}</div>` : '';
   return `<div class="pf-none-ask">${own}${donors}</div>`;
 }
@@ -13529,9 +13529,7 @@ function renderAlerts() {
     wlContainer.innerHTML = results.map((r, i) => {
       const e = r.entry;
       const label = [e.make, e.model].filter(Boolean).join(' ') || 'Any Vehicle';
-      const yrLabel = e.yrMin || e.yrMax
-        ? (e.yrMin || 'any') + '–' + (e.yrMax || 'any')
-        : 'All years';
+      const yrLabel = escapeHtml(yearsLabel(e.yrMin, e.yrMax)) || 'All years';
       // Legacy watches (no radiusMi key) predate radius scoping — say nothing.
       const radLabel = !('radiusMi' in e) ? ''
         : e.radiusMi ? ` &middot; within ${e.radiusMi}\u00a0mi` : ' &middot; anywhere';
@@ -13856,7 +13854,7 @@ function liveWatchScope() {
   const yrMin = parseInt(document.getElementById('live-filter-year-min').value, 10) || null;
   const yrMax = parseInt(document.getElementById('live-filter-year-max').value, 10) || null;
   const label = (models.length === 1 ? `${make} ${models[0]}` : models.length ? `${make} (${models.length} models)` : make)
-    + (yrMin || yrMax ? ` ${yrMin || ''}–${yrMax || ''}` : '');
+    + (yrMin || yrMax ? ` ${yearsLabel(yrMin, yrMax)}` : '');
   const watched = (models.length ? models : ['']).every(m => loadWatchlist().some(e =>
     canonicalMake(e.make).toLowerCase() === canonicalMake(make).toLowerCase()
     && (!e.model || String(e.model).toLowerCase() === m.toLowerCase())
@@ -14378,6 +14376,8 @@ function falertState() {
     // A link that was never clicked has expired: the ask comes back.
     if (v.state === 'pending' && !(Date.now() - (v.at || 0) < FALERT_PENDING_MS)) return null;
     if (v.state === 'on' && !v.sub) return null;
+    // Before 2026-12-22 a one-year watch was labelled "2002–2002 …".
+    if (v.label) v.label = String(v.label).replace(/^(\d{4})–\1 /, '$1 ');
     return v;
   } catch (e) { return null; }
 }
@@ -14404,9 +14404,10 @@ function falertCovers(e, v, st, center, listedMs) {
   if (!st.onAt) return true;
   return !(listedMs > 0) || listedMs >= st.onAt - 86400000;
 }
-/** "2003–2009 Toyota 4Runner", the same text the API's emails use. Pure. */
+/** "2003–2009 Toyota 4Runner", "2002 Toyota Tacoma": the same text the API's
+ * emails use (watchLabel in backend/src/recap_signup.js). Pure. */
 function falertLabel(e) {
-  const yrs = e.yrMin || e.yrMax ? `${e.yrMin || ''}–${e.yrMax || ''} ` : '';
+  const yrs = !e.yrMin && !e.yrMax ? '' : +e.yrMin === +e.yrMax ? `${e.yrMin} ` : `${e.yrMin || ''}–${e.yrMax || ''} `;
   return `${yrs}${[e.make, e.model].filter(Boolean).join(' ')}`.trim();
 }
 /** The copy of watch e the API keeps: free criteria only (no trim, drive,
@@ -15064,7 +15065,7 @@ function askZipForWatch(label, retry) {
  * page or a #watch= link; pendingAdd when the form's Add needed a zip. */
 let watchIntent = null;
 function watchIntentLabel(w) {
-  return ((w.yrMin || w.yrMax ? `${w.yrMin || ''}\u2013${w.yrMax || ''} ` : '') + `${w.make} ${w.model}`).trim();
+  return `${yearsLabel(w.yrMin, w.yrMax)} ${w.make} ${w.model}`.trim();
 }
 /* The card at the top of the Alerts tab. Shown for a car the visitor asked
  * for (one tap: zip if needed + Watch), and for anyone on the free tier with

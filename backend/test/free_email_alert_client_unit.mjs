@@ -97,10 +97,17 @@ check('the server accepts the copy and keeps the same thing', (() => {
 
 /* ---- the label is the same text on both sides (the card compares them) ---- */
 for (const e of [stored, legacy, { make: 'Ford', model: '', yrMin: 1999, yrMax: null, lat: 1, lng: 1, radiusMi: 10 },
-  { make: 'Mercedes-Benz', model: 'Sprinter 2500', yrMin: null, yrMax: 2012, lat: 1, lng: 1, radiusMi: 50 }]) {
+  { make: 'Mercedes-Benz', model: 'Sprinter 2500', yrMin: null, yrMax: 2012, lat: 1, lng: 1, radiusMi: 50 },
+  { make: 'Toyota', model: 'Tacoma', yrMin: 2002, yrMax: 2002, lat: 1, lng: 1, radiusMi: 50 }]) {
   const s = sanitizeFreeAlertWatch(A.falertWatchBody(e, { lat: 1, lng: 1 }));
   check(`label "${A.falertLabel(e)}" = the server's`, A.falertLabel(e) === watchLabel(s), watchLabel(s));
 }
+check('one year reads as that year, not "2002–2002"', A.falertLabel({ make: 'Toyota', model: 'Tacoma', yrMin: 2002, yrMax: 2002 }) === '2002 Toyota Tacoma');
+check('an alert put on before that keeps matching its watch (falertState rewrites the old text)', (() => {
+  const c = vm.createContext({ Date, JSON, String, localStorage: { getItem: () => JSON.stringify({ email: 'v@example.com', state: 'on', sub: 'x', label: '2002–2002 Toyota Tacoma' }) } });
+  vm.runInContext(`${konst('FALERT_KEY')}\n${konst('FALERT_PENDING_MS')}\n${fn('falertState')}\n;globalThis.__s = falertState();`, c);
+  return c.__s && c.__s.label === '2002 Toyota Tacoma';
+})());
 
 /* ---- the near-miss line leaves out what the email alert covers ---- */
 {
