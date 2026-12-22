@@ -5750,3 +5750,22 @@ count, do the chatgpt thing, and whatever else you think would help this grow".
   as it is). Not started.
 - Daily email: Pick Your Part's 60 yards were not among the 6 issues (unread
   since 01:40, under the 12 h rule). Task #68 covers it.
+
+## 2026-12-22 13:35 UTC (hub) Owner "Do that": chain-unread issue in the daily email, body-style watches
+
+- Daily email: `chainsUnread` (3+ yards, half or more on their last copy, last
+  read 6+ h before the scan) is an open issue; those yards are not counted
+  again under the 12 h rule. Re-served yards now show "last read", not the day
+  the list last changed (that date caused the wrong 12-21 report).
+- Watches named "<model> Sedan" and the like read the VIN's body style
+  (alerts.js and app.js, same code; push_inventory sends `body`; arrivals keep
+  it as vpic item 5). On the 10:11 scan: Versa Sedan 0 -> 1,060 cars, Infiniti
+  G Coupe 0 -> 253, Civic Wagon 0 -> 3. Cars with no VIN decode do not match.
+- Tests: 54 node unit files and 60 scraper files, 0 failed; e2e ops 164, email
+  121, devices 78, all pass (devices failed once when run beside the others:
+  shared wrangler socket; passes alone). Browser check on the full scan: no
+  page errors.
+- Alerts use it from the first scan after this merge. Phone apps show it in
+  the app from 1.13.8; their pushes come from the server and need no update.
+- "270+ yards" on the site is out of date (302 now). Change it to 300+ only
+  once Pick Your Part reads again: without its 60 yards we would be at 242.

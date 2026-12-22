@@ -12566,6 +12566,43 @@ function ramPickupVerdict(w, v) {
   return true;
 }
 
+/* A watch named "<model> <body>" ("Versa Sedan", "Civic Wagon"), split into
+ * the plain model and the VIN decode's word for the body, or null. One yard
+ * calls a car "Versa Sedan" and the rest list it as "Versa", so that watch
+ * saw one car while 2,148 were listed (2026-12-22). A plain-named car matches
+ * when its VIN decode says that body; with no decode it does not. The base
+ * must be the car's whole model, never a part of it. Infiniti's G line is
+ * sold by engine (G25, G35, G37), so "G Coupe" reads those. The same code is
+ * in backend/src/alerts.js; keep the two identical. */
+const BODY_WORDS = { sedan: 'sedan', coupe: 'coupe', hatchback: 'hatchback', hatch: 'hatchback', wagon: 'wagon', convertible: 'convertible' };
+const BODY_WATCH_MEMO = new Map();
+function bodyWatchName(model) {
+  const s = String(model || '').toLowerCase().trim();
+  let k = BODY_WATCH_MEMO.get(s);
+  if (k === undefined) {
+    const m = /^(.*\S)\s+(sedan|coupe|hatchback|hatch|wagon|convertible)$/.exec(s);
+    k = m ? { base: m[1], body: BODY_WORDS[m[2]] } : null;
+    if (BODY_WATCH_MEMO.size > 2000) BODY_WATCH_MEMO.clear();
+    BODY_WATCH_MEMO.set(s, k);
+  }
+  return k;
+}
+/** True when the car is the watch's plain model with the watch's body style. */
+function bodyWatchReads(entry, v) {
+  const k = bodyWatchName(entry.model);
+  if (!k) return false;
+  const ex = extrasFor(v);
+  if (!ex || ex[extraIdx.body] !== k.body) return false;
+  const mk = canonMakeLow(entry.make), car = String(v.model || '').toLowerCase().trim();
+  if (!mk || canonMakeLow(v.make) !== mk) return false;
+  let base = k.base;
+  for (const own of [mk, String(entry.make || '').toLowerCase().trim()]) {
+    if (own && base.startsWith(own + ' ')) { base = base.slice(own.length + 1).trim(); break; }
+  }
+  if (mk === 'infiniti' && base === 'g') return /^g ?(25|35|37)x?$/.test(car);
+  return String(canonicalModel(v.make, car) || '').toLowerCase() === String(canonicalModel(entry.make, base) || '').toLowerCase();
+}
+
 function watchlistMatches(entry, v) {
   const ram = ramPickupVerdict(entry, v);
   if (ram === false) return false;
@@ -12574,7 +12611,9 @@ function watchlistMatches(entry, v) {
   if (alt !== null && watchlistMatchesAs(entry, v, alt[0], alt[1])) return true;
   // A Ram pickup under another name reads as the watch's own make/model; the
   // years, distance and trim/drive filters still apply to the real car.
-  return ram === true && watchlistMatchesAs(entry, v, entry.make, entry.model);
+  if (ram === true && watchlistMatchesAs(entry, v, entry.make, entry.model)) return true;
+  // The same for "<model> Sedan" and a plain-named car whose VIN says sedan.
+  return bodyWatchReads(entry, v) && watchlistMatchesAs(entry, v, entry.make, entry.model);
 }
 
 /* Whether a yard's model (lower case) holds a watch's model name as a name
@@ -15011,8 +15050,9 @@ function requestNotifPermission() {
  * notifying one by one (a Ram "1500" watch near Caldwell, ID would have
  * fired 22 at once). Bump WATCH_RULE_VERSION with any change that makes
  * watches match more. Repeats until a pass over the whole scan has run.
- * Returns how many it marked. */
-const WATCH_RULE_VERSION = '2026-12-10c';
+ * Returns how many it marked. 2026-12-22: "<model> Sedan" watches read the
+ * VIN's body style. */
+const WATCH_RULE_VERSION = '2026-12-22';
 const WATCH_RULE_SEED_KEY = 'jh_watch_rule_seeded';
 function watchRuleSeed(results, alerted) {
   try { if (localStorage.getItem(WATCH_RULE_SEED_KEY) === WATCH_RULE_VERSION) return 0; } catch (e) { return 0; }

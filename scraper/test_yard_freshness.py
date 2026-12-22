@@ -364,6 +364,18 @@ with tempfile.TemporaryDirectory() as td:
     check("alerts: the live yard's new car alerts", by.get("Live - A") == 1, str(by))
     check("alerts: a frozen yard's recently dated car does not", "Frozen - B" not in by, str(by))
     check("alerts: none of the 30 cars that came in with the flush", "Flush - C" not in by, str(by))
+    # body styles ride along for "<model> Sedan" watches, from the extras file
+    first = str(arr[0]["id"])
+    (td / "vehicle_extras.json").write_text(json.dumps(
+        {"extraFields": ["photo", "color", "engine", "trans", "transSrc", "body"],
+         "extras": {first: ["", "", "", "", "", "sedan"], "x": ["p"]}}))
+    bodies = push_inventory.load_body_styles(str(td / "inventory_live.json"))
+    check("alerts: body styles read from vehicle_extras.json by column name", bodies == {first: "sedan"}, str(bodies))
+    withb = push_inventory.build_arrivals(payload, bodies)
+    check("alerts: the car carries its body style, everything else as before",
+          withb[0].get("body") == "sedan" and [{k: v for k, v in x.items() if k != "body"} for x in withb] == arr)
+    check("alerts: no extras file means no body styles, not an error",
+          push_inventory.load_body_styles(str(td / "nowhere" / "x.json")) == {})
     # "new this week" files the site pages read
     js._write_landed_json(payload)
     landed = json.loads((td / "landed.json").read_text())

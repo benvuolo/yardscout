@@ -161,9 +161,25 @@ def arrival_held_fn(data: dict):
     return lambda y, d: bool(cols.get(y)) and yfr.arrival_held(cols[y][1], cols[y][3], d)
 
 
-def build_arrivals(data: dict) -> list[dict]:
+def load_body_styles(inventory_path: str) -> dict[str, str]:
+    """{car id: body style} from vehicle_extras.json beside the inventory: the
+    VIN decode's body (junkyard_scraper.body_style_from_vpic), never guessed
+    from a name. {} when the file is missing or has no body field."""
+    path = os.path.join(os.path.dirname(os.path.abspath(inventory_path)), "vehicle_extras.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            raw = json.load(f)
+        i = raw["extraFields"].index("body")
+        return {k: ex[i] for k, ex in raw["extras"].items() if len(ex) > i and ex[i]}
+    except (OSError, ValueError, KeyError, AttributeError, TypeError) as e:
+        print(f"WARN no body styles for alerts ({e})", file=sys.stderr)
+        return {}
+
+
+def build_arrivals(data: dict, bodies: dict[str, str] | None = None) -> list[dict]:
     """Recent arrivals expanded into self-contained dicts (with yard coords)
-    for the Worker's watch matching — it never has to parse shards."""
+    for the Worker's watch matching — it never has to parse shards. `bodies`
+    (load_body_styles) lets a "Versa Sedan" watch find a car listed "Versa"."""
     from datetime import datetime, timedelta, timezone
 
     yards = data["yards"]
@@ -203,6 +219,7 @@ def build_arrivals(data: dict) -> list[dict]:
             "lat": yard[yi["lat"]] if "lat" in yi else None,
             "lng": yard[yi["lng"]] if "lng" in yi else None,
             **({"vpic": list(vp[:4])} if vp else {}),
+            **({"body": bodies[str(row[IDX_ID])]} if bodies and bodies.get(str(row[IDX_ID])) else {}),
         })
     return out
 
@@ -350,7 +367,7 @@ def main() -> int:
             print(f"  FAILED {key}: {msg}", file=sys.stderr)
         raise SystemExit(f"FATAL: {len(failed)} shard uploads failed — not committing")
 
-    arrivals = build_arrivals(data)
+    arrivals = build_arrivals(data, load_body_styles(args.file))
     print(f"{len(arrivals)} arrivals in the last {ARRIVAL_WINDOW_DAYS} days ride along for alert dispatch")
     sale_events = build_sale_events(data, args.file)
     print(f"{len(sale_events)} per-yard sale events ride along for sale alerts")

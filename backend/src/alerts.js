@@ -780,6 +780,37 @@ function ramPickupVerdict(w, v) {
   return true;
 }
 
+/* A watch named "<model> <body>" ("Versa Sedan", "Civic Wagon"), split into
+ * the plain model and the VIN decode's word for the body, or null. One yard
+ * calls a car "Versa Sedan" and the rest list it as "Versa", so that watch
+ * saw one car while 2,148 were listed (2026-12-22). A plain-named car matches
+ * when its VIN decode says that body; with no decode it does not. The base
+ * must be the car's whole model, never a part of it. Infiniti's G line is
+ * sold by engine (G25, G35, G37), so "G Coupe" reads those. The same code is
+ * in docs/app.js; keep the two identical. */
+const BODY_WORDS = { sedan: 'sedan', coupe: 'coupe', hatchback: 'hatchback', hatch: 'hatchback', wagon: 'wagon', convertible: 'convertible' };
+const BODY_WATCH_MEMO = new Map();
+export function bodyWatchName(model) {
+  const s = String(model || '').toLowerCase().trim();
+  let k = BODY_WATCH_MEMO.get(s);
+  if (k === undefined) {
+    const m = /^(.*\S)\s+(sedan|coupe|hatchback|hatch|wagon|convertible)$/.exec(s);
+    k = m ? { base: m[1], body: BODY_WORDS[m[2]] } : null;
+    if (BODY_WATCH_MEMO.size > 2000) BODY_WATCH_MEMO.clear();
+    BODY_WATCH_MEMO.set(s, k);
+  }
+  return k;
+}
+/** True when the car is the watch's plain model with the watch's body style. */
+function bodyWatchReads(w, v) {
+  const k = bodyWatchName(w.model);
+  if (!k || !v.body || v.body !== k.body) return false;
+  const mk = canonMakeLow(w.make), base = watchModelLow(w.make, k.base), car = String(v.model || '').toLowerCase().trim();
+  if (!mk || canonMakeLow(v.make) !== mk) return false;
+  if (mk === 'infiniti' && base === 'g') return /^g ?(25|35|37)x?$/.test(car);
+  return canonModelLow(v.make, car) === canonModelLow(w.make, base);
+}
+
 export function watchMatches(w, v) {
   const ram = ramPickupVerdict(w, v);
   if (ram === false) return false;
@@ -788,7 +819,9 @@ export function watchMatches(w, v) {
   if (alt !== null && watchMatchesAs(w, v, alt[0], alt[1])) return true;
   // A Ram pickup under another name reads as the watch's own make/model; the
   // years, distance and trim/drive filters still apply to the real car.
-  return ram === true && watchMatchesAs(w, v, w.make, w.model);
+  if (ram === true && watchMatchesAs(w, v, w.make, w.model)) return true;
+  // The same for "<model> Sedan" and a plain-named car whose VIN says sedan.
+  return bodyWatchReads(w, v) && watchMatchesAs(w, v, w.make, w.model);
 }
 
 /* One pass of the rule, with the car read as make/model. */
@@ -834,6 +867,7 @@ export async function loadArrivals(env, since = null) {
     return {
       id: r.vehicle_id, year: r.year, make: r.make, model: r.model,
       row: r.row, location: r.location, lat: r.lat, lng: r.lng, vpic,
+      body: (Array.isArray(vpic) && vpic[4]) || '',   // storedVpic's fifth item
       seenAt: r.seen_at,   // first sighting — lets the weekly digest say how long ago it landed
       dateAdded: r.date_added || null,   // the yard's own listing date (YYYY-MM-DD)
     };
@@ -1272,6 +1306,17 @@ export async function dispatchAlerts(env, arrivals, { scan = null } = {}) {
  * week. Arrivals are snapshotted into D1 on every commit so the cron has a
  * week of history to match against. */
 
+/** An arrival's VIN decode as stored: [trim, trimQuality, series, driveType],
+ * plus the body style as a fifth item when the decode has one. */
+export function storedVpic(v) {
+  const vp = Array.isArray(v.vpic) ? v.vpic.slice(0, 4) : null;
+  const body = typeof v.body === 'string' ? v.body.slice(0, 12) : '';
+  if (!body) return vp ? JSON.stringify(vp) : null;
+  const four = vp || [];
+  while (four.length < 4) four.push('');
+  return JSON.stringify([...four, body]);
+}
+
 /** Called from handleCommit (via ctx.waitUntil). Upserts the commit's
  * arrivals into the rolling window and prunes old rows. */
 export async function storeArrivals(env, arrivals) {
@@ -1291,7 +1336,7 @@ export async function storeArrivals(env, arrivals) {
       String(v.id), v.year ?? null, v.make ?? null, v.model ?? null,
       v.row ?? null, v.location ?? null, v.city ?? null, v.state ?? null,
       v.lat ?? null, v.lng ?? null, v.dateAdded ?? null, now,
-      Array.isArray(v.vpic) ? JSON.stringify(v.vpic.slice(0, 4)) : null,
+      storedVpic(v),
     ));
     await env.DB.batch(batch);
     stored += batch.length;

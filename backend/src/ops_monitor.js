@@ -35,7 +35,7 @@ import {
 import { COMMIT_EXT_CEILING, COMMIT_SVC_CEILING } from './commit_budget.js';
 import { recapStats } from './recap_signup.js';
 import { freeAlertStats } from './free_email_alert.js';
-import { watchMatches } from './alerts.js';
+import { watchMatches, bodyWatchName } from './alerts.js';
 import { MARKS_SQL } from './attribution.js';
 import { buildScorecard, subsFromLoaded, storeSubsSnapshot, scorecardTextLines, scorecardHtml, FUNNEL_V2_SINCE_SQL, FUNNEL_V4_SINCE_SQL,
   CHECKOUT_TRY, CHECKOUT_END_PREFIX, PRODUCT_FAIL_PREFIX } from './scorecard.js';
@@ -57,6 +57,11 @@ const FROZEN_WEEKDAYS = 3;
 const CHAIN_MIN_YARDS = 5;
 const CHAIN_STUCK_SCANS = 6;      // one day of 4-hourly scans
 const CHAIN_FROZEN_SHARE = 0.8;
+// A chain whose yards mostly could not be read for two scans in a row (scans
+// are 4 to 5 h apart): an open issue the same day, before the 12 h yard rule.
+const CHAIN_UNREAD_MIN_YARDS = 3;
+const CHAIN_UNREAD_SHARE = 0.5;
+const CHAIN_UNREAD_HOURS = 6;
 /* Business days that passed in full between two instants: a weekday whose
  * whole 14:00-22:00 UTC block (9 am-5 pm ET, 6 am-2 pm PT, when yards set
  * cars out) lies inside the window. A chain unchanged only across a weekend
@@ -551,6 +556,39 @@ export function carriedLong(yh, hours = 12) {
   });
 }
 
+const chainOf = (name) => (String(name).includes(' - ') ? String(name).split(' - ')[0].trim() : '');
+const fmtShort = (iso) => String(iso || '').slice(5, 16).replace('T', ' ');
+/* When we last really read a re-served yard. Not the day its list last
+ * changed: that date read as "stale since 12-18" for yards that had been read
+ * 4 h before (2026-12-21). */
+const lastRead = (y) => (y.readAt ? `last read ${fmtShort(y.readAt)} UTC` : `list unchanged since ${String(y.lastChangedAt).slice(5, 10)}`);
+
+/* Chains we are failing to read (pure): at least half of a chain's yards (3+
+ * yards) are on their last copy and were last read `hours` or longer before
+ * this scan. One missed scan is up to about 5 h, so 6 h means two in a row.
+ * 2026-12-22: all 60 Pick Your Part yards (22% of the cars) had failed three
+ * scans in a row and the email named six other issues, because the yard rule
+ * waits 12 h. `yh` is yardFlags' result. */
+export function chainsUnread(yh, hours = CHAIN_UNREAD_HOURS) {
+  if (!yh || !yh.chainYards) return [];
+  const by = new Map();
+  for (const y of carriedLong(yh, hours)) {
+    const chain = chainOf(y.name);
+    if (!chain) continue;
+    const c = by.get(chain) || { chain, total: yh.chainYards[chain] || 0, unread: 0, cars: 0, readAt: null, names: [] };
+    c.unread++;
+    c.cars += y.count || 0;
+    c.names.push(y.name);
+    // The LATEST read among them, so "last read" is true of every yard counted.
+    const at = y.readAt || y.lastChangedAt;
+    if (at && (!c.readAt || at > c.readAt)) c.readAt = at;
+    by.set(chain, c);
+  }
+  return [...by.values()]
+    .filter((c) => c.total >= CHAIN_UNREAD_MIN_YARDS && c.unread / c.total >= CHAIN_UNREAD_SHARE)
+    .sort((a, b) => b.cars - a.cars);
+}
+
 /* `frozen` = the yards the SITE marks: yard_health.json's listState (the
  * scan's scraper/yard_freshness.py, the same value the yard rows publish):
  * "stale" = no car added or removed for 3+ full business days, "frozen" =
@@ -565,8 +603,10 @@ export function yardFlags(h) {
   const dormant = [], frozen = [], frozenSoon = [], carried = [], missing = [];
   const listMode = Object.values(h.yards).some((y) => y && y.listChangedAt);
   const chains = new Map();   // "Pick-n-Pull" -> { total, stuck, since }
+  const chainYards = {};      // chain -> its yards on the site, read or not
   for (const [name, y] of Object.entries(h.yards)) {
     if (!y || typeof y !== 'object') continue;
+    if (!y.missingScans && chainOf(name)) chainYards[chainOf(name)] = (chainYards[chainOf(name)] || 0) + 1;
     if (!y.missingScans && !y.carried && name.includes(' - ')) {
       const chain = name.split(' - ')[0].trim();
       const c = chains.get(chain) || { chain, total: 0, stuck: 0, since: null };
@@ -615,7 +655,7 @@ export function yardFlags(h) {
     // information, not an issue. It becomes one once a business day passes.
     .map((c) => ({ ...c, quiet: !!c.since && fullBusinessDaysBetween(Date.parse(c.since), scraped) === 0 }))
     .sort((a, b) => b.total - a.total);
-  return { scrapedAt: h.scrapedAt || null, yards: Object.keys(h.yards).length, dormant, frozen, frozenSoon, listMode, carried, missing, chainFrozen,
+  return { scrapedAt: h.scrapedAt || null, yards: Object.keys(h.yards).length, dormant, frozen, frozenSoon, listMode, carried, missing, chainFrozen, chainYards,
     renames: renameEvents(h.renames) };
 }
 
@@ -999,7 +1039,7 @@ function composeDaily(r) {
     L.push(`YARD HEALTH (yard_health.json: ${yh.yards} yards, scraped ${fmtTime(yh.scrapedAt)})`);
     L.push(`  Dormant, no new car in 120+ d: ${yh.dormant.length}${yh.dormant.length ? ' — ' + nameList(yh.dormant, (y) => `${y.name} (newest ${y.newestDateAdded})`) : ''}`);
     L.push(`  MISSING from the scan (users can't see them): ${yh.missing.length}${yh.missing.length ? ' — ' + nameList(yh.missing, (y) => `${y.name} (${y.reason}; ${y.missingScans} scans)`) : ''}`);
-    L.push(`  Re-serving last copy (fetch returned nothing): ${yh.carried.length}${yh.carried.length ? ' — ' + nameList(yh.carried, (y) => `${y.name} (since ${String(y.lastChangedAt).slice(5, 10)})`) : ''}`);
+    L.push(`  Re-serving last copy (fetch returned nothing): ${yh.carried.length}${yh.carried.length ? ' — ' + nameList(yh.carried, (y) => `${y.name} (${lastRead(y)})`) : ''}`);
     const renamed = renameLine(yh, Date.parse(r.at));
     if (renamed) L.push(renamed);
     const chainLine = (c) => `${c.chain} — ${c.stuck} of ${c.total} yards unchanged since ${String(c.since || '').slice(5, 16)}`;
@@ -1297,7 +1337,7 @@ export function composeDailyHtml(r) {
     }
     if (yh.carried.length) {
       parts.push(`<div style="font-size:14px;margin:10px 0 2px;color:${C.bad};"><strong>${yh.carried.length}</strong> re-serving last copy <span style="color:${C.dim};">(our fetch returned nothing — check the adapter or the source)</span></div>`);
-      parts.push(hList(yh.carried.map((y) => `${esc(y.name)} <span style="color:${C.dim};">· ${fmtInt(y.count)} cars · since ${esc(String(y.lastChangedAt).slice(5, 10))}</span>`)));
+      parts.push(hList(yh.carried.map((y) => `${esc(y.name)} <span style="color:${C.dim};">· ${fmtInt(y.count)} cars · ${esc(lastRead(y))}</span>`)));
     }
     const renamed = renamesSince(yh, Date.parse(r.at) - DAY);
     if (renamed.length) {
@@ -1470,7 +1510,10 @@ async function loadWatchCheck(env, now) {
   const orphans = [];
   for (const w of names.values()) {
     const probe = { make: w.make, model: w.model };
-    if (!cars.some((c) => watchMatches(probe, c))) orphans.push(w);
+    // models.json has names only. A "<model> Sedan" watch names a car when its
+    // plain model is in the scan; which of those are sedans the VIN settles.
+    const kb = bodyWatchName(w.model);
+    if (!cars.some((c) => watchMatches(probe, kb ? { ...c, body: kb.body } : c))) orphans.push(w);
   }
   orphans.sort((a, b) => b.watches - a.watches || a.make.localeCompare(b.make));
   // "Newly orphaned" = resolved on the previous run, orphaned now. A brand-new
@@ -1620,7 +1663,13 @@ export async function buildDailyReport(env, { now = Date.now(), storeSnapshot = 
     const m = unexplained;
     conds.push({ id: 'yards-missing', title: `${m.length} yard${m.length === 1 ? '' : 's'} missing from the scan: ${m.slice(0, 4).map((y) => y.name).join(', ')}${m.length > 4 ? ` +${m.length - 4} more` : ''}` });
   }
-  const notRead = carriedLong(yardHealth, 12);
+  const unreadChains = chainsUnread(yardHealth);
+  for (const c of unreadChains) {
+    conds.push({ id: 'chain-unread:' + c.chain, title: `We could not read ${c.chain} for two or more scans: ${c.unread} of ${c.total} yards (${fmtInt(c.cars)} cars) are on their last copy, last read ${fmtShort(c.readAt)} UTC` });
+  }
+  // A yard already counted under its chain is not counted twice.
+  const inChain = new Set(unreadChains.flatMap((c) => c.names));
+  const notRead = carriedLong(yardHealth, 12).filter((y) => !inChain.has(y.name));
   if (notRead.length) {
     conds.push({ id: 'yards-not-read', title: `${notRead.length} yard${notRead.length === 1 ? '' : 's'} not read for 12+ hours (showing the last copy): ${notRead.slice(0, 4).map((y) => y.name).join(', ')}${notRead.length > 4 ? ` +${notRead.length - 4} more` : ''}` });
   }

@@ -3,7 +3,7 @@
  * Run: node test/watch_match_unit.mjs */
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { watchMatches } from '../src/alerts.js';
+import { watchMatches, storedVpic } from '../src/alerts.js';
 
 let failures = 0;
 const check = (name, ok) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}`); if (!ok) failures++; };
@@ -83,10 +83,13 @@ const appConst = (name) => {   // top-level const: one line, or a block to the n
 };
 const appMatcherSrc = [
   ...['MODEL_ALIASES', 'MODEL_RENAMES_2026_10', 'MAKE_ALIASES', 'TRIM_ALIASES', 'RAM_BRAND_FIRST_YEAR', 'RAM_DAKOTA_YEAR',
-    'RAM_PICKUP_FIRST_YEAR', 'RAM_WATCH_MEMO'].map(appConst),
+    'RAM_PICKUP_FIRST_YEAR', 'RAM_WATCH_MEMO', 'BODY_WORDS', 'BODY_WATCH_MEMO'].map(appConst),
+  // the app reads the body style from the car's extras row, by column name
+  'const extraIdx = { photo: 0, color: 1, engine: 2, trans: 3, transSrc: 4, body: 5 };',
+  'function extrasFor(v) { return v.__ex || null; }',
   ...['canonicalMake', 'canonMakeLow', 'canonicalModel', 'haversineMiles', 'trimTokens', 'tokensContain', 'trimQueryVariants',
     'trimFilterMatches', 'vpicFilterMatches', 'carReadAs', 'ramPickupSeries', 'ramPickupVerdict', 'modelHoldsName', 'watchlistMatchesAs',
-    'watchlistMatches'].map(appFn),
+    'bodyWatchName', 'bodyWatchReads', 'watchlistMatches'].map(appFn),
 ];
 const appCtx = vm.createContext({});
 vm.runInContext([...appMatcherSrc, 'globalThis.__match = watchlistMatches;'].join('\n'), appCtx);
@@ -98,10 +101,47 @@ const asServerWatch = (x) => ({ make: x.make, model: x.model, year_min: x.yrMin,
   lat: x.lat, lng: x.lng, radius_mi: x.radius, drive_filter: x.drive, trim_filter: x.trim });
 const asAppWatch = (x) => ({ make: x.make, model: x.model, yrMin: x.yrMin, yrMax: x.yrMax,
   lat: x.lat, lng: x.lng, radiusMi: x.radius, driveFilter: x.drive, trimFilter: x.trim });
-const asServerCar = ([make, model, year, vpic]) => ({ make, model, year, lat: 40, lng: -111, vpic: vpic || null });
-const asAppCar = ([make, model, year, vpic]) => ({ make, model, year, lat: 40, lng: -111,
+const asServerCar = ([make, model, year, vpic, body]) => ({ make, model, year, lat: 40, lng: -111, vpic: vpic || null, ...(body ? { body } : {}) });
+const asAppCar = ([make, model, year, vpic, body]) => ({ make, model, year, lat: 40, lng: -111, __ex: body ? ['', '', '', '', '', body] : null,
   vpicTrim: vpic?.[0], vpicTrimQuality: vpic?.[1], vpicSeries: vpic?.[2], vpicDriveType: vpic?.[3] });
 const RAM = { make: 'Ram', model: '1500' };
+// 2026-12-22 (owner: "Do that"): a watch named "<model> Sedan" reads a car
+// listed by its plain model when the VIN decode says sedan. Server and app.
+{
+  const VS = { make: 'Nissan', model: 'Versa Sedan' };
+  const cases = [
+    ['Versa, VIN says sedan', VS, ['Nissan', 'Versa', 2014, null, 'sedan'], true],
+    ['Versa, VIN says hatchback', VS, ['Nissan', 'Versa', 2009, null, 'hatchback'], false],
+    ['Versa, no VIN decode', VS, ['Nissan', 'Versa', 2014], false],
+    ['a yard\'s own "Versa Sedan" (as before)', VS, ['Nissan', 'Versa Sedan', 2018], true],
+    ['Versa Note', VS, ['Nissan', 'Versa Note', 2015, null, 'hatchback'], false],
+    ['another Nissan sedan', VS, ['Nissan', 'Sentra', 2014, null, 'sedan'], false],
+    ['another make', VS, ['Toyota', 'Versa', 2014, null, 'sedan'], false],
+    ['outside its years', { ...VS, yrMin: 2015, yrMax: 2019 }, ['Nissan', 'Versa', 2012, null, 'sedan'], false],
+    ['inside its years', { ...VS, yrMin: 2012, yrMax: 2019 }, ['Nissan', 'Versa', 2012, null, 'sedan'], true],
+    ['outside its radius', { ...VS, lat: 30, lng: -97, radius: 50 }, ['Nissan', 'Versa', 2014, null, 'sedan'], false],
+    ['trim watch, VIN says SV', { ...VS, trim: 'SV' }, ['Nissan', 'Versa', 2014, ['SV', 'usable', '', 'FWD'], 'sedan'], true],
+    ['trim watch, no usable trim', { ...VS, trim: 'SV' }, ['Nissan', 'Versa', 2014, null, 'sedan'], false],
+    ['own make in the model name', { make: 'Nissan', model: 'Nissan Versa Sedan' }, ['Nissan', 'Versa', 2014, null, 'sedan'], true],
+    ['Versa hatch', { make: 'Nissan', model: 'Versa Hatch' }, ['Nissan', 'Versa', 2009, null, 'hatchback'], true],
+    ['Civic Wagon, a wagon', { make: 'Honda', model: 'Civic Wagon' }, ['Honda', 'Civic', 1990, null, 'wagon'], true],
+    ['Civic Wagon, a sedan', { make: 'Honda', model: 'Civic Wagon' }, ['Honda', 'Civic', 2005, null, 'sedan'], false],
+    ['G Coupe, a G37 coupe', { make: 'Infiniti', model: 'G Coupe' }, ['Infiniti', 'G37', 2009, null, 'coupe'], true],
+    ['G Coupe, a G35 coupe', { make: 'Infiniti', model: 'G Coupe' }, ['Infiniti', 'G35', 2005, null, 'coupe'], true],
+    ['G Coupe, a G37 sedan', { make: 'Infiniti', model: 'G Coupe' }, ['Infiniti', 'G37', 2009, null, 'sedan'], false],
+    ['G Coupe, a Q60 coupe', { make: 'Infiniti', model: 'G Coupe' }, ['Infiniti', 'Q60', 2015, null, 'coupe'], false],
+    ['a plain Versa watch still takes both bodies', { make: 'Nissan', model: 'Versa' }, ['Nissan', 'Versa', 2009, null, 'hatchback'], true],
+    ['Ram Wagon does not take a Ram pickup', { make: 'Dodge', model: 'Ram Wagon' }, ['Dodge', 'Ram', 2001, null, 'pickup'], false],
+    ['a watch on just "Sedan"', { make: 'Nissan', model: 'Sedan' }, ['Nissan', 'Versa', 2014, null, 'sedan'], false],
+  ];
+  for (const [name, x, c, want] of cases) {
+    const s = !!watchMatches(asServerWatch(x), asServerCar(c)), a = !!appMatches(asAppWatch(x), asAppCar(c));
+    check(`body watch, ${x.make} "${x.model}": ${name} -> ${want ? 'match' : 'no match'} (server and app)`, s === want && a === want);
+  }
+  check('stored decode: body is the fifth item', storedVpic({ vpic: ['SV', 'usable', '', 'FWD', 'x'], body: 'sedan' }) === '["SV","usable","","FWD","sedan"]');
+  check('stored decode: body without a trim decode', storedVpic({ body: 'sedan' }) === '["","","","","sedan"]');
+  check('stored decode: no body, as before', storedVpic({ vpic: ['SV', 'usable', '', 'FWD', 'x'] }) === '["SV","usable","","FWD"]' && storedVpic({}) === null);
+}
 const RAM_CASES = [
   ['Ram / 1500 watch, 2011 Dodge "Ram 1500"', RAM, ['Dodge', 'Ram 1500', 2011], true],
   ['Ram / 1500 watch, 2012 Dodge "Ram 1500"', RAM, ['Dodge', 'Ram 1500', 2012], true],

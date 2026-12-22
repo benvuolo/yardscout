@@ -4,7 +4,7 @@
  * 3-weekday rule for yards the site does not mark yet; a file without list
  * fields keeps the old behaviour.
  * Run: node backend/test/ops_yard_list_unit.mjs */
-import { yardFlags, carriedLong, renamesSince, renameText, renameConditions, renameLine } from '../src/ops_monitor.js';
+import { yardFlags, carriedLong, chainsUnread, renamesSince, renameText, renameConditions, renameLine } from '../src/ops_monitor.js';
 
 let failures = 0;
 const check = (name, cond, extra = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${!cond && extra ? ' — ' + extra : ''}`); if (!cond) failures++; };
@@ -60,6 +60,23 @@ check('old file: the 3-weekday rule as before (carried and missing excluded)',
   check('carried, read 3 h ago: listed only, not an issue', !long.includes('Pull-N-Save - Tucson'), JSON.stringify(long));
   check('carried, no read time in the file: falls back to the last change', long.includes('Old File Yard - A'), JSON.stringify(long));
   check('no health file / nothing carried: no issue', carriedLong(null).length === 0 && carriedLong({ scrapedAt: NOW, carried: [] }).length === 0);
+}
+
+// A whole chain we cannot read (2026-12-22, Pick Your Part): an issue after two missed scans.
+{
+  const yard = (carried, readAt, count = 100) => ({ count, lastChangedAt: '2026-12-21T04:45:00Z', listChangedAt: '2026-12-21T04:45:00Z', unchangedScans: 2, ...(carried ? { carried: true, listReadAt: readAt } : {}) });
+  const at = '2026-12-22T10:11:06Z', two = '2026-12-22T01:40:00Z', one = '2026-12-22T06:11:00Z';
+  const U = yardFlags({ scrapedAt: at, yards: {
+    'Pick Your Part - A': yard(true, two), 'Pick Your Part - B': yard(true, two), 'Pick Your Part - C': yard(true, '2026-12-21T21:56:00Z'),
+    'Pull-A-Part - A': yard(true, one), 'Pull-A-Part - B': yard(true, one), 'Pull-A-Part - C': yard(true, one),
+    'Big - A': yard(true, two), 'Big - B': yard(false), 'Big - C': yard(false),
+    'Pair - A': yard(true, two), 'Pair - B': yard(true, two), 'Solo Yard': yard(true, two),
+    'Pick Your Part - Gone': { ...yard(false), missingScans: 9, missingReason: 'retired' },
+  } });
+  const un = chainsUnread(U);
+  check('chain unread: only the chain that missed two scans', un.length === 1 && un[0].chain === 'Pick Your Part', JSON.stringify(un));
+  check('chain unread: yards, cars and the latest read among them', un[0] && un[0].unread === 3 && un[0].total === 3 && un[0].cars === 300 && un[0].readAt === two, JSON.stringify(un[0]));
+  check('chain unread: no health file, or an error in it: none', chainsUnread(null).length === 0 && chainsUnread({ error: 'x' }).length === 0);
 }
 
 // Chain renames between two scans (scraper _chain_renames -> yard_health.json "renames", 2026-12-09).

@@ -234,7 +234,12 @@ Pro sheet and watch/alerts screens were run here).
 3. **Free weekly email for web watchers** (audit change 2): approved by the
    owner 2026-11-12; built on `growth/email-signup` (section above).
 4. **Pricing** (audit change 10): annual plan, a short pass, a web first
-   month to match the apps' $1.99. Not touched.
+   month to match the apps' $1.99. Not touched. (2026-12-22, hub: the numbers
+   say fix the Pro sheet first. 14 days: 136 sheet opens, 8 checkout taps
+   (6%). In the apps since 12-07, 8 checkout taps ended in 4 free trials and
+   4 cancels, so checkout is not the leak. 44 of the 136 opens came from a
+   tapped price (part-value, pf-value, yard-rows-value), and the sheet's
+   title still says "Get pinged when the car you want lands".)
 
 ## Left, no owner decision needed
 
