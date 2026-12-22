@@ -95,13 +95,15 @@ try {
     await page.waitForFunction(() => typeof liveInventory !== 'undefined' && liveInventory.length > 100 && typeof vehicleExtras !== 'undefined' && vehicleExtras && document.querySelector('#live-grid .car-tile'), null, { timeout: 90000 });
     // Six cars with a Pick Your Part photo, and one of another yard's if there is one.
     const cars = await page.evaluate(() => {
-      const pyp = [];
-      for (const v of liveInventory) { const ex = extrasFor(v); if (ex && /^p\d+$/.test(ex[0] || '')) pyp.push(vehicleKey(v)); if (pyp.length >= 8) break; }
+      const pyp = [], nums = {};
+      for (const v of liveInventory) { const ex = extrasFor(v); if (ex && /^p\d+$/.test(ex[0] || '')) { pyp.push(vehicleKey(v)); nums[vehicleKey(v)] = ex[0].slice(1); } if (pyp.length >= 8) break; }
       const o = liveInventory.find(v => { const ex = extrasFor(v), i = ex && ex[0] ? photoInfo(ex[0]) : null; return i && i.key !== 'pyp' && !i.heavy; });
-      return { pyp, other: o ? vehicleKey(o) : null };
+      return { pyp, nums, other: o ? vehicleKey(o) : null };
     });
     ok(cars.pyp.length >= 8, `${name}: eight cars with a Pick Your Part photo in docs/data near 91352`, cars.pyp.length);
     const [A, B, C, D, E, F, G, H] = cars.pyp;
+    // The photos asked for of one car (the list behind it loads its tiles' own).
+    const askedOf = (key) => asked.filter(u => u.includes(`_${cars.nums[key]}_`)).map(short);
 
     const state = () => page.evaluate(() => {
       const s = document.querySelector('#car-detail .photo-strip'); if (!s) return null;
@@ -158,7 +160,7 @@ try {
     ok(JSON.stringify(before) === JSON.stringify(after), `${name}: the photo box, the name, the yard, the parts and the buttons sit where they did, on the same first photo`, { before, after });
     let s = await state();
     ok(s && s.count === '1/10' && s.n === 10 && s.left === 0 && s.shown, `${name}: ten photos, on the first`, s);
-    ok(JSON.stringify(asked.map(short)) === JSON.stringify(['ENGINE']), `${name}: beyond the first photo (already here) only the next one is loaded`, asked.map(short));
+    ok(JSON.stringify(askedOf(A)) === JSON.stringify(['ENGINE']), `${name}: beyond the first photo (already here) only the next one is loaded`, askedOf(A));
     ok(s.exposed === 1 && s.tabbable === 1 && /^View photo 1 of 10 of the \d{4} .+: front left$/.test(s.label), `${name}: one photo for a screen reader, named`, s);
     // The count and the credit are on top of the photo and clear of the watermark corner (bottom right).
     const marks = await page.evaluate(() => {
@@ -189,7 +191,7 @@ try {
       await swipe(STRIP, -Math.round(W * 0.5), 0);
       s = await state();
       ok(s.count === '2/10' && s.left === s.w && s.shown && /ENGINE_/.test(s.shot) && /2 of 10 .*: engine bay$/.test(s.label) && s.exposed === 1, `${name}: a swipe shows the engine bay`, s);
-      ok(JSON.stringify(asked.map(short)) === JSON.stringify(['INTERIOR']), `${name}: and loads one more photo`, asked.map(short));
+      ok(JSON.stringify(askedOf(A)) === JSON.stringify(['INTERIOR']), `${name}: and loads one more photo`, askedOf(A));
       await swipe(STRIP, -Math.round(W * 0.8), 0, true);
       s = await state();
       ok(s.count === '3/10' && s.left === 2 * s.w, `${name}: a hard flick still moves one photo`, s);
@@ -225,7 +227,7 @@ try {
     let v = await viewer();
     ok(v && v.strip && !v.single && v.words === 'Photo: LKQ Pick Your Part · Interior, 3 of 10' && v.large && /INTERIOR_/.test(v.shot), `${name}: a tap opens the viewer on the photo in view, large, named`, v);
     ok(v && /Photo: https:\/\/cdn\.pypapps\.com\/carbuy\/INTERIOR_\d+_interior\.jpg\n/.test(v.removal), `${name}: "Request removal" names that photo`, v && v.removal);
-    ok(JSON.stringify(asked.map(short)) === JSON.stringify(['INTERIOR large', 'CAR-FRONT-RIGHT large']) || JSON.stringify(asked.map(short)) === JSON.stringify(['INTERIOR large', 'CAR-FRONT-RIGHT', 'CAR-FRONT-RIGHT large']), `${name}: the viewer loads this photo and the next`, asked.map(short));
+    ok(JSON.stringify(askedOf(A)) === JSON.stringify(['INTERIOR large', 'CAR-FRONT-RIGHT large']) || JSON.stringify(askedOf(A)) === JSON.stringify(['INTERIOR large', 'CAR-FRONT-RIGHT', 'CAR-FRONT-RIGHT large']), `${name}: the viewer loads this photo and the next`, askedOf(A));
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/swipe-viewer-${name}.png` });
     if (touch) await swipe('#photo-viewer .pv-img', -Math.round(W * 0.5), 0); else { await page.keyboard.press('ArrowRight'); await settle(700); }
     v = await viewer();
@@ -240,7 +242,7 @@ try {
     ok(s.count === '4/10' && s.left === 3 * s.w && s.shown, `${name}: the screen drawn again stays on the same photo`, s);
     asked.length = 0;
     await page.evaluate(k => openCarDetail(k), B); await settle();
-    ok(JSON.stringify(asked.map(short)) === JSON.stringify(['CAR-FRONT-LEFT', 'ENGINE']), `${name}: a car not seen before loads two photos, not ten`, asked.map(short));
+    ok(JSON.stringify(askedOf(B)) === JSON.stringify(['CAR-FRONT-LEFT', 'ENGINE']), `${name}: a car not seen before loads two photos, not ten`, askedOf(B));
     s = await state();
     ok(s.count === '1/10' && s.left === 0 && /FRONT-LEFT/.test(s.shot), `${name}: another car opens on its first photo`, s);
     // To the last photo; past it nothing happens.
@@ -301,7 +303,7 @@ try {
     broken = () => false; asked.length = 0;
     if (touch) await swipe(STRIP, -Math.round(W * 0.5), 0); else { await go(); await settle(700); }
     s = await state();
-    ok(s.count === '2/10' && s.shown && asked.map(short).includes('ENGINE'), `${name}: and is asked for again when the person gets there`, { s, asked: asked.map(short) });
+    ok(s.count === '2/10' && s.shown && askedOf(H).includes('ENGINE'), `${name}: and is asked for again when the person gets there`, { s, asked: askedOf(H) });
 
     // --- the switch, and other yards --------------------------------------------------
     await page.evaluate(() => { setPublishedPhotoSources({}); renderCarDetail(); });
