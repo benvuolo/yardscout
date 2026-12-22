@@ -1714,3 +1714,47 @@ a refusal aimed at us, and the LKQ draft (section M) is on hold.
 - Also out since the redesign: their price lists (saved copy kept) and sale days
   (sale_events.py finds no yard list on /deals/). A New Year sale would not
   show; it can be entered by hand in scraper/sale_events_manual.json.
+
+## 2026-12-22 18:35 UTC (hub) Pick Your Part: the owner decided, new reader is on main
+
+- **Owner, about 18:05 UTC:** "Take a look, I got permission from employees a
+  while back and it's much easier to ask for forgiveness than permission." So
+  a session may read pyp.com for this rewrite, although their robots.txt turns
+  AI agents away by name. This site only: other sites that do so stay unread. A
+  refusal or a bot check still ends it (rule 2). Suggested to the owner: write
+  down who gave that permission and when.
+- **What the site serves now** (probe runs 51131846878, 51132207072,
+  51132540459, 51133138083, each 3 to 6 pages):
+  - `/api/locations?only_in_use=0`: every yard as JSON, 61 of them. Store code
+    is `gyant_iid`, the page address is `slug`. (`only_in_use=1` is a subset
+    of 18; do not use it.)
+  - `/yard-inventory/<slug>?page=N`: the yard's cars, 10 a page, newest first.
+    Each card holds its car as JSON in `data-vehicle`. The last page has no
+    `data-next-page` link.
+  - `/yard-inventory/prices/<slug>`: the yard's price list, one table, 1.2 MB.
+  - Old customer links (`/inventory/<town>-<code>/`) still forward.
+- **How we read it** (99a6345d4, notes at the reader in junkyard_scraper.py):
+  every scan reads each yard's newest pages until a page holds only known cars;
+  a yard's whole list is read again after 20 h, at most about 1,800 such pages a
+  scan. That is about half the requests of before, though their pages are half
+  the size. A new car shows within one scan; a car that left can take about a
+  day (before: one scan). Lists are kept in the history DB (`reader_rows`,
+  `pyp:<code>`). Three refusals in a row end it for that scan.
+- **Check on two yards** (run 51135468426, 358 pages, 281 s): Chattanooga 1,898
+  cars (we publish 1,906), Sun Valley 1,664 (1,713). 3,497 cars are in both
+  copies and none differs in VIN, make, model, row, date or color; 578 of them
+  now have a photo they lacked. No car came twice; dates run newest first.
+- Our 60 names stay where theirs changed (`PYP_STORE_NAMES`). New on their
+  list: 1286 Oceanside CA, no cars yet; it appears by itself with its first car.
+- Prices: three yards a scan, so all 60 in about four days. The saved prices
+  stand until a yard's turn; the first compared numbers were the same.
+- Tests: test_pyp_reader.py rewritten (44 checks), test_pyp_stores_fallback.py
+  removed (its page is gone; the cases that still apply moved over). Scraper
+  suite 59 files, 0 failed.
+- Running: all yards once (51136766871, about 7,200 pages, one time only), then
+  a scan started by hand so they publish today.
+- Open: sale days. `pyp-probe.yml` with yards `sales` looks where the new site
+  announces them; sale_events.py still reads the old page and finds nothing.
+- **Idea:** each car has about ten photos (four sides, four corners, interior,
+  open hood) and all carry the number we already store. The app could show them
+  with no extra request to their site from us. Offered to the owner.

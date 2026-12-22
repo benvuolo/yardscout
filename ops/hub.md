@@ -5857,3 +5857,14 @@ date kept; it also takes about 95 double-counted cars off the total.
   my slip and what is needed: ops/yards.md, same time.
 - New: `pyp-probe.yml` (`scraper/_probe_pyp.py`), hand-run, commits nothing.
 - Scraper suite: 60 run, 0 failed.
+
+## 2026-12-22 18:35 UTC (hub) Pick Your Part reader rewritten; Tacoma post
+
+- Owner: "Take a look" (Pick Your Part's site). New reader on main (99a6345d4),
+  checked on two yards: 3,497 cars in both copies, none differs. All yards are
+  being read once (51136766871); then a scan by hand. Details: ops/yards.md,
+  same time. Only when a scan has published them is it fixed.
+- Owner: "can I have a Tacoma 1st gen post for Reddit". Made with
+  `tools/landed_post.py Toyota Tacoma --years 1995-2004 --label "1st gen"
+  --days 14` (23 cars, 10 states and provinces; 7 days had only 11). The tool
+  now says "in the last 14 days" for longer periods and how rare the car is.
