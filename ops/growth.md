@@ -238,8 +238,9 @@ Pro sheet and watch/alerts screens were run here).
    say fix the Pro sheet first. 14 days: 136 sheet opens, 8 checkout taps
    (6%). In the apps since 12-07, 8 checkout taps ended in 4 free trials and
    4 cancels, so checkout is not the leak. 44 of the 136 opens came from a
-   tapped price (part-value, pf-value, yard-rows-value), and the sheet's
-   title still says "Get pinged when the car you want lands".)
+   tapped price (part-value, pf-value, yard-rows-value). The title in
+   docs/index.html is "Get pinged when the car you want lands"; NOT checked
+   whether the app swaps it when the sheet opens from a price. Check first.)
 
 ## Left, no owner decision needed
 
