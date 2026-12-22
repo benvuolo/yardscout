@@ -5834,5 +5834,10 @@ date kept; it also takes about 95 double-counted cars off the total.
   now tries again by itself (4 s, 15 s, then each minute; at once when back
   online or back in the app; never hidden, never once cars show). Tests in
   inv_load_e2e. Web visits that hit that screen in 14 days: 0 of 440.
-- Open, old: tab_retap_e2e "back to Cars: returns to where it was left" is 95 px
-  off (1895 vs 1800), the same on 822512967. Not looked into yet.
+- tab_retap_e2e "back to Cars" failed on 95 px (1895 vs 1800), on 822512967 too.
+  Not a bug: the same car comes back in the same place (that check passed); the
+  scroll number moves with rows not drawn yet. The test's limit is now a tile's
+  real height instead of 60 px.
+- iPhone run 51101244435 was dropped by GitHub (no Mac free), nothing built;
+  started again as 51104896874. Emulator test on the new code: 51104891172.
+  Android internal is 1.13.8 (53), with the retry.

@@ -123,8 +123,11 @@ try {
   await page.click(tabSel('live'));
   await page.waitForTimeout(900);
   // The scroll number may differ by a few px per row not drawn yet (such a
-  // row stands in at an estimated height); what must hold is the car.
-  check('back to Cars: returns to where it was left (scroll number within one row)', liveY > 1000 && Math.abs((await y()) - liveY) <= 60, `${await y()} vs ${liveY}`);
+  // row stands in at an estimated height); what must hold is the car, checked
+  // next. 2026-12-22: the limit is a tile's real height, as the name says; at a
+  // fixed 60 px it failed on five such rows (95 px) with the car in place.
+  const rowH = await page.evaluate(() => Math.round(document.querySelector('#live-grid > .car-tile').getBoundingClientRect().height));
+  check('back to Cars: returns to where it was left (scroll number within one row)', liveY > 1000 && rowH > 100 && rowH < 500 && Math.abs((await y()) - liveY) <= rowH, `${await y()} vs ${liveY}, row ${rowH}`);
   const carAfter = await topCar();
   // The feed alert card was removed 2026-12-13 (growth/intent-alert-1213):
   // when no full-row card is above, the car must still come back in place.
