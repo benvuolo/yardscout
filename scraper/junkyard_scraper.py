@@ -282,6 +282,8 @@ VPIC_BATCH_URL = "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVINValuesBatch/"
 # shown in the web app's pricing-transparency footer.
 PRICES_LAST_REVIEWED = "2026-10-22"  # consensus-evergreens expansion: new category bands researched + baseline evidence added (see scraper/consensus_parts_research.md)
 VPIC_BATCH_SIZE = 50
+VPIC_RETRY_PAUSES = (60, 120)  # seconds before a failed batch is tried again
+VPIC_STOP_AFTER = 4  # failures in a row that end a pass
 _VPIC_CACHE: dict[str, dict | None] = {}
 def _vpic_workers() -> int:
     try:
@@ -16383,6 +16385,19 @@ def _correct_vpic(dec: dict | None, vin: str = "") -> dict | None:
     return out
 
 
+def _vins_newest(vehicles: list[dict]) -> dict[str, str]:
+    """{VIN: newest set-out date} of this scan's cars, "" when the yard gives
+    none (those are decoded last). Until 2026-12-22 a VIN without a date was
+    left out here, so the cars of yards that publish no dates (Paul's Auto
+    Yard, U-Pull-It Auto Parts, Ewe Pullet: 8,521) were never decoded."""
+    newest: dict[str, str] = {}
+    for v in vehicles:
+        vn = _normalize_vin(v.get("vin", ""))
+        if vn:
+            newest[vn] = max(newest.get(vn, ""), str(v.get("dateAdded", "") or ""))
+    return newest
+
+
 def _vpic_incremental_queue(
     vin_newest: dict[str, str],
     cached: dict[str, dict],
@@ -16416,12 +16431,34 @@ def _decode_vpic_batch(vins: list[str]) -> None:
     """Decode via vPIC's DecodeVINValuesBatch POST (50 VINs per call) into
     _VPIC_CACHE. ~50x fewer HTTP requests than per-VIN GETs — the per-VIN
     flood gets throttled hard on CI runner IPs (observed 98% failures), while
-    batch calls are the API's intended bulk path. VINs in failed batches stay
-    uncached, so a later run retries them."""
-    errors: dict[str, int] = {}
+    batch calls are the API's intended bulk path. Failed batches are tried
+    again after VPIC_RETRY_PAUSES (2026-12-22: NHTSA answered 503 to all 33 for
+    a minute, and that day's new cars went out with no trim or engine); VINs
+    that still fail stay uncached, so a later run retries them."""
+    todo = [vins[i:i + VPIC_BATCH_SIZE] for i in range(0, len(vins), VPIC_BATCH_SIZE)]
     ok_batches = 0
-    for i in range(0, len(vins), VPIC_BATCH_SIZE):
-        chunk = vins[i:i + VPIC_BATCH_SIZE]
+    for pause in (0, *VPIC_RETRY_PAUSES):
+        if pause:
+            time.sleep(pause)
+        n, todo = len(todo), _decode_vpic_chunks(todo)
+        ok_batches += n - len(todo)
+        if not todo:
+            break
+    if todo:
+        print(f"  VPIC batch: {ok_batches} batches OK, {len(todo)} failed on every try", file=sys.stderr)
+
+
+def _decode_vpic_chunks(chunks: list[list[str]]) -> list[list[str]]:
+    """One pass over the batches; returns the ones that failed. After
+    VPIC_STOP_AFTER failures in a row the rest wait for the next pass, so a
+    service that hangs (60 s per batch) cannot hold up the scan for hours."""
+    errors: dict[str, int] = {}
+    failed: list[list[str]] = []
+    in_a_row = 0
+    for i, chunk in enumerate(chunks):
+        if in_a_row >= VPIC_STOP_AFTER:
+            failed += chunks[i:]
+            break
         try:
             r = requests.post(
                 VPIC_BATCH_URL,
@@ -16435,16 +16472,19 @@ def _decode_vpic_batch(vins: list[str]) -> None:
             status = getattr(getattr(e, "response", None), "status_code", "")
             key = f"{type(e).__name__} {status}".strip()
             errors[key] = errors.get(key, 0) + 1
+            failed.append(chunk)
+            in_a_row += 1
             time.sleep(2.0)
             continue
+        in_a_row = 0
         for row in results:
             rvin = _normalize_vin(row.get("VIN") or "")
             if rvin:
                 _VPIC_CACHE[rvin] = _vpic_row_to_decode(row)
-        ok_batches += 1
         time.sleep(0.3)
     if errors:
-        print(f"  VPIC batch: {ok_batches} batches OK, errors: {errors}", file=sys.stderr)
+        print(f"  VPIC batch: {len(chunks) - len(failed)} batches OK, errors: {errors}", file=sys.stderr)
+    return failed
 
 
 def _decode_vpic_unique_parallel(unique_vins: list[str]) -> list[dict | None]:
@@ -29589,13 +29629,7 @@ def enrich_vehicles(
         cached = _db.load_vin_decodes()
         _VPIC_CACHE.update(cached)
 
-        vin_newest: dict[str, str] = {}
-        for v in vehicles:
-            vn = _normalize_vin(v.get("vin", ""))
-            if vn:
-                d = str(v.get("dateAdded", "") or "")
-                if d > vin_newest.get(vn, ""):
-                    vin_newest[vn] = d
+        vin_newest = _vins_newest(vehicles)
         cap = max(0, int(os.environ.get("VPIC_MAX_PER_RUN", "5000")))
         todo, upgrade_todo, n_new, n_stale = _vpic_incremental_queue(
             vin_newest, cached, cap)
