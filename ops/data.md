@@ -1772,7 +1772,12 @@ session (session_016ZzJfMQ5xhJ5yPdSMHCx56) as one change on its own branch.
   again after 60 s and after 120 s more; four failures in a row end a pass.
 - Tests: `test_vin_schema_upgrade.py`. A sample of 180 of those VINs: engine on
   all 180, a usable trim on 115, a drivetrain on 106.
-- Not yet checked: the first real scan with it (about 22:48 UTC).
+- **Checked in the first real scan (51170873772, published 22:37 UTC):** 10,000
+  VINs decoded, NHTSA answered every batch, 647 left for the next scan. Those
+  eight yards: 8,540 cars, 8,399 with a full VIN, 7,707 now with an engine. The
+  647 left over are mostly Ewe Pullet's (451 of 1,084 done). Engine known on
+  83.9% of all cars (81.1% before). U-Pull-It Auto Parts Memphis and Millington
+  stay at 0: they publish no VINs.
 
 ## 2026-12-22 ~21:27 UTC (hub) engines NHTSA has wrong for a whole model year (`26c465964`)
 
@@ -1798,3 +1803,5 @@ session (session_016ZzJfMQ5xhJ5yPdSMHCx56) as one change on its own branch.
   NHTSA has wrong.
 - Tests: `test_vpic_fixes.py` checks every row against the EPA table and the
   VIN patterns. All 60 scraper tests pass.
+- Not in the scan of 22:37 UTC (it started before the commit): 2007 Sentras
+  still read "3.5L 6-cyl" there. The scan after it is the first with these rows.

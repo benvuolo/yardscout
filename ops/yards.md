@@ -1818,3 +1818,16 @@ a refusal aimed at us, and the LKQ draft (section M) is on hold.
   between; only C&C Greenwood missed two in a row (12-22 00:23 and 04:23) and was
   read at 04:57. Barry's Mobile missed two rounds.
   Both Nevada Pic-A-Part yards missed one, their server did not answer in time.
+
+## 2026-12-22 22:50 UTC (hub) Pick Your Part: ten photos to swipe, checked on the live site
+
+- Scan 51170873772 (22:37 UTC): 60 yards, 71,548 cars. It read the newest pages
+  only (77 pages asked), nothing refused.
+- The published data now has four kinds of photo names, three of them with the
+  further photos. Looked at on yardscout.io at phone width: a 2004 Lexus IS 300 at
+  Denver 52nd Ave counts 1/10, 2/10, 3/10 while swiping, every photo loads and is
+  credited. A 2021 Camaro at Monrovia, one of the new kinds, shows its one photo.
+- 2,688 cars still have no photo. The other kinds are only seen when a yard's
+  whole list is read again (about once a day per yard), so they fill in over a
+  day. Of the 1,725 cars set out on 12-22 only 15 have none.
+- The sale watch ran in that scan without an error and found no sale words.

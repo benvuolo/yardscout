@@ -1,4 +1,4 @@
-# Ops hub — status (this top part rewritten 2026-12-22 22:10 UTC)
+# Ops hub — status (this top part rewritten 2026-12-22 22:50 UTC)
 
 This workstream stays in the long-running session because the scheduled
 watches are bound to it. The log below is oldest first; the newest entries are
@@ -17,8 +17,8 @@ at the end of the file.
   built (12-22, `jh-v248`) is not in the apps yet: that takes a new "ship".
 - **Scan**: `scan.yml` runs from GitHub's own timer (`0 */4`, often late or
   skipped) or from `scan-watchdog.yml`, once the last good scan started 3 h 45
-  or more ago. About 85 to 90 minutes. Published at 20:25 UTC on 12-22:
-  327,867 cars at 302 yards.
+  or more ago. About 85 to 90 minutes. Published at 22:37 UTC on 12-22:
+  328,091 cars at 302 yards.
 - **Cloudflare free plan**: 100,000 Workers requests a day; the owner cannot pay
   for more (2026-11-14 entry). Check: `cf-usage.yml`.
 - **Daily ops email** 13:07 UTC (`backend/src/ops_monitor.js`); paid
@@ -26,8 +26,8 @@ at the end of the file.
 
 ## Scheduled tasks bound to this session (2026-12-22)
 
-- `trig_014NCU2DnK97pYgLCfJSGtSJ` 12-23 00:40 UTC: Pick Your Part photos after
-  the scan.
+- `trig_014NCU2DnK97pYgLCfJSGtSJ` 12-23 03:00 UTC: the first scan with the
+  engine corrections (the photos were checked on 12-22).
 - `trig_012eNUjsFaBccJkxqr4QrHsu` 12-23 17:10 UTC: 1.13.8, Android to everyone,
   Apple's review.
 - `trig_01LPU9du3byrcW9bM2x5UG4Y` 12-24 18:10 UTC: free-alert forecast line and
@@ -5905,3 +5905,21 @@ it with the next release.
   v6" and "ram 2500 diesel" work in the search box; cars that list no engine are
   left out and counted in a note. Free, as the Trim filter is. Next idea, only
   after that: watches by engine (Pro).
+
+## 2026-12-22 22:50 UTC (hub) First scan with the photo names and the VIN fix; engine filter ready
+
+- Scan 51170873772 (22:37 UTC) did what it was meant to: ten photos to swipe on
+  Pick Your Part cars (seen on the live site), 10,000 VINs decoded, engine known
+  on 83.9% of cars (81.1% before). Details: `ops/yards.md` and `ops/data.md`.
+- **Engine filter:** branch `hub/engine-filter-1222` at 9424f8f67, on top of
+  main's aee22f561, cache name `jh-v253`. Passed on that commit: all 43 unit
+  tests, engine_filter, car_search and cars_feed in the browser, the five new
+  layout screens at six widths, e2e-ops.sh. The whole set (six full layout
+  widths, 34 browser tests, e2e-email.sh) ran on 02012a5b7, the same change
+  before today's date fix. One check outside the test suite was refused by the
+  session's privacy check and not done; the tests above cover the same feature.
+  Waits for the owner's yes. To put it live: rebase on main (scans only add
+  data), push, look at the live site.
+- Stores: iPhone 1.13.8 waits for Apple since 16:46 UTC; Android 1.13.8 at 20%.
+- Tacoma post on Reddit: six replies, all friendly; one asks for a monthly
+  series. The hourly helper drafted the answers.
