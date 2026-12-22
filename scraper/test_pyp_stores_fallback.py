@@ -119,12 +119,26 @@ try:
           "301 https://www.pyp.com/inventory/ -> 404 https://www.pyp.com/inventory" in msg, msg)
     check("...and status, size and title", "HTTP 404" in msg and "title 'Page Not Found | Example'" in msg, msg)
     check("...from one request", len(store_calls) == 1, store_calls)
+    check("...to the page the site moved to on 2026-12-22",
+          store_calls == ["https://www.pyp.com/yard-inventory/"], store_calls)
     check("...and no last-known file written", not js.PYP_STORES_FILE.exists())
 
     state["store_resp"] = Resp(200, "<html><title>Shop</title></html>", "https://www.pyp.com/inventory/")
     out, _ = run(js.fetch_pyp_stores)
     check("200 page without store options: also an error, not an empty list",
           isinstance(out, js.PypStoreListError) and "no stores on the page" in str(out), repr(out))
+    check("...and it names the markers the page still has",
+          "markers <option 0, data-lat 0" in str(out), str(out))
+
+    # --- prices: a refresh that lost most yards keeps the saved file --------
+    price_file = tmp / "pyp_pricing.json"
+    price_file.write_text('{"Pick Your Part - Town1001":{"x":{"price":1,"core":0}}}')
+    before = price_file.read_text()
+    state["store_resp"] = Resp(404, "gone", "https://www.pyp.com/x")
+    out, log = run(lambda: js.refresh_pyp_pricing_file(
+        [{"code": "1001", "name": "Pick Your Part - Town1001"}, {"code": "1002", "name": "Pick Your Part - Town1002"}]))
+    check("price API failing everywhere: the saved price file is kept",
+          price_file.read_text() == before and "keeping existing file" in log, log)
 
     # --- a good read saves the last-known list --------------------------------
     codes = [str(1000 + i) for i in range(45)]

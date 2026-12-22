@@ -5736,3 +5736,4 @@ count, do the chatgpt thing, and whatever else you think would help this grow".
 - To do (hub): in the daily email, print "last read" next to carried yards,
   and flag a whole chain that fails two scans in a row (the 12 h rule is slow
   for a 60-yard chain).
+- 13:00 UTC: Pick Your Part moved its yard list page (owner found the new address). Reader updated, next scan to confirm; customer links still use the old address (ops/yards.md).

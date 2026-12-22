@@ -305,15 +305,18 @@ TAP_MAKES = [
 # LKQ Pick Your Part — rebranded to pyp.com in 2026 (~60 self-service yards:
 # CA/TX/FL heavy, plus MD/NC/SC/GA/TN/OH/IN/IL/WI/MI/KS/OK/CO/AL). Inventory is
 # server-rendered HTML, 20 rows per page per store; store list (with lat/lng and
-# state) is embedded in the /inventory/ page. Per-location price lists are JSON.
+# state) is embedded in the inventory page. Per-location price lists are JSON.
 PYP_BASE = "https://www.pyp.com"
+# 2026-12-22: the site moved this page from /inventory/ (404 since about 04:20
+# UTC that day) to /yard-inventory/ (found by the owner in a browser).
+PYP_STORE_LIST_PAGE = f"{PYP_BASE}/yard-inventory/"
 PYP_INVENTORY_API = f"{PYP_BASE}/DesktopModules/pyp_vehicleInventory/getVehicleInventory.aspx"
 PYP_PRICELIST_API = f"{PYP_BASE}/DesktopModules/pyp_api/api/PriceList/"
 PYP_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
     "Accept": "text/html, application/json, */*; q=0.01",
     "X-Requested-With": "XMLHttpRequest",
-    "Referer": f"{PYP_BASE}/inventory/",
+    "Referer": PYP_STORE_LIST_PAGE,
 }
 PYP_PAGE_SIZE = 20  # server-fixed; pageSize param is ignored
 def _pyp_workers() -> int:
@@ -17458,7 +17461,7 @@ PYP_STORES_MIN = 40   # a store list shorter than this is not saved as "last kno
 
 
 class PypStoreListError(RuntimeError):
-    """The /inventory/ store list could not be read; the message says what came back."""
+    """The store list page could not be read; the message says what came back."""
 
 
 def _pyp_redirect_chain(r) -> str:
@@ -17488,23 +17491,28 @@ def _parse_pyp_store_options(page: str) -> list[dict]:
 
 
 def fetch_pyp_stores() -> list[dict]:
-    """Store list (code, name, state, lat, lng) embedded in pyp.com/inventory/.
+    """Store list (code, name, state, lat, lng) embedded in PYP_STORE_LIST_PAGE.
 
     2026-12-22: a failure raises PypStoreListError naming the redirect chain,
     status, size, first bytes and title of what came back (the 12-22 scans
     only said "404 ... /inventory"). Still one GET; nothing is retried."""
-    r = requests.get(f"{PYP_BASE}/inventory/", headers=PYP_HEADERS, timeout=30)
+    r = requests.get(PYP_STORE_LIST_PAGE, headers=PYP_HEADERS, timeout=30)
     text = r.text or ""
     stores = _parse_pyp_store_options(text) if r.status_code == 200 else []
     if not stores:
+        # A 200 page we cannot parse is a redesign: name which of the known
+        # markers it still carries, so the fix needs no extra request.
+        marks = "" if r.status_code != 200 else "; markers " + ", ".join(
+            f"{k} {text.count(k)}" for k in
+            ("<option", "data-lat", "data-name", "_locationList", "getVehicleInventory", "/yard-inventory/"))
         raise PypStoreListError(
             f"{'no stores on the page' if r.status_code == 200 else f'HTTP {r.status_code}'}; "
-            f"chain {_pyp_redirect_chain(r)}; {_unexpected_page_note(r.status_code, text)}")
+            f"chain {_pyp_redirect_chain(r)}; {_unexpected_page_note(r.status_code, text)}{marks}")
     if len(stores) >= PYP_STORES_MIN:
         try:
             PYP_STORES_FILE.write_text(json.dumps(
                 {"savedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                 "basis": "pyp.com/inventory/ store <select>, saved by the last good read",
+                 "basis": "pyp.com/yard-inventory/ store <select>, saved by the last good read",
                  "stores": stores}, indent=0, separators=(",", ":")))
         except OSError:
             pass
@@ -17824,6 +17832,12 @@ def refresh_pyp_pricing_file(stores: list[dict] | None = None) -> Path:
             out[store["name"]] = prices
         time.sleep(0.15)
     path = DATA_DIR / "pyp_pricing.json"
+    # 2026-12-22 (the pyp.com redesign): never replace the saved prices with a
+    # refresh that lost most yards.
+    if len(out) * 2 < len(stores):
+        print(f"  [PYP pricing] only {len(out)} of {len(stores)} yard price lists read "
+              "- keeping existing file", file=sys.stderr)
+        return path
     path.write_text(json.dumps(out, separators=(",", ":")))
     print(f"  [PYP pricing] wrote {len(out)} yard price lists", file=sys.stderr)
     return path

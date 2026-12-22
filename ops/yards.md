@@ -1665,3 +1665,22 @@ All 60 `scraper/test_*.py` pass on the branch (60 run, 0 failed).
 are made up).
 - The first run had 1 failure in the test itself: the last case left the
   store page answering 200. The test was fixed; no code change.
+
+## 2026-12-22 13:00 UTC (hub) Pick Your Part: the page moved
+
+The owner opened the old inventory page in a browser: it says it couldn't
+find that page. The owner thinks the yard list is now at
+https://www.pyp.com/yard-inventory/. So the 404 is what people see too, not
+a refusal aimed at us, and the LKQ draft (section M) is on hold.
+- yards/pyp-1222 is merged (97428ca6f): last-known yard list, one gate call.
+- On top of it (hub): the reader asks /yard-inventory/ (PYP_STORE_LIST_PAGE).
+  A 200 page with no stores logs which known markers it still has. The price
+  refresh keeps the saved file when it loses more than half of the yards.
+- Tests: test_pyp_stores_fallback "all passed"; scraper suite 60 run, 0 failed.
+- NOT verified yet: that the new page parses, or that the inventory call still
+  answers. The next scan's "[Pick Your Part]" lines will say.
+- Open: customer links still use the old /inventory/ address (pypStoreUrl in
+  docs/app.js and backend/site-proxy/src/share.js, YARD_INVENTORY_PAGES in
+  app.js, gen_yard_site_links.py). They need the new per-yard address from the
+  owner. The apps bundle app.js, so they get it with 1.13.8.
+- Open: sale_events.py finds no _locationList on the /deals/ page either.
