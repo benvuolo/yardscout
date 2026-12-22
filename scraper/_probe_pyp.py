@@ -18,6 +18,8 @@ so the next scan starts from them.
     python3 scraper/_probe_pyp.py links         (do the app's links into the site
                                                  land where they should, and the photos of cars
                                                  without the usual front one: 15 pages)
+    python3 scraper/_probe_pyp.py names         (can the app make the address of a car's
+                                                 own page from what we publish: 8 requests)
 """
 from __future__ import annotations
 
@@ -192,10 +194,79 @@ def odd_photos(yards: int = 8) -> None:
     print(f"\nfirst photo of the cars without the usual one: {kinds.most_common(20)}")
 
 
+def name_slug(name: str) -> str:
+    """How a car's name most likely reads in its own page's address (pure)."""
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def names() -> int:
+    """A car's own page is /yard-inventory/<yard>/<name>/<VIN>. (1) How often
+    the name in our published data gives another <name> than their title does:
+    counted over the kept lists, nothing is asked. (2) Whether their own
+    addresses follow name_slug(): the pages with the oddest names. (3) What a
+    wrong name, a VIN in small letters and a car they do not have show."""
+    import db
+    data = json.loads((js.DATA_DIR / "inventory_live.json").read_text())
+    f = {n: i for i, n in enumerate(data["fields"])}
+    ours = {str(r[f["id"]]): name_slug(f"{r[f['year']]} {r[f['make']]} {r[f['model']]}") for r in data["vehicles"]
+            if re.match(r"\d{4}-", str(r[f["id"]]))}
+    slugs = {st["code"]: st["slug"] for st in js.fetch_pyp_stores()}
+    pairs, odd, seen = collections.Counter(), [], 0
+    for name, (_, rows) in db.load_reader_rows("pyp:").items():
+        code = name.split(":", 1)[1]
+        for i, r in enumerate(rows):
+            if r[0] not in ours:
+                continue
+            seen += 1
+            theirs = name_slug(r[1])
+            if theirs != ours[r[0]]:
+                pairs[(re.sub(r"^\d{4}-", "", theirs), re.sub(r"^\d{4}-", "", ours[r[0]]))] += 1
+            strange = len(set(re.findall(r"[^A-Z0-9 -]", r[1].upper())))
+            if strange and code in slugs:
+                odd.append((strange, code, i // js.PYP_PAGE_SIZE + 1, r[1]))
+    print(f"{seen} cars in both; the name differs for {sum(pairs.values())}, {len(pairs)} pairs (theirs = ours):")
+    print("  " + "; ".join(f"{a} = {b}: {n}" for (a, b), n in pairs.most_common(120)))
+    print(f"names with other characters: {len(odd)}: " + "; ".join(sorted({o[3] for o in odd})[:60]))
+    pages, asked = [], set()
+    for _, code, page, _ in sorted(odd, reverse=True):
+        if (code, page) not in asked and len(asked) < 4:
+            asked.add((code, page))
+            r = js.requests.get(js.PYP_YARD_PAGE + slugs[code], params={"page": page}, headers=js.PYP_HEADERS, timeout=30)
+            print(f"\n{code} page {page}: {r.status_code}, {len(r.text or '')}b")
+            if r.status_code != 200:
+                return 1
+            pages.append((code, r.text))
+            time.sleep(2)
+    right = wrong = 0
+    for code, text in pages:
+        hrefs = {v: s for s, v in re.findall(r'/yard-inventory/[^"/]+/([^"/]+)/([A-Za-z0-9]{5,17})"', text)}
+        for c in js._pyp_page_cars(text, code)[0]:
+            same = hrefs.get(c[2]) == name_slug(c[1])
+            right, wrong = right + same, wrong + (not same)
+            if not same or re.search(r"[^A-Z0-9 -]", c[1].upper()):
+                print(f"  {'same' if same else 'OTHER'}: {c[1]!r}, {c[2]} -> {hrefs.get(c[2])}")
+    print(f"their address follows our rule for {right}, not for {wrong}")
+    if not pages:
+        return 1
+    code, text = pages[0]
+    c = js._pyp_page_cars(text, code)[0][0]
+    y, base = c[1][:4], js.PYP_YARD_PAGE + slugs[code]
+    gone = c[2][:-6] + "000001"
+    for what, path in (("another model", f"/{y}-ford-model-t/{c[2]}"), ("small letters", f"/{name_slug(c[1])}/{c[2].lower()}"),
+                       ("a car they do not have", f"/{name_slug(c[1])}/{gone}")):
+        r = js.requests.get(base + path, headers=js.PYP_HEADERS, timeout=30)
+        body = re.sub(r"(?s)<(script|style|svg|noscript|nav|header|footer)\b.*?</\1>", " ", r.text or "")
+        words = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body))).strip()
+        print(f"\n{what}: {path}: {[h.status_code for h in r.history]} {r.status_code}, {len(r.text or '')}b, ends at {r.url[-90:]}")
+        print("  " + words[:900])
+        time.sleep(2)
+    return 0
+
+
 def main() -> int:
     which = (sys.argv[1] if len(sys.argv) > 1 else "").strip().lower()
-    if which in ("sales", "links"):
-        return {"sales": sales, "links": links}[which]()
+    if which in ("sales", "links", "names"):
+        return {"sales": sales, "links": links, "names": names}[which]()
     only = None if which == "all" else set(re.findall(r"\d{4}", which))
     if only is not None and not only:
         print("name store codes, or all")
