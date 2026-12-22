@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PurchasesPlugin.class);
         registerPlugin(ReviewPlugin.class);
         registerPlugin(AppEnvPlugin.class);
+        registerPlugin(BuzzPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

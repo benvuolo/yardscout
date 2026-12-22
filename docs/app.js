@@ -381,9 +381,35 @@ function checkoutResume() {
 }
 /* Ends the open attempt with one outcome; a second end, or an end with no
  * attempt open, sends nothing. Only the fixed names above are ever sent. */
+/* TOUCH FEEDBACK (2026-12-22, owner ask). Three feelings, each once, for
+ * something the person just did, and only when it has worked:
+ *   add  a car went on the pull sheet
+ *   off  something came off a list
+ *   win  a watch is set, alerts are on, the free car opened, Pro started
+ * Never for opening the Pro sheet, a limit, an error, scrolling, moving
+ * between screens, or anything in the background: a buzz means "done".
+ * The apps use the phone's own touch feedback (BuzzPlugin), which follows
+ * its vibration setting. Android browsers vibrate; iPhone browsers cannot. */
+const BUZZ_WEB_MS = { off: 8, add: 16, win: [14, 60, 22] };
+let _buzzed = false;   // several watches from one tap: one buzz, however long they take to save
+function buzz(kind) {
+  if (_buzzed) return;
+  _buzzed = true;
+  setTimeout(() => { _buzzed = false; }, 0);
+  try {
+    if (IS_NATIVE) {
+      const B = window.Capacitor.Plugins && window.Capacitor.Plugins.Buzz;
+      const p = B && B.feel({ kind });
+      if (p && p.catch) p.catch(() => {});
+    } else if (navigator.vibrate && matchMedia('(pointer: coarse)').matches) {
+      navigator.vibrate(BUZZ_WEB_MS[kind] || BUZZ_WEB_MS.off);
+    }
+  } catch (e) { /* feedback only: never in the way of the action */ }
+}
 function checkoutEnd(outcome) {
   if (!_coOpen) return false;
   _coOpen = false;
+  if (outcome === 'bought' || outcome === 'trial') buzz('win');
   try { sessionStorage.removeItem('ys_co_try'); } catch (e) { /* private mode */ }
   const o = String(outcome || '');
   const known = CHECKOUT_OUTCOMES.includes(o) || (o.startsWith('failed-') && CHECKOUT_FAIL_CLASSES.includes(o.slice(7)));
@@ -4237,6 +4263,7 @@ function savedIsGone(key) {
 function toggleSaved(key) {
   if (savedCars[key]) {
     delete savedCars[key];
+    buzz('off');
   } else {
     if (!isPro() && Object.keys(savedCars).length >= FREE_SAVE_CAP) {
       openUpgradeSheet('saved-cap');
@@ -4251,6 +4278,7 @@ function toggleSaved(key) {
       dateAdded: v.dateAdded, topParts: v.topParts || [], hasMatch: v.hasMatch,
       savedAt: new Date().toISOString(),
     };
+    buzz('add');
   }
   persistSaved();
   updateSavedPill();
@@ -4361,6 +4389,7 @@ document.getElementById('ms-pull').addEventListener('click', openSavedSheet);
 document.getElementById('saved-backdrop').addEventListener('click', closeSavedSheet);
 document.getElementById('saved-clear').addEventListener('click', () => {
   if (!confirm('Clear your pull sheet?')) return;
+  buzz('off');
   savedCars = {};
   persistSaved();
   updateSavedPill();
@@ -5869,6 +5898,7 @@ document.addEventListener('click', (e) => {
   _freeCarMem = JSON.stringify({ key: vehicleKey(v), name: `${v.year} ${v.make} ${v.model}`, at: Date.now() });
   try { localStorage.setItem('jh_free_car', _freeCarMem); } catch (err) { /* private mode: this visit only */ }
   track('free-car');
+  buzz('win');
   renderLive();   // the tiles' badges
   if (carDetailKey) {
     renderCarDetail();
@@ -13303,6 +13333,7 @@ function addQuickWatch(make, model, yrMin, yrMax, source) {
   syncWatchToServer(entry);
   track('watch-created/' + source);
   recapNoteNewWatch(entry);
+  buzz('win');
   return 'added';
 }
 
@@ -13342,6 +13373,7 @@ function watchFromCard(btn) {
     if (quick.some(q => q.addedAt === editingWatchAddedAt)) cancelWatchEdit();
     renderAlerts();
     setCardBells(make, model, false);
+    buzz('off');
     track('watch-removed/card');
     showWatchToast(label, { undo: () => {
       const list = loadWatchlist();
@@ -13349,6 +13381,7 @@ function watchFromCard(btn) {
       saveWatchlist(list);
       renderAlerts();
       setCardBells(make, model, true);
+      buzz('add');
     } });
     return;
   }
@@ -15019,6 +15052,7 @@ function addWatchItem() {
     YSApi.deleteWatch(editing.serverId).catch(() => { /* gone next sync */ });
   }
   saveWatchlist(watchlist);
+  buzz('win');
   cancelWatchEdit();   // clears the form (and the editing state)
   renderAlerts();
   saveWatchlistFile();
@@ -15034,6 +15068,7 @@ function removeWatchItem(idx) {
   const watchlist = loadWatchlist();
   const [removed] = watchlist.splice(idx, 1);
   saveWatchlist(watchlist);
+  if (removed) buzz('off');
   if (removed && removed.serverId && window.YSApi && YSApi.enabled()) {
     YSApi.deleteWatch(removed.serverId).catch(() => { /* gone next sync */ });
   }
@@ -15975,6 +16010,7 @@ function maybeAskForReview(reason) {
       // "Alerts turned on" counts a granted permission, not the tap: a
       // refusal at the system prompt used to count too (2026-11-12).
       track('native-push-enable');
+      buzz('win');
       await PN.register();
     } catch (e) {
       if (status) status.textContent = 'Push setup failed — try again later.';

@@ -13,7 +13,7 @@
  *     Capacitor, Play Billing or Firebase.
  *  2. Its WebView loads the shell and shows cars for a ZIP.
  *  3. Every native plugin the app calls answers from JavaScript: App, AppEnv,
- *     Purchases (read-only calls only), Review, PushNotifications,
+ *     Buzz, Purchases (read-only calls only), Review, PushNotifications,
  *     Geolocation, StatusBar. An error from the store is an answer (the
  *     emulator has no Play Store account); "not implemented", an unknown
  *     method or no answer is a failure.
@@ -43,7 +43,7 @@ if (!apk) { console.error('usage: node tools/android_smoke.mjs <app-release.apk>
 const PKG = 'io.yardscout.app';
 const ACTIVITY = 'com.benvuolo.yardscout.MainActivity';
 const ZIP = '95112';
-const PLUGINS = ['App', 'AppEnv', 'Purchases', 'Review', 'PushNotifications', 'Geolocation', 'StatusBar'];
+const PLUGINS = ['App', 'AppEnv', 'Buzz', 'Purchases', 'Review','PushNotifications', 'Geolocation', 'StatusBar'];
 // Answers that mean R8 removed or renamed something the bridge looks up.
 const NOT_THERE = /not implemented|unimplemented|no such method|method not found|not found on plugin|does not have/i;
 
@@ -329,7 +329,8 @@ try {
     const calls = {};
     calls['App.getInfo'] = await t(() => P.App.getInfo());
     calls['AppEnv.testDevice'] = await t(() => P.AppEnv.testDevice());
-    calls['Purchases.getProduct'] = await t(() => P.Purchases.getProduct({ productId: id }));
+    calls['Buzz.feel'] = await t(() => P.Buzz.feel({ kind: 'win' }));
+    calls['Purchases.getProduct'] =await t(() => P.Purchases.getProduct({ productId: id }));
     calls['Purchases.isEntitled'] = await t(() => P.Purchases.isEntitled({ productId: id }));
     calls['Purchases.getPurchaseToken'] = await t(() => P.Purchases.getPurchaseToken({ productId: id }));
     calls['Review.requestReview'] = await t(() => P.Review.requestReview());

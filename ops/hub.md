@@ -5810,3 +5810,19 @@ and 96 VINs are on two listings (95 within one yard: Auto Parts U Pull - Shelby
 67, Paul's Auto Yard - Lake Station 10; 13 pairs with different dates). Car ids
 are unique. For the data workstream: one listing per VIN and yard, the newest
 date kept; it also takes about 95 double-counted cars off the total.
+
+## 2026-12-22 15:55 UTC (hub) Pro sheet live; touch feedback built
+
+- **Pro sheet + one free car a week: live on the website** (c7c683a81, sw
+  `jh-v246`, Workers and Pages both deployed). Owner saw the pictures and said
+  "Looks great".
+- **Touch feedback** (owner: "can we add buzz / vibration feed back when
+  interacting in appropriate spots?"). `buzz()` in docs/app.js; three feelings:
+  add (car on the pull sheet), off (taken off, watch removed), win (watch set,
+  alerts on, free car opened, Pro started). Never for the Pro sheet, a limit,
+  an error or moving around. Apps: new `Buzz` plugin (BuzzPlugin.java;
+  BuzzPlugin in MainViewController.swift), the phone's own touch feedback, so
+  its vibration setting decides; no permission added. Android browsers vibrate
+  too; iPhone browsers have no way to. sw `jh-v247`.
+- Test: backend/test/buzz_e2e.mjs (86). android_smoke.mjs now calls the plugin.
+- The apps get both with 1.13.8. Internal test builds only until "ship".

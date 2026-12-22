@@ -24,8 +24,8 @@ and Growth session_016ZzJfHRVSAojrfqEPtAeSj (`growth/intent-alert-1213`).
 Both merged by the hub on 2026-12-14 (growth 956c460a5, SEO 4c2c56db1;
 `ops/hub.md`).
 
-Running since 2026-12-22 13:57 UTC (owner's "Yes"): Growth, the Pro sheet,
-session_016ZzJfM7GgLkSbnJ6oL3MJ5, branch `growth/pro-sheet-1222`.
+Growth, the Pro sheet: session_016ZzJfM7GgLkSbnJ6oL3MJ5, branch
+`growth/pro-sheet-1222`, merged by the hub 2026-12-22 (c7c683a81). None running.
 
 Brief for a new session (paste as the first message):
 

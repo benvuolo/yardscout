@@ -57,10 +57,10 @@ function konst(name) {
 
 const FNS = ['analyticsOff', 'sendEvent', 'track', 'zipEntryIsNew', 'pfSearchIsNew', 'paywallIsProspect',
   'pfSearchSignal', 'pfCountSearch', 'normalizePostal', 'setZipCenter', 'storeClickEvent', 'narrowDayIsNew', 'trackNarrow',
-  'checkoutFailClass', 'checkoutOutcomeOf', 'webCheckoutFailClass', 'productLoadFailClass', 'checkoutBegin', 'checkoutResume', 'checkoutEnd', 'billingCodeTag',
+  'checkoutFailClass', 'checkoutOutcomeOf', 'webCheckoutFailClass', 'productLoadFailClass', 'checkoutBegin', 'checkoutResume', 'buzz', 'checkoutEnd', 'billingCodeTag',
   'settleTestDevice', 'askTestDevice', 'postEvent'];
 const CONSTS = ['FUNNEL_EVENTS', 'REASON_EVENTS', 'ANALYTICS_OFF', 'EVENTS_V', '_pfCounted', 'PAYWALL_NOT_PROSPECT', 'NARROW_KINDS', '_narrowMem',
-  'CHECKOUT_OUTCOMES', 'CHECKOUT_FAIL_CLASSES', 'TEST_DEVICE_WAIT_MS', 'testDevice', 'heldEvents'];
+  'CHECKOUT_OUTCOMES', 'CHECKOUT_FAIL_CLASSES', 'BUZZ_WEB_MS', '_buzzed', 'TEST_DEVICE_WAIT_MS', 'testDevice', 'heldEvents'];
 const parts = {};
 for (const n of CONSTS) { parts[n] = konst(n); check(`app.js has const ${n}`, !!parts[n]); }
 for (const n of FNS) { parts[n] = fn(n); check(`app.js has function ${n}`, !!parts[n]); }

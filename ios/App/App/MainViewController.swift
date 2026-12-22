@@ -8,6 +8,39 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(PurchasesPlugin())
         bridge?.registerPluginInstance(ReviewPlugin())
         bridge?.registerPluginInstance(AppEnvPlugin())
+        bridge?.registerPluginInstance(BuzzPlugin())
+    }
+}
+
+/// Touch feedback (2026-12-22, owner ask): the phone's own taps when something
+/// the person did has worked. iOS plays them only on a phone with a Taptic
+/// Engine and with System Haptics on, so there is no setting of ours.
+/// docs/app.js (buzz) decides when. The Android twin is BuzzPlugin.java. It
+/// lives in this file so the Xcode project needs no new entry.
+///
+/// JS surface (window.Capacitor.Plugins.Buzz):
+///   feel({ kind: "off" | "add" | "win" }) -> {}
+@objc(BuzzPlugin)
+public class BuzzPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "BuzzPlugin"
+    public let jsName = "Buzz"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "feel", returnType: CAPPluginReturnPromise),
+    ]
+
+    @objc func feel(_ call: CAPPluginCall) {
+        let kind = call.getString("kind") ?? "off"
+        DispatchQueue.main.async {
+            switch kind {
+            case "win":
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+            case "add":
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            default:
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }
+            call.resolve()
+        }
     }
 }
 
