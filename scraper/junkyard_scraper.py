@@ -17453,15 +17453,26 @@ def refresh_utpap_pricing_file() -> Path:
 # LKQ Pick Your Part (pyp.com)
 # ---------------------------------------------------------------------------
 
-def fetch_pyp_stores() -> list[dict]:
-    """Store list (code, name, state, lat, lng) embedded in pyp.com/inventory/."""
-    r = requests.get(f"{PYP_BASE}/inventory/", headers=PYP_HEADERS, timeout=30)
-    r.raise_for_status()
+PYP_STORES_FILE = DATA_DIR / "pyp_stores.json"
+PYP_STORES_MIN = 40   # a store list shorter than this is not saved as "last known"
+
+
+class PypStoreListError(RuntimeError):
+    """The /inventory/ store list could not be read; the message says what came back."""
+
+
+def _pyp_redirect_chain(r) -> str:
+    """'301 https://a/ -> 404 https://b' from a response's own history (no new request)."""
+    hops = list(getattr(r, "history", None) or []) + [r]
+    return " -> ".join(f"{getattr(h, 'status_code', '?')} {getattr(h, 'url', '') or '?'}" for h in hops)
+
+
+def _parse_pyp_store_options(page: str) -> list[dict]:
     stores = []
     for m in re.finditer(
         r'option value="(\d+)" data-state="([^"]+)" data-lat="([^"]+)" '
         r'data-lng="([^"]+)" data-name="([^"]+)"',
-        r.text,
+        page,
     ):
         code, state_full, lat, lng, name = m.groups()
         city = name.split(" - ", 1)[1] if " - " in name else name
@@ -17475,6 +17486,85 @@ def fetch_pyp_stores() -> list[dict]:
         })
     return stores
 
+
+def fetch_pyp_stores() -> list[dict]:
+    """Store list (code, name, state, lat, lng) embedded in pyp.com/inventory/.
+
+    2026-12-22: a failure raises PypStoreListError naming the redirect chain,
+    status, size, first bytes and title of what came back (the 12-22 scans
+    only said "404 ... /inventory"). Still one GET; nothing is retried."""
+    r = requests.get(f"{PYP_BASE}/inventory/", headers=PYP_HEADERS, timeout=30)
+    text = r.text or ""
+    stores = _parse_pyp_store_options(text) if r.status_code == 200 else []
+    if not stores:
+        raise PypStoreListError(
+            f"{'no stores on the page' if r.status_code == 200 else f'HTTP {r.status_code}'}; "
+            f"chain {_pyp_redirect_chain(r)}; {_unexpected_page_note(r.status_code, text)}")
+    if len(stores) >= PYP_STORES_MIN:
+        try:
+            PYP_STORES_FILE.write_text(json.dumps(
+                {"savedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                 "basis": "pyp.com/inventory/ store <select>, saved by the last good read",
+                 "stores": stores}, indent=0, separators=(",", ":")))
+        except OSError:
+            pass
+    return stores
+
+
+def _pyp_stores_from_history() -> list[dict]:
+    """Last-known PYP stores when no pyp_stores.json exists yet: the store code
+    is the prefix of each car id ("1134-55524") in the history DB, and the
+    yard's place comes from our own published inventory_live.json. Only yards
+    still in the published list are returned."""
+    import sqlite3
+    try:
+        import db as _db
+    except ImportError:
+        from scraper import db as _db  # pragma: no cover
+    if not Path(_db.DB_FILE).exists():
+        return []
+    try:
+        live = json.loads((DATA_DIR / "inventory_live.json").read_text())
+        places = {y[0]: y for y in live.get("yards") or [] if str(y[0]).startswith("Pick Your Part - ")}
+    except (OSError, ValueError, AttributeError):
+        return []
+    since = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    conn = sqlite3.connect(f"file:{_db.DB_FILE}?mode=ro", uri=True)
+    try:
+        rows = conn.execute(
+            "SELECT location, substr(vehicle_id, 1, instr(vehicle_id, '-') - 1) AS code, COUNT(*) "
+            "FROM vehicles WHERE location LIKE 'Pick Your Part - %' AND instr(vehicle_id, '-') > 1 "
+            "AND last_seen >= ? GROUP BY location, code", (since,)).fetchall()
+    except sqlite3.Error:
+        rows = []
+    finally:
+        conn.close()
+    best: dict[str, tuple[int, str]] = {}
+    for loc, code, n in rows:
+        if code and code.isdigit() and n > best.get(loc, (0, ""))[0]:
+            best[loc] = (n, code)
+    stores = []
+    for loc, (_n, code) in sorted(best.items()):
+        y = places.get(loc)
+        if not y:
+            continue
+        stores.append({"code": code, "name": loc, "city": y[1], "state": y[2],
+                       "lat": y[3], "lng": y[4]})
+    return stores
+
+
+def _pyp_last_known_stores() -> tuple[list[dict], str]:
+    """(stores, where from) for when the live store list fails."""
+    try:
+        data = json.loads(PYP_STORES_FILE.read_text())
+        stores = [s for s in data.get("stores") or []
+                  if {"code", "name", "city", "state", "lat", "lng"} <= set(s)]
+        if stores:
+            return stores, f"pyp_stores.json saved {data.get('savedAt', '?')}"
+    except (OSError, ValueError, AttributeError):
+        pass
+    stores = _pyp_stores_from_history()
+    return stores, "history DB codes + published yard list"
 
 def _split_ymm(ymm: str) -> tuple[int, str, str]:
     """'2004 LAND ROVER DISCOVERY' -> (2004, 'Land Rover', 'Discovery')."""
@@ -17618,16 +17708,36 @@ def _fetch_pyp_store_inventory(store: dict, session: requests.Session) -> list[d
 
 def fetch_pyp_inventory() -> list[dict]:
     """Fetch live inventory from every LKQ Pick Your Part yard (pyp.com)."""
+    fallback = False
     try:
         stores = fetch_pyp_stores()
     except Exception as e:
         print(f"  [Pick Your Part] store list failed: {e}", file=sys.stderr)
-        return []
+        stores = []
     if not stores:
-        print("  [Pick Your Part] no stores found on inventory page", file=sys.stderr)
-        return []
+        # 2026-12-22: the store list is a page of its own; the inventory call
+        # does not depend on it. Use the last known list and make the same
+        # ordinary inventory call as always, but ask ONE yard first and stop
+        # the chain if that yard is refused (no retry, no other approach;
+        # CLAUDE.md rule 2).
+        stores, basis = _pyp_last_known_stores()
+        if not stores:
+            print("  [Pick Your Part] no last-known store list either; 0 vehicles", file=sys.stderr)
+            return []
+        fallback = True
+        print(f"  [Pick Your Part] using the last-known list of {len(stores)} yards "
+              f"({basis})", file=sys.stderr)
 
     all_vehicles: list[dict] = []
+    if fallback:
+        first = stores[0]
+        r, why = _pyp_get_page(requests.Session(), first, 0)
+        text = (r.text or "") if r is not None else ""
+        if r is None or "pypvi_" not in text:
+            note = why if r is None else _unexpected_page_note(r.status_code, text)
+            print(f"  [Pick Your Part] first yard ({first['name']}) refused the inventory "
+                  f"call ({note}); stopping the chain, no other yard asked", file=sys.stderr)
+            return []
     workers = _pyp_workers()
     print(f"  [Pick Your Part] {len(stores)} yards, {workers} workers...", file=sys.stderr)
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
