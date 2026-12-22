@@ -5839,5 +5839,9 @@ date kept; it also takes about 95 double-counted cars off the total.
   scroll number moves with rows not drawn yet. The test's limit is now a tile's
   real height instead of 60 px.
 - iPhone run 51101244435 was dropped by GitHub (no Mac free), nothing built;
-  started again as 51104896874. Emulator test on the new code: 51104891172.
-  Android internal is 1.13.8 (53), with the retry.
+  started again as 51104896874: **1.13.8 (51) uploaded to TestFlight** 16:10 UTC.
+  Android internal is **1.13.8 (53)**. Both have the retry.
+- Emulator test on the new code (51104891172): both set-ups ALL PASS. sw-render
+  had no network at launch (ERR_INTERNET_DISCONNECTED) and showed its 40 cars
+  without a refresh: the retry works on a real WebView.
+- Waiting: the owner tries the buzz on a phone; stores wait for "ship".
