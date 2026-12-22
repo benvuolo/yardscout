@@ -1,53 +1,51 @@
-# Ops hub — status (updated 2026-11-04)
+# Ops hub — status (this top part rewritten 2026-12-22 22:10 UTC)
 
 This workstream stays in the long-running session because the scheduled
-watches are bound to it. It does not build features.
+watches are bound to it. The log below is oldest first; the newest entries are
+at the end of the file.
 
-## Live state
+## Live state (2026-12-22)
 
-- **iOS 1.12.16 build 40**: READY_FOR_SALE (live) as of the 2026-11-15 00:31
-  UTC check; shipped 2026-11-14. Check: dispatch `asc-status.yml`.
-- **Android 1.12.16 (39)**: Play production, status completed, rollout 100%
-  (the API does not show Google's review state). Check: dispatch
-  `play-status.yml`.
-- **Web**: `main` deploys to GitHub Pages; sw cache `jh-v198` (2026-11-15).
-  Changes after `jh-v196` are NOT in the 1.12.16 apps (next release needs a
-  new "ship").
-- **Cloudflare free plan**: 100,000 Workers requests a day, owner cannot pay
-  for more. After the 2026-11-14 crawler fix the rate is 700 to 900 an hour
-  (about 20,000 a day). Check: dispatch `cf-usage.yml`.
-- **Scan**: `scan.yml` every 4 h, commits `docs/data/`. GitHub skips crons
-  often (12:00 and the hourly watchdog were skipped 2026-11-04); dispatch by
-  hand when the last scan is over 5 h old.
-- **model_lifespan.json** live since the 2026-11-04 15:54 scan: 638 models,
-  193 yards, 2,382 yard+model figures, global median 61 d, 134 fast pairs.
-  Data-quality pass e787fc9 (2026-11-04): split spellings merged (54 groups,
-  GM→division), yards with flushed/stale departure feeds excluded from
-  lifespans (rule in `db.yard_departure_reliability`). Takes effect on the
-  first scan after e787fc9. Open owner call: Dodge|Ram 1500 vs Ram|1500
-  (NHTSA decodes 2011+ as both makes); see `ops/data.md`.
-- **Daily ops email** 13:07 UTC (`backend/src/ops_monitor.js`): subscribers
-  (Apple + Google from KV `ops:store-subs`, Stripe + comps from entitlement
-  records), chain-frozen flags, review-prompt funnel, most-searched parts/cars.
-- **Store subscriber count** `store-subscribers.yml` 12:41 UTC daily. Apple
-  works (4 active on 11-02). Google stays blank until Google applies the
-  service account's "View financial data" permission (owner granted it
-  2026-11-03); the job retries daily.
+- **iPhone**: 1.13.7 is on sale (since 12-19); 1.13.8 (51) waits for Apple's
+  review and releases itself on approval. Check: `asc-status.yml`;
+  `docs/app-version.json` shows the live version.
+- **Android**: 1.13.8 (54) is in production at 20%, 1.13.7 for everyone else.
+  Check: `play-status.yml`; the rest with `play-rollout.yml` (RELEASING.md).
+- **Web**: a push to `main` deploys `docs/` to GitHub Pages; a push that touches
+  `backend/` deploys the Workers. The service worker's cache name
+  (`docs/sw.js`) says which web version is out. What was pushed after 1.13.8 was
+  built (12-22, `jh-v248`) is not in the apps yet: that takes a new "ship".
+- **Scan**: `scan.yml` runs from GitHub's own timer (`0 */4`, often late or
+  skipped) or from `scan-watchdog.yml`, once the last good scan started 3 h 45
+  or more ago. About 85 to 90 minutes. Published at 20:25 UTC on 12-22:
+  327,867 cars at 302 yards.
+- **Cloudflare free plan**: 100,000 Workers requests a day; the owner cannot pay
+  for more (2026-11-14 entry). Check: `cf-usage.yml`.
+- **Daily ops email** 13:07 UTC (`backend/src/ops_monitor.js`); paid
+  subscribers in both stores: `store-subscribers.yml`, 12:41 UTC.
 
-## Scheduled tasks bound to this session
+## Scheduled tasks bound to this session (2026-12-22)
 
-- `trig_019imiZ2pPN5QP6g5kuvcYYR` U-Pull-R reply watch, twice daily, Gmail
-  thread `1a1a39a67c2ba6f8` (sales@upullrparts.com, jessef@upullrparts.com).
-  Disable after 2026-11-14 if no reply.
-- `trig_016qavfgFfYSVTGUH5ERmJuH` one-shot 14:27 UTC 2026-11-04: check
-  `docs/data/model_lifespan.json` exists after the 13:23 scan.
-- Disabled: `trig_0185m2qk4vqHhGtnwMEqkjoz` (iOS retry, no longer needed).
+- `trig_014NCU2DnK97pYgLCfJSGtSJ` 12-23 00:40 UTC: Pick Your Part photos after
+  the scan.
+- `trig_012eNUjsFaBccJkxqr4QrHsu` 12-23 17:10 UTC: 1.13.8, Android to everyone,
+  Apple's review.
+- `trig_01LPU9du3byrcW9bM2x5UG4Y` 12-24 18:10 UTC: free-alert forecast line and
+  Android checkout, two weeks on.
+- `trig_01JbpUB779bu1NGHYahi1csP` 12-29 17:10 UTC: New Year sale days at Pick
+  Your Part.
+- `trig_01AYxHb3ofReJUJf4VBcnfVz` 2027-01-15: Xcode 27 test build.
 - Not bound to this session: `trig_01PQWZukG51yQNZQ4zbm1956` "Reddit reply
-  drafts" (fresh session per run, hourly 6:42–21:42 America/Denver).
-  Owner added Gmail 2026-11-13; enabled by the hub at 16:58 UTC. See
+  drafts" (fresh session per run, hourly 6:42–21:42 America/Denver). See
   `ops/reddit.md`.
 
 ## Waiting on the owner
+
+- Google Play removal notice of 12-17: is it gone in Play Console?
+- Indy U-Pull-It: the rule-2 question about their mirror address and the Mac
+  snapshot job (12-14 22:33 entry).
+- VinPlus (22 yards out since 11-22): a phone call is the owner's decision.
+- LKQ outreach draft (`ops/yard-outreach-drafts.md` section M): on hold.
 
 - **Model pages tabled by the owner (2026-11-13): "bring them up again when
   you think relevant".** The pages stay live (`/landed/<make>/<model>`).
@@ -68,15 +66,10 @@ watches are bound to it. It does not build features.
 5 free searches/day). Our keywords and Play title were retuned 2026-11-02;
 share link yardscout.io/app.
 
-## Workstream sessions open
+## Workstream sessions
 
-| Session | Id | Opened | Brief |
-|---|---|---|---|
-| Parts curation | session_016ZzJfMzKVhFWLabqYjTTwd | 2026-11-04 13:17 UTC | Accent, LeSabre/LaCrosse, Soul, 1990s Camry/Corolla |
-| Yards coverage | session_016ZzJfKB8HduBmXqMGt4kB8 | 2026-11-04 13:17 UTC | sweep review done; Geofabrik OSM source live; OKC Pull-A-Part adapter |
-| Data quality | session_016ZzJfL9TNASMsWQaajvZTe | 2026-11-04 18:40 UTC | model-spelling merge; unreliable-yard rule for lifespans |
-
-Not opened: eBay (blocked on keys and Terapeak), Release (needs "ship").
+None running on 2026-12-22. The last ones and their branches: `ops/README.md`
+and the log below. Not opened: eBay (blocked on keys and Terapeak).
 
 ### 2026-11-05 02:55 UTC (usage reset; owner: "ensure everything is at speed")
 
@@ -5882,3 +5875,33 @@ date kept; it also takes about 95 double-counted cars off the total.
   first).
 - To offer the owner: opening hours for the 60 Pick Your Part yards ("usual
   hours"; holidays may differ).
+
+## 2026-12-22 22:30 UTC (hub) The search box knows years; old dates carry theirs; the engine filter waits
+
+Found while building the engine filter, tested and live on the web. The apps get
+it with the next release.
+
+- `jh-v251` (7343c1f36):
+  - "2002 tacoma" was answered with "No BMW 2002". The box now reads years
+    ("2002 tacoma", "99-04 civic"), names the words it cannot use, and asks for
+    the car when only a year is typed. Seen on the live site: 2 cars near 84101,
+    both 2002.
+  - A watch for one year reads "2002 Toyota Tacoma", not "2002–2002", in the app
+    and in the free emails. Stored watches are untouched (rule 6).
+  - The free email alert's "Check your inbox" line in the Cars list was drawn
+    over about a second after a sign-up, when the price lists came in; a
+    half-typed address could go the same way. Data that comes in on its own now
+    leaves a strip in use alone (`stripBusy`, `renderLiveQuiet`). This was also
+    why `free_email_alert_ui_e2e` failed about every other run.
+- `jh-v252` (c580a871c):
+  - 5,280 cars at 96 yards have a set-out day more than 330 days back. "Set out
+    Nov 6" stood under "Listed 2,968 days": it was 2018. Such a day now carries
+    its year everywhere the app writes it (`setOutDay`).
+  - Cars in the Parts tab get the "Listed N days" chip the Cars tiles have (4.2%
+    of dated cars).
+- **Not live:** the engine filter (u/blue_arrow69's request), branch
+  `hub/engine-filter-1222`. The owner sees pictures first. One model that comes
+  with several engines gets an Engine choice in Filters; "tacoma 2.7", "4runner
+  v6" and "ram 2500 diesel" work in the search box; cars that list no engine are
+  left out and counted in a note. Free, as the Trim filter is. Next idea, only
+  after that: watches by engine (Pro).

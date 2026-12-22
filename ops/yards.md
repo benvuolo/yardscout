@@ -1812,3 +1812,8 @@ a refusal aimed at us, and the LKQ draft (section M) is on hold.
   hand: 12-29 (New Year).
 - **Not used yet:** the yard list each scan reads also carries opening hours for
   all seven days, phone and street address of every yard.
+- **22 other yards on an older copy in that scan:** the on-and-off check of the
+  13:40 entry (section 2), nothing new. Over the last 14 scans 19 of them missed
+  the same rounds (12-21 11:23, 12-22 00:23, 13:23, 19:03 UTC) and were read in
+  between; none missed two rounds in a row. Barry's Mobile missed two rounds.
+  Both Nevada Pic-A-Part yards missed one, their server did not answer in time.
