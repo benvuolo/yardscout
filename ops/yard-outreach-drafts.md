@@ -824,12 +824,15 @@ address LKQ publishes; until then this is text only, not a Gmail draft.
 >
 > If the pages moved, could you point me to where the store list and
 > inventory live now? If you'd rather our scanner not read the site, or want
-> it slower or at set hours, tell me and that's what we'll do. Our scanner
-> says who it is and reads each store a few times a day.
+> it slower or at set hours, tell me and that's what we'll do. It reads
+> each store a few times a day.
 >
 > Thanks,
 > Ben
 > YardScout
 
-Fill in the bracket from the gate's log line before sending. Sessions draft;
+Fill in the bracket from the gate's log line before sending. Do not claim the
+scanner names itself: the PYP reader still sends the legacy browser-style
+User-Agent (`PYP_HEADERS`), not YardScout's. Whether to switch it to
+YARDSCOUT_HEADERS before writing is an owner/hub call. Sessions draft;
 send only to an address LKQ publishes (CLAUDE.md exception).
