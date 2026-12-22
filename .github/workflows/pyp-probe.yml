@@ -1,0 +1,36 @@
+# Manual-only: look at Pick Your Part's site the way the scan does, or run its
+# reader by itself and print a per-yard table (scraper/_probe_pyp.py). Written
+# for the 2026-12-22 redesign of pyp.com, so the reader can be checked without a
+# full scan. Never commits anything.
+name: Pick Your Part probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "look = robots.txt, the page and its script (3 requests); full = the live reader, all yards"
+        type: choice
+        options: [look, full]
+        default: look
+
+permissions:
+  contents: read
+
+concurrency:
+  group: junkyard-scan   # never overlap a real scan
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install requests beautifulsoup4 rich curl_cffi cryptography
+      - name: Probe pyp.com
+        env:
+          MODE: ${{ github.event.inputs.mode || 'look' }}
+        run: python scraper/_probe_pyp.py "$MODE"

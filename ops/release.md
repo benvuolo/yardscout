@@ -875,8 +875,9 @@ the test builds and the ship (only version numbers, tests, ops).
   coupe." The word "free" was taken out before sending: Apple counts it as a
   price reference (2.3.7, the 1.13.7 rejection). Keep it out of store notes.
 - iPhone: release-ios 51113437997 (submit_only, build 51), automatic release on
-  approval.
-- Android: release-android 51113443822 (production, versionCode 54, emulator
-  test first, rollout 20%). Then everyone with play-rollout.yml
+  approval. asc-status 51114013522: 1.13.8 WAITING_FOR_REVIEW, build 51.
+- Android: release-android 51113443822 (production, versionCode 54, rollout
+  20%): emulator test passed, uploaded 16:53 UTC. play-status 51115536677:
+  production 1.13.8 (54) inProgress rollout 0.2. Then everyone with play-rollout.yml
   action=complete, version_code 54, after a look at play-status, the daily
   email and usage stats (RELEASING.md).
