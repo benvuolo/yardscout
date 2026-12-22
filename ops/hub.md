@@ -26,8 +26,9 @@ at the end of the file.
 
 ## Scheduled tasks bound to this session (2026-12-22)
 
-- `trig_014NCU2DnK97pYgLCfJSGtSJ` 12-23 03:00 UTC: the first scan with the
-  engine corrections (the photos were checked on 12-22).
+- `trig_014NCU2DnK97pYgLCfJSGtSJ` 12-23 02:45 UTC: put the engine search live
+  after the scan with the engine corrections (owner's yes, 12-22 23:20 UTC), then
+  the bench-seat rows (`ops/parts.md`, 12-22 23:30 UTC).
 - `trig_012eNUjsFaBccJkxqr4QrHsu` 12-23 17:10 UTC: 1.13.8, Android to everyone,
   Apple's review.
 - `trig_01LPU9du3byrcW9bM2x5UG4Y` 12-24 18:10 UTC: free-alert forecast line and
@@ -5923,3 +5924,14 @@ it with the next release.
 - Stores: iPhone 1.13.8 waits for Apple since 16:46 UTC; Android 1.13.8 at 20%.
 - Tacoma post on Reddit: six replies, all friendly; one asks for a monthly
   series. The hourly helper drafted the answers.
+
+## 2026-12-22 23:30 UTC (hub) Owner: engine search yes; can we tell a bench seat?
+
+- Engine search: the owner said yes ("Great do that"). It goes live on the web
+  after tonight's scan, the first with the engine corrections.
+- Bench seats: only the interior photo tells (`ops/parts.md`, same time). The
+  check found bench rows on trucks and vans that may not have one; to be corrected
+  tonight.
+- Offered to the owner: in the Parts tab, show the photo that shows the part (seats
+  and dash: interior; engine-bay parts: open hood; tailgate: rear). Works for the
+  68,845 Pick Your Part cars with ten photos, at no extra photo per card.

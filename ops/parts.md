@@ -744,3 +744,35 @@ Follow-up for a parts session (not done): §23.9 says the twin label's rows
 "are the same parts", but the Jimmy entry has no "Rear Cargo/Jump Seat".
 So the same truck gains or loses that row with the yard's label. Decide
 with a stated basis: the row fits the twin Jimmy too, or neither compact.
+
+## 2026-12-22 23:30 UTC (hub) Bench seats: named on trucks and vans that may not have one
+
+Owner's question: can we tell whether a truck (a Tundra) has a bench seat?
+
+- **Not from the VIN.** NHTSA's decoder gives a seat count for 1 of 150 Tundras,
+  2 of 50 F-150s, 7 of 50 Tacomas and none of 50 each of Silverado, Ram, Sierra,
+  Ranger and Titan.
+- **Hardly from the trim.** Toyota's own sheets:
+  - 2000 and 2001: Regular Cab bench; Access Cab SR5 60/40 split bench with the
+    automatic, captain's chairs with the manual and as an option; captain's
+    chairs are an option on the Limited too.
+  - 2007 Regular Cab and 2010 Double Cab and CrewMax: 40/20/40 bench standard,
+    buckets optional, Limited buckets only. A bench comes with the column
+    shifter, buckets with the console shifter.
+  - 2004 Double Cab: captain's chairs standard (MotorWeek road test 2325).
+- **From the photo, yes.** Pick Your Part's interior photo (third in the swipe):
+  8 of 10 Tundras looked at show the seats clearly, one was blurred, one cut off.
+
+**Rows to correct (rule 3); none says "if equipped" today:**
+- "Bench Seat ..." on 2,711 pickups (F-150 to 1996, Chevrolet and GMC C/K, Toyota
+  Pickup, T100, Nissan Pickup): nothing tells which seat a truck has. Flag
+  `option`.
+- "Bench Seats (rear rows)" on 3,525 Ford and Chevrolet vans, "Rear Bench Seats"
+  on 517 Astros: many are cargo vans, which have no rear rows. NHTSA's body class
+  in samples of 50: E-250 49 cargo, Express 2500 44, E-150 43, Express 1500 38,
+  Astro 27, E-350 20. Drop the row on cargo vans and cutaways (the decode's
+  `bodyClass` is in the cache), "if equipped" without a decode.
+- "Crew Cab Rear Bench" on 1,509 F-250s: 14 of 50 sampled are crew cabs (19
+  extended, 17 regular). Show it on crew cabs only. The cab type is not in the
+  cache; the 5th VIN character may give it (W crew, X SuperCab, F regular):
+  check that against NHTSA before using it.
