@@ -427,16 +427,46 @@ try {
       await page.evaluate(() => closeCarDetail());
       await page.waitForTimeout(300);
     } else ok(true, '(no tile with a photo on screen: tile-photo check skipped)');
-    // The free sample car: its values are on the car screen.
-    const sk = await page.evaluate(() => lastSampleKey);
-    if (sk) {
-      ok(await page.evaluate((k) => /Free Pro look/.test(document.querySelector(`#live-grid > .car-tile[data-vkey="${CSS.escape(k)}"]`).textContent), sk), 'the free sample car\'s tile is badged');
-      await page.evaluate((k) => openCarDetail(k), sk);
+    // One free car a week (2026-12-22): the visitor's own choice, one at a time.
+    const PRICES = '#car-detail .part-price, #car-detail .cd-allvalue, #car-detail .worth-total, #car-detail .part-cost, #car-detail .part-save, #car-detail .range-text';
+    const free = await page.evaluate(() => {
+      const priced = [...document.querySelectorAll('#live-grid > .car-tile')].map(t => liveInventory.find(v => vehicleKey(v) === t.dataset.vkey))
+        .filter(v => v && v.hasMatch && (v.topParts || []).some(p => p.high > 0)).map(vehicleKey);
+      const badged = [...document.querySelectorAll('#live-grid > .car-tile .badge-sample')];
+      return { priced, badge: _feed.sampleKey, n: badged.length, text: badged.map(b => b.textContent).join('|'), open: lastSampleKey };
+    });
+    ok(free.open === null && free.n === 1 && free.text === 'Free Pro look' && free.priced.length > 2, 'nothing is open for free until chosen; the best car in view carries the badge', JSON.stringify(free));
+    const pickKey = free.priced.find(k => k !== free.badge), other = free.priced.find(k => k !== free.badge && k !== pickKey);
+    const screen = async (k) => {
+      await page.evaluate((k) => openCarDetail(k), k);
       await page.waitForTimeout(300);
-      ok(await page.evaluate(() => !!document.querySelector('#car-detail .cd-allvalue') && !!document.querySelector('#car-detail .sample-pitch') && !document.querySelector('#car-detail .cd-value')), 'the free sample car shows its unlocked values on the car screen');
-      await page.evaluate(() => closeCarDetail());
-      await page.waitForTimeout(300);
-    }
+      return page.evaluate((sel) => ({ prices: document.querySelectorAll(sel).length, btn: !!document.querySelector('#car-detail .free-car-btn'),
+        lock: !!document.querySelector('#car-detail .parts-lock'), label: (document.querySelector('#car-detail .sample-pitch') || {}).textContent || '',
+        note: (document.querySelector('#car-detail .free-car-note') || {}).textContent || '' }), PRICES);
+    };
+    let sc = await screen(pickKey);
+    ok(sc.prices === 0 && sc.btn && sc.lock && /One car a week/.test(sc.note), 'any car: locked, with the Pro box and the free choice under it', JSON.stringify(sc));
+    await page.click('#car-detail .free-car-btn');
+    await page.waitForTimeout(400);
+    sc = await screen(pickKey);
+    ok(sc.prices > 0 && !sc.btn && !sc.lock && /Your free car this week/.test(sc.label), 'the chosen car opens in full and says it is the free one', JSON.stringify(sc));
+    ok(await page.evaluate(() => { const l = document.querySelector('#car-detail .sample-pitch'), w = document.querySelector('#car-detail .worth-list'); return !!(l && w && (l.compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING)); }), 'the label is above the prices');
+    sc = await screen(other);
+    ok(sc.prices === 0 && !sc.btn && sc.lock && /Your free car this week is the .*You can pick another on [A-Z][a-z]{2} \d/.test(sc.note), 'every other car stays locked, and says which car is the free one and when the next is', JSON.stringify(sc));
+    ok(await page.evaluate((k) => { const b = [...document.querySelectorAll('#live-grid > .car-tile .badge-sample')]; return b.length === 1 && b[0].textContent === 'Your free car' && b[0].closest('.car-tile').dataset.vkey === k; }, pickKey), 'the list badges the chosen car only');
+    // Sorting and filtering cannot move the free look to another car.
+    const views = await page.evaluate(() => { const s = document.getElementById('live-sort'), was = s.value, keys = [];
+      for (const o of [...s.options].filter(o => !PRO_SORTS.has(o.value))) { s.value = o.value; renderLive(); keys.push(lastSampleKey); }
+      s.value = was; renderLive(); return [...new Set(keys)]; });
+    ok(views.length === 1 && views[0] === pickKey, 'other sorts and views open no further car', JSON.stringify(views));
+    // Six days later still that car; after seven, a new choice.
+    const later = await page.evaluate(() => { const raw = localStorage.getItem('jh_free_car'), at = JSON.parse(raw).at, D = 86400000;
+      return [6.9, 7.1].map(d => !!freeCarFrom(raw, at + d * D)).concat(!!freeCarFrom('junk', at), !!freeCarFrom(null, at)); });
+    ok(JSON.stringify(later) === '[true,false,false,false]', 'the choice holds 7 days, then resets; junk in storage is no choice', JSON.stringify(later));
+    ok(await page.evaluate(() => { localStorage.setItem('jh_pro', '1'); renderCarDetail(); const n = document.querySelectorAll('#car-detail .sample-pitch, #car-detail .free-car-btn, #car-detail .free-car-note').length;
+      localStorage.removeItem('jh_pro'); renderCarDetail(); return n; }) === 0, 'a Pro member sees none of it');
+    await page.evaluate(() => { closeCarDetail(); localStorage.removeItem('jh_free_car'); _freeCarMem = null; renderLive(); });
+    await page.waitForTimeout(300);
   }
 
   console.log('3. Bookmark and share on every tile');

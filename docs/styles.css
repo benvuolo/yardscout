@@ -3014,6 +3014,10 @@ a { color: var(--accent); }
 #upgrade-sheet .sheet-head h2 { flex: 1 1 auto; min-width: 0; }
 #upgrade-sheet .sheet-head button { flex: none; }
 
+/* One free car a week: its label over the parts, the offer under them. */
+button.sample-pitch { display: block; width: 100%; margin: var(--s2) 0 var(--s3); border: 0; text-align: left; font-family: var(--font-ui); min-height: var(--tap); }
+.free-car-btn { width: 100%; margin-top: var(--s2); }
+.free-car-note { margin-top: var(--s1); }
 /* Pro sheet, short form (2026-12-22): reason, up to three benefits, the rest
    folded under "Everything in Pro" with the monthly price on that row. */
 .pro-lead { margin: var(--s2) 0 var(--s3); font-size: var(--t-md); line-height: 1.45; color: var(--text); }

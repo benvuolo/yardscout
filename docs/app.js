@@ -73,6 +73,8 @@ const FUNNEL_EVENTS = {
   // People active (2026-12-17, owner approved): one 'active' per device per
   // local calendar day (PEOPLE ACTIVE TODAY below). No id: a +1 on the day.
   'active': 'active',
+  // The free car of the week was chosen (2026-12-22, ONE FREE CAR A WEEK).
+  'free-car': 'free-car',
 };
 /* Our own search pages tag their buttons utm_source=page (2026-11-16,
  * backend/site-proxy/src/share.js). That is an internal hop, not a channel:
@@ -4536,9 +4538,10 @@ function renderCarDetail() {
     return;
   }
   const key = vehicleKey(v);
-  const unlocked = isPro() || key === lastSampleKey;
-  const isSampleCard = unlocked && !isPro();
-  const val = (v.hasMatch && v.topParts && v.topParts.length) ? carValueParts(v, unlocked, isSampleCard) : null;
+  refreshFreeCar();
+  const isFreeCar = !isPro() && key === lastSampleKey;   // this week's free choice
+  const unlocked = isPro() || isFreeCar;
+  const val = (v.hasMatch && v.topParts && v.topParts.length) ? carValueParts(v, unlocked) : null;
   const lc = carLotClock(v);
   const setOut = parseYardDate(v.dateAdded);
   const dateStr = setOut ? setOut.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
@@ -4606,7 +4609,9 @@ function renderCarDetail() {
     ${val && val.nParts ? `<section class="worth" aria-labelledby="worth-h">
       <h3 class="sec" id="worth-h">Worth pulling <span>${val.nParts} part${val.nParts > 1 ? 's' : ''} on this model</span></h3>
       <p class="cd-parts-summary">${val.partsSummary}</p>
+      ${isFreeCar ? '<button type="button" class="sample-pitch" onclick="openUpgradeSheet(\'sample-note\')"><strong>Your free car this week.</strong> This is what Pro shows on nearly every car. <span class="sample-pitch-cta">See Pro &rarr;</span></button>' : ''}
       ${val.worthHtml}
+      ${unlocked ? '' : freeCarOfferHtml(v)}
       ${val.alsoHtml}
       ${val.allValueHtml}
       ${val.optHtml}
@@ -5514,7 +5519,7 @@ function carLotClock(v) {
 /* Value + parts for one car: the card's value line, and the parts list the
  * detail screen shows. Free tier: part names and fitment markers are shown;
  * every price and saving stays Pro (owner decision 2026-11-06). */
-function carValueParts(v, unlocked, isSampleCard) {
+function carValueParts(v, unlocked) {
   let cardStyle = '', profitLine = '', partsList = '', partsSummary = '', nParts = 0, worthHtml = '', alsoHtml = '', optHtml = '', allValueHtml = '';
   const fm = freshnessMultiplier(v.dateAdded);
   {
@@ -5668,7 +5673,6 @@ function carValueParts(v, unlocked, isSampleCard) {
       <div class="range-extra" title="Parts specific to a trim or factory option that couldn\u2019t be confirmed for this car &mdash; they add nothing to its ranking or headline figure">+ up to ${formatPrice(extraHigh)}${rangeHigh > 0 ? ' more' : ''} in parts this car may have (unconfirmed &mdash; check at the yard)</div>` : '';
     profitLine = (rangeHigh > 0 || extraHigh > 0)
       ? (unlocked ? `
-      ${isSampleCard ? '<div class="sample-pitch" role="button" onclick="openUpgradeSheet(\'sample-note\')"><strong>Free look:</strong> this is what Pro shows on every car &mdash; parts worth pulling, what the yard charges, what they sell for. <span class="sample-pitch-cta">See Pro &rarr;</span></div>' : ''}
       <div class="profit-line">
         ${demand.label ? `<span class="demand-badge ${demand.cls}" title="How quickly parts like these typically get claimed at the yard">${demand.label}</span>` : ''}
         ${rangeHigh > 0 ? `<span class="range-text">${rangeText}</span>` : ''}
@@ -5818,7 +5822,60 @@ function partsByValue(parts, location) {
 }
 /* Row plate: the numbered sign at the end of the yard row — the one datum
  * you need standing in the lot, so it leads every card. */
-let lastSampleKey = null;   // the one free sample car in the current view
+/* ONE FREE CAR A WEEK (2026-12-22). A free visitor opens one car's full Pro
+ * look, the car they choose, by tapping "See this car's prices free" on its
+ * screen; it stays open for them for 7 days, then they can choose another.
+ * It replaces the automatic sample (the best car of every view): that one
+ * changed with each filter, so filtering went through many cars' prices,
+ * and someone who tapped a price on any other car could not use it. The best
+ * car in the first tiles still carries a badge while the choice is unused.
+ * Kept in this browser only (jh_free_car: the car, its name, when). */
+const FREE_CAR_DAYS = 7;
+function freeCarFrom(raw, now) {
+  let r = null;
+  try { r = JSON.parse(raw || 'null'); } catch (e) { return null; }
+  if (!r || !r.key || !Number.isFinite(r.at)) return null;
+  return Math.abs(now - r.at) < FREE_CAR_DAYS * 86400000 ? r : null;
+}
+let _freeCarMem = null;   // storage blocked: the choice still holds for this visit
+function freeCar() {
+  if (isPro()) return null;
+  let raw = null;
+  try { raw = localStorage.getItem('jh_free_car'); } catch (e) { /* private mode */ }
+  return freeCarFrom(raw || _freeCarMem, Date.now());
+}
+let lastSampleKey = null;   // the car whose prices are open for free now, or null
+function refreshFreeCar() {
+  const f = freeCar();
+  lastSampleKey = f ? f.key : null;
+  return f;
+}
+/* Under the locked parts list: the free choice, or which car has it. */
+function freeCarOfferHtml(v) {
+  if (isPro() || !(v.topParts || []).some(p => p.high > 0)) return '';
+  const f = freeCar();
+  if (f) {
+    const next = new Date(f.at + FREE_CAR_DAYS * 86400000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return `<p class="cd-hint free-car-note">Your free car this week is the ${escapeHtml(f.name || 'one you picked')}. You can pick another on ${next}.</p>`;
+  }
+  return `<button type="button" class="btn btn-line free-car-btn" data-vkey="${escapeHtml(vehicleKey(v))}">See this car’s prices free</button>
+    <p class="cd-hint free-car-note">One car a week, your pick. No sign-up.</p>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.free-car-btn');
+  if (!b || isPro() || freeCar()) return;
+  const v = liveInventory.find(x => vehicleKey(x) === b.dataset.vkey);
+  if (!v) return;
+  _freeCarMem = JSON.stringify({ key: vehicleKey(v), name: `${v.year} ${v.make} ${v.model}`, at: Date.now() });
+  try { localStorage.setItem('jh_free_car', _freeCarMem); } catch (err) { /* private mode: this visit only */ }
+  track('free-car');
+  renderLive();   // the tiles' badges
+  if (carDetailKey) {
+    renderCarDetail();
+    const pitch = document.querySelector('#car-detail .sample-pitch');
+    if (pitch) pitch.focus({ preventScroll: true });
+  }
+});
 function rowPlateHtml(row) {
   return row
     ? `<div class="row-plate-lg" title="The yard's row number for this car"><small>Row</small><b>${escapeHtml(String(row))}</b></div>`
@@ -6026,8 +6083,8 @@ function setOutWords(dateStr, now) {
   if (!d) return '';
   return (setOutAhead(dateStr, now) ? 'Coming ' : 'Set out ') + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
-/* One tile. sampleKey: the free sample car in this view (its values open on
- * the car screen), badged so a free visitor can find it. */
+/* One tile. sampleKey: the best car of this view, badged while the free car of
+ * the week is not chosen yet; once chosen, that car's tile carries the badge. */
 function carTileHtml(v, sampleKey) {
   const key = vehicleKey(v), k = escapeHtml(key);
   const dateStr = setOutShort(v);
@@ -6046,7 +6103,9 @@ function carTileHtml(v, sampleKey) {
     ? `<span class="badge badge-long" title="Listed ${daysOn.toLocaleString()} days, longer than usual here. Yards’ lists can fall behind; call before going for this one.">Listed ${daysOn.toLocaleString()} days</span>`
     : '';
   const manualBadge = isConfirmedManual(v) ? `<span class="badge badge-manual" title="${escapeHtml(manualSourceInfo(v).tip)}">Manual</span>` : '';
-  const sampleBadge = sampleKey && key === sampleKey && !isPro() ? '<span class="badge badge-sample" title="This car shows everything Pro shows: tap it">Free Pro look</span>' : '';
+  const sampleBadge = isPro() ? '' : lastSampleKey
+    ? (key === lastSampleKey ? '<span class="badge badge-sample" title="Its prices are open for you this week: tap it">Your free car</span>' : '')
+    : sampleKey && key === sampleKey ? '<span class="badge badge-sample" title="Open one car’s prices free each week: this one, or any other you pick">Free Pro look</span>' : '';
   const badges = [statusBadge, notableTrimBadgeHtml(v), manualBadge, sampleBadge].filter(Boolean).join(' ');
   const d = vehicleDistanceMi(v);
   // Where in the yard goes with the yard: "Pick-n-Pull - Fremont · 12 mi · Row 31".
@@ -6180,10 +6239,11 @@ function renderLive() {
   const overflow = vehicles.length > RENDER_CAP ? vehicles.length - RENDER_CAP : 0;
   const vehiclesToRender = overflow ? vehicles.slice(0, RENDER_CAP) : vehicles;
 
-  // Free sample: fully unlock the single best find in the current view so free
-  // users see exactly what Pro shows — one car per view, never the database.
+  // The free car of the week, not used yet: the best find in the current view
+  // carries the badge. Nothing opens until its button is tapped (ONE FREE CAR).
   let sampleKey = null;
-  if (!isPro() && !focusedCarKey) {
+  refreshFreeCar();
+  if (!isPro() && !focusedCarKey && !lastSampleKey) {
     let bestScore = 0;
     // Pick from the first ~two screens so the sample is actually SEEN, not
     // buried at card 300 (2026-10-29 conversion pass).
@@ -6214,7 +6274,6 @@ function renderLive() {
   // In-app twin of the public /landed page (everything set out in the last
   // 7 days inside your radius) is the "This week" chip now: the chip row
   // shows it pressed and the makes beside it, the summary line the count.
-  lastSampleKey = sampleKey;
   updateZipChip();
   // Tiles (CARS FEED): everything else a card held is on the car screen. The
   // first FEED_BATCH tiles now, more as the bottom nears (feedMore). A
@@ -8398,7 +8457,7 @@ function yardRowItemHtml(v, flags) {
   const key = vehicleKey(v);
   const done = !!flags.checked;
   const unlocked = isPro();
-  const val = (v.hasMatch && v.topParts && v.topParts.length) ? carValueParts(v, unlocked, false) : null;
+  const val = (v.hasMatch && v.topParts && v.topParts.length) ? carValueParts(v, unlocked) : null;
   const ex = extrasFor(v);
   const color = ex && ex[extraIdx.color] ? String(ex[extraIdx.color]).replace(/^\[|\]$/g, '').replace(/^Field-/, '') : '';
   const pinfo = ex && ex[extraIdx.photo] ? photoInfo(ex[extraIdx.photo]) : null;
