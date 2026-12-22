@@ -1460,8 +1460,6 @@
   .pro-car-where { font-size: 0.75rem; color: var(--text-dim); margin-top: 0.1rem; }
   .pro-car-facts { font-size: 0.875rem; color: var(--text); margin-top: 0.45rem; }
   .pro-car-facts strong { color: var(--accent); }
-  .pro-car-note { font-size: 0.75rem; color: var(--text-dim); margin-top: 0.35rem; line-height: 1.45; }
-  .pro-proof { margin: 0.2rem 0 0.4rem; padding: 0.5rem 0.65rem; background: var(--accent-soft); border-radius: var(--radius-sm); font-size: 0.8125rem; font-weight: 600; color: var(--text); }
   .sample-note {
     display: inline-block;
     margin-top: 0.65rem;
@@ -1543,19 +1541,6 @@
     margin-bottom: 0.6rem;
   }
   .tier-card.tier-plus { border-color: var(--accent); background: var(--accent-soft); }
-  .plan-option { cursor: pointer; transition: border-color 0.15s; }
-  .plan-option:hover { border-color: var(--text-dim); }
-  .plan-option.selected { border-color: var(--accent); background: var(--accent-soft); }
-  .plan-option.selected .tier-name::after {
-    content: '\2713 selected';
-    font-family: var(--font-mono);
-    font-size: 0.625rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--accent);
-    margin-left: 0.5rem;
-  }
   .pass-badge {
     font-family: var(--font-mono);
     font-size: 0.625rem;
@@ -2487,7 +2472,7 @@ html.map-lock #app-promo { display: none !important; }
 .waitlist-note, .account-status { font-size: var(--t-xs); }
 .tier-list li { font-size: var(--t-sm); }
 .tier-head { flex-wrap: wrap; gap: var(--s2); }
-.pro-car-where, .pro-car-note { font-size: var(--t-sm); }
+.pro-car-where { font-size: var(--t-sm); }
 .pf-body { padding: 0 var(--s4) var(--s4); }
 .pf-status, .pf-results-head, .pf-tier-counts, .pf-caveat, .pf-hint, .pf-more, .pf-empty, .pfc-line, .pfc-what, .pfc-status, .pfc-thanks, .pf-engine-label { font-size: var(--t-sm); }
 .pf-meta, .pf-value, .pf-warn, .pf-note { font-size: var(--t-sm); }
@@ -2737,7 +2722,7 @@ header h1 { flex-wrap: wrap; }
 :root { --accent-on-soft: #084C5B; }
 :root[data-theme="dark"] { --accent-on-soft: #7FD0E0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent-on-soft: #7FD0E0; } }
-.sample-pitch, .pro-tag, .plan-option.selected, .tier-plus, .pro-car, .pro-proof, .watch-strip, .focus-banner,
+.sample-pitch, .pro-tag, .tier-plus, .pro-car, .watch-strip, .focus-banner,
 .pf-chip.active, .filter-toggle.open, .cd-icon-btn.watching, .part-item.part-hit, .lot-fast-soft { --accent: var(--accent-on-soft); }
 #saved-pill #saved-count { color: var(--on-ink); }
 .header-badges a { padding: 2px 0; }
@@ -3028,6 +3013,22 @@ a { color: var(--accent); }
 #upgrade-sheet .sheet-head { flex-wrap: nowrap; align-items: flex-start; }
 #upgrade-sheet .sheet-head h2 { flex: 1 1 auto; min-width: 0; }
 #upgrade-sheet .sheet-head button { flex: none; }
+
+/* Pro sheet, short form (2026-12-22): reason, up to three benefits, the rest
+   folded under "Everything in Pro" with the monthly price on that row. */
+.pro-lead { margin: var(--s2) 0 var(--s3); font-size: var(--t-md); line-height: 1.45; color: var(--text); }
+.pro-points { margin: 0 0 var(--s4); }
+.pro-points li { font-size: var(--t-md); line-height: 1.4; color: var(--text); padding: 0.3rem 0 0.3rem 1.5rem; }
+#upgrade-sheet .pro-car { margin: var(--s3) 0; }
+#pro-all { padding: 0 var(--s4); margin-bottom: var(--s3); }
+#pro-all[open] { padding-bottom: var(--s3); }
+#pro-all summary { flex-wrap: wrap; margin-top: 0; min-height: 48px; font-size: var(--t-md); color: var(--text); }
+#pro-all summary > span:first-child { min-width: 0; }
+#pro-all .tier-price { margin-left: auto; }
+/* Web checkout live: the app link is a second choice, so it reads as a link. */
+#ent-store-row.compact { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: var(--s3); margin-top: 0; }
+#ent-store-row.compact .waitlist-row { flex-wrap: wrap; margin-top: 0 !important; }
+#ent-store-row.compact .btn { background: none; border: 0; padding: 0; min-height: var(--tap); color: var(--accent); font-weight: 700; text-decoration: underline !important; text-underline-offset: 3px; }
 
 /* ---- Pro sheet: the buy button and the first price stay on screen ----
    (2026-11-12) The button sat 80 to 490 px below the fold on a phone. The

@@ -150,5 +150,44 @@ check("'trial-started' counts as itself, purchases stay 'pro-converted'",
   T.FUNNEL_EVENTS['trial-started'] === 'trial-started' && T.FUNNEL_EVENTS['iap-purchased'] === 'pro-converted'
   && !Object.entries(T.FUNNEL_EVENTS).some(([k, v]) => /trial/.test(k) && v === 'pro-converted'));
 
+/* ---- the headline, the line and the benefits per gate (2026-12-22) ---- */
+const html2 = fs.readFileSync(HTML, 'utf8');
+const eyebrow = { textContent: '' };
+const pctx = { pro: false, document: { getElementById: (id) => (id === 'pro-eyebrow' ? eyebrow : null) } };
+vm.createContext(pctx);
+vm.runInContext(`function isPro() { return pro; }\n${fn('proSheetPitch')}\n${fn('setSheetTrial')}\nglobalThis.__p = { proSheetPitch, setSheetTrial };`, pctx);
+const { proSheetPitch, setSheetTrial } = pctx.__p;
+// Every gate named in the source, so a new one cannot appear unseen here.
+const gates = new Set(['radius-500mi', 'radius-1000mi', 'radius-any-distance', 'sort-smart-profit', 'sort-gold-first', 'sort-fastest-sell', 'sort-leaving-soonest']);
+for (const m of (src + html2).matchAll(/openUpgradeSheet\(\\?'([a-z0-9-]+)\\?'[,)]/g)) gates.add(m[1]);
+for (const m of src.matchAll(/proBoxHtml\([^\n]*?, '([a-z]+(?:-[a-z]+)+)'/g)) gates.add(m[1]);
+for (const t of ['checkout-return', 'checkout-done', 'code-redeemed']) gates.delete(t);   // members, not prospects
+const known = ['header-pill', 'part-value', 'sample-note', 'yard-rows-value', 'pf-value', 'watch-limit', 'watch-anywhere', 'watch-toast', 'watch-near-miss', 'saved-cap', 'trim-filter', 'watch-trim', 'alerts-push', 'email-alerts'];
+check('pitch: the known gates are found in the source', known.every(t => gates.has(t)), known.filter(t => !gates.has(t)).join(' '));
+const GENERAL = ['header-pill', 'alerts-push', 'email-alerts', 'watch-toast'];
+const bad = [];
+for (const native of [true, false]) for (const t of gates) for (const car of t === 'part-value' ? ['', '2006 Toyota Camry'] : ['']) {
+  const p = proSheetPitch(t, { native, car, proof: '12 cars were set out within 100 miles of you this week.' });
+  const all = [p.title, p.lead, ...p.points].join(' | '), at = `${native ? 'app' : 'web'} ${t}: `;
+  if (!p.title || !p.lead || p.points.length < 2 || p.points.length > 3 || !p.points.every(Boolean)) bad.push(at + 'incomplete: ' + all);
+  if (p.title.length > 54) bad.push(at + 'long headline: ' + p.title);
+  if ((p.title === proSheetPitch('unknown', { native }).title) !== GENERAL.includes(t)) bad.push(at + 'general headline or not: ' + p.title);
+  if (native ? /e-?mail/i.test(all) : /push|within hours|\bping/i.test(all)) bad.push(at + 'promises the other platform’s alert: ' + all);
+  if (/hurry|limited|today only|last chance|don.t miss|!|\$|trial/i.test(all)) bad.push(at + 'hype, price or trial claim: ' + all);
+  if (/own price(?! (if|where) it posts one)/.test(all)) bad.push(at + 'yard price unqualified: ' + all);
+}
+check(`pitch: ${gates.size} gates, app and web: own headline, 2-3 benefits, right alert channel, no hype`, bad.length === 0, bad.slice(0, 6).join('\n      '));
+const wp = (t, o) => proSheetPitch(t, { native: false, ...o });
+check('pitch: names what was tapped', /500\s*mi/.test(wp('radius-500mi').title) && /more than 5 cars/.test(wp('watch-limit').title)
+  && /pull sheet/.test(wp('saved-cap').title) && /trim/.test(wp('trim-filter').title) && /leaving soonest/.test(wp('sort-leaving-soonest').title)
+  && /this car/.test(wp('part-value', { car: 'x' }).title));
+check('pitch: the saved cap also says the free way out', /Take one off/.test(wp('saved-cap').lead));
+check('pitch: free limits in the copy match the code', /const FREE_WATCH_LIMIT = 5;/.test(src) && /const FREE_SAVE_CAP = 5;/.test(src) && /const FREE_MAX_RADIUS_MI = 250;/.test(src));
+setSheetTrial(7); check('trial offered: it leads the sheet', eyebrow.textContent === 'YardScout Pro, free for 7 days', eyebrow.textContent);
+setSheetTrial(0); check('trial not offered: no trial wording in the lead', eyebrow.textContent === 'YardScout Pro', eyebrow.textContent);
+pctx.pro = true; setSheetTrial(7); check('a member never sees the trial lead', eyebrow.textContent === 'YardScout Pro', eyebrow.textContent);
+check('the page itself claims no trial before the store or the Worker answers',
+  !/free trial|free for \d+ days/i.test(html2.slice(html2.indexOf('id="upgrade-sheet"'), html2.indexOf('id="upgrade-foot"')).replace(/<!--[\s\S]*?-->/g, '')));
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

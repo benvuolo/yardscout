@@ -174,10 +174,10 @@ try {
     await v.page.evaluate(() => openUpgradeSheet('watch-limit'));
     await v.page.waitForTimeout(300);
     const sheet = await v.page.evaluate(() => ({ lead: document.getElementById('pro-proof').textContent,
-      sub: document.querySelector('#upgrade-sheet .sheet-sub').textContent, li: document.getElementById('tier-alerts-li').innerText }));
-    check('Pro sheet lead (watch limit) states the free instant watch', /one pushes within hours for cars within 50 mi/.test(sheet.lead), sheet.lead);
-    check('Pro sheet intro no longer says "Free gets a Monday recap instead"', !/Monday recap instead/.test(sheet.sub) && /Free pushes one watch within 50 mi/.test(sheet.sub), sheet.sub);
-    check('Pro sheet bullet: every watch, any distance; free one watch within 50 mi', /every watch, at any distance/.test(sheet.li) && /one watch within 50\s?mi/.test(sheet.li), sheet.li);
+      points: document.getElementById('pro-points').innerText, li: document.getElementById('tier-alerts-li').textContent }));
+    check('Pro sheet lead (watch limit): what free covers, what Pro covers', /Free covers 5 watches within 250 mi/.test(sheet.lead) && /20, at any distance/.test(sheet.lead), sheet.lead);
+    check('Pro sheet benefit states the free instant watch, not a Monday recap only', /every watch \(free: one watch, within 50 mi\)/.test(sheet.points) && !/Monday recap/.test(sheet.points), sheet.points);
+    check('Pro sheet full list: every watch, any distance; free one watch within 50 mi', /every watch, at any distance/.test(sheet.li) && /one watch within 50\s?mi/.test(sheet.li), sheet.li);
     check('no page errors (iOS free)', v.errors.length === 0, v.errors.join(' | '));
     await v.ctx.close();
   }
@@ -233,8 +233,9 @@ try {
       /free gets one watch pushed within hours/.test(intro) && /50\s?mi/.test(intro) && /weekly recap push/.test(intro), intro);
     await v.page.evaluate(() => openUpgradeSheet('watch-limit'));
     await v.page.waitForTimeout(300);
-    const lead = await v.page.evaluate(() => document.getElementById('pro-proof').textContent);
-    check('web Pro sheet lead unchanged (Monday recap)', /with a recap every Monday/.test(lead), lead);
+    const web = await v.page.evaluate(() => ({ points: document.getElementById('pro-points').innerText, li: document.getElementById('tier-alerts-li').textContent }));
+    check('web Pro sheet: same-day email against the free Monday recap, no push promised', /An email the same day .*\(free: a Monday recap\)/.test(web.points) && !/push/i.test(web.points), web.points);
+    check('web Pro sheet full list: the push is in the apps only', /^An email the same day/.test(web.li.trim()) && /push alerts in the iPhone and Android apps/.test(web.li), web.li);
     check('no page errors (web)', v.errors.length === 0, v.errors.join(' | '));
     await v.ctx.close();
   }

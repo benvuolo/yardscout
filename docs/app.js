@@ -3897,21 +3897,7 @@ const FREE_SAVE_CAP = 5;
 })();
 function isPro() { return localStorage.getItem('jh_pro') === '1'; }
 
-/* Plan picker (fake door): Pro subscription vs one-time Weekend Pass. The
- * selection is recorded with each waitlist signup so real demand for the two
- * price shapes is measurable before any payment code exists. */
-let selectedPlan = 'pro';
-function selectPlan(plan) {
-  selectedPlan = plan;
-  document.querySelectorAll('#upgrade-sheet .plan-option').forEach(c => {
-    c.classList.toggle('selected', c.dataset.plan === plan);
-  });
-  track('plan-selected/' + plan);
-}
-document.querySelectorAll('#upgrade-sheet .plan-option').forEach(c => {
-  c.addEventListener('click', () => selectPlan(c.dataset.plan));
-  c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectPlan(c.dataset.plan); } });
-});
+const selectedPlan = 'pro';   // one plan; the name the account checkout sends
 
 let upgradeTrigger = 'unknown';
 let lastPaywallAt = 0;
@@ -3925,13 +3911,15 @@ function proSheetProof() {
   if (watches.length) {
     const ids = new Set();
     for (const e of watches) for (const v of liveInventory) if (week(v) && watchlistMatches(e, v)) ids.add(v.id);
-    if (ids.size) return `${ids.size} ${ids.size === 1 ? 'car' : 'cars'} matching your watches landed this week. Pro sends each one the day it lands.`;
+    if (ids.size) return `${ids.size} ${ids.size === 1 ? 'car' : 'cars'} matching your watches landed this week.`;
   }
   if (!activeZipCoords) return '';
   const r = effectiveRadiusMi();
   let n = 0;
   for (const v of liveInventory) { if (!week(v)) continue; const d = vehicleDistanceMi(v); if (d != null && (!r || d <= r)) n++; }
-  return n ? `${n.toLocaleString()} cars were set out within ${r || 'any distance of'}${r ? ' miles' : ''} of you this week. Pro pings you within hours when one you\u2019re watching lands.` : '';
+  if (!n) return '';
+  const cars = `${n.toLocaleString()} ${n === 1 ? 'car was' : 'cars were'} set out`;
+  return r ? `${cars} within ${r} miles of you this week.` : `${cars} this week.`;
 }
 /* Paywall at the moment of value: opened from a locked part or "What
  * you'd save" on a specific car, the sheet leads with THAT car — what it
@@ -3950,24 +3938,76 @@ function proSheetCarHtml(enc) {
   const where = [v.location, d != null ? Math.round(d) + '\u00a0mi' : '', v.row ? 'Row ' + v.row : ''].filter(Boolean).map(escapeHtml).join(' &middot; ');
   return `<div class="pro-car-name">${escapeHtml(`${v.year} ${v.make} ${v.model}`)}</div>
     <div class="pro-car-where">${where}</div>
-    <div class="pro-car-facts">${v.topParts.length} part${v.topParts.length === 1 ? '' : 's'} worth checking${bucket ? ` &middot; <strong>$${bucket.toLocaleString()}+</strong> to buy them used online` : ''}${fast ? ' &middot; some get picked over fast' : ''}</div>
-    <div class="pro-car-note">Pro pings you within hours when the next one like it lands, and shows which parts, what this yard charges for each, and what you&rsquo;d save &mdash; on this car and every other one.</div>`;
+    <div class="pro-car-facts">${v.topParts.length} part${v.topParts.length === 1 ? '' : 's'} worth checking${bucket ? ` &middot; <strong>$${bucket.toLocaleString()}+</strong> to buy them used online` : ''}${fast ? ' &middot; some get picked over fast' : ''}</div>`;
 }
-/* Why the sheet opened, in one line, when a watch gate opened it — the
- * generic local-proof line reads as a non sequitur after "6th watch". */
-/* The apps' free tier has one instant watch (FREE INSTANT ALERT below); the
- * web's does not, so those lines differ by platform. */
-const watchGateLead = (t) => (IS_NATIVE ? {
-  'watch-limit': `Free covers ${FREE_WATCH_LIMIT} watches within 250 mi: one pushes within hours for cars within 50 mi, the rest come in a Monday recap. Pro: up to 20 watches, any distance, every one within hours.`,
-  'watch-anywhere': 'Free watches stay within 250 mi of you. Pro watches the whole country — and pushes within hours when one lands.',
-  'watch-toast': 'Free: one watch pushes within hours for cars within 50 mi; the rest come in a Monday recap. Pro: every watch within hours, at any distance.',
-  'watch-near-miss': 'Pro would have pushed that one the day it landed. Free pushes one watch within 50 mi; every watch at any distance is Pro.',
-} : {
-  'watch-limit': `Free covers ${FREE_WATCH_LIMIT} watches within 250 mi, with a recap every Monday. Pro: up to 20 watches, any distance, and a push within hours of one landing.`,
-  'watch-anywhere': 'Free watches stay within 250 mi of you. Pro watches the whole country — and pushes within hours when one lands.',
-  'watch-toast': 'Free: a recap every Monday of what landed. Pro: a push within hours, so you get there before the parts are gone.',
-  'watch-near-miss': 'Pro would have pushed that one the day it landed. Monday recaps are free; same-day alerts are Pro.',
-})[t] || '';
+/* What the Pro sheet says for what was tapped (2026-12-22; it had one fixed
+ * headline for every gate): a headline, one line, and at most three benefits
+ * that the line does not already make. o: { native, car, proof }: car = the
+ * tapped car's name when its box is shown, proof = proSheetProof().
+ * Honesty rules kept here: the apps push within hours, a web purchase emails
+ * the same day (never a push on the web); the yard's own price only where the
+ * yard publishes a list; the free side is stated as it is on this platform
+ * (the apps' free tier has one instant watch within 50 mi, the web's none). */
+function proSheetPitch(trigger, o) {
+  const t = String(trigger || ''), native = !!(o && o.native), car = (o && o.car) || '', proof = (o && o.proof) || '';
+  const P = {
+    prices: 'Used prices online for each part, and the yard’s own price where it posts one',
+    fast: 'Which parts get picked over fast, so you know what to pull first',
+    alerts: native ? 'A push within hours on every watch (free: one watch, within 50 mi)'
+      : 'An email the same day a car you’re watching is found (free: a Monday recap)',
+    watches: 'Up to 20 watches at any distance (free: 5, within 250 mi)',
+    far: 'Every yard in the country, not just within 250 mi',
+    trims: 'Watches for one trim, or for 4WD/AWD only',
+    sorts: 'Lists sorted by most to save or leaving soonest',
+  };
+  const pick = (title, lead, ...keys) => ({ title, lead, points: keys.map(k => P[k]) });
+  const alertTitle = native ? 'Get a push within hours when the car you want lands' : 'Get an email the day the car you want lands';
+  const sortLead = {
+    'sort-leaving-soonest': ['Sort by leaving soonest', 'Cars closest to the end of their usual stay come first. It’s an estimate from how long cars last at each yard.'],
+    'sort-smart-profit': ['Sort by worth the trip', 'Fresh cars with the most to save come first.'],
+    'sort-gold-first': ['Sort by most to save', 'Cars where pulling it yourself saves the most come first.'],
+    'sort-fastest-sell': ['Sort by picked over fast', 'Cars with the parts that go quickest come first.'],
+  }[t];
+  if (sortLead) return pick(sortLead[0], sortLead[1], 'prices', 'fast', 'alerts');
+  if (car) return pick('See what this car’s parts are worth',   // the box under it names the car
+    'Pro shows what each part sells for used online, and this yard’s own price if it posts one.', 'fast', 'alerts', 'far');
+  const far = /^radius-(\d+)mi$/.exec(t);
+  if (far) return pick(`Search yards within ${far[1]}\u00a0mi`, 'Free covers yards within 250 mi of you. Pro has no distance limit.', 'watches', 'prices', 'alerts');
+  switch (t) {
+    case 'part-value': case 'card-value': case 'yard-rows-value': case 'pf-value':
+      return pick(t === 'yard-rows-value' ? 'See what each car’s parts are worth' : t === 'pf-value' ? 'See what the used part goes for online' : 'See what each part is worth',
+        'Check the prices before you drive: used prices online, and the yard’s own price if it posts one.', 'fast', 'alerts', 'far');
+    case 'sample-note':
+      return pick('See prices like these on nearly every car', 'Your free car shows what Pro shows: what each part sells for, and which ones go fast.', 'alerts', 'watches', 'far');
+    case 'radius-any-distance': case 'widen-radius-nationwide': case 'nationwide-browse': case 'zip-banner-nationwide':
+    case 'no-zip-empty-state': case 'yards-show-all': case 'yard-beyond-radius':
+      return pick('Search every yard, at any distance', 'Free covers yards within 250 mi of you. Pro has no distance limit.', 'watches', 'prices', 'alerts');
+    case 'watch-anywhere':
+      return pick('Watch for a car anywhere in the country', 'Free watches stay within 250 mi of you. Pro watches every yard.', 'alerts', 'trims', 'prices');
+    case 'watch-limit':
+      return pick('Watch for more than 5 cars', 'Free covers 5 watches within 250 mi. Pro covers 20, at any distance.', 'alerts', 'trims', 'prices');
+    case 'watch-near-miss':
+      return pick('Hear about the next one the day it lands',
+        native ? 'Pro would have pushed that one the day it landed.' : 'Pro would have emailed you about that one the same day.', 'alerts', 'watches', 'prices');
+    case 'saved-cap':
+      return pick('Put more than 5 cars on your pull sheet', 'Free holds 5. Take one off to make room, or keep as many as you like with Pro.', 'prices', 'fast', 'alerts');
+    case 'trim-filter':
+      return pick('Filter cars by trim', 'Show only the trims you’re after, confirmed by the VIN.', 'trims', 'prices', 'alerts');
+    case 'watch-trim':
+      return pick('Watch for one trim, or 4WD only', 'Pro alerts skip the cars that aren’t the trim or drivetrain you want, confirmed by the VIN.', 'alerts', 'watches', 'prices');
+    default: {
+      // The header pill, the alert gates, and anything new: alerts first.
+      const lead = native ? 'Pro pushes every watch, so you get there before the parts are gone.' : 'Pro emails you the day a scan finds one, so you get there before the parts are gone.';
+      return pick(alertTitle, (proof ? proof + ' ' : '') + lead, 'prices', 'watches', 'fast');
+    }
+  }
+}
+/* The free trial leads the sheet when, and only when, the store or the Worker
+ * says this person can have it (refreshNativeIapUi, applyWebTrialUi). */
+function setSheetTrial(days) {
+  const el = document.getElementById('pro-eyebrow');
+  if (el) el.textContent = days > 0 && !isPro() ? `YardScout Pro, free for ${days} days` : 'YardScout Pro';
+}
 /* The pinned footer shows the one primary button that applies (web checkout,
  * the phone's store, or the app's subscribe) and nothing for a Pro member. */
 function refreshUpgradeFoot() {
@@ -3983,13 +4023,22 @@ function openUpgradeSheet(trigger, carKey) {
   upgradeTrigger = trigger || 'unknown';
   lastPaywallAt = Date.now();   // the rating sheet never follows a paywall (maybeAskForReview)
   {
-    const box = document.getElementById('pro-car'), pr = document.getElementById('pro-proof');
-    const car = isPro() ? '' : proSheetCarHtml(carKey);
+    const $ = (id) => document.getElementById(id);
+    const pro = isPro();
+    const car = pro ? '' : proSheetCarHtml(carKey);
+    const box = $('pro-car'), title = $('pro-title'), lead = $('pro-proof'), list = $('pro-points'), all = $('pro-all');
     if (box) { box.innerHTML = car; box.style.display = car ? '' : 'none'; }
-    // One lead, not two: the car box replaces the local-proof line.
-    if (pr) { const t = (isPro() || car) ? '' : (watchGateLead(upgradeTrigger) || proSheetProof()); pr.textContent = t; pr.style.display = t ? '' : 'none'; }
-    // With a specific car leading, the long intro just repeats the bullets.
-    const sub = document.querySelector('#upgrade-sheet .sheet-sub'); if (sub) sub.style.display = car ? 'none' : '';
+    const v = car && liveInventory.find(x => vehicleKey(x) === safeDecode(carKey));
+    // A member sees what they have, not a pitch.
+    const p = pro ? { title: 'What you have with Pro', lead: '', points: [] }
+      : proSheetPitch(upgradeTrigger, { native: IS_NATIVE, car: v ? `${v.year} ${v.make} ${v.model}` : '', proof: proSheetProof() });
+    if (title) title.textContent = p.title;
+    if (lead) { lead.textContent = p.lead; lead.style.display = p.lead ? '' : 'none'; }
+    if (list) { list.innerHTML = p.points.map(x => `<li>${escapeHtml(x)}</li>`).join(''); list.style.display = p.points.length ? '' : 'none'; }
+    if (all) all.open = pro;
+    // The apps ask the store again on every open (refreshNativeIapUi); no
+    // trial wording until it answers.
+    if (pro || IS_NATIVE) setSheetTrial(0);
     if (car) track('pro-lock-car');
   }
   // "Paywall opens" are prospects only. A Pro member's own sheet, and the
@@ -4033,22 +4082,9 @@ function openUpgradeSheet(trigger, carKey) {
     document.getElementById('upgrade-thanks').style.display = 'none';
     if (proState) proState.style.display = 'none';
   }
-  // Native: the sheet intro never mentions the web waitlist — Pro is a real
-  // purchase here (and for Pro users, a real subscription they already have).
   if (IS_NATIVE) {
-    const sheetSub = document.querySelector('#upgrade-sheet .sheet-sub');
-    // Both platforms have real push now (APNs on iOS, FCM on Android since
-    // 1.2) — same honest copy, only the store name differs.
-    if (sheetSub) sheetSub.textContent =
-      'A push alert within hours when a car you want lands, on every watch '
-      + 'and at any distance, so you get there before the parts are gone. '
-      + 'Free pushes one watch within 50 mi and recaps the rest on Monday. '
-      + 'Pro also shows what the yard charges vs what the same used part '
-      + 'goes for online, and which parts get picked over fast. Finding cars '
-      + 'stays free. Subscribe through '
-      + (IS_ANDROID ? 'Google Play' : 'the App Store') + '; cancel anytime.';
-    // The apps' free tier has one instant watch, so the web bullet's
-    // "(free gets a Monday recap)" would undersell it here.
+    // The apps push; the web bullet is about email. The apps' free tier has
+    // one instant watch, so "free: a Monday recap" would undersell it here.
     const li = document.getElementById('tier-alerts-li');
     if (li) li.innerHTML = '<strong>A push alert within hours on every watch, at any distance</strong> '
       + '&mdash; plus sale-day alerts (free: one watch within 50&nbsp;mi, the rest on Monday)';
@@ -13146,6 +13182,10 @@ function applyStoreLinks(platform, billing) {
   if (pAcct && st) pAcct.textContent = platform === 'android' ? 'your Google Play account' : 'your App Store account';
   show($('store-buy'), !!st && !billing);
   show($('ent-store-row'), billing || !st);
+  // With web checkout live the store is the second choice: a text link, and
+  // the store's own renewal terms say they are the app's, not this checkout's.
+  if ($('ent-store-row')) $('ent-store-row').classList.toggle('compact', !!billing);
+  if ($('ent-store-lead')) $('ent-store-lead').textContent = billing ? 'Bought in the app: ' : '';
   const head = $('ent-appstore-head');
   if (head) head.textContent = billing ? 'Prefer the app?' : 'Pro is also in the iPhone and Android apps';
 }
@@ -16186,6 +16226,8 @@ async function refreshNativeIapUi() {
       const where = IS_ANDROID ? 'android' : 'ios';
       const intro = introOfferText(p, where);
       lastIapProduct = p;
+      setSheetTrial(intro && intro.trial ? intro.days : 0);
+      { const pr = document.getElementById('pro-price'); if (pr && p.price) pr.textContent = p.price; }
       if (sub && intro) sub.textContent = intro.button;
       else if (sub && p.price) sub.textContent = 'Subscribe — ' + p.price + '/mo';
       let line = document.getElementById('iap-intro');
@@ -16458,6 +16500,7 @@ async function refreshNativeIapUi() {
   function applyWebTrialUi() {
     const btn = $id('ent-checkout'), line = document.querySelector('#ent-buy .sheet-foot-line');
     const t = webTrialDays ? trialOfferText(webTrialDays, '$8.99', 'web', 'month') : null;
+    setSheetTrial(webTrialDays);
     if (btn) btn.textContent = t ? t.button : 'Get Pro — $8.99/mo';
     if (line) {
       if (t) line.innerHTML = t.lineHtml; else line.textContent = '$8.99/month, cancel anytime.';
@@ -16479,12 +16522,6 @@ async function refreshNativeIapUi() {
         if (note) note.style.display = '';
         applyStoreLinks(WEB_STORE, true);   // "Prefer the app?" + this phone's store
         refreshUpgradeFoot();
-        // The static sheet intro ends "Subscribe in the YardScout iOS app." —
-        // contradicts the live web checkout button right below it.
-        const sub = document.querySelector('#upgrade-sheet .sheet-sub');
-        if (sub) sub.textContent = sub.textContent.replace(
-          'Subscribe in the YardScout app for iPhone or Android.',
-          'Subscribe right here or in the YardScout app; cancel anytime.');
       }
     } catch (e) { /* worker unreachable → App-Store-only copy stands */ }
   })();
