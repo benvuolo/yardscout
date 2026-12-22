@@ -19,6 +19,9 @@
   cards  robots.txt (same rule), the yard list asked both ways, and the first
          two pages of one yard: how a car's card and the page numbers are
          written. 5 requests, 2 s apart.
+  map    robots.txt (same rule), the sitemap they publish for crawlers (index,
+         then one vehicle file if there is one) and one yard's price page.
+         4 requests, 2 s apart.
   full   the live reader on its own, with a per-yard table.
 
 Same headers as the scan. No retry; any refusal ends it (CLAUDE.md rule 2).
@@ -222,6 +225,36 @@ def cards(owner_ok: bool = False) -> int:
     return 0
 
 
+def sitemap(owner_ok: bool = False) -> int:
+    if not open_to_us(owner_ok):
+        return 0
+    r = get("/sitemap.xml")
+    locs = re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", r.text) if r is not None and r.status_code == 200 else []
+    if r is not None:
+        print("sitemap start: " + re.sub(r"\s+", " ", r.text[:900]))
+    print(f"{len(locs)} addresses: {locs[:40]}")
+    time.sleep(DELAY)
+    child = next((u for u in locs if u.startswith(js.PYP_BASE) and re.search(r"\.xml", u)
+                  and re.search(r"vehic|invent|yard", u, re.I)), None)
+    if child:
+        r = get(child)
+        if r is not None and r.status_code == 200:
+            cars = re.findall(r"/yard-inventory/([^/<]+)/[^/<]+/([A-HJ-NPR-Z0-9]{11,17})<", r.text)
+            by = collections.Counter(c[0] for c in cars)
+            mods = sorted(set(re.findall(r"<lastmod>([^<]+)<", r.text)))
+            print("child start: " + re.sub(r"\s+", " ", r.text[:900]))
+            print(f"{r.text.count('<loc>')} addresses, {len(cars)} cars in {len(by)} yards: {by.most_common(70)}")
+            print(f"lastmod: {len(mods)} different, {mods[:2]} .. {mods[-3:]}")
+        time.sleep(DELAY)
+    r = get("/yard-inventory/prices/11201-pendleton-street")
+    if r is not None and r.status_code == 200:
+        body = re.sub(r"\s+", " ", re.sub(r"(?s)<svg.*?</svg>", "", r.text))
+        at = body.find("<main")
+        print(f"prices: {body.count('$')} dollar signs; " + body[at:at + 5000])
+        print("scripts: " + ", ".join(scripts_of(r.text)))
+    return 0
+
+
 def full() -> int:
     t0 = time.time()
     cars = js.fetch_pyp_inventory()
@@ -241,4 +274,5 @@ def full() -> int:
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "look"
     ok = "owner-ok" in sys.argv[2:]
-    sys.exit({"look": lambda: look(ok), "yard": lambda: yard(ok), "cards": lambda: cards(ok), "full": full}[mode]())
+    sys.exit({"look": lambda: look(ok), "yard": lambda: yard(ok), "cards": lambda: cards(ok),
+              "map": lambda: sitemap(ok), "full": full}[mode]())

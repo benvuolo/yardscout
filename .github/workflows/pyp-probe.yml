@@ -8,12 +8,12 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "look = robots.txt, the page and its script (3 requests); yard = the yard list and one yard's page (6 at most); cards = the list and two pages of one yard (5); full = the live reader, all yards"
+        description: "look = robots.txt, the page and its script (3 requests); yard = the yard list and one yard's page (6 at most); cards = the list and two pages of one yard (5); map = their sitemap and one price page (4); full = the live reader, all yards"
         type: choice
-        options: [look, yard, cards, full]
+        options: [look, yard, cards, map, full]
         default: look
       owner_ok:
-        description: "look, yard, cards: the owner said a session may look although robots.txt turns AI agents away (2026-12-22, this site only)"
+        description: "all but full: the owner said a session may look although robots.txt turns AI agents away (2026-12-22, this site only)"
         type: boolean
         default: false
 
