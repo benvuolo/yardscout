@@ -91,7 +91,10 @@ class Site:
                 raise ans
             return ans
         lot = self.lots[slug]
-        return Resp(200, page_html(lot[(page - 1) * 10:page * 10], page * 10 < len(lot)))
+        cars = lot[(page - 1) * 10:page * 10]
+        if page > 1 and not cars:
+            return Resp(404, "not found")
+        return Resp(200, page_html(cars, len(cars) == 10))   # as theirs: a full last page still links on
 
     def pages(self, slug):
         return [p for s, p in self.asked if s == slug]
@@ -158,10 +161,11 @@ s = fresh_site()
 s.yard("1263", "Sun Valley", "11201-pendleton-street", 25)
 s.yard("1217", "Chattanooga", "400 Workman Road", 10, "TN")
 cars, log = scan(s)
-check("first scan: all 35 cars, whole lists", len(cars) == 35 and s.pages("11201-pendleton-street") == [1, 2, 3]
-      and s.pages("400 Workman Road") == [1], s.asked)
+check("first scan: all 35 cars, whole lists", len(cars) == 35 and s.pages("11201-pendleton-street") == [1, 2, 3], s.asked)
+check("...exactly 10 cars: page 2 answers 404, which is the end of the list, not a failure",
+      s.pages("400 Workman Road") == [1, 2] and "failed" not in log, (s.asked, log))
 check("...the full yard list is asked for", s.asked[0] == ("list", {"only_in_use": "0"}), s.asked[0])
-check("...a pause after each page but the last", sleeps == [js.PYP_PAGE_PAUSE] * 2, sleeps)
+check("...a pause after each page but the last", sleeps == [js.PYP_PAGE_PAUSE] * 3, sleeps)
 check("...the yard list is saved for a bad day", len(json.loads(js.PYP_STORES_FILE.read_text())["stores"]) == 2)
 
 # --- next scan: one new car, one gone: newest page only --------------------------
@@ -189,7 +193,7 @@ cars, log = scan(s)
 check("first scan, room for two: the third yard is left to its last copy",
       len(cars) == 60 and not s.pages("slug-2") and "1 left to their last copy" in log, (len(cars), log))
 cars, log = scan(s, 4)
-check("...and read whole in the next", len(cars) == 90 and s.pages("slug-2") == [1, 2, 3] and s.pages("slug-0") == [1], s.asked)
+check("...and read whole in the next", len(cars) == 90 and s.pages("slug-2") == [1, 2, 3, 4] and s.pages("slug-0") == [1], s.asked)
 js.PYP_PAGES_PER_SCAN = 1800
 
 # --- failures: one retry; a cut-off read loses nothing and is asked again ---------
@@ -264,7 +268,7 @@ cars, log = scan(s, 24)
 check("60 cars, then 20: the kept cars stay for now", len(cars) == 60 and "asked again next scan" in log, (len(cars), log))
 s.lots["sv"] = full
 cars, log = scan(s, 28)
-check("...back to 60: it was a half-loaded list", len(cars) == 60 and s.pages("sv") == [1, 2, 3, 4, 5, 6], (len(cars), s.asked))
+check("...back to 60: it was a half-loaded list", len(cars) == 60 and s.pages("sv") == [1, 2, 3, 4, 5, 6, 7], (len(cars), s.asked))
 s.lots["sv"] = full[:20]
 scan(s, 52)
 cars, log = scan(s, 56)

@@ -17484,7 +17484,7 @@ PYP_PAGES_UNKNOWN = 125      # pages counted for a yard whose size is not known 
 PYP_MAX_PAGES = 450          # hard stop: no yard holds 4,500 cars
 PYP_PAGE_PAUSE = 0.4         # seconds after each page, per worker
 PYP_RETRY_WAIT = 5.0         # seconds before the one retry of a failed page
-PYP_SHORT_SHARE = 0.7        # a whole read under this share of the kept list is confirmed first
+PYP_SHORT_SHARE = 0.9        # a whole read under this share of the kept list is confirmed first
 PYP_STOP_AFTER = 3           # refusals in a row that end the chain for this scan
 
 # The names we publish where the new site shows another public name. Saved
@@ -17663,6 +17663,11 @@ def _pyp_read_yard(store: dict, session: requests.Session, known: set | None) ->
     for page in range(1, PYP_MAX_PAGES + 1):
         text, why = _pyp_get_page(session, store, page)
         if text is None:
+            # A list that ends on a full page still links to a next page, and
+            # that page answers 404 (5 of 60 yards on 2026-12-22, each with an
+            # exact multiple of 10 cars): the end, not a failure.
+            if why == "HTTP 404" and cars and len(cars) % PYP_PAGE_SIZE == 0:
+                return list(cars.values()), True, ""
             return list(cars.values()), False, f"page {page} failed ({why})"
         got, more = _pyp_page_cars(text, store["code"])
         if not got and page > 1:

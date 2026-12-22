@@ -12,8 +12,9 @@ so the next scan starts from them.
 
     python3 scraper/_probe_pyp.py 1263,1265     (store codes)
     python3 scraper/_probe_pyp.py all
-    python3 scraper/_probe_pyp.py sales         (where the site announces sale
-                                                 days: 3 pages, for sale_events.py)
+    python3 scraper/_probe_pyp.py sales         (the yard list with addresses, and
+                                                 where the site announces sale days:
+                                                 4 requests, for sale_events.py)
 """
 from __future__ import annotations
 
@@ -84,6 +85,14 @@ def sale_words(page: str) -> tuple[list[str], list[str]]:
 
 
 def sales() -> int:
+    r = js.requests.get(js.PYP_LOCATIONS_API, params={"only_in_use": "0"}, headers=js.PYP_HEADERS, timeout=30)
+    if r.status_code != 200:
+        print(f"yard list: HTTP {r.status_code}")
+        return 1
+    for x in r.json():
+        print("yard " + " | ".join(str(x.get(k)) for k in
+                                   ("gyant_iid", "public_name", "address", "city", "state", "postal_code",
+                                    "latitude", "longitude", "slug")))
     for path in ("/", "/deals/", "/yard-inventory/11201-pendleton-street"):
         try:
             r = js.requests.get(js.PYP_BASE + path, headers=js.PYP_HEADERS, timeout=30)
