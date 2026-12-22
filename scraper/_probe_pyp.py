@@ -16,6 +16,9 @@
          yard's page and the scripts that page adds: prints the fields of the
          list and the code around the calls that bring the cars. At most 6
          requests, 2 s apart.
+  cards  robots.txt (same rule), the yard list asked both ways, and the first
+         two pages of one yard: how a car's card and the page numbers are
+         written. 5 requests, 2 s apart.
   full   the live reader on its own, with a per-yard table.
 
 Same headers as the scan. No retry; any refusal ends it (CLAUDE.md rule 2).
@@ -190,6 +193,35 @@ def yard(owner_ok: bool = False) -> int:
     return 0
 
 
+def cards(owner_ok: bool = False) -> int:
+    if not open_to_us(owner_ok):
+        return 0
+    for flag in ("1", "0"):
+        r = get("/api/locations?only_in_use=" + flag)
+        if r is None or r.status_code != 200:
+            return 1
+        rows = r.json()
+        print(f"only_in_use={flag}: {len(rows)} yards, by state "
+              f"{dict(collections.Counter(x.get('state') for x in rows).most_common())}")
+        print("  " + "; ".join(f"{x.get('gyant_iid')} {x.get('public_name')} ({x.get('state')}) {x.get('slug')}"
+                               for x in rows))
+        time.sleep(DELAY)
+    for page in ("", "?page=2"):
+        r = get("/yard-inventory/11201-pendleton-street" + page)
+        if r is None or r.status_code != 200:
+            return 1
+        body = re.sub(r"\s+", " ", re.sub(r"(?s)<svg.*?</svg>", "", r.text))
+        at = body.find("yard-vehicle-results")
+        vins = re.findall(r"/yard-inventory/11201-pendleton-street/[^\"/]+/([A-HJ-NPR-Z0-9]{17})", body[at:] if at > 0 else "")
+        print(f"page '{page}': results at {at}, {len(dict.fromkeys(vins))} different VINs in the list, first {vins[:1]}")
+        if not page:
+            print("list start: " + body[max(0, at - 200):at + 7000])
+            end = body.rfind(vins[-1]) if vins else at
+            print("list end: " + body[end:end + 4500])
+        time.sleep(DELAY)
+    return 0
+
+
 def full() -> int:
     t0 = time.time()
     cars = js.fetch_pyp_inventory()
@@ -209,4 +241,4 @@ def full() -> int:
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "look"
     ok = "owner-ok" in sys.argv[2:]
-    sys.exit({"look": lambda: look(ok), "yard": lambda: yard(ok), "full": full}[mode]())
+    sys.exit({"look": lambda: look(ok), "yard": lambda: yard(ok), "cards": lambda: cards(ok), "full": full}[mode]())
