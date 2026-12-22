@@ -5710,3 +5710,29 @@ count, do the chatgpt thing, and whatever else you think would help this grow".
 - 2026-12-21 16:22 UTC: yards/fix-1221 merged (b16f9ad33), logging only. Yards' pages are fine from the builder's container; only GitHub runners get small pages (unconfirmed block). Pull-A-Part's own site is frozen too (no fix needed). VinPlus follow-up sent by the builder (section L). A check after the next scan is scheduled.
 - 2026-12-21 20:45 UTC: the 12-18 independent-yard outage cleared on its own by the 15:23 scan (no outreach sent). The 19:15 scan had Pick Your Part timeouts on 36 yards; checking the next scan. Details in ops/yards.md.
 - 2026-12-21 22:01 UTC: 20:37 scan (run 50893694819): Pick Your Part 71,613 cars on 60 yards, 0 timeouts, so the 19:15 failure was a one-off on pyp.com.
+
+## 2026-12-22 12:51 UTC (hub) Owner "Update?": corrections to 12-21, and Pick Your Part
+
+- CORRECTION: "45 yards stale since 12-18" (hub, 12-21) was wrong. The date in
+  the daily email's "Re-serving last copy (since ...)" list is when a yard's
+  list last CHANGED, not when we last read it. In the 12-21 12:23 publish the
+  oldest real read among the 45 was 4.0 h. The "All good" verdict was right by
+  its own rule (carriedLong, 12 h).
+- CORRECTION: the nine yards did not "clear by themselves". It is an
+  intermittent bot check ("One moment, please..."; SiteGround 202 for
+  Pull-N-Save, Bevell's, Budget WG, Route 34). It hit the 00:23 scan again,
+  and the 04:57 and 09:13 scans read them all. Not worked around (rule 2).
+- CORRECTION: the Pick Your Part failure was not a one-off. Failed: 12-20
+  21:47 publish (60 carried), 12-21 11:23 and 19:15 scans (timeouts),
+  12-22 04:23, 04:57 and 09:13 scans (404 on the store list). Last good read
+  01:40 UTC 12-22; the 120 h limit drops its 60 yards (71,764 cars) at about
+  12-27 01:40 UTC. Sent to the yards builder, branch yards/pyp-1222.
+- Pull-A-Part moves again: 32 of 35 lists changed 12-21 or 12-22.
+- Google Play warned on 12-17 18:48 UTC that the payment method was unverified
+  (removal by 2027-01-14). Google Payments confirmed the new bank at 23:21
+  UTC the same day. Owner to check that the notice is gone in Play Console.
+- Subscribers (reports as of 12-20): Apple 5, Google 4 plus up to 2 in trial,
+  web 1.
+- To do (hub): in the daily email, print "last read" next to carried yards,
+  and flag a whole chain that fails two scans in a row (the 12 h rule is slow
+  for a 60-yard chain).
