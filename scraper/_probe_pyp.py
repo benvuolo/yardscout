@@ -6,7 +6,10 @@
          loads for itself: prints the code around each data call, so the reader
          can be rewritten for the 2026-12-22 redesign. 3 requests, 2 s apart.
          Stops after robots.txt when that closes one of the paths to everyone,
-         or turns away AI agents by name (the owner decides then).
+         or turns away AI agents by name (the owner decides then). It does stop
+         there today: robots.txt read 2026-12-22 (run 51116776104) allows every
+         crawler but turns away ClaudeBot, Claude-Web, anthropic-ai and others,
+         and a Claude session starting this is such an agent.
   full   the live reader on its own, with a per-yard table.
 
 Same headers as the scan. No retry; any refusal ends it (CLAUDE.md rule 2).

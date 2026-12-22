@@ -309,6 +309,12 @@ TAP_MAKES = [
 PYP_BASE = "https://www.pyp.com"
 # 2026-12-22: the site moved this page from /inventory/ (404 since about 04:20
 # UTC that day) to /yard-inventory/ (found by the owner in a browser).
+# The new page loads its yards and cars by script, so the reader below finds
+# none until it is rewritten. pyp.com's robots.txt (read 2026-12-22) allows
+# every crawler ("Allow: /", search=yes), which covers this scan, but turns AI
+# agents away by name (ClaudeBot, Claude-Web, anthropic-ai, GPTBot, ...): a
+# Claude session does not open their pages or scripts to work it out
+# (ops/yards.md 2026-12-22).
 PYP_STORE_LIST_PAGE = f"{PYP_BASE}/yard-inventory/"
 PYP_INVENTORY_API = f"{PYP_BASE}/DesktopModules/pyp_vehicleInventory/getVehicleInventory.aspx"
 PYP_PRICELIST_API = f"{PYP_BASE}/DesktopModules/pyp_api/api/PriceList/"
@@ -17461,57 +17467,7 @@ PYP_STORES_MIN = 40   # a store list shorter than this is not saved as "last kno
 
 
 class PypStoreListError(RuntimeError):
-    """The store list page could not be read; the message says what came back.
-    `page` is the 200 page we could not parse, else ""."""
-    page = ""
-
-
-# Strings in a page or its scripts that look like the address of a data call.
-_PYP_CALL_RE = re.compile(
-    r"""["'`]((?:https?://[\w.-]+)?/?[\w./-]*(?:api|graphql|search|inventory|vehicle|location|store)[\w./-]*(?:\?[\w=&%.${}-]*)?)["'`]""", re.I)
-
-
-def _pyp_page_clues(text: str, limit: int = 40) -> list[str]:
-    """Addresses named in a page or script (pure), shortest useful form, in
-    order, without assets. Letters, digits and URL marks only, so nothing but
-    addresses reaches the log."""
-    out: list[str] = []
-    for m in _PYP_CALL_RE.finditer(text or ""):
-        u = m.group(1)
-        if "/" not in u or len(u) > 160 or re.search(r"\.(?:css|png|jpe?g|svg|webp|gif|ico|woff2?)(?:\?|$)", u, re.I):
-            continue
-        if u not in out:
-            out.append(u)
-        if len(out) >= limit:
-            break
-    return out
-
-
-def _pyp_log_redesign(page: str) -> None:
-    """2026-12-22: pyp.com/yard-inventory/ answers 200 but its cars and yards
-    now load by script. Log which addresses the page and its own scripts name,
-    so the reader can be written from the scan's log. Reads the page we already
-    have, plus at most 3 script files the page itself loads from pyp.com (what
-    any browser loads), one each, no retry; a refusal ends it. Runs only while
-    the store list cannot be parsed."""
-    from urllib.parse import urljoin, urlparse
-    srcs = re.findall(r"""<script[^>]+src=["']([^"']+)["']""", page or "", re.I)
-    print(f"  [Pick Your Part] page scripts: {[x[:140] for x in srcs[:20]]}", file=sys.stderr)
-    print(f"  [Pick Your Part] page addresses: {_pyp_page_clues(page)}", file=sys.stderr)
-    own = [urljoin(PYP_STORE_LIST_PAGE, x) for x in srcs]
-    own = [u for u in dict.fromkeys(own) if urlparse(u).scheme == "https" and urlparse(u).netloc == urlparse(PYP_BASE).netloc]
-    own.sort(key=lambda u: 0 if re.search(r"invent|vehicle|yard|app|main|index", u, re.I) else 1)
-    for u in own[:3]:
-        time.sleep(2)
-        try:
-            r = requests.get(u, headers=PYP_HEADERS, timeout=30)
-        except requests.RequestException as e:
-            print(f"  [Pick Your Part] script {u}: {type(e).__name__}", file=sys.stderr)
-            return
-        if r.status_code != 200:
-            print(f"  [Pick Your Part] script {u}: HTTP {r.status_code}", file=sys.stderr)
-            return
-        print(f"  [Pick Your Part] script {u} ({len(r.text or '')}b) addresses: {_pyp_page_clues(r.text)}", file=sys.stderr)
+    """The store list page could not be read; the message says what came back."""
 
 
 def _pyp_redirect_chain(r) -> str:
@@ -17555,11 +17511,9 @@ def fetch_pyp_stores() -> list[dict]:
         marks = "" if r.status_code != 200 else "; markers " + ", ".join(
             f"{k} {text.count(k)}" for k in
             ("<option", "data-lat", "data-name", "_locationList", "getVehicleInventory", "/yard-inventory/"))
-        err = PypStoreListError(
+        raise PypStoreListError(
             f"{'no stores on the page' if r.status_code == 200 else f'HTTP {r.status_code}'}; "
             f"chain {_pyp_redirect_chain(r)}; {_unexpected_page_note(r.status_code, text)}{marks}")
-        err.page = text if r.status_code == 200 else ""
-        raise err
     if len(stores) >= PYP_STORES_MIN:
         try:
             PYP_STORES_FILE.write_text(json.dumps(
@@ -17774,9 +17728,6 @@ def fetch_pyp_inventory() -> list[dict]:
     except Exception as e:
         print(f"  [Pick Your Part] store list failed: {e}", file=sys.stderr)
         stores = []
-        # A page that is a bot check is not looked into (rule 2).
-        if getattr(e, "page", "") and "Pick Your Part" in e.page:
-            _pyp_log_redesign(e.page)
     if not stores:
         # 2026-12-22: the store list is a page of its own; the inventory call
         # does not depend on it. Use the last known list and make the same

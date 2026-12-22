@@ -130,28 +130,13 @@ try:
     check("...and it names the markers the page still has",
           "markers <option 0, data-lat 0" in str(out), str(out))
 
-    # --- the redesigned page: its addresses are logged, from the page itself -
-    page = ('<html><title>Vehicle Inventory | Pick Your Part</title><script src="/assets/vendor.js"></script>'
-            '<script src="/assets/inventory-app.js"></script><script src="https://cdn.example.com/inventory.js"></script>'
-            '<script>fetch("/api/yards/list?state=CA"); var t = "secret words / here";</script><img src="/inventory/a.png"></html>')
+    # --- the redesigned page (2026-12-22): one GET, its scripts are not read --
+    page = ('<html><title>Vehicle Inventory | Pick Your Part</title>'
+            '<script src="/assets/inventory-app.js"></script></html>')
     state["store_resp"] = Resp(200, page, "https://www.pyp.com/yard-inventory/")
-    err = io.StringIO()
-    store_calls.clear()
-    with contextlib.redirect_stderr(err):
-        js._pyp_log_redesign(page)
-    log = err.getvalue()
-    check("redesign: the page's data address is logged", "/api/yards/list?state=CA" in log, log)
-    check("...no images and no other text", "a.png" not in log and "secret words" not in log, log)
-    check("...only pyp.com's own scripts are read, the inventory one first",
-          store_calls == ["https://www.pyp.com/assets/inventory-app.js", "https://www.pyp.com/assets/vendor.js"], store_calls)
-    state["store_resp"] = Resp(403, CHALLENGE, "https://www.pyp.com/assets/inventory-app.js")
-    store_calls.clear()
-    with contextlib.redirect_stderr(io.StringIO()):
-        js._pyp_log_redesign(page)
-    check("...a refused script ends it (one request)", len(store_calls) == 1, store_calls)
-    state["store_resp"] = Resp(200, CHALLENGE, "https://www.pyp.com/yard-inventory/")
     out, log = run(js.fetch_pyp_inventory)
-    check("a bot-check page is not looked into", "page scripts" not in log and len(store_calls) == 1, (log, store_calls))
+    check("a page that loads its yards by script: one GET, none of its scripts opened",
+          store_calls == ["https://www.pyp.com/yard-inventory/"] and "inventory-app.js" not in log, (store_calls, log))
 
     # --- prices: a refresh that lost most yards keeps the saved file --------
     price_file = tmp / "pyp_pricing.json"

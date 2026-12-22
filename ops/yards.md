@@ -1685,3 +1685,32 @@ a refusal aimed at us, and the LKQ draft (section M) is on hold.
   was the dead page and now goes to /yard-inventory/ (gen_yard_site_links.py,
   sw jh-v244). The apps bundle app.js, so they get it with 1.13.8.
 - Open: sale_events.py finds no _locationList on the /deals/ page either.
+
+## 2026-12-22 17:05 UTC (hub) Pick Your Part: the scan may read it, a Claude session may not look
+
+- **15:27 scan (51095716365):** /yard-inventory/ answers 200 but holds no yards
+  (it loads them by script); the old inventory call answers 404. All 60 yards
+  (71,764 cars, 22% of the list) still show the 01:40 UTC copy. They drop off
+  about **2026-12-27 01:40 UTC**.
+- **robots.txt** (read by pyp-probe run 51116776104): every crawler is allowed
+  ("User-agent: * / Content-Signal: search=yes,ai-train=no,use=reference /
+  Allow: /"; a second group closes old system folders only). It turns AI agents
+  away by name: ClaudeBot, Claude-Web, anthropic-ai, GPTBot, CCBot and others.
+- So the scan may keep reading them. A Claude session does not open their pages
+  or scripts to work out the new page, also not under the scan's name: the same
+  as U Pull It Davie (outreach draft 9) and Ace Pick-A-Part.
+- **Slip (hub):** b593ee0ad made the 15:27 scan open three of their script files
+  and log the addresses named there for this session to read. That was before
+  robots.txt had been read. Four short path names were logged, no cars or text.
+  Taken out again before the next scan; a test holds that no script is opened.
+- **Needs the owner:** either a person's look (the address of the request that
+  brings a yard's cars, and its answer, copied from the browser), or their
+  decision that a session may look. Nothing else is missing.
+- When known: write the reader in junkyard_scraper.py. Car ids stay
+  `<store code>-<stock number>` and yard names stay the same, so nothing shows
+  as new. The 60 codes, names and places are known without their page
+  (_pyp_last_known_stores). `pyp-probe.yml` with mode `full` then runs the
+  reader by itself and prints a table per yard; no full scan needed.
+- Also out since the redesign: their price lists (saved copy kept) and sale days
+  (sale_events.py finds no yard list on /deals/). A New Year sale would not
+  show; it can be entered by hand in scraper/sale_events_manual.json.

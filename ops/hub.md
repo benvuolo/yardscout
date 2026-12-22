@@ -5845,3 +5845,15 @@ date kept; it also takes about 95 double-counted cars off the total.
   had no network at launch (ERR_INTERNET_DISCONNECTED) and showed its 40 cars
   without a refresh: the retry works on a real WebView.
 - Waiting: the owner tries the buzz on a phone; stores wait for "ship".
+
+## 2026-12-22 17:05 UTC (hub) 1.13.8 is out; Pick Your Part needs the owner
+
+- Owner: "Ship 1.13.8". Android 1.13.8 (54) is in production at 20%
+  (play-status 51115536677); iPhone 1.13.8 (51) waits for Apple's review.
+  Details in ops/release.md.
+- Owner: "fix Pick Your Part once the scan finishes". The scan's log was not
+  enough, and their robots.txt turns Claude away by name while allowing our
+  scan. Asked the owner: look themselves, or decide that a session may. Facts,
+  my slip and what is needed: ops/yards.md, same time.
+- New: `pyp-probe.yml` (`scraper/_probe_pyp.py`), hand-run, commits nothing.
+- Scraper suite: 60 run, 0 failed.
