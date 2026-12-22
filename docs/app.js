@@ -1960,9 +1960,30 @@ function loadLiveInventory(opts = {}) {
     return q.p;
   }
   _invInFlightOpts = opts;
-  _invInFlight = _loadLiveInventory(opts).finally(() => { _invInFlight = null; _invInFlightOpts = null; });
+  _invInFlight = _loadLiveInventory(opts).finally(() => { _invInFlight = null; _invInFlightOpts = null; invRetrySoon(); });
   return _invInFlight;
 }
+/* NO CARS ON SCREEN: TRY AGAIN BY ITSELF (2026-12-22). A phone that lost its
+ * signal for a moment at launch stayed on "Couldn't load inventory" until
+ * someone pulled to refresh (seen on the emulator; yards have bad signal).
+ * While that screen shows: again after 4 s, 15 s, then once a minute, at once
+ * when the device says it is back online, and on the return to the app.
+ * Never while the app is hidden, and never once cars are on screen. */
+const INV_RETRY_MS = [4000, 15000, 60000];
+let _invRetries = 0, _invRetryTimer = null;
+function invRetrySoon() {
+  clearTimeout(_invRetryTimer);
+  _invRetryTimer = null;
+  if (liveLoaded) { _invRetries = 0; return; }
+  _invRetryTimer = setTimeout(invRetryNow, INV_RETRY_MS[Math.min(_invRetries++, INV_RETRY_MS.length - 1)]);
+}
+function invRetryNow() {
+  // _invRetryTimer is set only between a load that failed and the next one.
+  if (!_invRetryTimer || liveLoaded || _invInFlight || document.visibilityState === 'hidden') return;
+  loadLiveInventory({}).catch(() => { /* handled inside */ });
+}
+window.addEventListener('online', invRetryNow);
+document.addEventListener('visibilitychange', invRetryNow);
 /* The query that takes a fetch past every cache between the app and GitHub
  * Pages (the phone's HTTP cache, the site Worker's edge copy, Pages' own
  * CDN): unique per request, and naming the scan an alert came from, when
@@ -2104,7 +2125,7 @@ async function _loadLiveInventory({ fresh = false, quiet = null, scan = null } =
     document.getElementById('live-grid').innerHTML = `
       <div class="empty-state" style="grid-column: 1/-1;">
         <h3>Couldn\u2019t load inventory</h3>
-        <p>The inventory data didn\u2019t load. Check your connection and pull to refresh (or tap Refresh data in Filters).</p>
+        <p>The inventory data didn\u2019t load. Check your connection. We\u2019ll keep trying, or pull to refresh (or tap Refresh data in Filters).</p>
         <p style="margin-top:0.75rem;">If this keeps happening, the latest scan may still be publishing &mdash; try again in a few minutes.</p>
       </div>`;
   }

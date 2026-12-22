@@ -18,6 +18,10 @@
  *                             fails Cloudflare's challenge page (no CORS
  *                             header; the 2026-12-13 emulator runs): the empty
  *                             state + inv-load/failed-network
+ *   tries again by itself     (2026-12-22) after about 4 s; at once when the
+ *                             device is back online; not while hidden, but at
+ *                             once on the return; never once cars are shown;
+ *                             the visit still counts as the one failure
  *
  * Run: node backend/test/inv_load_e2e.mjs */
 import fs from 'node:fs';
@@ -43,16 +47,17 @@ const fileFor = (pathname) => {
 };
 
 /* data: 'ok' | 503 | 'abort' | 'challenge' (403, no CORS header) */
-async function open(browser, { origin, native = null, data = 'ok', offline = false }) {
+async function open(browser, { origin, native = null, data = 'ok', offline = false, zip = false }) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, userAgent: UA_ANDROID, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const leaked = [];
   const tabBeacons = [];
   await page.exposeFunction('__recBeacon', (t) => { tabBeacons.push(JSON.parse(t)); });
-  const mode = { data };
+  const mode = { data, asked: 0 };
   await page.route('**/*', async (route) => {
     const u = new URL(route.request().url());
     if (u.hostname === 'yardscout.io' || u.origin === origin) {
+      if (DATA.test(u.pathname)) mode.asked++;
       if (DATA.test(u.pathname) && mode.data !== 'ok') {
         if (mode.data === 'abort') return route.abort('internetdisconnected');
         if (mode.data === 'challenge') return route.fulfill({ status: 403, contentType: 'text/html', body: '<!doctype html><title>Just a moment...</title>', headers: { 'cf-mitigated': 'challenge' } });
@@ -65,7 +70,11 @@ async function open(browser, { origin, native = null, data = 'ok', offline = fal
     if (/yardscout-api/.test(u.hostname)) leaked.push(u.href);
     return route.abort();
   });
-  await page.addInitScript(({ native, offline }) => {
+  await page.addInitScript(({ native, offline, zip }) => {
+    if (zip) {   // a returning visitor in Phoenix, so a good load shows car tiles
+      localStorage.setItem('jh_zip', '85003'); localStorage.setItem('jh_radius', '100');
+      localStorage.setItem('jh_zip_coords', JSON.stringify({ 85003: { lat: 33.45, lng: -112.07 } }));
+    }
     Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false, configurable: true });
     if (offline) Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true });
     window.__beacons = [];
@@ -82,7 +91,7 @@ async function open(browser, { origin, native = null, data = 'ok', offline = fal
         AppEnv: { testDevice: async () => ({ testDevice: false }) },
       } };
     }
-  }, { native, offline });
+  }, { native, offline, zip });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 160)));
   await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
@@ -161,6 +170,50 @@ try {
       (await n.shows()) && b.length === 1 && b[0].e === 'inv-load/failed-network' && b[0].p === 'android', JSON.stringify(b));
     await n.ctx.close();
   }
+  const cars = (w, ms) => w.page.waitForFunction(() => liveLoaded && document.querySelector('#live-grid .car-card'), null, { timeout: ms }).then(() => true, () => false);
+  const hide = (w, on) => w.page.evaluate((on) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (on ? 'hidden' : 'visible') });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, on);
+  await Promise.all([
+    (async () => {
+      const w = await open(browser, { origin: 'https://localhost', native: 'android', data: 'abort', zip: true });
+      w.mode.data = 'ok';
+      check('tries again by itself: the cars show with nobody touching the screen', await cars(w, 20000));
+      const b = await w.inv();
+      check('tries again by itself: the visit is still one failed-network, no ok', b.length === 1 && b[0].e === 'inv-load/failed-network', JSON.stringify(b));
+      const n = w.mode.asked;
+      await w.page.evaluate(() => window.dispatchEvent(new Event('online')));
+      await w.page.waitForTimeout(6000);
+      check('once cars show it stops trying', w.mode.asked === n, `${n} -> ${w.mode.asked}`);
+      check('tries again by itself: no page errors', w.errors.length === 0, JSON.stringify(w.errors));
+      await w.ctx.close();
+    })(),
+    (async () => {
+      const w = await open(browser, { origin: 'https://yardscout.io', data: 'abort', zip: true });
+      await w.page.waitForTimeout(9000);   // the 4 s try has failed too; the next is 15 s away
+      const n = w.mode.asked;
+      check('still no signal: it tried again and says so', n > 2 && await w.shows(), String(n));
+      w.mode.data = 'ok';
+      await w.page.evaluate(() => window.dispatchEvent(new Event('online')));
+      await w.page.waitForTimeout(500);
+      check('back online: it asks at once', w.mode.asked > n, `${n} -> ${w.mode.asked}`);
+      check('back online: the cars show', await cars(w, 12000));
+      await w.ctx.close();
+    })(),
+    (async () => {
+      const w = await open(browser, { origin: 'https://yardscout.io', data: 'abort', zip: true });
+      await hide(w, true);
+      await w.page.waitForTimeout(200);
+      const n = w.mode.asked;
+      w.mode.data = 'ok';
+      await w.page.waitForTimeout(7000);
+      check('app hidden: it does not try', w.mode.asked === n && await w.shows(), `${n} -> ${w.mode.asked}`);
+      await hide(w, false);
+      check('back in the app: the cars show', await cars(w, 12000));
+      await w.ctx.close();
+    })(),
+  ]);
 } finally {
   await browser.close();
 }

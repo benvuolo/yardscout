@@ -5826,3 +5826,13 @@ date kept; it also takes about 95 double-counted cars off the total.
   too; iPhone browsers have no way to. sw `jh-v247`.
 - Test: backend/test/buzz_e2e.mjs (86). android_smoke.mjs now calls the plugin.
 - The apps get both with 1.13.8. Internal test builds only until "ship".
+- Emulator test on 4066403f1 (run 51101239700): Buzz answered in both set-ups;
+  sw-render passed, guest-gpu failed because the emulator lost its network at
+  launch (ERR_INTERNET_DISCONNECTED; the app's own Refresh then loaded).
+- **That showed a real gap, fixed (sw `jh-v248`):** a phone with no signal at
+  launch stayed on "Couldn't load inventory" until someone refreshed. The app
+  now tries again by itself (4 s, 15 s, then each minute; at once when back
+  online or back in the app; never hidden, never once cars show). Tests in
+  inv_load_e2e. Web visits that hit that screen in 14 days: 0 of 440.
+- Open, old: tab_retap_e2e "back to Cars: returns to where it was left" is 95 px
+  off (1895 vs 1800), the same on 822512967. Not looked into yet.
