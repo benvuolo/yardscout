@@ -1758,3 +1758,26 @@ a refusal aimed at us, and the LKQ draft (section M) is on hold.
 - **Idea:** each car has about ten photos (four sides, four corners, interior,
   open hood) and all carry the number we already store. The app could show them
   with no extra request to their site from us. Offered to the owner.
+
+## 2026-12-22 19:10 UTC (hub) Pick Your Part: all yards read once
+
+- Run 51136766871: 6,816 pages in 28 minutes, nothing refused. 55 of our 60
+  yards read whole: 65,816 cars; 64,701 are in both copies. VIN, make, date and
+  color are the same on every one. 314 cars gained a row and 1,596 a photo. Five
+  model names differ only because we publish the VIN's reading of them.
+- The other five (Fontana, Ontario, Riverside, East St. Louis, Memphis) stopped
+  one page short: their car count is an exact multiple of 10, and then the site
+  links to a next page that does not exist (404). Fixed in d25263d19: that 404
+  is the end of the list. A whole read more than 10 percent short of the kept
+  list is asked again before it counts.
+- **Map pins:** their new list puts four yards 2 to 10 km from their own street
+  address (Grand Rapids, Savannah, Blue Island, Santa Fe Springs; checked with
+  the US Census address finder). Ours are within 200 m, so ours stay
+  (`PYP_STORE_PINS`, e2b15b070).
+- **Sale days:** /deals/ is gone (404) and the home page names no sale today. The
+  menu has no page for sales. Next look (`yards` = `links`, 6 pages): a yard's
+  own page under /locations/, and whether the app's links into their site still
+  land right. Each car now has its own page there
+  (`/yard-inventory/<slug>/<year-make-model>/<VIN>`).
+- Scan 51143846210 started by hand at 19:03 UTC with all of this; it publishes
+  the yards. Not confirmed yet.
