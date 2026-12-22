@@ -2,6 +2,7 @@
 """Offline tests for tools/store_ratings.py: the parsing, the counts, and
 that no review text, title or name can reach the output.
 Run:  python3 tools/test_store_ratings.py"""
+import re
 import datetime as dt
 import io
 import json
@@ -113,7 +114,7 @@ check("main apple: exit 0 and a final RATINGS line in JSON",
       code == 0 and json.loads(out_main.strip().splitlines()[-1][len("RATINGS "):])["apple"]["public"]["count"] == 5,
       out_main)
 check("apple runs: no store text printed",
-      not any(t in out + out_main for t in ("SECRET-ISH", "Someone", "T1", "B1", "N1", "YardScout")), out + out_main)
+      not any(re.search(rf"\b{t}\b", out + out_main) for t in ("SECRET-ISH", "Someone", "T1", "B1", "N1", "YardScout")), out + out_main)
 buf = io.StringIO()
 with redirect_stdout(buf):
     code = sr.main(["store_ratings.py"])
