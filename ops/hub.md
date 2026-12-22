@@ -5737,3 +5737,16 @@ count, do the chatgpt thing, and whatever else you think would help this grow".
   and flag a whole chain that fails two scans in a row (the 12 h rule is slow
   for a 60-yard chain).
 - 13:00 UTC: Pick Your Part moved its yard list page (owner found the new address). Reader updated, next scan to confirm; customer links still use the old address (ops/yards.md).
+- 13:09 UTC: the owner says the Sun Valley per-yard link still opens, so per-car
+  links stay as they are; the general Pick Your Part link now goes to the new
+  page (f7f7f859c, live, sw jh-v244).
+- Daily email 12-22, "6 issues", checked: the five "frozen" chains (EZ Pull N
+  Pay, Foss, UAPI, BYOT, Wrench-A-Part) are all being read; most of their
+  yards posted no cars since the weekend. Look again after Tuesday evening.
+  "Nissan Versa Sedan": the only car with that name (Pasco EZ Pull It, Hudson)
+  left the list on 12-21, so no rename.
+- Idea: that watch sees none of the 2,148 cars listed as plain "Versa". Match
+  the sedans by VIN body, as for the Ram trucks (rule 6: the saved watch stays
+  as it is). Not started.
+- Daily email: Pick Your Part's 60 yards were not among the 6 issues (unread
+  since 01:40, under the 12 h rule). Task #68 covers it.
