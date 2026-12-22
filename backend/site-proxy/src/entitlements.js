@@ -356,17 +356,24 @@ export function stripeSubPatch(sub, prev, nowMs = Date.now()) {
   }
   if (st === 'active') {
     if (!end) return null;
-    const converted = prev && prev.trial ? ' (trial converted: first payment)' : '';
-    return { patch: { ...base, pro: true, trial: false, expiresAt: iso(end * 1000 + SUB_GRACE_MS) }, note: `subscription active${converted}${cancels}` };
+    // trialPaidAt (2026-12-22): this web trial went on to a paid month; the
+    // weekly scorecard counts it (backend/src/scorecard.js webTrialOf). Stripe
+    // turns the subscription active at the trial's end, up to about an hour
+    // before the first charge, so a past_due right after takes it back.
+    const converts = !!(prev && (prev.trial || prev.trialUnpaid));
+    const converted = converts ? ' (trial converted: first payment)' : '';
+    return { patch: { ...base, pro: true, trial: false, expiresAt: iso(end * 1000 + SUB_GRACE_MS),
+      ...(converts ? { trialPaidAt: iso(nowMs), trialUnpaid: false } : {}) }, note: `subscription active${converted}${cancels}` };
   }
   if (st === 'past_due') {
     const from = start ? start * 1000 : nowMs;
     const until = Math.min(end ? end * 1000 + SUB_GRACE_MS : Infinity, from + SUB_GRACE_MS);
-    return { patch: { ...base, pro: true, trial: false, expiresAt: iso(until) },
-      note: `subscription past_due${prev && prev.trial ? ' (first charge after the trial failed)' : ''}: Pro for the retry grace only` };
+    const firstFailed = !!(prev && (prev.trial || (prev.trialPaidAt && nowMs - Date.parse(prev.trialPaidAt) < 3 * DAY_MS)));
+    return { patch: { ...base, pro: true, trial: false, expiresAt: iso(until), ...(firstFailed ? { trialPaidAt: null, trialUnpaid: true } : {}) },
+      note: `subscription past_due${firstFailed ? ' (first charge after the trial failed)' : ''}: Pro for the retry grace only` };
   }
   if (['unpaid', 'canceled', 'incomplete_expired', 'paused'].includes(st)) {
-    return { patch: { ...base, trial: false, expiresAt: iso(nowMs) }, note: `subscription ${st}` };
+    return { patch: { ...base, trial: false, trialUnpaid: false, expiresAt: iso(nowMs) }, note: `subscription ${st}` };
   }
   return null;
 }
@@ -505,7 +512,7 @@ async function handleStripeWebhook(req, env) {
       if (!email) break;
       // A trial cancelled in the portal ends here, when the trial ends.
       const prev = await getEnt(env, email);
-      await grantEntitlement(env, email, { expiresAt: isoNow(), trial: false },
+      await grantEntitlement(env, email, { expiresAt: isoNow(), trial: false, trialUnpaid: false },
         prev && prev.trial ? 'subscription deleted (trial ended without a payment)' : 'subscription deleted');
       break;
     }

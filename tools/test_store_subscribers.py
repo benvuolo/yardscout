@@ -68,6 +68,21 @@ check("no trial offer on Play: the report's count as before", ss.google_with_tri
 g = ss.google_with_trials(16, None, None)
 check("could not check Play: the count with a note, nothing subtracted", g["active"] == 16 and "free trial" in g["trialNote"], str(g))
 check("reports listed oldest month first", ss.pick_reports(names, "io.yardscout.app") == names[:2])
+# Apple trials to paid (2026-12-22): SUBSCRIPTION_EVENT rows.
+E = lambda ev, n, kind="Free Trial": {"Event": ev, "Quantity": str(n), "Subscription Offer Type": kind}
+F, L = ss.TRIAL_SINCE, ss.dt.date(2026, 12, 20)
+r = ss.trial_events({
+    "2026-12-07": [E("Start Introductory Offer", 1), E("Start Introductory Offer", 2, "Pay Up Front"), E("Renew", 9, "")],
+    "2026-12-12": [E("Start Introductory Price", 1, "")],
+    "2026-12-14": [E("Paid Subscription from Introductory Offer", 1), E("Paid Subscription from Introductory Offer", 1, "Pay Up Front"),
+                   E("Paid Subscription from Introductory Price", 1, "")],
+    "2026-12-19": [E("Start Introductory Offer", 1), E("Billing Retry from Introductory Offer", 1), E("Cancel", 1, "")],
+}, F, L)
+check("trials: started, started in the last 7 days, paid; the old paid intro is no trial; blank type apart",
+      r == {"started": 3, "recent": 1, "paid": 1, "unclear": 1, "from": "2026-12-01", "to": "2026-12-20"}, str(r))
+r = ss.trial_events({"2026-12-13": [E("Start Introductory Offer", 1)], "2026-12-14": [E("Start Introductory Offer", 1)]}, F, L)
+check("trials: 'recent' is the 7 days up to the last report day", (r["started"], r["recent"]) == (2, 1), str(r))
+check("trials: no events is 0, not an error", ss.trial_events({}, F, L)["started"] == 0)
 wf = (Path(__file__).resolve().parent.parent / ".github/workflows/store-subscribers.yml").read_text()
 check("workflow passes the second vendor number", "ASC_VENDOR_LLC: ${{ secrets.ASC_VENDOR_NUMBER_LLC }}" in wf)
 print("\n" + ("ALL PASS" if not fails else f"{len(fails)} FAILURES"))

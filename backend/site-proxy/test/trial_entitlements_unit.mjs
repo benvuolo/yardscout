@@ -230,6 +230,16 @@ try {
   /* ---------- stripeSubPatch edge cases ---------- */
   check('stripeSubPatch: incomplete -> no change', stripeSubPatch({ id: 's', status: 'incomplete' }, null) === null);
   check('stripeSubPatch: trialing with no end -> no change', stripeSubPatch({ id: 's', status: 'trialing' }, null) === null);
+  // Trials to paid (2026-12-22): trialPaidAt is set by the first paid month only.
+  const P = [{ current_period_start: S(now), current_period_end: S(now + 30 * DAY) }];
+  const paid = stripeSubPatch({ id: 's', status: 'active', items: { data: P } }, { trial: true, trialUsedAt: 'x' }, now).patch;
+  check('stripeSubPatch: active after a trial sets trialPaidAt', near(Date.parse(paid.trialPaidAt), now, 1500), JSON.stringify(paid));
+  check('stripeSubPatch: a renewal, or a purchase long after an unpaid trial, does not', [{ trial: false, trialUsedAt: 'x' }, null, { trialUsedAt: 'x', trialPaidAt: '2026-01-01' }]
+    .every((prev) => !('trialPaidAt' in stripeSubPatch({ id: 's', status: 'active', items: { data: P } }, prev, now).patch)));
+  const back = stripeSubPatch({ id: 's', status: 'past_due', items: { data: P } }, { trial: false, trialPaidAt: new Date(now - 3600e3).toISOString() }, now);
+  check('stripeSubPatch: the first charge failing within the hour takes it back', back.patch.trialPaidAt === null && back.patch.trialUnpaid === true && /first charge/.test(back.note), JSON.stringify(back));
+  check('stripeSubPatch: ... and the retry succeeding sets it', !!stripeSubPatch({ id: 's', status: 'active', items: { data: P } }, back.patch, now).patch.trialPaidAt);
+  check('stripeSubPatch: a later renewal failing leaves it', !('trialPaidAt' in stripeSubPatch({ id: 's', status: 'past_due', items: { data: P } }, { trialPaidAt: new Date(now - 30 * DAY).toISOString() }, now).patch));
   const pd = stripeSubPatch({ id: 's', status: 'past_due', items: { data: [{ current_period_start: S(now), current_period_end: S(now + 30 * DAY) }] } }, null, now);
   check('stripeSubPatch: past_due grace = 3 days from the unpaid period start', near(Date.parse(pd.patch.expiresAt), now + 3 * DAY, 1500));
 

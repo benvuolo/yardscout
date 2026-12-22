@@ -37,7 +37,7 @@ import { recapStats } from './recap_signup.js';
 import { freeAlertStats } from './free_email_alert.js';
 import { watchMatches, bodyWatchName } from './alerts.js';
 import { MARKS_SQL } from './attribution.js';
-import { buildScorecard, subsFromLoaded, storeSubsSnapshot, scorecardTextLines, scorecardHtml, FUNNEL_V2_SINCE_SQL, FUNNEL_V4_SINCE_SQL,
+import { buildScorecard, webTrialOf, subsFromLoaded, storeSubsSnapshot, scorecardTextLines, scorecardHtml, FUNNEL_V2_SINCE_SQL, FUNNEL_V4_SINCE_SQL,
   CHECKOUT_TRY, CHECKOUT_END_PREFIX, PRODUCT_FAIL_PREFIX } from './scorecard.js';
 
 const H = 3600_000;
@@ -1555,7 +1555,8 @@ const STORE_SUBS_STALE_H = 36;
 async function loadSubscribers(env, now) {
   // stripeTrial: web subscriptions still in their free trial (nothing paid
   // yet; billing/free-trial-1130). Never added to "paying".
-  const out = { stripe: 0, stripeTrial: 0, comps: 0, stores: null, storesAgeH: null };
+  // webTrials: every web trial ever started and how it ended (webTrialOf).
+  const out = { stripe: 0, stripeTrial: 0, comps: 0, stores: null, storesAgeH: null, webTrials: { started: 0, running: 0, paid: 0 } };
   let cursor = null;
   let seen = 0;
   do {
@@ -1563,6 +1564,8 @@ async function loadSubscribers(env, now) {
     for (const k of page.keys) {
       seen++;
       const ent = await env.ENTITLEMENTS.get(k.name, 'json');
+      const wt = webTrialOf(ent, now);
+      if (wt) { out.webTrials.started++; if (wt !== 'ended') out.webTrials[wt]++; }
       if (!ent || !ent.pro || (ent.expiresAt && Date.parse(ent.expiresAt) <= now)) continue;
       if (ent.source === 'stripe') { if (ent.trial) out.stripeTrial++; else out.stripe++; }
       else if (ent.source === 'comp') out.comps++;

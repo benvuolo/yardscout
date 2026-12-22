@@ -31,7 +31,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import {
   computeScorecard, scorecardWindows, rateText, changeText, subscriberChange, storeSubsSnapshot,
-  scorecardTextLines, scorecardHtml, scorecardItems, narrowingItems, loadScorecardEvents, buildScorecard, subsFromLoaded, SUBS_HISTORY_KEY,
+  scorecardTextLines, scorecardHtml, scorecardItems, narrowingItems, loadScorecardEvents, buildScorecard, subsFromLoaded, webTrialOf, trialPaidLines, SUBS_HISTORY_KEY,
 } from '../src/scorecard.js';
 import { buildDailyReport } from '../src/ops_monitor.js';
 
@@ -41,6 +41,29 @@ const check = (name, ok, extra = '') => {
   if (ok) passes++; else failures++;
 };
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/* ---------- free trials that became paying (2026-12-22) ---------- */
+{
+  const n = Date.parse('2026-12-22T13:00:00Z'), ago = (d) => new Date(n - d * 864e5).toISOString(), T = { source: 'stripe', trialUsedAt: ago(15) };
+  const conv = (d) => ({ at: ago(d), note: 'subscription active (trial converted: first payment)' });
+  const cases = [
+    ['no trial', { source: 'stripe', pro: true }, null], ['comp', { source: 'comp' }, null], ['nothing', null, null],
+    ['in the trial', { ...T, trial: true, expiresAt: ago(-3) }, 'running'], ['trial left open past its end', { ...T, trial: true, expiresAt: ago(1) }, 'ended'],
+    ['cancelled', { ...T, trial: false }, 'ended'], ['paid', { ...T, trialPaidAt: ago(8) }, 'paid'], ['charged an hour ago', { ...T, trialPaidAt: ago(0.04) }, 'running'],
+    ['first charge failed', { ...T, trialPaidAt: null, trialUnpaid: true }, 'ended'],
+    ['older record, paid', { ...T, history: [conv(8)] }, 'paid'],
+    ['older record, first charge failed', { ...T, history: [conv(8), { at: ago(7.9), note: 'subscription past_due: Pro for the retry grace only' }] }, 'ended'],
+    ['paid, then left', { ...T, pro: true, expiresAt: ago(1), trialPaidAt: ago(8) }, 'paid'],
+  ];
+  const wrong = cases.filter(([, e, want]) => webTrialOf(e, n) !== want).map(([k, e]) => `${k}: ${webTrialOf(e, n)}`);
+  check('webTrialOf: every state of a web trial', !wrong.length, wrong.join('; '));
+  const L = trialPaidLines({ web: { started: 3, running: 1, paid: 1 }, apple: { started: 2, recent: 0, paid: 1, unclear: 0, from: '2026-12-01', to: '2026-12-20' } }, { n: 3, since: '2026-12-04' });
+  check('trial lines: website, App Store, Google Play (which cannot say)', L.length === 4 && L[1] === 'Website: 3 started · 1 now paying or paid · 1 still in the trial · 1 ended without paying'
+    && L[2].startsWith('App Store: 2 started · 1 started paying · 0 started in the last 7 days') && !/unnamed|does not name/.test(L[2])
+    && L[3] === "Google Play: 3 started since Dec 4 (counted by the app) · how many started paying: Google's report does not say", L.join('\n'));
+  const E = trialPaidLines({ web: null, apple: { error: 'App Store event report HTTP 403' } }, null);
+  check('trial lines: missing data is said, never 0', /Website: no data/.test(E[1]) && /could not read it \(App Store event report HTTP 403\)/.test(E[2]) && /no trials counted/.test(E[3]), E.join('\n'));
+}
 
 /* ---------- windows ---------- */
 const w = scorecardWindows('2026-11-26');
@@ -618,6 +641,8 @@ check('daily email leaks no subscriber address', !/users\.test/.test(t) && !/use
 check('daily: a web free trial is not paying; it is named apart',
   /SUBSCRIBERS: 8 paying — App Store 4 \(as of 11-25\) · Google Play 2 \(as of 11-25\) · Web \(Stripe\) 2/.test(t)
   && t.includes('  Web (Stripe): 1 more in a free trial') && h.includes('Web (Stripe): 1 more in a free trial'), (t.match(/SUBSCRIBERS[^\n]*\n(  [^\n]*\n)*/) || [''])[0]);
+check('daily: trials to paid under item 5, counts only', t.includes('free trials that became paying:') && /Website: 1 started · 0 now paying or paid · 1 still in the trial · 0 ended/.test(t)
+  && t.includes("Google's report does not say") && h.includes('free trials that became paying'), t.slice(t.indexOf('5. Paying'), t.indexOf('5. Paying') + 700));
 check('daily funnel: a "Free trials started" row, apart from Purchases', t.split('\n').some((l) => l.startsWith('    Free trials started')) && h.includes('Free trials started'));
 console.log = () => {};
 try { await buildDailyReport(env, { now, storeSnapshot: true }); } finally { console.log = quiet; }

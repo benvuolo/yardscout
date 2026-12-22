@@ -6,7 +6,15 @@ ops:store-subs, which backend/src/ops_monitor.js reads):
 
   {"at": "...Z",
    "apple":  {"active": 4, "trial": 0, "asOf": "2026-11-02"} | {"error": "..."},
-   "google": {"active": 1, "asOf": "2026-11-02", "file": "..."} | {"error": "..."}}
+   "google": {"active": 1, "asOf": "2026-11-02", "file": "..."} | {"error": "..."},
+   "trials": {"apple": {"started": 3, "recent": 1, "paid": 1, "unclear": 0,
+                        "from": "2026-12-01", "to": "2026-12-20"} | {"error": "..."}}}
+
+Trials that became paying (2026-12-22): Apple's SUBSCRIPTION_EVENT/SUMMARY
+       daily reports name each event ("Start Introductory Offer", "Paid
+       Subscription from Introductory Offer") with a quantity; the last 60
+       days, never before the trial began. Google's subscriptions report has
+       no trial column, so there is no Google figure (the email says so).
 
 Apple: App Store Connect Sales and Trends, SUBSCRIPTION/SUMMARY (the newest
        published day; Apple publishes a day behind). Counts paid
@@ -324,6 +332,73 @@ def apple_count(key_id: str, issuer: str, p8: str, vendor: str, today: dt.date |
     return apple_combine(per_vendor, today)
 
 
+# ---------------------------------------------------------------- Apple trials to paid
+TRIAL_SINCE = dt.date(2026, 12, 1)   # the App Store free trial went live
+TRIAL_WINDOW_DAYS = 60
+APPLE_TRIAL_DAYS = 7
+
+
+def trial_events(by_day: dict[str, list[dict]], first: dt.date, last: dt.date) -> dict:
+    """Trials started and trials that started paying, from Apple's event rows
+    per report day (pure). Apple wrote "... Introductory Price" before it wrote
+    "... Introductory Offer"; both are read. An offer type that is given and is
+    not a free trial (the old $1.99 first month) is not a trial; a paid start
+    whose type is left blank is "unclear", counted apart, never as a trial."""
+    started = recent = paid = unclear = 0
+    recent_from = (last - dt.timedelta(days=APPLE_TRIAL_DAYS - 1)).isoformat()
+    for day, rows in by_day.items():
+        for r in rows:
+            event = re.sub(r"\s+", " ", r.get("Event") or "").strip().lower()
+            kind = (r.get("Subscription Offer Type") or "").strip().lower()
+            try:
+                n = int(float(r.get("Quantity") or 0))
+            except ValueError:
+                continue
+            if kind and "trial" not in kind:
+                continue
+            if re.match(r"(start|reactivate to) introductory (offer|price)\b", event):
+                started += n   # blank type: since TRIAL_SINCE the trial is the only offer
+                recent += n if day >= recent_from else 0
+            elif re.match(r"paid subscription from introductory (offer|price)\b", event):
+                if kind:
+                    paid += n
+                else:
+                    unclear += n
+    return {"started": started, "recent": recent, "paid": paid, "unclear": unclear,
+            "from": first.isoformat(), "to": last.isoformat()}
+
+
+def apple_trials(key_id: str, issuer: str, p8: str, vendors: list[str], today: dt.date | None = None) -> dict:
+    import jwt
+    import requests
+    key = p8.strip().replace("\\n", "\n")
+    tok = jwt.encode({"iss": issuer, "iat": int(time.time()), "exp": int(time.time()) + 900, "aud": "appstoreconnect-v1"},
+                     key, algorithm="ES256", headers={"kid": key_id, "typ": "JWT"})
+    H = {"Authorization": f"Bearer {tok}", "Accept": "application/a-gzip"}
+    today = today or dt.date.today()
+    # Yesterday's report is usually not out when this runs; a day with no
+    # event has no report either (404 both ways), so the window ends two days
+    # ago, where a 404 means nothing happened.
+    last = today - dt.timedelta(days=2)
+    first = max(TRIAL_SINCE, last - dt.timedelta(days=TRIAL_WINDOW_DAYS - 1))
+    by_day: dict[str, list[dict]] = {}
+    for vn in dict.fromkeys(v for v in vendors if v):
+        for i in range((last - first).days + 1):
+            day = (first + dt.timedelta(days=i)).isoformat()
+            r = requests.get("https://api.appstoreconnect.apple.com/v1/salesReports", headers=H, timeout=60, params={
+                "filter[frequency]": "DAILY", "filter[reportType]": "SUBSCRIPTION_EVENT", "filter[reportSubType]": "SUMMARY",
+                "filter[vendorNumber]": vn, "filter[reportDate]": day, "filter[version]": "1_3"})
+            if r.status_code == 404:
+                continue
+            if r.status_code != 200:   # part of the window is not a count
+                return {"error": f"App Store event report HTTP {r.status_code}"}
+            rows = list(csv.DictReader(io.StringIO(gzip.decompress(r.content).decode()), delimiter="\t"))
+            if rows and not {"Event", "Quantity", "Subscription Offer Type"} <= set(rows[0]):
+                return {"error": "App Store event report has unexpected columns"}
+            by_day.setdefault(day, []).extend(rows)
+    return trial_events(by_day, first, last)
+
+
 def main() -> int:
     out: dict = {"at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     e = os.environ
@@ -333,6 +408,11 @@ def main() -> int:
                                        more_vendors=tuple(x for x in (e.get("ASC_VENDOR_LLC", ""),) if x))
         except Exception as ex:  # never sink the other store
             out["apple"] = {"error": f"{type(ex).__name__}"}
+        try:
+            out["trials"] = {"apple": apple_trials(e["ASC_KEY_ID"], e["ASC_ISSUER_ID"], e["ASC_P8"],
+                                                   [e["ASC_VENDOR"], e.get("ASC_VENDOR_LLC", "")])}
+        except Exception as ex:
+            out["trials"] = {"apple": {"error": f"{type(ex).__name__}"}}
     else:
         out["apple"] = {"error": "not set up (App Store Sales key / vendor number missing)"}
     if e.get("PLAY_SA_JSON") and e.get("PLAY_REPORTS_BUCKET"):

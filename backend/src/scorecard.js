@@ -42,6 +42,15 @@
  * hidden. A platform/day reports when its 'funnel-v4' marker exists; "no
  * data" and "counting starts <date>" follow the narrowing block's rules.
  *
+ * Free trials that became paying (2026-12-22), in item 5, one line per
+ * platform, counts only, since the trial began (Dec 1) or the last 60 days:
+ *   website     our own entitlement records (webTrialOf)
+ *   App Store   Apple's daily subscription events, read by
+ *               tools/store_subscribers.py (KV ops:store-subs, "trials")
+ *   Google Play its report has no trial column: trials started come from the
+ *               app's own counter, and "how many started paying" is said to
+ *               be unknown, never estimated.
+ *
  * computeScorecard is pure (fixture-tested in test/scorecard_unit.mjs);
  * loadScorecardInputs does the reads; the renderers take its output. */
 
@@ -161,7 +170,7 @@ function notComparableText(name, c) {
  * subs:     null | {error} | {apple, google, web, complete, asOf}  (today's live counts)
  * history:  {days: {day: {apple, google, web, total, complete}}} stored snapshots (before today's)
  */
-export function computeScorecard({ today, rows = [], presence = [], v2 = {}, v3 = {}, v3Presence = [], v4 = {}, v4Presence = [], subs = null, history = null, eventsError = null, storingToday = true }) {
+export function computeScorecard({ today, rows = [], presence = [], v2 = {}, v3 = {}, v3Presence = [], v4 = {}, v4Presence = [], androidTrial = null, subs = null, history = null, eventsError = null, storingToday = true }) {
   const w = scorecardWindows(today);
   const inWin = (day, win) => day >= win.from && day <= win.to;
   const winOf = (day) => (inWin(day, w.current) ? 'current' : inWin(day, w.prior) ? 'prior' : null);
@@ -262,7 +271,8 @@ export function computeScorecard({ today, rows = [], presence = [], v2 = {}, v3 
   const proSheet = { opens, checkouts, pro, rate: { num: checkouts.current, den: opens.current, text: rateText(checkouts.current, opens.current) },
     outcomes: computeCheckoutOutcomes({ today, rows, v4, v4Presence, eventsError }) };
 
-  const subscribers = subscriberChange(today, subs, history, { storingToday });
+  const subscribers = { ...subscriberChange(today, subs, history, { storingToday }),
+    trials: { ...((subs && subs.trials) || { web: null, apple: null }), android: eventsError ? null : androidTrial } };
 
   // Which platforms' weeks include days before the fixed counting (for one plain note).
   const counting = SC_PLATFORMS.map(([p, name]) => ({ platform: p, name, since: comp[p].since, comparable: comp[p].ok }));
@@ -505,7 +515,47 @@ export function snapshotOf(subs) {
 export function subsFromLoaded(sb) {
   if (!sb || sb.error) return { error: (sb && sb.error) || 'not loaded' };
   const st = (k) => (sb.stores && sb.stores[k] && Number.isFinite(sb.stores[k].active) ? sb.stores[k].active : null);
-  return { apple: st('apple'), google: st('google'), web: Number.isFinite(sb.stripe) ? sb.stripe : null };
+  const trials = { web: sb.webTrials || null, apple: (sb.stores && sb.stores.trials && sb.stores.trials.apple) || null };
+  return { apple: st('apple'), google: st('google'), web: Number.isFinite(sb.stripe) ? sb.stripe : null,
+    ...(trials.web || trials.apple ? { trials } : {}) };
+}
+
+/** One web entitlement record: null (never a web trial), 'running' (in the
+ * trial, or charged less than a day ago: the first charge can still fail),
+ * 'paid' (a paid month followed the trial) or 'ended' (it did not). Records
+ * from before trialPaidAt existed say it in their history note. */
+export function webTrialOf(ent, now) {
+  if (!ent || !(ent.trialUsedAt || (ent.trial && ent.source === 'stripe'))) return null;
+  if (ent.trial) return Date.parse(ent.expiresAt || '') > now ? 'running' : 'ended';
+  if (ent.trialUnpaid) return 'ended';
+  let paidAt = ent.trialPaidAt || null;
+  if (!paidAt) {
+    for (const h of ent.history || []) {
+      if (/trial converted: first payment/.test(h.note || '')) paidAt = h.at;
+      else if (/past_due/.test(h.note || '') && paidAt && Date.parse(h.at) - Date.parse(paidAt) < 3 * DAY_MS) paidAt = null;
+    }
+  }
+  if (!paidAt) return 'ended';
+  return now - Date.parse(paidAt) < DAY_MS ? 'running' : 'paid';
+}
+
+/** The trial lines under item 5: [text]. trials: {web, apple} from
+ * subsFromLoaded; android: {n, since} from the app's own counter. */
+export function trialPaidLines(trials, android) {
+  const t = trials || {};
+  const started = (n) => `${fmt(n)} started`;
+  const L = ['free trials that became paying:'];
+  const w = t.web;
+  L.push(`Website: ${!w ? 'no data' : !w.started ? 'no trials yet' : `${started(w.started)} · ${fmt(w.paid)} now paying or paid · ${fmt(w.running)} still in the trial · ${fmt(w.started - w.paid - w.running)} ended without paying`}`);
+  const a = t.apple;
+  if (!a) L.push('App Store: no data yet (starts with the next store count)');
+  else if (a.error) L.push(`App Store: could not read it (${a.error})`);
+  else {
+    L.push(`App Store: ${started(a.started)} · ${fmt(a.paid)} started paying · ${fmt(a.recent)} started in the last 7 days, too early to tell (${scDay(a.from)} to ${scDay(a.to)}, Apple's report)`
+      + (a.unclear ? ` · ${fmt(a.unclear)} more started paying after an intro offer Apple does not name` : ''));
+  }
+  L.push(`Google Play: ${android && android.n ? `${started(android.n)} since ${scDay(android.since)} (counted by the app)` : 'no trials counted by the app'} · how many started paying: Google's report does not say`);
+  return L;
 }
 
 /* ===== reads and the one write ===== */
@@ -515,7 +565,7 @@ export const FUNNEL_V4_SINCE_SQL = `SELECT platform, MIN(day) AS since FROM even
 
 export async function loadScorecardEvents(env, today) {
   const w = scorecardWindows(today);
-  const [rows, presence, v2Rows, v3Rows, v3Presence, v4Rows, v4Presence] = (await env.DB.batch([
+  const [rows, presence, v2Rows, v3Rows, v3Presence, v4Rows, v4Presence, androidTrials] = (await env.DB.batch([
     env.DB.prepare(
       `SELECT day, event, source, campaign, medium, platform, SUM(n) AS n FROM events_daily
         WHERE day >= ?1 AND day <= ?2 AND (event IN (${[...EVENTS, ...NARROW_EVENTS, CHECKOUT_TRY].map((e) => `'${e}'`).join(', ')})
@@ -534,12 +584,14 @@ export async function loadScorecardEvents(env, today) {
     env.DB.prepare(
       `SELECT day, platform FROM events_daily WHERE event = '${FUNNEL_V4_MARK}' AND day >= ?1 AND day <= ?2 GROUP BY day, platform`
     ).bind(w.current.from, w.current.to),
+    env.DB.prepare(`SELECT SUM(n) AS n, MIN(day) AS since FROM events_daily WHERE event = 'checkout-end/trial' AND platform = 'android' AND day <= ?1`).bind(w.current.to),
   ])).map((r) => r.results || []);
   const v2 = {}, v3 = {}, v4 = {};
+  const at = androidTrials[0], androidTrial = at && Number(at.n) ? { n: Number(at.n), since: at.since } : null;
   for (const r of v2Rows) v2[r.platform] = r.since;
   for (const r of v3Rows) v3[r.platform] = r.since;
   for (const r of v4Rows) v4[r.platform] = r.since;
-  return { rows, presence, v2, v3, v3Presence, v4, v4Presence };
+  return { rows, presence, v2, v3, v3Presence, v4, v4Presence, androidTrial };
 }
 
 export async function loadSubsHistory(env) {
@@ -699,7 +751,8 @@ export function scorecardItems(card) {
   if (!s.now) items.push({ title: 'Paying subscribers', value: 'no data', lines: [`could not load (${s.error})`] });
   else {
     items.push({ title: 'Paying subscribers', value: `${s.now.complete ? '' : 'at least '}${fmt(s.now.total)}`,
-      lines: [`App Store ${nd(s.now.apple)} · Google Play ${nd(s.now.google)} · Web ${nd(s.now.web)}`, s.change.text] });
+      lines: [`App Store ${nd(s.now.apple)} · Google Play ${nd(s.now.google)} · Web ${nd(s.now.web)}`, s.change.text,
+      ...(s.trials && (s.trials.web || s.trials.apple || s.trials.android) ? trialPaidLines(s.trials, s.trials.android) : [])] });
   }
   // A number nobody reported in either week gets one short line, not a column of "no data".
   const empty = [v, w, e.submitted, ps.opens];
