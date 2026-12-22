@@ -2065,7 +2065,12 @@ Deploy Workers and Pages both succeeded, and the live sw.js serves jh-v243.
 The website counts from 12-17. The first full day, 12-18, shows in the
 12-19 email. The apps count from the release after 1.13.7 (owner's "ship").
 
-## 2026-12-22 The Pro sheet, one free car a week, trials to paid — branch `growth/pro-sheet-1222`, NOT merged
+## 2026-12-22 The Pro sheet, one free car a week, trials to paid — branch `growth/pro-sheet-1222`, merged
+
+**Live on the website from 2026-12-22, sw `jh-v246`** (owner saw the pictures and
+said "Looks great"). That day splits old from new in every rate below. The apps
+get it with the first store release after 1.13.7. Apple's trial report read live
+(run 51089030165): 2 started, 1 paid.
 
 Cut from main `3bad6df`, three separate commits. `docs/sw.js` is NOT bumped:
 the sheet changes **from sw `jh-v245`**. Hub: write the new number and the
