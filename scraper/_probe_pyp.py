@@ -16,7 +16,8 @@ so the next scan starts from them.
                                                  where the site announces sale days:
                                                  4 requests, for sale_events.py)
     python3 scraper/_probe_pyp.py links         (do the app's links into the site
-                                                 land where they should: 6 pages)
+                                                 land where they should, and the photos of cars
+                                                 without the usual front one: 15 pages)
 """
 from __future__ import annotations
 
@@ -151,7 +152,44 @@ def links() -> int:
     words, near = sale_words(text)
     body = re.sub(r"(?s)<(script|style|svg|noscript)\b.*?</\1>", " ", text)
     print("  " + html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body)))[:2500])
+    odd_photos()
     return 0
+
+
+def odd_photos(yards: int = 8) -> None:
+    """Cars without the front-left photo we publish: what their cards list
+    instead. One page per yard, the one with the most such cars in the lists
+    kept from the last reads."""
+    import db
+    slugs = {st["code"]: st["slug"] for st in js.fetch_pyp_stores()}
+    best = []
+    for name, (_, rows) in db.load_reader_rows("pyp:").items():
+        code = name.split(":", 1)[1]
+        n = collections.Counter(i // js.PYP_PAGE_SIZE + 1 for i, r in enumerate(rows) if not r[7])
+        if n and code in slugs:
+            best.append((n.most_common(1)[0][1], code, n.most_common(1)[0][0], sum(n.values()), len(rows)))
+    print(f"\ncars without the usual photo, by yard (at most 8 shown): "
+          + "; ".join(f"{c}: {t} of {k}" for _, c, _, t, k in sorted(best, key=lambda x: -x[3])[:8]))
+    kinds = collections.Counter()
+    for _, code, page, _, _ in sorted(best, reverse=True)[:yards]:
+        time.sleep(2)
+        r = js.requests.get(js.PYP_YARD_PAGE + slugs[code], params={"page": page}, headers=js.PYP_HEADERS, timeout=30)
+        print(f"\n{code} page {page}: {r.status_code}, {len(r.text or '')}b")
+        if r.status_code in (401, 403, 429):
+            return   # refused: nothing more is asked (CLAUDE.md rule 2)
+        for m in js._PYP_CARD_RE.finditer(r.text or ""):
+            try:
+                d = json.loads(html.unescape(m.group(1)))
+            except ValueError:
+                continue
+            shots = [str(u) for u in d.get("images") or []]
+            if any(js._PYP_PHOTO_RE.search(u) for u in shots):
+                continue
+            names = [u.split("?")[0].rsplit("/", 1)[-1] for u in shots]
+            kinds["none at all" if not shots else re.sub(r"[0-9a-f]{6,}|\d+", "#", names[0])] += 1
+            print(f"  {d.get('stockNumber')} {d.get('title')} {d.get('availableDate')}: {len(shots)}; "
+                  f"{shots[0] if shots else '-'}; {', '.join(names[1:12])}")
+    print(f"\nfirst photo of the cars without the usual one: {kinds.most_common(20)}")
 
 
 def main() -> int:
