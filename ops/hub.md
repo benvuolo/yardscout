@@ -5769,3 +5769,13 @@ count, do the chatgpt thing, and whatever else you think would help this grow".
   the app from 1.13.8; their pushes come from the server and need no update.
 - "270+ yards" on the site is out of date (302 now). Change it to 300+ only
   once Pick Your Part reads again: without its 60 yards we would be at 242.
+
+## 2026-12-22 13:58 UTC (hub) Growth session started: the Pro sheet (owner's "Yes")
+
+- session_016ZzJfM7GgLkSbnJ6oL3MJ5, branch `growth/pro-sheet-1222`. Scope:
+  headline matches what was tapped, the free trial first when the person can
+  have it, shorter; one car's price list free as a taste; count trials that
+  become paid. Not in scope: price, yearly plan, project pass, store settings.
+- When it reports: the hub reviews, shows the owner before/after pictures,
+  then merges and bumps `docs/sw.js`. Phone apps get it with a store release
+  (owner's "ship").
