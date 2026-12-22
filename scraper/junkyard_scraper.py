@@ -16327,6 +16327,111 @@ VPIC_TRANS_DEFAULT_CELLS: list[tuple[str, str, int, int]] = [
 ]
 
 
+# Engines vPIC gets wrong for a whole model year (2026-12-22): it calls every
+# 2007 Sentra a "3.5L 6-cyl" and every 2000 Odyssey a "4-cyl". A wrong size puts
+# the car under the wrong engine and lets the wrong engine parts match it.
+# A row is added only when all of this holds; it is never a guess:
+#   * the EPA (scraper/manual_detect/epa_sole_table.json.gz) lists the right
+#     engine for that car and year, and never the wrong one; or, where the EPA
+#     has no such model (heavy trucks), only one engine carries that VIN code;
+#   * the same VIN characters 4-8 decode to the right engine in the years
+#     around it, or the car had no other engine with that many cylinders.
+# Left alone on purpose: decodes the EPA table contradicts but that are right
+# (Cummins Rams, 2007 Sebring 3.5, Lexus LX 4.7, LR3 4.0), and cars whose MODEL
+# vPIC has wrong while the engine is right (2001 "S-10" 1GCEK14V, a Silverado).
+#   (make, model, first year, last year, VIN characters 4-8, {wrong: right})
+_FFV = " Flexible Fuel Vehicle (FFV)"
+VPIC_ENGINE_FIXES: list[tuple[str, str, int, int, str, dict[str, str]]] = [
+    ("ACURA", "CL", 1998, 1999, r"YA2", {"3.0L 4-cyl": "3.0L 6-cyl"}),
+    ("ACURA", "RDX", 2012, 2012, r"TB[12]H", {"2.4L 4-cyl": "2.3L 4-cyl"}),
+    ("ACURA", "RL", 2010, 2010, r"KB2", {"4.0L 6-cyl": "3.7L 6-cyl"}),
+    ("ACURA", "RSX", 2006, 2006, r"DC5", {"2.4L 6-cyl": "2.0L 4-cyl", "2.4L 4-cyl": "2.0L 4-cyl"}),
+    # UA9 is the SH-AWD, sold with the 3.7 only
+    ("ACURA", "TL", 2010, 2012, r"UA9", {"4.0L 6-cyl": "3.7L 6-cyl", "3.5L 6-cyl": "3.7L 6-cyl"}),
+    ("ACURA", "TSX", 2011, 2011, r"CU2", {"2.4L 6-cyl": "2.4L 4-cyl"}),
+    ("BMW", "323iC", 1999, 1999, r"BJ[78]33", {"2.5L 4-cyl": "2.5L 6-cyl"}),
+    ("BMW", "328i", 2015, 2015, r"3B5C5", {"2.0L 5-cyl": "2.0L 4-cyl"}),
+    ("BMW", "535i", 2015, 2015, r"5B1C5", {"3.0L 4-cyl": "3.0L 6-cyl"}),
+    ("BMW", "740Li", 2013, 2015, r"YE4C5", {"3.0L 4-cyl": "3.0L 6-cyl"}),
+    ("BMW", "ActiveHybrid 5", 2013, 2013, r"FZ9C5", {"3.0L 4-cyl": "3.0L 6-cyl"}),
+    ("BMW", "X1", 2013, 2013, r"VM5C5", {"3.0L 4-cyl": "3.0L 6-cyl"}),
+    ("BMW", "X3", 2013, 2013, r"WX9C5", {"2.0L 6-cyl": "2.0L 4-cyl"}),
+    ("BMW", "Z3", 2000, 2000, r"CH934", {"2.3L 6-cyl": "2.5L 6-cyl"}),
+    # CTS code T is the 2.8 (code 7 is the 3.6); 2006-07 decode with no size
+    ("CADILLAC", "CTS", 2005, 2007, r"DM5.T", {"2.4L 4-cyl": "2.8L 6-cyl", "6-cyl": "2.8L 6-cyl"}),
+    ("CADILLAC", "Deville", 1996, 1997, r"KF5.9", {"1.3L 4-cyl": "4.6L 8-cyl"}),
+    ("CADILLAC", "DTS", 2009, 2010, r"K....", {"6.0L 8-cyl": "4.6L 8-cyl"}),
+    ("CADILLAC", "Eldorado", 1996, 1997, r"ET1.9", {"1.3L 4-cyl": "4.6L 8-cyl"}),
+    ("CADILLAC", "Seville", 1996, 1998, r"KY5.9", {"1.3L 4-cyl": "4.6L 8-cyl"}),
+    ("CADILLAC", "SRX", 2008, 2008, r"....A", {"4.6L 6-cyl": "4.6L 8-cyl"}),
+    ("CADILLAC", "SRX", 2010, 2010, r"FN[JK]E4", {"5.3L 8-cyl": "2.8L 6-cyl"}),
+    ("CHEVROLET", "Colorado", 2012, 2012, r"....E", {"1.8L 4-cyl": "3.7L 5-cyl"}),
+    ("GMC", "Canyon", 2012, 2012, r"....E", {"1.8L 4-cyl": "3.7L 5-cyl"}),
+    ("CHEVROLET", "HHR", 2009, 2009, r"....B", {"3.6L 6-cyl": "2.2L 4-cyl" + _FFV}),
+    ("CHEVROLET", "Silverado", 2007, 2007, r"....Z", {"2.4L 4-cyl": "5.3L 8-cyl" + _FFV}),
+    ("GMC", "Sierra", 2007, 2007, r"....Z", {"2.4L 4-cyl": "5.3L 8-cyl" + _FFV}),
+    ("GMC", "Sierra", 2007, 2007, r"....M", {"1.4L 4-cyl": "5.3L 8-cyl"}),
+    ("GMC", "Sierra", 2007, 2007, r"....X", {"2.0L 4-cyl": "4.3L 6-cyl"}),
+    # code D on a 2500/3500 is the LBZ Duramax
+    ("CHEVROLET", "Silverado", 2006, 2007, r"[HJ]...D", {"2.2L 4-cyl": "6.6L 8-cyl Diesel"}),
+    ("GMC", "Sierra", 2006, 2007, r"[HJ]...D", {"2.2L 4-cyl": "6.6L 8-cyl Diesel"}),
+    ("CHEVROLET", "Tracker", 2004, 2004, r"B[EJ].34", {"3.5L 6-cyl": "2.5L 6-cyl"}),
+    ("CHRYSLER", "200", 2017, 2017, r"....B", {"1.4L 4-cyl": "2.4L 4-cyl"}),
+    ("DODGE", "Dakota", 2005, 2005, r"HW...", {"4.7L 6-cyl": "4.7L 8-cyl"}),
+    ("DODGE", "Ram", 1994, 1997, r"....W", {"8.0L 8-cyl": "8.0L 10-cyl"}),
+    ("DODGE", "Ram", 2002, 2002, r"....C", {"5.9L 6-cyl": "5.9L 6-cyl Diesel"}),
+    ("DODGE", "Ram", 2012, 2012, r"....L", {"6.7L 8-cyl Diesel": "6.7L 6-cyl Diesel"}),
+    ("RAM", "3500", 2013, 2013, r"....L", {"6.7L 8-cyl Diesel": "6.7L 6-cyl Diesel"}),
+    # the same VIN pattern sold as a Freightliner decodes to the 3.0
+    ("DODGE", "Sprinter", 2007, 2008, r"[BP]E[78]45", {"3.9L 6-cyl Diesel": "3.0L 6-cyl Diesel"}),
+    ("FORD", "Focus", 2018, 2018, r"....E", {"1.0L 4-cyl": "1.0L 3-cyl"}),
+    # chassis codes: CD5 / CG3 four-cylinder, CE6 the 2.7 V6 (C27A4)
+    ("HONDA", "Accord", 1995, 1996, r"CD5", {"2.2L 6-cyl": "2.2L 4-cyl"}),
+    ("HONDA", "Accord", 1995, 1997, r"CE6", {"2.2L 6-cyl": "2.7L 6-cyl", "2.2L 4-cyl": "2.7L 6-cyl"}),
+    ("HONDA", "Accord", 2002, 2002, r"CG3", {"2.3L 6-cyl": "2.3L 4-cyl"}),
+    ("HONDA", "Odyssey", 2000, 2000, r"RL18", {"3.5L 4-cyl": "3.5L 6-cyl"}),
+    ("HONDA", "Ridgeline", 2012, 2012, r"YK1F", {"3.5L 4-cyl": "3.5L 6-cyl"}),
+    ("HYUNDAI", "Elantra", 2001, 2001, r"D[MN].5D", {"2.7L": "2.0L 4-cyl"}),
+    ("HYUNDAI", "Genesis Coupe", 2013, 2013, r"HU6KJ", {"3.8L 4-cyl": "3.8L 6-cyl"}),
+    ("HYUNDAI", "Sonata", 2014, 2014, r"E[BC]4AC", {"1.6L": "2.4L 4-cyl"}),
+    ("HYUNDAI", "XG300", 2001, 2001, r"FU45D", {"2.7L": "3.0L 6-cyl"}),
+    ("INFINITI", "EX35", 2012, 2012, r"AJ0H", {"3.5L 8-cyl": "3.5L 6-cyl"}),
+    ("INFINITI", "Q45", 1997, 1997, r"BY31", {"4.0L": "4.1L 8-cyl"}),
+    ("JEEP", "Compass", 2009, 2009, r"FT..A", {"2.9L 6-cyl": "2.0L 4-cyl"}),
+    ("JEEP", "Patriot", 2009, 2009, r"FT..A", {"2.9L 6-cyl": "2.0L 4-cyl"}),
+    ("KIA", "Sedona", 2002, 2003, r"UP131", {"3.5L 4-cyl": "3.5L 6-cyl"}),
+    ("LEXUS", "GS", 2006, 2006, r"BN96S", {"4.3L 6-cyl": "4.3L 8-cyl"}),
+    ("LEXUS", "LS", 2006, 2006, r"BN36F", {"4.3L 6-cyl": "4.3L 8-cyl"}),
+    ("MERCEDES-BENZ", "190", 1988, 1988, r"DA28", {"2.3L 6-cyl": "2.3L 4-cyl"}),
+    ("MERCEDES-BENZ", "500", 1990, 1991, r"FA66E", {"5.0L 6-cyl": "5.0L 8-cyl"}),
+    ("MERCEDES-BENZ", "M-Class", 1999, 2000, r"AB72E", {"3.2L 8-cyl": "4.3L 8-cyl"}),   # ML430
+    ("MERCEDES-BENZ", "M-Class", 2003, 2003, r"AB57E", {"3.7L 8-cyl": "3.7L 6-cyl"}),
+    ("MINI", "Hardtop", 2014, 2014, r"XM5C5", {"1.5L 4-cyl": "1.5L 3-cyl"}),
+    ("NISSAN", "Maxima", 1991, 1991, r"HJ01P", {"1.6L 6-cyl": "3.0L 6-cyl"}),
+    ("NISSAN", "Sentra", 1993, 1994, r"EB3", {"2.6L 4-cyl": "1.6L 4-cyl"}),
+    ("NISSAN", "Sentra", 2007, 2007, r"AB61E", {"3.5L 6-cyl": "2.0L 4-cyl"}),
+    ("PONTIAC", "G6", 2009, 2009, r"....[NK]", {"3.5L 4-cyl": "3.5L 6-cyl", "3.5L 4-cyl" + _FFV: "3.5L 6-cyl" + _FFV}),
+    ("PORSCHE", "Cayenne", 2004, 2006, r"AA29P", {"2.7L 6-cyl": "3.2L 6-cyl"}),
+    ("SATURN", "Astra", 2008, 2009, r"A[RT][26]71", {"3.9L 6-cyl": "1.8L 4-cyl"}),
+    *(("SATURN", _s, 1996, _y, r"Z.[158][24]8", {"1.8L 4-cyl": "1.9L 4-cyl"}) for _s, _y in (("SC1", 2002), ("SL", 2002), ("SL1", 2002), ("SW1", 1999))),
+    ("SATURN", "Vue", 2002, 2003, r"CZ[56]3B", {"5.3L 6-cyl": "3.0L 6-cyl", "5.3L 8-cyl": "3.0L 6-cyl"}),
+    ("SUZUKI", "Grand Vitara", 2006, 2008, r"T[DE]9", {"2.5L 6-cyl": "2.7L 6-cyl"}),
+    ("TOYOTA", "Camry", 2002, 2002, r"BE3[02]K", {"2.2L 4-cyl": "2.4L 4-cyl"}),
+    ("TOYOTA", "Camry Solara", 2002, 2003, r"[CF]F2[28]P", {"3.3L 6-cyl": "3.0L 6-cyl"}),
+    ("TOYOTA", "Corolla", 1990, 1990, r"AE9", {"2.0L 4-cyl": "1.6L 4-cyl"}),
+    ("TOYOTA", "Corolla Matrix", 2010, 2011, r"KU4EE", {"1.4L 4-cyl": "1.8L 4-cyl"}),
+    ("TOYOTA", "Highlander", 2009, 2009, r"DA41A", {"2.4L 4-cyl": "2.7L 4-cyl"}),
+    ("TOYOTA", "Venza", 2010, 2011, r"[BZ]A3BB", {"2.4L 4-cyl": "2.7L 4-cyl"}),
+    ("VOLKSWAGEN", "Jetta", 2005, 2005, r".[FG]71K", {"2.5L 8-cyl": "2.5L 5-cyl", "2.5L 6-cyl": "2.5L 5-cyl"}),
+    ("VOLKSWAGEN", "Jetta", 2006, 2006, r".J71K", {"2.0L 5-cyl": "2.0L 4-cyl"}),
+    ("VOLKSWAGEN", "Passat", 2014, 2014, r"[AB]P7A3", {"2.5L 4-cyl": "2.5L 5-cyl"}),
+    ("VOLKSWAGEN", "Routan", 2009, 2009, r"HW[34]41", {"3.7L 6-cyl": "3.8L 6-cyl"}),
+]
+_VPIC_ENGINE_FIXES: dict[tuple[str, str], list] = {}
+for _mk, _md, _y0, _y1, _rx, _to in VPIC_ENGINE_FIXES:
+    _VPIC_ENGINE_FIXES.setdefault((_mk, _md.upper()), []).append((_y0, _y1, re.compile(_rx), _to))
+
+
 # Trim from the VIN itself, for makes whose model code (VIN positions 4-7
 # on Honda/Acura) names the trim while vPIC returns none. Only patterns the
 # manufacturer's own coding makes unambiguous; each row is (make, model,
@@ -16356,8 +16461,8 @@ _VIN_TRIM_RES = [(mk, md, y0, y1, re.compile(rx, re.I), trim) for mk, md, y0, y1
 
 
 def _correct_vpic(dec: dict | None, vin: str = "") -> dict | None:
-    """Apply VPIC_TRANS_FIXES and VIN_TRIM_PATTERNS; returns a corrected copy
-    (or the input as-is)."""
+    """Apply VPIC_TRANS_FIXES, VPIC_ENGINE_FIXES and VIN_TRIM_PATTERNS; returns
+    a corrected copy (or the input as-is)."""
     if not isinstance(dec, dict):
         return dec
     mk = str(dec.get("make") or "").strip().upper()
@@ -16377,6 +16482,10 @@ def _correct_vpic(dec: dict | None, vin: str = "") -> dict | None:
                 out = {**out, "transmission": right, "transmissionFixed": True}
                 break
     vin = (vin or "").strip().upper()
+    for y0, y1, rx, to in _VPIC_ENGINE_FIXES.get((mk, md), ()) if vin else ():
+        if y0 <= yr <= y1 and dec.get("engine") in to and rx.match(vin, 3):
+            out = {**out, "engine": to[dec["engine"]], "engineFixed": True}
+            break
     if vin and not str(dec.get("trim") or "").strip():
         for f_mk, f_md, y0, y1, rx, trim in _VIN_TRIM_RES:
             if mk == f_mk and md == f_md and y0 <= yr <= y1 and rx.match(vin):

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""VPIC_TRANS_FIXES: known NHTSA decode errors are corrected, nothing else moves.
+"""VPIC_TRANS_FIXES, VPIC_ENGINE_FIXES: known NHTSA decode errors are corrected,
+nothing else moves.
 
 Run:  python3 scraper/test_vpic_fixes.py
 """
 import collections
 import gzip
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -120,6 +122,105 @@ d = js._correct_vpic({"make": "HONDA", "model": "Civic", "modelYear": "2004", "t
 check("other Civic years untouched", d["transmission"] == "5-spd Manual/Standard", str(d))
 d = js._correct_vpic({"make": "LAND ROVER", "model": "LR3", "modelYear": "2005", "transmission": "5-spd Automatic"}, "")
 check("LR3 fix still applies", d["transmission"] == "6-spd Automatic", str(d))
+
+# Engines vPIC has wrong for a whole model year (VPIC_ENGINE_FIXES, 2026-12-22)
+def eng(mk, md, yr, vin, e):
+    return js._correct_vpic({"make": mk, "model": md, "modelYear": str(yr), "engine": e}, vin)["engine"]
+
+
+FFV = " Flexible Fuel Vehicle (FFV)"
+for what, args, want in (
+    ("2007 Sentra is no V6", ("NISSAN", "Sentra", 2007, "3N1AB61E77L000001", "3.5L 6-cyl"), "2.0L 4-cyl"),
+    ("2000 Odyssey is a V6", ("HONDA", "Odyssey", 2000, "2HKRL1864YH000001", "3.5L 4-cyl"), "3.5L 6-cyl"),
+    ("2014 Sonata 2.4", ("HYUNDAI", "Sonata", 2014, "5NPEB4AC5EH000001", "1.6L"), "2.4L 4-cyl"),
+    ("2002 Camry 2.4", ("TOYOTA", "Camry", 2002, "4T1BE32K92U000001", "2.2L 4-cyl"), "2.4L 4-cyl"),
+    ("2012 Colorado code E is the 3.7 five-cylinder", ("CHEVROLET", "Colorado", 2012, "1GCHTDFE2C8000001", "1.8L 4-cyl"), "3.7L 5-cyl"),
+    ("1995 Accord CE6 is the 2.7 V6", ("HONDA", "Accord", 1995, "1HGCE6669SA000001", "2.2L 6-cyl"), "2.7L 6-cyl"),
+    ("1997 Accord CE6 too, whatever vPIC says", ("HONDA", "Accord", 1997, "1HGCE6670VA000001", "2.2L 4-cyl"), "2.7L 6-cyl"),
+    ("1995 Accord CD5 is the four-cylinder", ("HONDA", "Accord", 1995, "1HGCD5640SA000001", "2.2L 6-cyl"), "2.2L 4-cyl"),
+    ("M-Class AB72E is the ML430", ("MERCEDES-BENZ", "M-Class", 1999, "4JGAB72E6XA000001", "3.2L 8-cyl"), "4.3L 8-cyl"),
+    ("2012 TL SH-AWD is the 3.7", ("ACURA", "TL", 2012, "19UUA9F57CA000001", "3.5L 6-cyl"), "3.7L 6-cyl"),
+    ("2012 TL front-drive stays a 3.5", ("ACURA", "TL", 2012, "19UUA8F57CA000001", "3.5L 6-cyl"), "3.5L 6-cyl"),
+    ("flex-fuel wording kept", ("PONTIAC", "G6", 2009, "1G2ZJ57K294000001", "3.5L 4-cyl" + FFV), "3.5L 6-cyl" + FFV),
+    ("a right engine stays", ("HONDA", "Odyssey", 2001, "2HKRL18621H000001", "3.5L 6-cyl"), "3.5L 6-cyl"),
+    ("the 2.5 Sentra SE-R stays", ("NISSAN", "Sentra", 2007, "3N1CB61E57L000001", "2.5L"), "2.5L"),
+    ("1996 Accord four-cylinder stays", ("HONDA", "Accord", 1996, "1HGCD5630TA000001", "2.2L 4-cyl"), "2.2L 4-cyl"),
+    ("another year is not touched", ("TOYOTA", "Camry", 2001, "4T1BG22K41U000001", "2.2L 4-cyl"), "2.2L 4-cyl"),
+    ("another VIN pattern is not touched", ("NISSAN", "Sentra", 2007, "3N1CB61E57L000001", "3.5L 6-cyl"), "3.5L 6-cyl"),
+    ("no VIN, no change", ("NISSAN", "Sentra", 2007, "", "3.5L 6-cyl"), "3.5L 6-cyl"),
+):
+    check(f"engine: {what}", eng(*args) == want, eng(*args))
+
+ENG = re.compile(r"^(\d{1,2}\.\d)L(?: (\d{1,2})-cyl)?")
+sq = lambda s: re.sub(r"[^a-z0-9]", "", str(s).lower())
+size_cyl = lambda e: (float(ENG.match(e)[1]), int(ENG.match(e)[2] or 0)) if ENG.match(e) else None
+
+# Every row against the EPA's own list: the right engine is on it for that car
+# in every year of the row, the wrong one never is.
+table = json.load(gzip.open(Path(__file__).resolve().parent / "manual_detect" / "epa_sole_table.json.gz"))
+C = {c: i for i, c in enumerate(table["columns"])}
+epa = collections.defaultdict(set)
+for r in table["rows"]:
+    try:
+        epa[(int(r[C["year"]]), sq(r[C["make"]]))].add((sq(r[C["model"]]), float(r[C["displ"]]), int(float(r[C["cylinders"]]))))
+    except (TypeError, ValueError):
+        pass
+# How the EPA names a model vPIC calls something else; None = not in the EPA's
+# list (heavy trucks), so the row rests on the VIN code alone.
+EPA_NAME = {("ACURA", "CL"): "23cl", ("BMW", "323iC"): "323i", ("BMW", "ActiveHybrid 5"): "activehybrid5", ("MERCEDES-BENZ", "190"): "190",
+            ("MERCEDES-BENZ", "500"): "500", ("MERCEDES-BENZ", "M-Class"): "ml", ("MINI", "Hardtop"): "cooper3doors", ("HONDA", "Accord"): "accord",
+            ("SATURN", "SC1"): "sc", ("SATURN", "SL1"): "sl", ("SATURN", "SW1"): "sw",
+            ("TOYOTA", "Corolla Matrix"): "matrix"}
+HEAVY = {("DODGE", "Sprinter", "3.0L 6-cyl Diesel"), ("DODGE", "Ram", "8.0L 10-cyl"), ("DODGE", "Ram", "5.9L 6-cyl Diesel"), ("DODGE", "Ram", "6.7L 6-cyl Diesel"), ("RAM", "3500", "6.7L 6-cyl Diesel"),
+         ("CHEVROLET", "Silverado", "6.6L 8-cyl Diesel"), ("GMC", "Sierra", "6.6L 8-cyl Diesel")}
+# The wrong text is an engine the EPA lists for the model, only not for this VIN.
+OTHER_CAR = {("HONDA", "Accord", "2.2L 4-cyl"), ("ACURA", "TL", "3.5L 6-cyl")}
+bad, checked = [], 0
+for mk, md, y0, y1, rx, to in js.VPIC_ENGINE_FIXES:
+    for wrong, right in to.items():
+        if (mk, md, right) in HEAVY:
+            continue
+        for y in range(y0, y1 + 1):
+            rows = {(d, c) for m, d, c in epa.get((y, sq(mk)), ()) if m.startswith(EPA_NAME.get((mk, md), sq(md)))}
+            checked += 1
+            near = lambda e: any(abs(d - size_cyl(e)[0]) < 0.051 and c == size_cyl(e)[1] for d, c in rows)
+            if not near(right):
+                bad.append(f"{y} {mk} {md}: the EPA does not list {right}: {sorted(rows)}")
+            if size_cyl(wrong) and size_cyl(wrong)[1] and near(wrong) and (mk, md, wrong) not in OTHER_CAR:
+                bad.append(f"{y} {mk} {md}: the EPA does list {wrong}")
+check(f"engine: the EPA lists the right engine and not the wrong one ({checked} model years)", checked > 90 and not bad, "; ".join(bad[:6]))
+
+# ...and against the same VIN characters 4-8 in the years around it.
+by_vds = collections.defaultdict(collections.Counter)
+fixed_n = 0
+only_engine = True
+for vin, d in cache.items():
+    if not isinstance(d, dict):
+        continue
+    o = js._correct_vpic(d, vin)
+    if o.get("engineFixed"):
+        fixed_n += 1
+        only_engine &= all(o.get(k) == js._correct_vpic({**d, "engine": ""}, vin).get(k) for k in set(o) - {"engine", "engineFixed"})
+    elif size_cyl(str(d.get("engine") or "")) and str(d.get("modelYear") or "").isdigit():
+        by_vds[(d.get("make"), vin[3:8])][(int(d["modelYear"]), size_cyl(d["engine"]))] += 1
+check("engine: over 2,500 cached decodes corrected, nothing but the engine touched", fixed_n > 2500 and only_engine, str(fixed_n))
+# The base Cayenne kept its VIN code when its V6 grew from 3.2 to 3.6 for 2008.
+GREW = {("PORSCHE", "Cayenne")}
+off, seen = [], 0
+for vin, d in cache.items():
+    o = js._correct_vpic(d, vin) if isinstance(d, dict) else {}
+    if not o.get("engineFixed") or (d["make"], d["model"]) in GREW:
+        continue
+    y, near = int(d["modelYear"]), collections.Counter()
+    for (yy, sc), n in by_vds.get((d["make"], vin[3:8]), {}).items():
+        if abs(yy - y) <= 3:
+            near[sc[0]] += n
+    if sum(near.values()) >= 3:
+        seen += 1
+        if near.most_common(1)[0][0] != size_cyl(o["engine"])[0]:
+            off.append(f"{y} {d['make']} {d['model']} {vin[3:8]}: {o['engine']} vs {dict(near)}")
+check(f"engine: the same VIN pattern decodes to that size in the years around ({seen} cars)", seen > 1800 and not off, "; ".join(sorted(set(off))[:6]))
+print(f"  engines corrected in the cache: {fixed_n}")
 
 print("\n" + ("ALL PASS" if not failures else f"{len(failures)} FAILURES: {failures}"))
 sys.exit(1 if failures else 0)
