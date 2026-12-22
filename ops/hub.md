@@ -5779,3 +5779,31 @@ count, do the chatgpt thing, and whatever else you think would help this grow".
 - When it reports: the hub reviews, shows the owner before/after pictures,
   then merges and bumps `docs/sw.js`. Phone apps get it with a store release
   (owner's "ship").
+
+## 2026-12-22 15:05 UTC (hub) Pick Your Part still not read; Pro sheet branch reviewed
+
+**Pick Your Part (13:23 scan, run 51068588955):** all 60 yards still on the
+01:40 UTC copy (71,764 cars). /yard-inventory/ answers 200 but is a new page:
+no yard list in the HTML, cars load by script. The old inventory call answers
+404. So it is a redesign, not a refusal, and the reader has to be rewritten
+for the new page. b593ee0ad logs the addresses the page and its own scripts
+name; read them in the next scan's log ("page addresses", "script ...").
+Yards drop off 12-27 01:40 UTC. sale_events and the PYP price list need the
+new addresses too. 19 other yards missed this one scan (the intermittent bot
+check, 10:11 copy); left alone (rule 2).
+
+**growth/pro-sheet-1222 (15c213e81), reviewed on top of main 26202d683:**
+- 54 unit files 0 failed; free_instant 31, trial_sheet 66, pro_sheet_fold,
+  e2e-ops 164 pass. Price-leak checks of interchange_e2e.py redone in node (no
+  Python Playwright here): 50 car screens, tiles, Parts tab, pull sheet, watch
+  hits; before a pick none open, after a pick only that car, locked again
+  after 7 days. browser_e2e.py not run.
+- Apple trial report read live from the branch (run 51089030165): 2 trials
+  started, 1 paid, same as the app's own 2.
+- NOT merged: the owner was told they see the pictures first.
+- At merge: sw jh-v246, deploy both Workers and Pages, write the merge day in
+  ops/growth.md.
+
+Later: cars_feed_e2e "a divider where the new ones end" fails on main since
+this data: one tile's key also belongs to another listing (duplicate
+vehicleKey). Find the duplicate source.
