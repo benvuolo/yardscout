@@ -167,6 +167,15 @@ def published_photo_sources(sources: dict) -> dict:
                 if _valid_resized_url(p.get(field), thumb_host, src_host):
                     pub[field] = p[field]
                     has_thumb = True
+            # more: further photos of the same car (car screen and viewer
+            # only), each on the source's own host; label names each one.
+            more = [{k: m[k] for k in ("label", "card", "large")} for m in p.get("more") or []
+                    if isinstance(m, dict) and all(isinstance(m.get(k), str) and m[k] for k in ("label", "card", "large"))
+                    and src_host and all(m[k].startswith(f"https://{src_host}/") for k in ("card", "large"))]
+            if more:
+                pub["more"] = more
+                if isinstance(p.get("label"), str):
+                    pub["label"] = p["label"]
             pats.append(pub)
         if pats and isinstance(src.get("label"), str):
             # onCards: false = too heavy for list cards (car screen + viewer only).
@@ -174,6 +183,11 @@ def published_photo_sources(sources: dict) -> dict:
                         "onCards": src.get("onCards") is not False, "patterns": pats}
             if has_thumb:
                 out[key]["thumbHost"] = thumb_host
+            # blank: [width, height] of the picture this server sends in place
+            # of a photo it does not have; the app shows no photo then.
+            blank = src.get("blank")
+            if isinstance(blank, list) and len(blank) == 2 and all(type(n) is int and n > 0 for n in blank):
+                out[key]["blank"] = blank
             # heavy: the yard offers ONLY a large original; the app must not
             # load it on its own (car screen: "Photo available - tap to load
             # (~approxKB KB)"; never on cards).

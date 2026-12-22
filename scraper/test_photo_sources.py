@@ -103,6 +103,33 @@ check("a valid resized address is published with its host",
 check("LKQ card is not cropped (mode=max, not mode=crop)",
       "mode=max" in PUB["pyp"]["patterns"][0]["card"] and "mode=crop" not in PUB["pyp"]["patterns"][0]["card"])
 
+# --- more photos of one car (2026-12-22) -------------------------------------
+_pyp = PUB["pyp"]["patterns"][0]
+check("Pick Your Part publishes nine more photos, each named once",
+      len(_pyp.get("more", [])) == 9 and len({m["label"] for m in _pyp["more"]} | {_pyp.get("label")}) == 10, _pyp.get("more"))
+check("each is that car's own (its number), on the yard's host, whole, with the original as the large one",
+      all(m["card"].startswith("https://cdn.pypapps.com/carbuy/") and m["card"].count("{1}") == 1 and "mode=max" in m["card"]
+          and m["large"] == m["card"].split("?")[0] for m in _pyp["more"]))
+check("ten different files", len({m["large"] for m in _pyp["more"]} | {_pyp["large"]}) == 10)
+check("the size of its no-such-photo picture is published", PUB["pyp"].get("blank") == [259, 194])
+check("no other source publishes more photos or a blank size",
+      not [k for k, s in PUB.items() if k != "pyp" and ("blank" in s or any("more" in p or "label" in p for p in s["patterns"]))])
+
+
+def _more(more, **src):
+    return js.published_photo_sources({"x": {"enabled": True, "label": "Photo: X", "host": "h.example", "patterns": [
+        {"code": "^x(\\d+)$", "card": "https://h.example/{1}.jpg", "large": "https://h.example/{1}.jpg", "label": "Front", "more": more}], **src}})["x"]
+
+
+_ok = {"label": "Rear", "card": "https://h.example/{1}r.jpg", "large": "https://h.example/{1}r.jpg"}
+check("a further photo is published with its name", _more([{**_ok, "note": "x"}])["patterns"][0].get("more") == [_ok]
+      and _more([_ok])["patterns"][0].get("label") == "Front")
+check("one on another host, without a name, or not an entry at all is left out",
+      _more([{**_ok, "large": "https://evil.example/{1}r.jpg"}, {**_ok, "label": ""}, {"card": "https://h.example/1.jpg"}, "x", _ok])["patterns"][0]["more"] == [_ok])
+check("none left: no more, no name", not {"more", "label"} & set(_more([{**_ok, "card": "http://h.example/{1}r.jpg"}])["patterns"][0]))
+check("a blank size that is not two whole numbers is not published",
+      all("blank" not in _more([], blank=b) for b in ([259], [259, 0], [259.0, 194], "259x194", [True, 194], None)))
+
 # --- codes -> URLs ----------------------------------------------------------
 CASES = {
     "p26140235": ("pyp", "https://cdn.pypapps.com/carbuy/CAR-FRONT-LEFT_26140235_front_left_corner.jpg?quality=70&w=640&h=427&mode=max&format=webp"),
