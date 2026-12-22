@@ -1560,3 +1560,108 @@ ReadTimeouts on 36 yards and 48 yards were stale-kept. The 15:23 scan had
 none, so this may be a blip on their side; checking the 20:37 scan.
 
 PYP check (hub, 2026-12-21 22:01 UTC): the 20:37 scan read 71,613 cars, 0 timeouts, 0 PYP stale-keeps. The 19:15 failure was a one-off.
+
+## 2026-12-22 ~13:40 UTC (yards) Pick Your Part store list fails; the nine yards are an intermittent check (branch `yards/pyp-1222`, not merged)
+
+### 1. Pick Your Part (60 yards, ~71,800 cars)
+
+**What fails:** the store-list step. The scans at 00:23 (last good read,
+listReadAt 12-22 01:40), then runs 50971606786, 50976590922 and 51019346167
+all logged "store list failed: 404 Client Error: Not Found for url:
+https://www.pyp.com/inventory". We ask for `/inventory/` and end on
+`/inventory`, so the site redirected us and then answered 404.
+
+Same run (51019346167):
+- `refresh_pyp_pricing_file` failed with the same 404. It reads the store
+  list first.
+- `sale_events.py` read `pyp.com/deals/`, which no longer carries its
+  `_locationList` blob. That page does not check status.
+
+So more than one page changed or refused at once.
+
+**Cause: not known yet.** It is either a moved page (site redesign) or a
+refusal served as a redirect plus 404. The hub container gets a Cloudflare
+"Just a moment..." page, so per the hub nothing was asked of pyp.com from
+this session. The inventory endpoint itself
+(`DesktopModules/pyp_vehicleInventory/getVehicleInventory.aspx`) has not
+been asked since the 00:23 scan.
+
+**Changes on the branch:**
+- (a) `fetch_pyp_stores` raises `PypStoreListError` naming the redirect
+  chain (from the response's own history), status, size, first bytes and
+  title. It is still one GET with no retry. A 200 page without store options
+  is now an error too, not a silent empty list.
+- (b) Every good read writes `docs/data/pyp_stores.json` (code, name, city,
+  state, lat, lng, savedAt, basis), only when it has 40 or more stores. The
+  scan's `git add docs/data/` commits it. This is a new file in the data
+  directory, noted for the data workstream.
+- When the store list fails, the reader uses that file. If the file does not
+  exist yet (true for the first failing scan after merge), it takes each
+  yard's code from the history DB (the prefix of car ids such as
+  `1134-55524`, the majority among cars seen in the last 30 days) and its
+  place from our own published `inventory_live.json`. Only yards still
+  published are used.
+- Then **one** ordinary inventory call goes to the first yard, page 0, with
+  the same URL and headers as always. If it is refused (error status after
+  the reader's usual rules, or a 200 page without `pypvi_` markup, which
+  covers a challenge page), the chain stops: 0 cars, no other yard asked,
+  and the log line carries the page note.
+- If the call answers, all yards are read exactly as on a normal scan. The
+  first yard's page 0 is fetched twice (the gate, then its read), one
+  request more than usual.
+- The normal path is unchanged: no gate when the store list works.
+- Nothing about headers, proxies, runners or challenges changed (rule 2).
+- Known limit: a first yard with truly zero cars would look refused. It is
+  not the case today (smallest PYP yard ~600 cars).
+- Pricing still needs the live store list. On failure it keeps the old
+  price file, as before, now with the named error.
+
+**If the gate is refused:** outreach to LKQ. Draft is in
+ops/yard-outreach-drafts.md (M). **There is no recipient:** no LKQ / Pick
+Your Part address is on file, and pyp.com was not read to find one. The
+owner or hub needs to supply one from LKQ's own site.
+
+**Deadline:** stale-keep (120 h) drops all 60 yards about 2026-12-27 01:40
+UTC.
+
+### 2. The nine yards: intermittent check, depends on the run
+
+Correcting the hub's 12-21 20:45 "The 12-18 outage cleared by itself":
+it did not clear for good.
+- The new title note in the 00:23 scan (12-22) shows "One moment, please..."
+  (HTTP 200, 7-12 KB) for these yards. Pull-N-Save, Bevell's, Budget Winter
+  Garden and Route 34 got SiteGround's 202.
+- The 04:57 and 09:13 scans read all of them.
+- So a bot check answers some scan runs and not others. Every yard still
+  gets a real read within a few hours, and stale-keep covers the gaps.
+- Readers left alone. No workaround (rule 2), and no outreach while reads
+  keep coming back.
+- If a yard misses more than about 24 h in a row, that yard gets a short
+  note asking its host to let the scanner through.
+
+### 3. Meeks Pic-N-Pull (Martinsville)
+
+- Connect timeouts to meeksrecycling.com:443 in the last two scans (run
+  51019346167 at 09:24 UTC).
+- Last good read was the 00:23 scan (905 cars), now carried by stale-keep.
+- Noted only.
+
+### Tests (on `yards/pyp-1222`, verbatim tails)
+
+```
+== python3 scraper/test_pyp_stores_fallback.py
+
+all passed
+== python3 scraper/test_pyp_reader.py
+
+all passed
+== python3 scraper/test_parts_gaps.py
+
+ALL PASS
+```
+
+All 60 `scraper/test_*.py` pass on the branch (60 run, 0 failed).
+`test_pyp_stores_fallback.py` is new (19 checks; its pages, codes and cars
+are made up).
+- The first run had 1 failure in the test itself: the last case left the
+  store page answering 200. The test was fixed; no code change.

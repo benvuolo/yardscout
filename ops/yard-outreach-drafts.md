@@ -800,3 +800,36 @@ No more emails after this one. A call to (972) 944-7489 is the owner's call.
 
 Not sent on 12-21: emails to the nine yards that fail only from the
 runners (ops/yards.md, 12-21). Wait for the next scan to log the page's title.
+
+### M. LKQ Pick Your Part: draft only, NO RECIPIENT (yards session, 2026-12-22)
+
+For use only if the store list stays broken AND the one-yard gate on
+`yards/pyp-1222` logs a refusal of the inventory call. No address for LKQ or
+Pick Your Part is on file. pyp.com was not opened to find one (the hub's
+container gets a Cloudflare challenge there). The owner or hub supplies an
+address LKQ publishes; until then this is text only, not a Gmail draft.
+
+> Subject: YardScout and the Pick Your Part inventory pages
+>
+> Hi,
+>
+> I run YardScout (yardscout.io), a free site and app that shows which cars
+> are sitting at self-service yards, including all 60 Pick Your Part
+> locations. Every car is credited to its yard and links back to pyp.com.
+>
+> Since early December 22 our scanner can't read your inventory. The
+> inventory page now sends it to a "not found" page, and the per-store
+> search answers it with [what the log shows: a block page / an error].
+> In a browser everything looks normal.
+>
+> If the pages moved, could you point me to where the store list and
+> inventory live now? If you'd rather our scanner not read the site, or want
+> it slower or at set hours, tell me and that's what we'll do. Our scanner
+> says who it is and reads each store a few times a day.
+>
+> Thanks,
+> Ben
+> YardScout
+
+Fill in the bracket from the gate's log line before sending. Sessions draft;
+send only to an address LKQ publishes (CLAUDE.md exception).
