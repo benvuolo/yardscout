@@ -6255,6 +6255,7 @@ document.getElementById('feed-chips').addEventListener('click', (e) => {
   const c = e.target.closest('.fchip[data-chip]');
   if (!c) return;
   const kind = c.dataset.chip;
+  if (kind === 'all' || kind === 'make') carSearchDropYears();   // the years of a search go with its car
   if (kind === 'all') {
     liveNewOnly = false; liveWeekOnly = false; liveSinceOnly = false;
     if (!feedClearMake('chip')) renderLive();
@@ -7173,7 +7174,9 @@ document.getElementById('live-filter-trim').addEventListener('change', (e) => {
  * Notable trims (2026-11-13): "outback xt" / "forester xt" also suggest a
  * "Subaru Forester · XT" row that sets the Trim filter too, and the link
  * takes an optional 4th field, #cars=Subaru|Forester||XT. Both are small on
- * purpose: the badge and the Filters Trim control work without the box. */
+ * purpose: the badge and the Filters Trim control work without the box.
+ * Years (2026-12-22): "2002 tacoma", "99-04 civic" set the Years filter too,
+ * and words that name nothing are left out, said in a line (carSearchAnswer). */
 
 /* Lowercase alphanumerics: "4 Runner" = "4Runner", "f150" = "F-150". */
 function carSearchSquash(s) {
@@ -7205,7 +7208,8 @@ function parseCarsHash(hash) {
  * ("chevy", "vw"). Tiers: 0 exact model (or make + model, or the make
  * itself), 1 model (or make) starts with it, 2 "make model" / "model make"
  * starts with it, 3 the model contains it; with none of those, every typed
- * word inside "make model" (4). Within a tier, the most cars first. */
+ * word inside "make model" (4), each at its own place: the "15" of "15 f150"
+ * is not the F-150's. Within a tier, the most cars first. */
 function carSearchMatch(entries, q, limit = 8) {
   const sq = carSearchSquash, qs = sq(q);
   if (!qs) return [];
@@ -7223,12 +7227,15 @@ function carSearchMatch(entries, q, limit = 8) {
     if (t >= 0) out.push({ ...e, tier: t });
   }
   if (!out.length) {
-    const words = String(q).split(/\s+/).map(sq).filter(Boolean);
+    const words = String(q).split(/\s+/).map(sq).filter(Boolean).sort((a, b) => b.length - a.length);
+    const all = (hay) => words.every(w => {
+      const i = hay.indexOf(w);
+      if (i >= 0) hay = hay.slice(0, i) + ' ' + hay.slice(i + w.length);
+      return i >= 0;
+    });
     if (words.length > 1) {
       for (const e of entries || []) {
-        if (!e.model) continue;
-        const hay = [sq(e.make), ...(e.alts || [])].map(h => h + sq(e.model));
-        if (words.every(w => hay.some(h => h.includes(w)))) out.push({ ...e, tier: 4 });
+        if (e.model && [sq(e.make), ...(e.alts || [])].some(h => all(h + sq(e.model)))) out.push({ ...e, tier: 4 });
       }
     }
   }
@@ -7260,6 +7267,90 @@ function carSearchTrimMatch(entries, q, limit = 4) {
   out.sort((a, b) => a.tier - b.tier || (b.n || 0) - (a.n || 0)
     || (a.make + a.model + a.trim).localeCompare(b.make + b.model + b.trim));
   return out.slice(0, limit);
+}
+
+/* Years as people type them (2026-12-22). The box took names only, so "2002
+ * tacoma" answered "No BMW 2002 within 100 mi" and "99 civic" nothing at all.
+ * The ways to read years in the text, each { rest, yrMin, yrMax, soft } with
+ * the rest of the text: four digits, two after an apostrophe ('99), a range
+ * (1999-2004, 99-04, 1999 to 2004), "2005+", "up to 2004". A bare "99" can
+ * belong to a name (Audi 90, S 10), so each one is a soft reading of its own.
+ * Pure. [] when nothing in the text can be a year. */
+function carSearchReadings(q) {
+  const top = new Date().getFullYear() + 1;
+  const year = (s) => {
+    const n = +s.replace("'", '');
+    return s.replace("'", '').length === 4 ? (n >= 1930 && n <= top ? n : 0) : n + (n > top % 100 ? 1900 : 2000);
+  };
+  const text = ` ${String(q || '').replace(/[\u2018\u2019]/g, "'").replace(/[\u2013\u2014]/g, '-')} `;
+  const rest = (m) => (text.slice(0, m.index) + ' ' + text.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
+  const Y = "('?\\d\\d(?:\\d\\d)?)";
+  const forms = [
+    [`${Y}\\s*(?:-|to|thru|through)\\s*${Y}`, (m) => [year(m[1]), year(m[2])]],
+    [`up\\s*to\\s*${Y}`, (m) => [null, year(m[1])]],
+    [`${Y}(?:-|\\s*\\+|\\s*(?:and|&|or)\\s*(?:up|newer|later))`, (m) => [year(m[1]), null]],
+  ];
+  for (const [re, read] of forms) {
+    const m = new RegExp(`\\s${re}(?=\\s)`, 'i').exec(text), y = m && read(m);
+    if (y && y[0] !== 0 && y[1] !== 0 && !(y[0] && y[1] && y[0] > y[1])) return [{ rest: rest(m), yrMin: y[0], yrMax: y[1], soft: false }];
+  }
+  const soft = [];
+  for (const m of text.matchAll(/\s'?\d\d(?:\d\d)?(?=\s)/g)) {
+    const w = m[0].trim(), y = year(w);
+    if (!y) continue;
+    const r = { rest: rest(m), yrMin: y, yrMax: y, soft: w.length === 2 };
+    if (!r.soft) return [r];
+    soft.push(r);
+  }
+  return soft;
+}
+
+/* What the box answers to q, from the cars in range (entries). Pure.
+ *   rows     what can be picked, best first. A row with yrMin/yrMax also sets
+ *            the Years filter; one with every: true is that car in every year
+ *   miss     the one car asked for, when it is in range but not those years
+ *   asked    the reading of the years that was used, or null
+ *   dropped  words that name nothing ("blue", "4x4"), left out of the rows
+ *   yearOnly just a year so far
+ * o.count(rows, y): the cars in range of each row from those years.
+ * o.far(text): the names in the whole scan (intentMatch), so a car that is
+ * only elsewhere ("civic del sol") is not cut back to one that is near. */
+function carSearchAnswer(entries, q, o) {
+  const named = (text) => [...carSearchTrimMatch(entries, text, 4), ...carSearchMatch(entries, text, 8)].slice(0, 8);
+  const left = (m) => (m.rows.length ? m.dropped.split(' ').filter(Boolean).length : Infinity);
+  const find = (text) => {
+    const rows = named(text);
+    if (rows.length) return { rows, dropped: '' };
+    const here = intentMatch(entries, text, 4);
+    return left(o.far(text)) < left(here) ? { rows: [], dropped: '' } : here;
+  };
+  const out = { rows: named(q), miss: null, asked: null, dropped: '', yearOnly: false };
+  const whole = out.rows.length;
+  if (!whole && /^\s*(?:(?:19|20)\d\d|['\u2018\u2019]\d\d|\d\d\s*[-\u2013\u2014])[\s\d'\u2018\u2019+\u2013\u2014-]*$/.test(q)) return { ...out, yearOnly: true };
+  for (const y of carSearchReadings(q)) {
+    if (!y.rest || (y.soft && (whole || left(o.far(q)) === 0))) continue;
+    const hit = find(y.rest);
+    if (!hit.rows.length) { out.asked = out.asked || y; continue; }
+    const n = o.count(hit.rows, y);
+    const dated = hit.rows.map((e, i) => ({ ...e, yrMin: y.yrMin, yrMax: y.yrMax, n: n[i], tier: e.tier + (whole ? 5 : 0) })).filter(e => e.n);
+    const every = hit.rows.map(e => ({ ...e, every: true, tier: e.tier + 5 }));
+    out.asked = y;
+    out.dropped = hit.dropped;
+    if (dated.length) out.rows = [...out.rows.slice(0, 3), ...dated.slice(0, 6), every[0]];
+    else if (!whole) {
+      const one = carSearchClearMatch(hit.rows);
+      out.rows = every.slice(0, 4);
+      if (one && !one.trim) out.miss = { make: one.make, model: one.model, yrMin: y.yrMin, yrMax: y.yrMax };
+    }
+    return out;
+  }
+  return whole || out.asked ? out : { ...out, ...find(q) };
+}
+
+/* "2002", "1999\u20132004", "2005+", "up to 2004"; '' with no years. */
+function yearsLabel(lo, hi) {
+  if (!lo && !hi) return '';
+  return !lo ? `up to ${hi}` : !hi ? `${lo}+` : +lo === +hi ? `${lo}` : `${lo}\u2013${hi}`;
 }
 
 /* The one suggestion Enter may pick: the only one, or the only exact one. */
@@ -7311,6 +7402,19 @@ function carSearchIndex() {
   return _csIndex;
 }
 
+/* How many cars in range each row names from these years (one pass). */
+function carSearchCount(rows, y) {
+  const n = rows.map(() => 0);
+  for (const v of _scopedVehicles) {
+    if (!v.year || v.year < (y.yrMin || 0) || v.year > (y.yrMax || 9999)) continue;
+    rows.forEach((e, i) => {
+      if (v.make === e.make && (!e.model || canonicalModel(v.make, v.model) === e.model)
+        && (!e.trim || notableTrimHitsOf(v).includes(e.trim))) n[i]++;
+    });
+  }
+  return n;
+}
+
 /* Set the Cars filters to a make (and model) the way Filters does: the Make
  * select, then selectedModels, then the same cascade the select's change
  * listener runs. The model goes in before the cascade so a year range that
@@ -7333,10 +7437,36 @@ function carSearchSetFilter(make, model) {
   return true;
 }
 
-function carSearchLabel(make, models, trim) {
+/* The Years selects set to a range, as they can hold it: the closest years in
+ * their list inside it (the same cars pass either way). null = no limit. */
+function setYearRange(lo, hi) {
+  for (const [id, want, pick] of [['live-filter-year-min', lo, Math.min], ['live-filter-year-max', hi, Math.max]]) {
+    const sel = document.getElementById(id);
+    const ys = want ? [...sel.options].map(o => +o.value).filter(y => y && (pick === Math.min ? y >= want : y <= want)) : [];
+    sel.value = ys.length ? String(pick(...ys)) : '';
+  }
+}
+/* The years the box itself set ("2002 tacoma"): its next pick, its clear or
+ * another make's chip takes them away again. Years chosen in Filters stay. */
+let _csYears = '';
+function carSearchYearsNow() { return yearVal('live-filter-year-min') + '-' + yearVal('live-filter-year-max'); }
+function carSearchDropYears() {
+  const mine = !!_csYears && _csYears === carSearchYearsNow();
+  _csYears = '';
+  if (mine) setYearRange(null, null);
+  return mine;
+}
+
+function carSearchLabel(make, models, trim, years) {
   if (!make) return '';
-  if (models.length === 1) return `${make} ${models[0]}${trim ? ` \u00b7 ${trim}` : ''}`;
-  return models.length ? `${make} (${models.length} models)` : make;
+  const y = years ? years + ' ' : '';
+  if (models.length === 1) return `${y}${make} ${models[0]}${trim ? ` \u00b7 ${trim}` : ''}`;
+  return y + (models.length ? `${make} (${models.length} models)` : make);
+}
+/* The label of what the filters hold now. */
+function carSearchNow() {
+  return carSearchLabel(document.getElementById('live-filter-make').value, [...selectedModels], liveTrimWord(),
+    yearsLabel(yearVal('live-filter-year-min'), yearVal('live-filter-year-max')));
 }
 
 /* Grow the box with its text (field-sizing where supported). */
@@ -7358,11 +7488,11 @@ function carSearchNote(html) {
 function carSearchSync() {
   const input = document.getElementById('car-search-input');
   const make = document.getElementById('live-filter-make').value;
-  const key = make + '\u0000' + [...selectedModels].join('\u0000') + '\u0001' + liveTrimWord();
+  const key = carSearchNow() + '\u0001' + [...selectedModels].join('\u0000');
   const typing = document.activeElement === input;
   if (key !== _csSyncKey && !typing) {
     _csSyncKey = key;
-    input.value = carSearchLabel(make, [...selectedModels], liveTrimWord());
+    input.value = carSearchNow();
     if (make) carSearchNote(_csLinkNote);
     _csLinkNote = '';
     carSearchFit();
@@ -7371,12 +7501,30 @@ function carSearchSync() {
   if (typing && document.getElementById('car-search-suggest').style.display !== 'none') carSearchRender();
 }
 
-let _csResults = [], _csActive = -1;
+/* models.json on its way: ask again once it is in, if the box still shows q. */
+function carSearchAgain(q) {
+  const p = loadWatchNames();
+  if (p && p.then) p.then(() => {
+    const input = document.getElementById('car-search-input');
+    if (watchNames && document.activeElement === input && input.value.trim() === q) carSearchRender();
+  });
+}
+function carSearchRowHtml(e, i, pro) {
+  const y = e.yrMin || e.yrMax ? escapeHtml(yearsLabel(e.yrMin, e.yrMax)) + ' ' : '';
+  const name = e.model ? `${y}${escapeHtml(e.make)} <strong>${escapeHtml(e.model)}</strong>` : `${y}<strong>${escapeHtml(e.make)}</strong> &middot; all models`;
+  return `
+      <div class="compare-suggest-item" role="option" id="cs-opt-${i}" aria-selected="false" data-i="${i}">
+        <span>${name}${e.trim ? ` &middot; <strong>${escapeHtml(e.trim)}</strong>` : ''}${e.every ? ' &middot; every year' : ''}</span>
+        ${pro ? `<span class="csi-count">${e.n.toLocaleString()} ${e.n === 1 ? 'car' : 'cars'}</span>` : ''}
+      </div>`;
+}
+// _csMiss: the rows on screen are not what was asked for (Enter picks none).
+let _csResults = [], _csActive = -1, _csMiss = false;
 function carSearchRender() {
   const input = document.getElementById('car-search-input');
   const box = document.getElementById('car-search-suggest');
   const q = input.value.trim();
-  _csResults = []; _csActive = -1;
+  _csResults = []; _csActive = -1; _csMiss = false;
   input.removeAttribute('aria-activedescendant');
   if (!q) { carSearchHide(); return; }
   const empty = (t) => `<div class="compare-suggest-empty">${t}</div>`;
@@ -7386,16 +7534,20 @@ function carSearchRender() {
   } else if (!liveLoaded || (_inv && !liveComplete && invViewPending())) {
     html = empty('Loading the cars near you&hellip;');
   } else {
-    const idx = carSearchIndex(), tr = carSearchTrimMatch(idx, q, 4);
-    _csResults = [...tr, ...carSearchMatch(idx, q, 8)].slice(0, 8);
+    const a = carSearchAnswer(carSearchIndex(), q, { count: carSearchCount, far: (t) => intentMatch(intentNationalIndex() || [], t, 1) });
+    _csResults = a.rows;
+    _csMiss = !!a.asked && a.rows.length > 0 && a.rows.every(e => e.every);
     const r = effectiveRadiusMi();
     const pro = isPro();   // counts are Pro intel, as in the Make/Model lists
-    html = _csResults.length ? _csResults.map((e, i) => `
-      <div class="compare-suggest-item" role="option" id="cs-opt-${i}" aria-selected="false" data-i="${i}">
-        <span>${e.trim ? `${escapeHtml(e.make)} <strong>${escapeHtml(e.model)}</strong> &middot; <strong>${escapeHtml(e.trim)}</strong>` : e.model ? `${escapeHtml(e.make)} <strong>${escapeHtml(e.model)}</strong>` : `<strong>${escapeHtml(e.make)}</strong> &middot; all models`}</span>
-        ${pro ? `<span class="csi-count">${e.n.toLocaleString()} ${e.n === 1 ? 'car' : 'cars'}</span>` : ''}
-      </div>`).join('')
-      : carSearchNoneHtml(q, r);   // THE ALERT AT THE MOMENT OF INTENT
+    if (a.yearOnly) html = empty('Now the make or model, e.g. &ldquo;2004 Xterra&rdquo;.');
+    else if (!a.rows.length) html = carSearchNoneHtml(q, r, a.asked);   // THE ALERT AT THE MOMENT OF INTENT
+    else {
+      html = (a.miss ? intentMissHtml(a.miss, r)
+        : _csMiss ? empty(`None of these from ${escapeHtml(yearsLabel(a.asked.yrMin, a.asked.yrMax))} ${r ? `within ${r}&nbsp;mi` : 'in the inventory'} right now.`) : '')
+        + (a.dropped ? empty(`&ldquo;${escapeHtml(a.dropped)}&rdquo; is left out: this box finds cars by year, make and model. For a part, use the Parts tab.`) : '')
+        + a.rows.map((e, i) => carSearchRowHtml(e, i, pro)).join('');
+      if (a.dropped && !intentNationalIndex()) carSearchAgain(q);
+    }
   }
   box.innerHTML = html;
   box.style.display = '';
@@ -7422,7 +7574,11 @@ function carSearchSetActive(i) {
 }
 
 function carSearchPick(e) {
-  if (!e || !carSearchSetFilter(e.make, e.model)) return;
+  if (!e) return;
+  const was = [yearVal('live-filter-year-min'), yearVal('live-filter-year-max')], had = _csYears;
+  if (e.yrMin || e.yrMax || e.every) setYearRange(e.yrMin, e.yrMax); else carSearchDropYears();
+  if (!carSearchSetFilter(e.make, e.model)) { setYearRange(...was); _csYears = had; return; }
+  _csYears = e.yrMin || e.yrMax ? carSearchYearsNow() : '';
   const trimRow = !!(e.trim && notableTrimsShown());
   if (trimRow) setLiveTrim(e.trim);
   narrowRouteTaken();
@@ -7441,10 +7597,13 @@ function carSearchClearAll() {
   carSearchNote('');
   carSearchHide();
   const sel = document.getElementById('live-filter-make');
+  const years = carSearchDropYears();
   if (sel.value || selectedModels.size) {
     // Filters -> Make -> "All makes", exactly (tagged: not a Filters choice).
     sel.value = '';
     sel.dispatchEvent(new CustomEvent('change', { detail: { route: 'search-clear' } }));
+  } else if (years) {
+    renderLive();
   } else {
     carSearchSync();
   }
@@ -7461,9 +7620,9 @@ function startCarsIntent(c) {
   focusedCarKey = null;
   carsIntent = c;
   const input = document.getElementById('car-search-input');
-  input.value = `${c.make} ${c.model}`.trim() + (c.trim && notableTrimsShown() ? ` \u00b7 ${c.trim}` : '');
+  input.value = carSearchLabel(c.make, c.model ? [c.model] : [], notableTrimsShown() ? c.trim : '', yearsLabel(c.yrMin, c.yrMax));
   // Keep the prefill until the filters actually change.
-  _csSyncKey = document.getElementById('live-filter-make').value + '\u0000' + [...selectedModels].join('\u0000') + '\u0001' + liveTrimWord();
+  _csSyncKey = carSearchNow() + '\u0001' + [...selectedModels].join('\u0000');
   document.getElementById('car-search-clear').hidden = false;
   carSearchNote(activeZipCoords ? '' : `Enter your zip above to see every ${escapeHtml(input.value)} near you.`);
   // Last: opening the tab can render, and so apply the link, right away.
@@ -7486,17 +7645,8 @@ function applyCarsIntent() {
     intentLinkNote(c);
     return;
   }
-  // Years as the Years selects can hold them: the closest years in the list
-  // inside the asked range (the same cars pass either way).
-  const setYear = (id, want, pickMin) => {
-    const sel = document.getElementById(id);
-    if (!want) { sel.value = ''; return; }
-    const ys = [...sel.options].map(o => +o.value).filter(Boolean)
-      .filter(y => (pickMin ? y >= want : y <= want));
-    sel.value = ys.length ? String(pickMin ? Math.min(...ys) : Math.max(...ys)) : '';
-  };
-  setYear('live-filter-year-min', c.yrMin, true);
-  setYear('live-filter-year-max', c.yrMax, false);
+  setYearRange(c.yrMin, c.yrMax);
+  _csYears = c.yrMin || c.yrMax ? carSearchYearsNow() : '';
   narrowRouteTaken();
   carSearchSetFilter(hit.make, hit.model);
   carSearchNote('');
@@ -7528,7 +7678,7 @@ function applyCarsIntent() {
   input.addEventListener('focus', () => {
     // A box showing the current filter: select it so typing replaces it.
     if (input.value && _csSyncKey !== null
-        && input.value === carSearchLabel(document.getElementById('live-filter-make').value, [...selectedModels], liveTrimWord())) input.select();
+        && input.value === carSearchNow()) input.select();
     if (input.value.trim()) carSearchRender();
   });
   input.addEventListener('blur', () => setTimeout(() => { carSearchHide(); carSearchSync(); }, 150));
@@ -7537,7 +7687,7 @@ function applyCarsIntent() {
     if (e.key === 'Enter') {
       e.preventDefault();
       if (!open) carSearchRender();
-      const pick = _csActive >= 0 ? _csResults[_csActive] : carSearchClearMatch(_csResults);
+      const pick = _csActive >= 0 ? _csResults[_csActive] : _csMiss ? null : carSearchClearMatch(_csResults);
       if (pick) carSearchPick(pick);
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (!open) carSearchRender();
@@ -7571,8 +7721,9 @@ function applyCarsIntent() {
  * or the whole loaded scan): never a name we made up.
  *   search-none  the Cars search box: nothing in range matches, the scan
  *                has the car elsewhere. Rows in the suggestion box, each
- *                with a Watch button. Text that ends in a word no car name
- *                carries ("f150 raptor") is matched without that word.
+ *                with a Watch button. Words no car name carries ("f150
+ *                raptor", "blue f150") are left out. Also a car that is in
+ *                range, but not from the years typed (intentMissHtml).
  *   link-none    a #cars= link (model pages, landed pages, AI-assistant
  *                links) to a car with none in range: the note keeps "showing
  *                every car near you" and gains the Watch button.
@@ -7629,14 +7780,31 @@ function intentNationalIndex() {
   _intentNatOf = src;
   return _intentNat;
 }
+/** Pure: is `text` this row's name, or the first whole words of it? ("silverado"
+ * of "Silverado 1500", with or without the make; never "front" of "Frontier".) */
+function intentNames(e, text) {
+  if (e.tier === 0) return true;
+  const sq = carSearchSquash, qs = sq(text);
+  let start = '';
+  const starts = String(e.model || '').split(/[^a-z0-9]+/i).filter(Boolean).map(w => (start += sq(w)));
+  return ['', sq(e.make), ...(e.alts || [])].some(h => starts.some(s => h + s === qs));
+}
 /** Pure: the cars a search names in `idx` (carSearchMatch entries): the whole
- * text first, then without its last words, one at a time, so "f150 raptor"
- * finds the F-150. -> { rows (at most `limit`), dropped (the words left out) }. */
+ * text first, then the longest part of it that names one, so "f150 raptor"
+ * and "blue f150" find the F-150 (of two parts as long, the closer name).
+ * -> { rows (at most `limit`), dropped (the words left out) }. */
 function intentMatch(idx, q, limit = 3) {
-  const words = String(q || '').trim().split(/\s+/).filter(Boolean);
+  const words = String(q || '').trim().split(/\s+/).filter(Boolean).slice(0, 8);
   for (let k = words.length; k >= 1; k--) {
-    const rows = carSearchMatch(idx, words.slice(0, k).join(' '), limit);
-    if (rows.length) return { rows, dropped: words.slice(k).join(' ') };
+    let best = null;
+    for (let i = 0; i + k <= words.length; i++) {
+      const part = words.slice(i, i + k).join(' ');
+      let rows = carSearchMatch(idx, part, limit);
+      // Cut back, a part must be a name by itself, not the start of a word.
+      if (k < words.length) rows = carSearchSquash(part).length < 2 ? [] : rows.filter(e => intentNames(e, part));
+      if (rows.length && !(best && best.rows[0].tier <= rows[0].tier)) best = { rows, dropped: [...words.slice(0, i), ...words.slice(i + k)].join(' ') };
+    }
+    if (best) return best;
   }
   return { rows: [], dropped: '' };
 }
@@ -7652,29 +7820,36 @@ function intentDeliveryHtml(r, oneModel) {
   return `Watch it free: new ones show in Alerts${hasRecapChannel() ? ' and your Monday email' : ''}.`;
 }
 function intentCarLabel(c) {
-  const yrs = c.yrMin || c.yrMax ? `${c.yrMin || ''}–${c.yrMax || ''} ` : '';
-  return yrs + `${c.make} ${c.model || ''}`.trim();
+  return `${yearsLabel(c.yrMin, c.yrMax)} ${c.make} ${c.model || ''}`.trim();
+}
+function intentCarHtml(c) {
+  const y = yearsLabel(c.yrMin, c.yrMax);
+  return `<span class="intent-car">${y ? escapeHtml(y) + ' ' : ''}${escapeHtml(c.make)}${c.model ? ` <strong>${escapeHtml(c.model)}</strong>` : ' &middot; all models'}</span>`;
 }
 function intentWatchedHtml() { return `<span class="intent-watching">${ICON.check} Watching</span>`; }
 function intentButtonHtml(c, i) {
-  return hasWatchFor(c.make, c.model || '') ? intentWatchedHtml()
+  return hasWatchFor(c.make, c.model || '', c.yrMin, c.yrMax) ? intentWatchedHtml()
     : `<button type="button" class="btn btn-primary btn-sm intent-watch" data-i="${i}" aria-label="Watch for a ${escapeHtml(intentCarLabel(c))}">Watch</button>`;
 }
-/** The search box's answer when nothing in range matches q. */
-function carSearchNoneHtml(q, r) {
+/** The search box's answer when the one car asked for is in range, but not
+ * from those years ("2002 tacoma"): said plainly, with the watch for them.
+ * The car in every year follows as an ordinary row. */
+function intentMissHtml(c, r) {
+  _intentRows = [c];
+  intentCount('search-none', 'shown');
+  return `<div class="intent-ask cs-intent" role="group" aria-label="Watch for a car not near you">
+      <p class="intent-line">No <strong>${escapeHtml(intentCarLabel(c))}</strong> ${r ? `within ${r}&nbsp;mi` : 'in the inventory'} right now. ${intentDeliveryHtml(r, !!c.model)}</p>
+      <div class="intent-row">${intentCarHtml(c)}${intentButtonHtml(c, 0)}</div>
+    </div>`;
+}
+/** The search box's answer when nothing in range matches q (asked: the years
+ * read in it with the rest of the text, or null). */
+function carSearchNoneHtml(q, r, asked) {
   _intentRows = [];
-  const plain = `<div class="compare-suggest-empty">No car called &ldquo;${escapeHtml(q)}&rdquo; ${r ? `within ${r}&nbsp;mi` : 'in the inventory'} right now. This box finds cars by make or model, e.g. &ldquo;Xterra&rdquo;. Looking for a part? Use the Parts tab.</div>`;
+  const plain = `<div class="compare-suggest-empty">No car called &ldquo;${escapeHtml(q)}&rdquo; ${r ? `within ${r}&nbsp;mi` : 'in the inventory'} right now. This box finds cars by year, make and model, e.g. &ldquo;2004 Xterra&rdquo;. Looking for a part? Use the Parts tab.</div>`;
   const idx = intentNationalIndex();
-  if (!idx) {
-    // models.json on its way: ask again once it is in, if the box still shows q.
-    const p = loadWatchNames();
-    if (p && p.then) p.then(() => {
-      const input = document.getElementById('car-search-input');
-      if (watchNames && document.activeElement === input && input.value.trim() === q) carSearchRender();
-    });
-    return plain;
-  }
-  const m = intentMatch(idx, q);
+  if (!idx) { carSearchAgain(q); return plain; }
+  const m = intentMatch(idx, asked ? asked.rest : q);
   // A car that IS in range is never offered as "none here" (text cut back to
   // "forester" from "forester xt" when Foresters are near but no XT).
   const local = carSearchIndex();
@@ -7682,13 +7857,13 @@ function carSearchNoneHtml(q, r) {
   // Text cut back to a name that IS in range ("civic zzqx" -> Civic): the
   // car they meant is near, so no near-namesake (Civic Del Sol) is offered.
   if (!away.length || (m.dropped && away.length < m.rows.length)) return plain;
-  _intentRows = away.map(e => ({ make: e.make, model: e.model || '' }));
+  _intentRows = away.map(e => ({ make: e.make, model: e.model || '', yrMin: asked ? asked.yrMin : null, yrMax: asked ? asked.yrMax : null }));
   const one = _intentRows.length === 1 ? _intentRows[0] : null;
   const head = one
     ? `No <strong>${escapeHtml(intentCarLabel(one))}</strong> ${r ? `within ${r}&nbsp;mi` : 'near you'} right now.`
     : `None of these ${r ? `within ${r}&nbsp;mi` : 'near you'} right now.`;
   const dropped = m.dropped ? ` <span class="intent-dropped">(&ldquo;${escapeHtml(m.dropped)}&rdquo; is not a model name: the watch covers every one.)</span>` : '';
-  const rows = _intentRows.map((c, i) => `<div class="intent-row"><span class="intent-car">${escapeHtml(c.make)}${c.model ? ` <strong>${escapeHtml(c.model)}</strong>` : ' &middot; all models'}</span>${intentButtonHtml(c, i)}</div>`).join('');
+  const rows = _intentRows.map((c, i) => `<div class="intent-row">${intentCarHtml(c)}${intentButtonHtml(c, i)}</div>`).join('');
   intentCount('search-none', 'shown');
   return `<div class="intent-ask cs-intent" role="group" aria-label="Watch for a car not near you">
       <p class="intent-line">${head} ${intentDeliveryHtml(r, _intentRows.some(c => c.model))}${dropped}</p>
@@ -13485,8 +13660,9 @@ function renderAlerts() {
 }
 
 /* True when an existing watch already covers this make+model (an "any model"
- * watch on the make counts). Drives the bell state on car cards. */
-function hasWatchFor(make, model) {
+ * watch on the make counts). Drives the bell state on car cards. Given
+ * years, the watch must cover those too. */
+function hasWatchFor(make, model, yrMin, yrMax) {
   if (!make) return false;
   // canonicalMake on both sides: a pre-merge watch saved as "MINI Cooper"
   // still lights the bell on a (now-canonical) MINI card.
@@ -13495,7 +13671,8 @@ function hasWatchFor(make, model) {
   return loadWatchlist().some(e =>
     canonicalMake(e.make).toLowerCase() === canonicalMake(make).toLowerCase() &&
     (!e.model || String(canonicalModel(e.make, e.model) || '').toLowerCase()
-      === String(canonicalModel(make, model) || '').toLowerCase()));
+      === String(canonicalModel(make, model) || '').toLowerCase()) &&
+    (!(yrMin || yrMax) || ((!e.yrMin || (yrMin && e.yrMin <= yrMin)) && (!e.yrMax || (yrMax && e.yrMax >= yrMax)))));
 }
 
 /* ===== QUICK WATCHES (2026-10-29): watch straight from a search =====

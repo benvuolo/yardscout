@@ -162,22 +162,24 @@ try {
     ok(!g.ask && /No car called .zzqxvw. within 50 mi right now/.test(g.text), 'the old message, no offer', g);
     ok(!(await sent(page)).some((e) => e.startsWith('intent-ask/')), 'nothing counted', await sent(page));
     // A car that is in range is never offered as "none here": "civic zzqx"
-    // cut back to "civic" finds Civics near 95112.
+    // cut back to "civic" finds Civics near 95112. Since 2026-12-22 the Civic
+    // is offered to pick, and the box says which word it left out.
     const near = await page.evaluate(() => carSearchIndex().some((e) => e.make === 'Honda' && e.model === 'Civic'));
     await typeSearch(page, 'civic zzqx');
     const cz = await page.evaluate(() => ({ ask: !!document.querySelector('#car-search-suggest .cs-intent'), text: document.getElementById('car-search-suggest').innerText.replace(/\s+/g, ' ') }));
-    ok(near && !cz.ask && /No car called/.test(cz.text), 'a car in range, cut back to from the text: no "none here" offer', cz);
+    ok(near && !cz.ask && /^.zzqx. is left out/.test(cz.text) && /Honda Civic/.test(cz.text), 'a car in range, cut back to from the text: that car to pick, no "none here" offer', cz);
 
     console.log('3. intentMatch (pure)');
     const m = await page.evaluate(() => {
       const idx = [{ make: 'Ford', model: 'F-150', n: 9, alts: [] }, { make: 'Honda', model: 'Civic Hybrid', n: 3, alts: [] }, { make: 'Honda', model: '', n: 12, alts: [] }];
       const r = (q) => { const x = intentMatch(idx, q); return x.rows.map((e) => `${e.make}|${e.model}`).join(',') + '/' + x.dropped; };
-      return [r('f150 raptor'), r('civic hybrid'), r('honda'), r('zzqxvw'), r('')];
+      return [r('f150 raptor'), r('civic hybrid'), r('honda'), r('zzqxvw'), r(''), r('blue f150'), r('front bumper')];
     });
     ok(m[0] === 'Ford|F-150/raptor', '"f150 raptor": the F-150, "raptor" left out', m[0]);
     ok(m[1] === 'Honda|Civic Hybrid/', '"civic hybrid": the Civic Hybrid, nothing left out', m[1]);
     ok(m[2].startsWith('Honda|,'), '"honda": the whole make first', m[2]);
-    ok(m[3] === '/' && m[4] === '/', 'no car: no rows', m.slice(3));
+    ok(m[3] === '/' && m[4] === '/' && m[6] === '/', 'no car: no rows', m.slice(3));
+    ok(m[5] === 'Ford|F-150/blue', '"blue f150": the F-150 too, "blue" left out', m[5]);
     await ctx.close();
   }
 
