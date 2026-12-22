@@ -10,7 +10,9 @@ state (most cars first), then generation when --gens is given, newest first.
 Reads docs/data/inventory_live.json (run `git pull` first so it is the
 newest scan) and prints nothing from it but the list. Every line is a row of
 that file: nothing is invented, and a car with no VIN-decoded drive shows
-neither 4x4 nor 2WD. The model must match exactly (ignoring case, spaces and
+neither 4x4 nor 2WD. The engine ("2.7L 4-cyl") is the car screen's, from
+vehicle_extras.json beside it, shown only for a car with a full VIN (a reader
+of the 1st gen Tacoma post asked for it, 2026-12-22). The model must match exactly (ignoring case, spaces and
 hyphens), so "Cherokee" does not pull in "Grand Cherokee"; --contains loosens
 that. --gens is "<last model year>:<label>" pairs, in order.
 
@@ -64,6 +66,16 @@ def main():
     F = {n: i for i, n in enumerate(d['fields'])}
     YF = {n: i for i, n in enumerate(d['yardFields'])}
     yards, vpic = d['yards'], d.get('vpic', {})
+    try:
+        x = json.load(open(args.data.with_name('vehicle_extras.json'), encoding='utf8'))
+        extras, eng_at = x['extras'], x['extraFields'].index('engine')
+    except (OSError, KeyError, ValueError):
+        extras, eng_at = {}, 0
+
+    def engine(v):
+        row = extras.get(str(v[F['id']])) or []
+        m = re.match(r'(\d\.\d)L (\d+)-cyl', str(row[eng_at])) if len(row) > eng_at else None
+        return f'{m.group(1)}L {m.group(2)}-cyl' if m and len(str(v[F['vin']] or '')) == 17 else ''
     scraped = datetime.datetime.fromisoformat(str(d['scrapedAt']).replace('Z', '+00:00'))
     today = scraped.date()
     since = today - datetime.timedelta(days=args.days)
@@ -106,7 +118,7 @@ def main():
         drive = (vp[3] if len(vp) > 3 else '') or ''
         dr = '4x4' if ('4WD' in drive or '4x4' in drive.lower()) else '2WD' if '4x2' in drive.lower() else ''
         rows.append(dict(year=year, yard=' '.join(str(y[YF['location']]).replace(' - ', ' ').split()), state=y[YF['state']] or '',
-                         row=v[F['row']], day=day, drive=dr))
+                         row=v[F['row']], day=day, drive=dr, engine=engine(v)))
 
     name = f'{args.make} {args.model}'
     short = args.model   # "4Runner", "Xterra": the title says "4Runners", "Xterras"
@@ -117,6 +129,7 @@ def main():
         by_state[r['state']].append(r)
     n4 = sum(1 for r in rows if r['drive'] == '4x4')
     has_drive = any(r['drive'] for r in rows)
+    has_engine = any(r['engine'] for r in rows)
     period = 'this week' if args.days <= 7 else f'in the last {args.days} days'
     L = [f'**Title:** {what}s set out at u-pull yards {period} ({since.month}/{since.day} to {today.month}/{today.day}), by state', '']
     if not rows:
@@ -133,7 +146,9 @@ def main():
         L.append(lead + (f', {n4} confirmed 4x4.' if has_drive else '.') + rare)
         L.append('')
         how = 'Sorted by state, then generation, newest first.' if gens else 'Sorted by state, newest first.'
-        tail = ' 4x4 or 2WD comes from the VIN. If neither is shown, I could not tell.' if has_drive else ''
+        tail = (' The engine and 4x4 or 2WD come from the VIN. If one is missing, I could not tell.' if has_drive and has_engine
+                else ' 4x4 or 2WD comes from the VIN. If neither is shown, I could not tell.' if has_drive
+                else ' The engine comes from the VIN. If it is missing, I could not tell.' if has_engine else '')
         L.append(f'{how} The row is whatever the yard posted, so check the board when you get there.{tail}')
         for st in sorted(by_state, key=lambda s: (-len(by_state[s]), STATES.get(s, s))):
             L += ['', f'**{STATES.get(st, st or "State not listed")}**']
@@ -146,7 +161,8 @@ def main():
                     last = g
                 dr = ' **4x4**' if r['drive'] == '4x4' else (' 2WD' if r['drive'] else '')
                 row = f', row {r["row"]}' if r['row'] not in (None, '') else ''
-                L.append(f'* {r["year"]}{dr}, {r["yard"]}{row}, set out {r["day"].month}/{r["day"].day}')
+                eng = f', {r["engine"]}' if r['engine'] else ''
+                L.append(f'* {r["year"]}{dr}{eng}, {r["yard"]}{row}, set out {r["day"].month}/{r["day"].day}')
         when = 'this week' if args.days <= 7 else 'in that time'
         L += ['', f'If your state is not here, either nothing landed {when} or I do not track your yard yet. '
                   'Tell me which yard you use and I will look at adding it.']
