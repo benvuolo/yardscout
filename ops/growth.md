@@ -2064,3 +2064,111 @@ the unit suite gave 41 pass, 0 fail, and funnel_events_e2e reported ALL PASS.
 Deploy Workers and Pages both succeeded, and the live sw.js serves jh-v243.
 The website counts from 12-17. The first full day, 12-18, shows in the
 12-19 email. The apps count from the release after 1.13.7 (owner's "ship").
+
+## 2026-12-22 The Pro sheet, one free car a week, trials to paid — branch `growth/pro-sheet-1222`, NOT merged
+
+Cut from main `3bad6df`, three separate commits. `docs/sw.js` is NOT bumped:
+the sheet changes **from sw `jh-v245`**. Hub: write the new number and the
+merge day here; that day splits old from new in every rate below.
+Before/after screenshots (private page): https://claude.ai/artifact/M6dqnDMXr22GCQCmYUGvjX
+
+**Checked first** (usage-stats run 51061362437, 14 days to 12-22)
+- The headline never changed with the trigger: always "Get pinged when the
+  car you want lands". Only the watch gates and a tapped car had a line of
+  their own; the radius, saved cap and trim filter got "124 cars were set
+  out…", which has nothing to do with them.
+- Opens: iPhone 58, Android 42, website about 36 (136 minus the apps; its row
+  fell under the report's 40-row cut). Checkout taps: iPhone 3, Android 4,
+  website about 1 (same way). So about 3 in 4 opens are in the apps, which
+  get this sheet only with the next store release (owner's "ship").
+- The "8 checkout tries since 12-07: 4 trials, 4 cancels" are apps only.
+- Old website sheet at 390 px: 258 words, 1091 px of content in a 619 px window.
+
+**1. The sheet.** `proSheetPitch` (`docs/app.js`) holds every headline, line
+and benefit, per gate and platform. Header pill, website: 165 words, 758 px.
+- *Trial first* = the line over the headline ("YardScout Pro, free for 7
+  days") and the button, set only by the store's answer or the Worker's config
+  (`setSheetTrial`). The apps clear it on each open until the store answers.
+- *Price* in bold under the button and on the "Everything in Pro" row; renewal
+  and how to cancel stay unfolded.
+- *The website promises an email, not a push* (the fault listed under "Left").
+  The full list adds that the apps push, unlocked with the same email.
+- *Website fine print was wrong*: it said the App Store bills a website
+  purchase. It now says Stripe, and Manage billing to cancel; the store's
+  terms are labelled "Bought in the app:".
+- With website checkout live the store is a text link, so there is one button.
+- The yard's own price is always "if/where it posts one".
+- Counter names unchanged (`paywall/<gate>`, `checkout/<gate>`, outcomes). The
+  old plan card's tap event (`plan-selected/pro`) is gone with the card.
+
+**2. One free car a week.** The per-view sample already was this feature, so it
+was reworked, not doubled. It moved to another car with every filter (so
+filtering opened many cars), nothing at the top of the screen said it was the
+free one, and someone who tapped a price on another car could not use it.
+- *Which car*: the one the person picks, with "See this car's prices free"
+  under the Pro box. The car they care about is the best taste.
+- *Reset*: 7 days after the pick. Once ever is too little for someone who
+  comes back weekly; daily would cover most trips. Every other car says which
+  car is the free one and when the next pick is. Kept in the browser only
+  (`jh_free_car`).
+- The best car in view keeps the "Free Pro look" badge until the pick; then the
+  picked car says "Your free car". Members see none of it.
+- Limit: clearing browser data gives a new pick. Accepted; before, a filter did.
+- New counter `free-car` (+1 when picked, never which car), named in
+  `docs/privacy.html`.
+- **Reading the numbers:** some people will take the free car instead of
+  tapping a locked price, so `part-value` opens may fall. Judge by checkout
+  taps in total as well as per open.
+
+**3. Trials to paid**, scorecard item 5 (top of the daily email), counts only:
+- *Website*: our entitlement records (`webTrialOf`): started, paying, still in
+  the trial, ended. New field `trialPaidAt`, set on the first paid month, taken
+  back if that charge fails; older records use their history note.
+- *App Store*: Apple's daily SUBSCRIPTION_EVENT report, last 60 days, never
+  before 12-01 (`tools/store_subscribers.py`, the key it already uses). **Not yet
+  run against Apple**: event and column names come from Apple's documentation.
+  Missing columns show as an error; a differently named event would read as 0,
+  so compare the first result with the app's own count (2 iPhone trials: 12-07, 12-12).
+- *Google Play* cannot tell us: its report has no trial column. The line gives
+  trials started (the app's counter) and says the rest is not in the report.
+- Small edits outside growth's usual files: `ops_monitor.js`,
+  `backend/site-proxy/src/entitlements.js`, `tools/store_subscribers.py`.
+
+**Tests**
+- Unit: 65 files (backend, site-proxy, `tools/`). 64 exit 0. `test_store_ratings.py`
+  fails ("apple runs: no store text printed") and fails the same on main.
+  `landed_count_unit` and `assistant_pages_unit` first failed for lack of
+  `esbuild`; both pass after `npm install` in `backend/`.
+- Browser, all pass: pro_sheet_fold 188, trial_sheet 65, free_instant 31,
+  funnel_events, alerts_arrival, lkq_yard_search, notable_trims, recap_ask,
+  intent_alert, strip_guess, pf_plan. free_email_alert_ui failed once ("check
+  your inbox") with two other suites running, then passed twice alone.
+- cars_feed 147/1: "a divider where the new ones end" fails the same on main.
+- API: `e2e-ops.sh` ALL PASS, `site-proxy/test/e2e.sh` 43/0.
+- Extended: `trial_sheet_unit` (every gate's words), `free_instant_e2e`,
+  `cars_feed_e2e` (the free car), `scorecard_unit`, `trial_entitlements_unit`,
+  `test_store_subscribers.py`.
+- `ui_no_truncation`, every screen at 320, 375, 390, 430, 768 and 1280, light
+  and dark, 100% and 200% text: 508 checks per width, 0 failures.
+- Not run: the Python browser tests (`interchange_e2e.py`, `browser_e2e.py`: no
+  Python Playwright here), the other API suites, `tools/regress.sh`.
+  `interchange_e2e.py` checks for leaked prices: run it before merging.
+- The privacy check refused two shell commands (one writing a new test file, one
+  writing these notes). Nothing in them ran; the checks went into the existing
+  tests and these notes were written with the Edit tool.
+
+**Hub to do:** review; run `interchange_e2e.py`; bump `docs/sw.js`; deploy Pages,
+the API Worker and the site Worker; after the next `store-subscribers` run
+(12:41 UTC) check `trials.apple` in its output. Optional: add `free-car` to the
+admin FUNNEL list in `attribution.js`.
+
+**Recommendations (owner decides; nothing built)**
+- *Price*: leave $8.99. 8 taps in 14 days cannot show a price problem.
+- *Yearly plan*: decide once about 20 trials have ended, from the lines above.
+- *Project pass*: the better second offer for someone fixing one car, but only
+  after the new sheet has two weeks of numbers.
+- *Website first month at $1.99*: no; the free trial already does that job.
+- *Google Play*: real-time developer notifications (a Play Console setting and
+  a small Worker endpoint), if the Android trials-to-paid number is wanted.
+- *Store release*: most opens are in the apps, so the sheet cannot be judged
+  properly until the owner says "ship".
