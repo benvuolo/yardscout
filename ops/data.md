@@ -1756,3 +1756,45 @@ session (session_016ZzJfMQ5xhJ5yPdSMHCx56) as one change on its own branch.
     Merrillville, Colorado Auto & Parts, Meeks, and 8 more.
   - None would drop sooner than before.
   - The VinPlus yards unread since 11-22 still give up (526 h).
+
+## 2026-12-22 ~20:54 UTC (hub) VINs of yards without set-out dates were never decoded (`60bacf2a2`)
+
+- Found while checking engines: 8,521 cars had no engine, trim or drivetrain,
+  nearly all at eight yards that publish no set-out date. Paul's Auto Yard
+  Westville 1,522, Merrillville 1,356, Lake Station 1,304, DeMotte 698; Ewe
+  Pullet Garretson 1,084; U-Pull-It Auto Parts Kennewick 838, Pasco 821,
+  Yakima 776.
+- Cause: the decode queue only took a VIN whose car had a date.
+- Fix: `_vins_newest` takes every VIN, undated ones last. The cap stays
+  10,000 VINs per scan; the first scan after the fix has about 10,150 to do.
+- Also: at 20:21 UTC NHTSA answered 503 to all 33 batches for 72 seconds, and
+  1,633 new cars were published without a decode. Failed batches are now tried
+  again after 60 s and after 120 s more; four failures in a row end a pass.
+- Tests: `test_vin_schema_upgrade.py`. A sample of 180 of those VINs: engine on
+  all 180, a usable trim on 115, a drivetrain on 106.
+- Not yet checked: the first real scan with it (about 22:48 UTC).
+
+## 2026-12-22 ~21:27 UTC (hub) engines NHTSA has wrong for a whole model year (`26c465964`)
+
+- NHTSA's decoder gives some model years one wrong engine: every 2007 Sentra
+  "3.5L 6-cyl", 2000 Odyssey "3.5L 4-cyl", 2002 Camry four-cylinder "2.2L",
+  2014 Sonata 2.4 "1.6L". It matters more now that tiles show the engine and
+  an engine filter is being built.
+- `VPIC_ENGINE_FIXES` (82 rows, beside `VPIC_TRANS_FIXES`): make, model, years,
+  VIN characters 4-8, wrong text, right text. `_correct_vpic` applies it to
+  cached decodes on every scan. It needs the VIN: no VIN, no change.
+- A row goes in only when the EPA table in the repo lists the right engine for
+  that car and year and not the wrong one, and the same VIN pattern decodes to
+  the right engine in the years around it. Heavy trucks and Sprinters are not
+  in the EPA table; those rows rest on the VIN code.
+- Effect on the 528,779 cached decodes with a size: 3,571 corrected. 2,689
+  times a car joins its engine family in the part search, 142 times it leaves
+  a wrong one. The parts listed on the cars and the gearbox claims do not
+  change.
+- No automatic rule on purpose: most decodes the EPA table contradicts are
+  right (Cummins Rams, police cars, 2007 Sebring 3.5, LR3 4.0).
+- Left open, unclear: Mini Countryman and Paceman 2016 1.5, Impreza 1995 1.6,
+  Forte 2014 2.4. A 2001 "S-10 Pickup" with a V8 is a Silverado whose model
+  NHTSA has wrong.
+- Tests: `test_vpic_fixes.py` checks every row against the EPA table and the
+  VIN patterns. All 60 scraper tests pass.
