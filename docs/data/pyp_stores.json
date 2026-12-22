@@ -1,0 +1,555 @@
+{
+"savedAt":"2026-12-22T19:19:47Z",
+"basis":"pyp.com/api/locations, saved by the last good read",
+"stores":[
+{
+"code":"1223",
+"name":"Pick Your Part - Huntsville",
+"city":"Huntsville",
+"state":"AL",
+"lat":34.779215,
+"lng":-86.649657,
+"slug":"6942-stringfield-rd-nw"
+},
+{
+"code":"1265",
+"name":"Pick Your Part - Anaheim",
+"city":"Anaheim",
+"state":"CA",
+"lat":33.816039,
+"lng":-117.994843,
+"slug":"1235-s-beach-boulevard"
+},
+{
+"code":"1260",
+"name":"Pick Your Part - Bakersfield",
+"city":"Bakersfield",
+"state":"CA",
+"lat":35.306681,
+"lng":-119.003369,
+"slug":"5311-s-union-avenue"
+},
+{
+"code":"1264",
+"name":"Pick Your Part - Chula Vista",
+"city":"Chula Vista",
+"state":"CA",
+"lat":32.596224,
+"lng":-117.008688,
+"slug":"880-energy-way"
+},
+{
+"code":"1285",
+"name":"Pick Your Part - Fontana",
+"city":"Fontana",
+"state":"CA",
+"lat":34.065621,
+"lng":-117.472775,
+"slug":"15228-boyle-avenue"
+},
+{
+"code":"1292",
+"name":"Pick Your Part - Hesperia",
+"city":"Hesperia",
+"state":"CA",
+"lat":34.458128,
+"lng":-117.285862,
+"slug":"11399-santa-fe-ave-east"
+},
+{
+"code":"1281",
+"name":"Pick Your Part - Monrovia",
+"city":"Monrovia",
+"state":"CA",
+"lat":34.106597,
+"lng":-118.007538,
+"slug":"3333-peck-road"
+},
+{
+"code":"1286",
+"name":"Pick Your Part - Oceanside",
+"city":"Oceanside",
+"state":"CA",
+"lat":33.212801,
+"lng":-117.358205,
+"slug":"1286-pick-your-part-oceanside"
+},
+{
+"code":"1280",
+"name":"Pick Your Part - Ontario",
+"city":"Ontario",
+"state":"CA",
+"lat":34.03628,
+"lng":-117.557713,
+"slug":"2025-s-milliken-ave"
+},
+{
+"code":"1284",
+"name":"Pick Your Part - Rialto",
+"city":"Rialto",
+"state":"CA",
+"lat":34.055267,
+"lng":-117.367535,
+"slug":"221-e-santa-ana-avenue"
+},
+{
+"code":"1290",
+"name":"Pick Your Part - Riverside",
+"city":"Riverside",
+"state":"CA",
+"lat":34.023209,
+"lng":-117.464104,
+"slug":"3760-pyrite-street"
+},
+{
+"code":"1291",
+"name":"Pick Your Part - San Bernardino",
+"city":"San Bernardino",
+"state":"CA",
+"lat":34.112857,
+"lng":-117.275649,
+"slug":"434-e-sixth-street"
+},
+{
+"code":"1282",
+"name":"Pick Your Part - Santa Fe Springs",
+"city":"Santa Fe Springs",
+"state":"CA",
+"lat":33.916785,
+"lng":-118.039428,
+"slug":"13780-imperial-highway"
+},
+{
+"code":"1263",
+"name":"Pick Your Part - Sun Valley",
+"city":"Sun Valley",
+"state":"CA",
+"lat":34.237208,
+"lng":-118.37539,
+"slug":"11201-pendleton-street"
+},
+{
+"code":"1287",
+"name":"Pick Your Part - Victorville",
+"city":"Victorville",
+"state":"CA",
+"lat":34.562027,
+"lng":-117.329534,
+"slug":"17229-gas-line-road"
+},
+{
+"code":"1262",
+"name":"Pick Your Part - Help Yourself",
+"city":"Help Yourself",
+"state":"CA",
+"lat":33.789104,
+"lng":-118.24503,
+"slug":"1232-blinn-avenue"
+},
+{
+"code":"1230",
+"name":"Pick Your Part - Aurora",
+"city":"Aurora",
+"state":"CO",
+"lat":39.76271,
+"lng":-104.85261,
+"slug":"11602-e-33rd-avenue"
+},
+{
+"code":"1231",
+"name":"Pick Your Part - Denver 52nd Ave",
+"city":"Denver 52nd Ave",
+"state":"CO",
+"lat":39.79253,
+"lng":-105.003694,
+"slug":"1355-w-52nd-ave"
+},
+{
+"code":"1185",
+"name":"Pick Your Part - Bradenton",
+"city":"Bradenton",
+"state":"FL",
+"lat":27.428738,
+"lng":-82.541179,
+"slug":"1880-63rd-avenue-east"
+},
+{
+"code":"1190",
+"name":"Pick Your Part - Clearwater",
+"city":"Clearwater",
+"state":"FL",
+"lat":27.885755,
+"lng":-82.687475,
+"slug":"12501-40th-street-north"
+},
+{
+"code":"1225",
+"name":"Pick Your Part - Daytona",
+"city":"Daytona",
+"state":"FL",
+"lat":29.159962,
+"lng":-81.095702,
+"slug":"3157-w-intl-speedway-blvd"
+},
+{
+"code":"1224",
+"name":"Pick Your Part - Gainesville",
+"city":"Gainesville",
+"state":"FL",
+"lat":29.736247,
+"lng":-82.382669,
+"slug":"8910-northwest-13th-street"
+},
+{
+"code":"1189",
+"name":"Pick Your Part - Largo",
+"city":"Largo",
+"state":"FL",
+"lat":27.880385,
+"lng":-82.761935,
+"slug":"11900-starkey-road"
+},
+{
+"code":"1134",
+"name":"Pick Your Part - Orlando",
+"city":"Orlando",
+"state":"FL",
+"lat":28.569172,
+"lng":-81.260538,
+"slug":"9205-e-colonial-drive"
+},
+{
+"code":"1180",
+"name":"Pick Your Part - Tampa",
+"city":"Tampa",
+"state":"FL",
+"lat":27.922419,
+"lng":-82.399125,
+"slug":"5109-causeway-boulevard"
+},
+{
+"code":"1196",
+"name":"Pick Your Part - West Palm Beach",
+"city":"West Palm Beach",
+"state":"FL",
+"lat":26.683467,
+"lng":-80.1753,
+"slug":"451-benoist-farms-road"
+},
+{
+"code":"1229",
+"name":"Pick Your Part - Fayetteville",
+"city":"Fayetteville",
+"state":"GA",
+"lat":33.489468,
+"lng":-84.437476,
+"slug":"155-roberts-road"
+},
+{
+"code":"1163",
+"name":"Pick Your Part - Savannah",
+"city":"Savannah",
+"state":"GA",
+"lat":32.084302,
+"lng":-81.162615,
+"slug":"1321-us-hwy-80-west"
+},
+{
+"code":"1582",
+"name":"Pick Your Part - Blue Island",
+"city":"Blue Island",
+"state":"IL",
+"lat":41.63206,
+"lng":-87.673087,
+"slug":"2247-141st-street"
+},
+{
+"code":"1581",
+"name":"Pick Your Part - Chicago North",
+"city":"Chicago North",
+"state":"IL",
+"lat":41.908552,
+"lng":-87.740478,
+"slug":"4555-w-north-avenue"
+},
+{
+"code":"1585",
+"name":"Pick Your Part - Chicago South",
+"city":"Chicago South",
+"state":"IL",
+"lat":41.835594,
+"lng":-87.712717,
+"slug":"3130-s-st-louis-ave"
+},
+{
+"code":"1250",
+"name":"Pick Your Part - Rockford",
+"city":"Rockford",
+"state":"IL",
+"lat":42.237235,
+"lng":-89.090424,
+"slug":"601-harrison-avenue"
+},
+{
+"code":"1586",
+"name":"Pick Your Part - East St. Louis",
+"city":"East St. Louis",
+"state":"IL",
+"lat":38.62657,
+"lng":-90.083291,
+"slug":"6111-bunkum-rd"
+},
+{
+"code":"1254",
+"name":"Pick Your Part - Fort Wayne",
+"city":"Fort Wayne",
+"state":"IN",
+"lat":41.053685,
+"lng":-85.07651,
+"slug":"4820-moeller-road"
+},
+{
+"code":"1255",
+"name":"Pick Your Part - South Bend",
+"city":"South Bend",
+"state":"IN",
+"lat":41.657246,
+"lng":-86.253039,
+"slug":"1602-s-lafayette-boulevard"
+},
+{
+"code":"1246",
+"name":"Pick Your Part - Wichita",
+"city":"Wichita",
+"state":"KS",
+"lat":37.723622,
+"lng":-97.329997,
+"slug":"700-e-21st-street-n"
+},
+{
+"code":"1205",
+"name":"Pick Your Part - Erdman",
+"city":"Erdman",
+"state":"MD",
+"lat":39.300718,
+"lng":-76.543699,
+"slug":"6201-erdman-avenue"
+},
+{
+"code":"1207",
+"name":"Pick Your Part - Hawkins Point",
+"city":"Hawkins Point",
+"state":"MD",
+"lat":39.203343,
+"lng":-76.562887,
+"slug":"2801-hawkins-point-road"
+},
+{
+"code":"1209",
+"name":"Pick Your Part - Edgewood",
+"city":"Edgewood",
+"state":"MD",
+"lat":39.434572,
+"lng":-76.321779,
+"slug":"1706-pulaski-highway"
+},
+{
+"code":"1208",
+"name":"Pick Your Part - Mount Airy",
+"city":"Mount Airy",
+"state":"MD",
+"lat":39.360875,
+"lng":-77.138888,
+"slug":"3923-twin-arch-road"
+},
+{
+"code":"1348",
+"name":"Pick Your Part - Grand Rapids",
+"city":"Grand Rapids",
+"state":"MI",
+"lat":42.759964,
+"lng":-85.663324,
+"slug":"4676-division-ave-s"
+},
+{
+"code":"1228",
+"name":"Pick Your Part - Charlotte",
+"city":"Charlotte",
+"state":"NC",
+"lat":35.272797,
+"lng":-80.868437,
+"slug":"3900-chesapeake-drive"
+},
+{
+"code":"1142",
+"name":"Pick Your Part - Durham",
+"city":"Durham",
+"state":"NC",
+"lat":35.959843,
+"lng":-78.840698,
+"slug":"1301-s-miami-blvd"
+},
+{
+"code":"1227",
+"name":"Pick Your Part - East NC",
+"city":"East NC",
+"state":"NC",
+"lat":35.571729,
+"lng":-77.447205,
+"slug":"4558-us-13"
+},
+{
+"code":"1226",
+"name":"Pick Your Part - Greensboro",
+"city":"Greensboro",
+"state":"NC",
+"lat":36.084999,
+"lng":-79.726871,
+"slug":"100-ward-road"
+},
+{
+"code":"1168",
+"name":"Pick Your Part - Raleigh",
+"city":"Raleigh",
+"state":"NC",
+"lat":35.674022,
+"lng":-78.517733,
+"slug":"2928-us-70"
+},
+{
+"code":"1253",
+"name":"Pick Your Part - Cincinnati",
+"city":"Cincinnati",
+"state":"OH",
+"lat":39.285558,
+"lng":-84.437882,
+"slug":"2040-east-kemper-road"
+},
+{
+"code":"1257",
+"name":"Pick Your Part - Dayton",
+"city":"Dayton",
+"state":"OH",
+"lat":39.773332,
+"lng":-84.258787,
+"slug":"4283-n-james-h-mcgee-blvd"
+},
+{
+"code":"1245",
+"name":"Pick Your Part - Oklahoma City",
+"city":"Oklahoma City",
+"state":"OK",
+"lat":35.45608,
+"lng":-97.616166,
+"slug":"900-s-macarthur-blvd"
+},
+{
+"code":"1746",
+"name":"Pick Your Part - Tulsa",
+"city":"Tulsa",
+"state":"OK",
+"lat":36.199021,
+"lng":-95.976938,
+"slug":"3112-n-peoria-avenue"
+},
+{
+"code":"1220",
+"name":"Pick Your Part - Charleston",
+"city":"Charleston",
+"state":"SC",
+"lat":32.875742,
+"lng":-80.001812,
+"slug":"4646-rivers-avenue"
+},
+{
+"code":"1212",
+"name":"Pick Your Part - Greenville",
+"city":"Greenville",
+"state":"SC",
+"lat":34.786575,
+"lng":-82.411152,
+"slug":"1300-white-horse-road"
+},
+{
+"code":"1213",
+"name":"Pick Your Part - Greer",
+"city":"Greer",
+"state":"SC",
+"lat":34.954732,
+"lng":-82.172511,
+"slug":"13054-e-wade-hampton-blvd"
+},
+{
+"code":"1217",
+"name":"Pick Your Part - Chattanooga",
+"city":"Chattanooga",
+"state":"TN",
+"lat":34.996308,
+"lng":-85.309594,
+"slug":"400 Workman Road"
+},
+{
+"code":"1215",
+"name":"Pick Your Part - Memphis",
+"city":"Memphis",
+"state":"TN",
+"lat":35.056803,
+"lng":-90.096254,
+"slug":"966-w-mitchell-road"
+},
+{
+"code":"1218",
+"name":"Pick Your Part - Nashville",
+"city":"Nashville",
+"state":"TN",
+"lat":36.203593,
+"lng":-86.77294,
+"slug":"2030-lucas-lane"
+},
+{
+"code":"1234",
+"name":"Pick Your Part - Austin",
+"city":"Austin",
+"state":"TX",
+"lat":30.179425,
+"lng":-97.784011,
+"slug":"7900-s-congress-avenue"
+},
+{
+"code":"1235",
+"name":"Pick Your Part - Houston Northville",
+"city":"Houston Northville",
+"state":"TX",
+"lat":29.909598,
+"lng":-95.421365,
+"slug":"1100-northville-street"
+},
+{
+"code":"1239",
+"name":"Pick Your Part - Houston SW",
+"city":"Houston SW",
+"state":"TX",
+"lat":29.648128,
+"lng":-95.44404,
+"slug":"12575-hiram-clarke"
+},
+{
+"code":"1236",
+"name":"Pick Your Part - Houston Wallisville",
+"city":"Houston Wallisville",
+"state":"TX",
+"lat":29.791989,
+"lng":-95.261062,
+"slug":"9314-wallisville-road"
+},
+{
+"code":"1256",
+"name":"Pick Your Part - Milwaukee",
+"city":"Milwaukee",
+"state":"WI",
+"lat":42.933439,
+"lng":-87.926701,
+"slug":"6102-s-13th-street"
+}
+]
+}
