@@ -5868,3 +5868,17 @@ date kept; it also takes about 95 double-counted cars off the total.
   `tools/landed_post.py Toyota Tacoma --years 1995-2004 --label "1st gen"
   --days 14` (23 cars, 10 states and provinces; 7 days had only 11). The tool
   now says "in the last 14 days" for longer periods and how rare the car is.
+
+## 2026-12-22 20:50 UTC (hub) Pick Your Part is back; what follows from it
+
+- All 60 yards are on the app with today's cars (scan of 20:25 UTC). Details, the
+  car-page links, the photo names and the sale watch: ops/yards.md, same time.
+- The ten-photo swipe (d88b626dc) is live; the extra photos come with the first
+  scan started after 19:53 UTC. Check set for 12-23 00:40 UTC.
+- Reddit (u/blue_arrow69, "a 2.7 builder engine in Colorado"): no 2.7 Tacoma,
+  4Runner or T100 is listed in Colorado; the nearest are two in Utah. Reply
+  drafted. It is a real gap: the engine is known for 82% of cars and cannot be
+  searched. Building an Engine choice for the Cars filters (branch, screenshots
+  first).
+- To offer the owner: opening hours for the 60 Pick Your Part yards ("usual
+  hours"; holidays may differ).

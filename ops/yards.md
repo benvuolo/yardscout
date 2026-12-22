@@ -1787,3 +1787,28 @@ a refusal aimed at us, and the LKQ draft (section M) is on hold.
   (`/yard-inventory/<slug>/<year-make-model>/<VIN>`).
 - Scan 51143846210 started by hand at 19:03 UTC with all of this; it publishes
   the yards. Not confirmed yet.
+
+## 2026-12-22 20:50 UTC (hub) Pick Your Part: back on the app, car pages linked, more photo names
+
+- **Published:** scan 51143846210 (20:25 UTC): 60 yards, 71,429 cars, none on an
+  old copy, newest set-out day 12-22 at 55 yards. 68,729 cars (96.2%) have a
+  photo; prices for 3 more yards (three yards are read per scan).
+- **Photos (4ce783875):** the cars without one had photos under other file names.
+  `_pyp_photo_code` knows four kinds (`p`, `pr`, `pi`, `pf`); one photo of each
+  kind was loaded and looked at. A car gets it when its yard's whole list is read
+  again (about once a day), so they fill in over a day from the next scan.
+- **Links (c98439d62, sw jh-v250, live):** "View on yard's site" now opens the
+  car's own page, `<yard page>/<year-make-model>/<VIN>`, for all 71,429 cars.
+  Seen on their site (pyp-probe runs 51162484522 `links`, 51163956760 `names`):
+  the VIN decides, any name that starts with a year works; a car they no longer
+  have gives "We couldn't find that page". When a yard opens or its address
+  changes: `python3 scraper/gen_yard_site_links.py` (reads
+  docs/data/pyp_stores.json, writes the table in the app and
+  docs/data/yard_site_links.json).
+- **Sale days:** not on the front page, not on a yard's page, /deals/ is gone.
+  `sale_events.py` now looks for sale words on two pages a scan (front page and
+  one yard, another each hour). A find is an open issue "sale-notes" in the daily
+  ops email; the dates go into `sale_events_manual.json` by hand. Next look by
+  hand: 12-29 (New Year).
+- **Not used yet:** the yard list each scan reads also carries opening hours for
+  all seven days, phone and street address of every yard.
