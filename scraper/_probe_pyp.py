@@ -15,6 +15,8 @@ so the next scan starts from them.
     python3 scraper/_probe_pyp.py sales         (the yard list with addresses, and
                                                  where the site announces sale days:
                                                  4 requests, for sale_events.py)
+    python3 scraper/_probe_pyp.py links         (do the app's links into the site
+                                                 land where they should: 6 pages)
 """
 from __future__ import annotations
 
@@ -111,10 +113,51 @@ def sales() -> int:
     return 0
 
 
+def links() -> int:
+    """The newest car of Sun Valley on its own page, by their address and by
+    ours; our current link with a search, and the same search on the new page;
+    the yard's own page (hours, sale days?)."""
+    def get(path):
+        try:
+            r = js.requests.get(js.PYP_BASE + path, headers=js.PYP_HEADERS, timeout=30)
+        except js.requests.RequestException as e:
+            print(f"{path}: {type(e).__name__}")
+            return None
+        text = r.text or ""
+        hops = [f"{h.status_code} {h.headers.get('Location', '')}" for h in r.history]
+        title = re.search(r"(?s)<title>(.*?)</title>", text)
+        print(f"\n{path}: " + " -> ".join(hops + [f"{r.status_code}, {len(text)}b"])
+              + f"; title: {re.sub(chr(10), ' ', title.group(1)).strip()[:110] if title else '-'}")
+        time.sleep(2)
+        return text if r.status_code == 200 else None
+
+    yard = "/yard-inventory/11201-pendleton-street"
+    page = get(yard) or ""
+    cars, _ = js._pyp_page_cars(page, "1263")
+    if not cars:
+        return 1
+    print("  first car: " + str(cars[0][:3]))
+    vin, (year, make, model) = cars[0][2], js._split_ymm(cars[0][1])
+    theirs = re.search(r'href="(?:https://www\.pyp\.com)?(' + re.escape(yard) + r'/[^"/]+/' + re.escape(vin) + ')"', page)
+    for path in (theirs.group(1) if theirs else f"{yard}/{year}-{make}-{model}/{vin}".lower().replace(vin.lower(), vin),
+                 f"{yard}/car/{vin}"):
+        text = get(path) or ""
+        print(f"  shows the VIN {text.count(vin)} times, row {cars[0][3]}-{cars[0][4]}: {cars[0][4] in text}")
+    q = f"{make}+{model}".replace(" ", "+")
+    for path in (f"/inventory/sun-valley-1263/?search={q}", f"{yard}?search={q}"):
+        got, more = js._pyp_page_cars(get(path) or "", "1263")
+        print(f"  {len(got)} cars, more: {more}: " + "; ".join(c[1] for c in got))
+    text = get("/locations/ca/sun-valley/11201-pendleton-street") or ""
+    words, near = sale_words(text)
+    body = re.sub(r"(?s)<(script|style|svg|noscript)\b.*?</\1>", " ", text)
+    print("  " + html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body)))[:2500])
+    return 0
+
+
 def main() -> int:
     which = (sys.argv[1] if len(sys.argv) > 1 else "").strip().lower()
-    if which == "sales":
-        return sales()
+    if which in ("sales", "links"):
+        return {"sales": sales, "links": links}[which]()
     only = None if which == "all" else set(re.findall(r"\d{4}", which))
     if only is not None and not only:
         print("name store codes, or all")
