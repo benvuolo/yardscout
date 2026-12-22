@@ -814,9 +814,14 @@ try {
     const dv = await S.page.evaluate(() => {
       const kids = [...document.getElementById('live-grid').children];
       const i = kids.findIndex(k => k.classList.contains('feed-divider'));
-      const before = kids.slice(0, i).filter(k => k.classList.contains('car-tile')).map(k => liveInventory.find(v => vehicleKey(v) === k.dataset.vkey));
-      const after = kids[i + 1] && liveInventory.find(v => vehicleKey(v) === kids[i + 1].dataset.vkey);
-      return { i, nBefore: before.length, allNew: before.every(v => setOutSince(v, FEED_SINCE_DAY)), afterOld: after ? !setOutSince(after, FEED_SINCE_DAY) : null };
+      // A yard can list one car twice under the same VIN, with two dates: the
+      // tile may be either listing, so look at all cars with the tile's key.
+      const byKey = new Map();
+      for (const v of liveInventory) { const k = vehicleKey(v); byKey.set(k, [...(byKey.get(k) || []), v]); }
+      const cars = (k) => byKey.get(k.dataset.vkey) || [];
+      const before = kids.slice(0, i).filter(k => k.classList.contains('car-tile')).map(cars);
+      const after = kids[i + 1] ? cars(kids[i + 1]) : [];
+      return { i, nBefore: before.length, allNew: before.every(c => c.some(v => setOutSince(v, FEED_SINCE_DAY))), afterOld: after.length ? after.some(v => !setOutSince(v, FEED_SINCE_DAY)) : null };
     });
     ok(dv.i > 0 && dv.nBefore === ln.n && dv.allNew && dv.afterOld === true, 'a divider where the new ones end', dv);
     await S.page.evaluate(() => window.scrollTo(0, 0));
