@@ -156,6 +156,8 @@ function yardPriceList() { return __priceList; }
 function onlinePriceHtml() { return ''; }
 function formatPrice(n) { return '$' + n; }
 function pfDateLabel() { return ''; }
+// Listed longer than usual or not: long_listed_unit and the browser tests.
+function carLotClock() { return { longListed: false }; }
 function saleBadgeHtml() { return ''; }
 var pfSort = 'near';
 function yardDateMs() { return 0; }

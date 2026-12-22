@@ -284,8 +284,19 @@ try {
         // a fixed evening: 9 pm on Dec 14, a car dated Dec 15
         fixed: setOutAhead('2026-12-15', new Date(2026, 11, 14, 21)) && !setOutAhead('2026-12-14', new Date(2026, 11, 14, 21))
           && setOutWords('2026-12-15', new Date(2026, 11, 14, 21)) === 'Coming Dec 15',
+        // a day about a year back or more carries its year (2026-12-22)
+        years: ['2018-11-06', '2025-12-14', '2026-02-10'].map((d) => setOutWords(d, new Date(2026, 11, 22, 12))),
+        newYear: setOutWords('2025-12-28', new Date(2026, 0, 3, 12)),
+        partsDay: pfDateLabel('2018-11-06'),
+        // the Parts tab's car says it when it is listed far past the usual stay
+        partsOld: pfDonorCardHtml({ v: { ...base, dateAdded: '2018-11-06' }, d: 5 }, 'pf-likely', '', ''),
+        partsNew: pfDonorCardHtml({ v: { ...base, dateAdded: ymd(t) }, d: 5 }, 'pf-likely', '', ''),
       };
     });
+    ok(JSON.stringify(w.years) === '["Set out Nov 6, 2018","Set out Dec 14, 2025","Set out Feb 10"]' && w.newYear === 'Set out Dec 28' && w.partsDay === 'Nov 6, 2018',
+      'a set-out day about a year back or more carries its year; a recent one does not, in January either', { years: w.years, newYear: w.newYear, partsDay: w.partsDay });
+    ok(/set out Nov 6, 2018 <span class="badge badge-long" title="Listed [\d,]+ days, longer than usual here\. [^"]*call before going for this one\.">Listed [\d,]+ days<\/span>/.test(w.partsOld) && !/badge-long/.test(w.partsNew),
+      'Parts tab: a car listed far past the usual stay says so; a new one does not', { old: w.partsOld.slice(0, 900) });
     ok(w.aheadTomorrow && !w.aheadToday && !w.aheadUnknown && w.fixed, 'setOutAhead: a car dated after the viewer\'s today, never today\'s or an unknown day', w);
     ok(w.wordsTomorrow === w.wantTomorrow && w.wordsToday === w.wantToday, 'setOutWords: "Coming <day>" after today, "Set out <day>" otherwise', w);
     ok(w.tomorrowComing && w.tomorrowNoNew && w.todaySetOut && w.todayNew, 'a tile dated tomorrow says "Coming <day>" with no New badge; today\'s says "Set out <day>" with it', w);

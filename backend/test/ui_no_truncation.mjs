@@ -1277,9 +1277,10 @@ const SCREENS = [
   // Listed far past the typical stay (owner report, Pull-N-Save Springville):
   // the bar gives way to a neutral notice on the card and the car screen.
   // One car's set-out date is moved back far enough to qualify, then restored.
-  ...[['long-listed-card', false], ['long-listed-detail', true]].map(([name, detail]) => [name, async (page) => {
+  // long-listed-years: listed for eight years, so the day carries its year.
+  ...[['long-listed-card', false], ['long-listed-years', false, 2968], ['long-listed-detail', true]].map(([name, detail, days]) => [name, async (page) => {
     await tab(page, 'live');
-    await page.evaluate((detail) => {
+    await page.evaluate(([detail, days]) => {
       // On "Longest on the lot" (2026-12-10): under the default "Newest
       // arrivals" the backdated car sank below the 40 cards drawn once the
       // test zip had more than 40 newer cars, and the card was never found.
@@ -1298,7 +1299,7 @@ const SCREENS = [
       // Deterministic (2026-11-10): back far enough to qualify whatever this
       // yard's typical stay is today (> 2x typical, or >= 120 days with none);
       // a fixed 200 days stopped qualifying once a yard's typical reached 101.
-      const ls = lifespanFor(v), back = ls && ls.avg ? 3 * ls.avg + 30 : LONG_LISTED_DAYS + 30;
+      const ls = lifespanFor(v), back = days || (ls && ls.avg ? 3 * ls.avg + 30 : LONG_LISTED_DAYS + 30);
       const iso = new Date(Date.now() - back * 86400000).toISOString().slice(0, 10);
       if (!v.dateAdded || iso < v.dateAdded) v.dateAdded = iso;
       renderLive();
@@ -1307,6 +1308,7 @@ const SCREENS = [
       // whole notice as its tooltip; the car screen carries the whole notice.
       const chip = c2 && c2.querySelector('.badge-long');
       if (!chip) throw new Error('no notice on the card');
+      if (days && !/^Set out [A-Z][a-z]{2} \d+, 20\d\d$/.test(c2.querySelector('.tile-date').textContent)) throw new Error('no year on the card: ' + c2.querySelector('.tile-date').textContent);
       if (c2.querySelector('.stay-meter') || c2.querySelector('.badge-new') || c2.querySelector('.badge-soon')) throw new Error('overfull bar, New or Leaving soon still on the card');
       if (!/^Listed [\d,]+ days$/.test(chip.textContent) || !/Listed [\d,]+ days, longer than usual here\. Yards\u2019 lists can fall behind; call before going for this one\./.test(chip.title)) throw new Error('notice wording: ' + chip.textContent + ' | ' + chip.title);
       if (detail) {
@@ -1315,7 +1317,7 @@ const SCREENS = [
         if (!b.querySelector('.long-listed') || b.querySelector('.stay-meter')) throw new Error('car screen: notice/bar wrong');
         b.querySelector('.long-listed').scrollIntoView({ block: 'center' });
       } else c2.scrollIntoView({ block: 'start' });
-    }, detail);
+    }, [detail, days || 0]);
     await settle(page, 500);
   }, async (page) => { await page.evaluate(() => { if (window.__llOrig) { window.__llOrig[0].dateAdded = window.__llOrig[1]; window.__llOrig = null; } if (window.__llSort) { document.getElementById('live-sort').value = window.__llSort; window.__llSort = null; } if (carDetailKey) hideCarDetail(); renderLive(); }); await resetUi(page); }]),
   ['photo-viewer', async (page) => {
@@ -1363,6 +1365,27 @@ const SCREENS = [
     await page.evaluate(() => { const r = document.querySelector('#pf-results .pf-row-card'); if (r) r.scrollIntoView({ block: 'start' }); window.scrollBy(0, -90); });
     await settle(page, 400);
   }, async (page) => { await page.evaluate(() => { localStorage.removeItem('jh_pro'); applyProGates(); }); }],
+  // A car in the results that its yard has listed for eight years says so,
+  // with the year (2026-12-22): one car's day is moved back, then restored.
+  ['pf-long-listed', async (page) => {
+    await tab(page, 'parts');
+    await page.evaluate(() => { pfCat = null; document.getElementById('pf-results').innerHTML = ''; pfRenderTry(); });
+    await page.waitForSelector('#pf-results .pf-try-chip');
+    await page.evaluate(() => [...document.querySelectorAll('#pf-results .pf-try-chip')].find(b => b.textContent.trim().startsWith('Alternator')).click());
+    await page.waitForSelector('#pf-results .pf-row-card', { timeout: 15000 });
+    await page.evaluate(() => {
+      const key = document.querySelector('#pf-results .pf-row-card').dataset.vkey;
+      const v = liveInventory.find(x => vehicleKey(x) === key);
+      window.__pfOld = [v, v.dateAdded];
+      v.dateAdded = new Date(Date.now() - 2968 * 86400000).toISOString().slice(0, 10);
+      pfRunSearch();
+      const c = document.querySelector(`#pf-results .pf-row-card[data-vkey="${CSS.escape(key)}"]`);
+      const meta = c ? c.querySelector('.pf-meta').textContent : 'no such card';
+      if (!/set out [A-Z][a-z]{2} \d+, 20\d\d Listed 2,96\d days/.test(meta)) throw new Error('Parts card: ' + meta);
+      c.scrollIntoView({ block: 'start' }); window.scrollBy(0, -90);
+    });
+    await settle(page, 400);
+  }, async (page) => { await page.evaluate(() => { if (window.__pfOld) { window.__pfOld[0].dateAdded = window.__pfOld[1]; window.__pfOld = null; } }); }],
   ['pf-none', async (page) => {
     await tab(page, 'parts');
     await page.selectOption('#pf-year', '1985');

@@ -5745,6 +5745,12 @@ function isLongListed(daysOn, avg) {
 function longListedHtml(daysOn, cls) {
   return `<p class="long-listed${cls ? ' ' + cls : ''}" role="note">Listed ${daysOn.toLocaleString()} days, longer than usual here. Yards\u2019 lists can fall behind; call before going for this one.</p>`;
 }
+/* The same in a few words, for the car tiles and the Parts tab's cars: the
+ * whole notice is its tooltip and on the car screen. */
+function longListedChipHtml(daysOn) {
+  const n = daysOn.toLocaleString();
+  return `<span class="badge badge-long" title="Listed ${n} days, longer than usual here. Yards\u2019 lists can fall behind; call before going for this one.">Listed ${n} days</span>`;
+}
 function carLotClock(v) {
   // Crush-risk signal from yard departure history: factual day count vs the
   // yard's historical average — an estimate, never a prediction.
@@ -6340,12 +6346,18 @@ function setOutAhead(dateStr, now) {
   const n = now || new Date();
   return d.getTime() > new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
 }
+/* A set-out day in words: "Dec 14", and "Nov 6, 2018" when it is about a year
+ * away or more (without the year it read as last month's). Pure. */
+function setOutDay(d, now) {
+  const far = Math.abs((now || new Date()) - d) > 330 * 86400000;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(far ? { year: 'numeric' } : {}) });
+}
 /* "Set out Dec 14", or "Coming Dec 15" for a car dated after today; '' when
  * the day is unknown. */
 function setOutWords(dateStr, now) {
   const d = parseYardDate(dateStr);
   if (!d) return '';
-  return (setOutAhead(dateStr, now) ? 'Coming ' : 'Set out ') + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return (setOutAhead(dateStr, now) ? 'Coming ' : 'Set out ') + setOutDay(d, now);
 }
 /* One tile. sampleKey: the best car of this view, badged while the free car of
  * the week is not chosen yet; once chosen, that car's tile carries the badge. */
@@ -6364,7 +6376,7 @@ function carTileHtml(v, sampleKey) {
     : leavingSoon
     ? '<span class="badge badge-soon" title="This car has been on the lot longer than ~80% of the historical average — yards rotate stock, so it may not be there much longer. An estimate, not a schedule.">Leaving soon</span>'
     : longListed
-    ? `<span class="badge badge-long" title="Listed ${daysOn.toLocaleString()} days, longer than usual here. Yards’ lists can fall behind; call before going for this one.">Listed ${daysOn.toLocaleString()} days</span>`
+    ? longListedChipHtml(daysOn)
     : '';
   const manualBadge = isConfirmedManual(v) ? `<span class="badge badge-manual" title="${escapeHtml(manualSourceInfo(v).tip)}">Manual</span>` : '';
   const sampleBadge = isPro() ? '' : lastSampleKey
@@ -10716,7 +10728,7 @@ function pfPartRow(v, cat) {
 }
 function pfDateLabel(dateAdded) {
   const d = new Date(String(dateAdded || '').slice(0, 10) + 'T12:00:00');
-  return isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return isNaN(d) ? '' : setOutDay(d);
 }
 
 let pfCat = null;        // chosen category object
@@ -11737,6 +11749,7 @@ function pfDonorCardHtml(r, cls, chip, valueHtml) {
   const ex = extrasFor(v);
   const photo = ex && ex[0] ? photoInfo(ex[0]) : null;
   const dateLbl = pfDateLabel(v.dateAdded);
+  const lot = carLotClock(v);   // listed far past the usual stay: say so here too, this is the car someone drives out for
   const trimBadge = notableTrimBadgeHtml(v);
   return `<div class="pf-row-card ${cls}" data-vkey="${escapeHtml(key)}">
       ${cardPhotoHtml(v, key)}
@@ -11745,7 +11758,7 @@ function pfDonorCardHtml(r, cls, chip, valueHtml) {
         <div class="cc-id">
           <div class="pf-car-line"><span class="pf-car-name">${pfDonorName(v)}</span></div>
           ${chip ? `<div class="pf-chip-line">${chip}</div>` : ''}
-          <div class="pf-meta">${escapeHtml(v.location)}${r.d != null ? ` &middot; <span class="dist">${Math.round(r.d)}\u00a0mi</span>` : ''}${dateLbl ? ` &middot; set out ${dateLbl}` : ' &middot; set-out date unknown'}${saleBadgeHtml(v.location)}</div>
+          <div class="pf-meta">${escapeHtml(v.location)}${r.d != null ? ` &middot; <span class="dist">${Math.round(r.d)}\u00a0mi</span>` : ''}${dateLbl ? ` &middot; set out ${dateLbl}` : ' &middot; set-out date unknown'}${lot.longListed ? ' ' + longListedChipHtml(lot.daysOn) : ''}${saleBadgeHtml(v.location)}</div>
         </div>
         ${trimBadge ? `<div class="car-badges">${trimBadge}</div>` : ''}
       </div>
