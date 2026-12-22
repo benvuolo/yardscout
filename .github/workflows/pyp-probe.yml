@@ -1,41 +1,48 @@
-# Manual-only: look at Pick Your Part's site the way the scan does, or run its
-# reader by itself and print a per-yard table (scraper/_probe_pyp.py). Written
-# for the 2026-12-22 redesign of pyp.com, so the reader can be checked without a
-# full scan. Never commits anything.
+# Manual-only: run the live Pick Your Part reader by itself and compare what it
+# reads with what we publish (scraper/_probe_pyp.py). Written for the
+# 2026-12-22 redesign of pyp.com. Restores the scan-state cache and saves it
+# back, so the lists read here are the next scan's starting point. The cache
+# path list must stay the same as in scan.yml, or the history is not found.
+# Never commits anything.
 name: Pick Your Part probe
 
 on:
   workflow_dispatch:
     inputs:
-      mode:
-        description: "look = robots.txt, the page and its script (3 requests); yard = the yard list and one yard's page (6 at most); cards = the list and two pages of one yard (5); map = their sitemap and one price page (4); full = the live reader, all yards"
-        type: choice
-        options: [look, yard, cards, map, full]
-        default: look
-      owner_ok:
-        description: "all but full: the owner said a session may look although robots.txt turns AI agents away (2026-12-22, this site only)"
-        type: boolean
-        default: false
+      yards:
+        description: "store codes, e.g. 1263,1265 (Sun Valley, Anaheim), or all"
+        default: "1263"
+      pages:
+        description: "at most this many pages of whole reads (all yards at once: about 7200)"
+        default: "1800"
 
 permissions:
   contents: read
 
 concurrency:
-  group: junkyard-scan   # never overlap a real scan
+  group: junkyard-scan   # never overlap a real scan (shared history DB cache)
   cancel-in-progress: false
 
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - name: Restore scan state
+        uses: actions/cache@v4
+        with:
+          path: |
+            scraper/inventory_history.db
+            scraper/watch_alerted.json
+          key: scan-state-${{ github.run_id }}
+          restore-keys: scan-state-
       - run: pip install requests beautifulsoup4 rich curl_cffi cryptography
-      - name: Probe pyp.com
+      - name: Read and compare
         env:
-          MODE: ${{ github.event.inputs.mode || 'look' }}
-          OWNER_OK: ${{ github.event.inputs.owner_ok == 'true' && 'owner-ok' || '' }}
-        run: python scraper/_probe_pyp.py "$MODE" $OWNER_OK
+          YARDS: ${{ github.event.inputs.yards }}
+          PYP_PAGES_PER_SCAN: ${{ github.event.inputs.pages }}
+        run: python scraper/_probe_pyp.py "$YARDS"

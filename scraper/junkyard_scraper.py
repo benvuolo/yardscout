@@ -303,33 +303,32 @@ TAP_MAKES = [
 ]
 
 # LKQ Pick Your Part — rebranded to pyp.com in 2026 (~60 self-service yards:
-# CA/TX/FL heavy, plus MD/NC/SC/GA/TN/OH/IN/IL/WI/MI/KS/OK/CO/AL). Inventory is
-# server-rendered HTML, 20 rows per page per store; store list (with lat/lng and
-# state) is embedded in the inventory page. Per-location price lists are JSON.
+# CA/TX/FL heavy, plus MD/NC/SC/GA/TN/OH/IN/IL/WI/MI/KS/OK/CO/AL). The site was
+# redesigned on 2026-12-22 (the old inventory call and yard <select> answer
+# 404); how it is read now is described at the reader below.
+# robots.txt, read 2026-12-22: every crawler is allowed ("Allow: /",
+# search=yes), which covers this scan. It turns AI agents away by name
+# (ClaudeBot, Claude-Web, anthropic-ai, GPTBot, ...), so a Claude session does
+# not open their pages on its own account: the owner decided it for the
+# rewrite of 2026-12-22 (ops/yards.md, that day).
 PYP_BASE = "https://www.pyp.com"
-# 2026-12-22: the site moved this page from /inventory/ (404 since about 04:20
-# UTC that day) to /yard-inventory/ (found by the owner in a browser).
-# The new page loads its yards and cars by script, so the reader below finds
-# none until it is rewritten. pyp.com's robots.txt (read 2026-12-22) allows
-# every crawler ("Allow: /", search=yes), which covers this scan, but turns AI
-# agents away by name (ClaudeBot, Claude-Web, anthropic-ai, GPTBot, ...): a
-# Claude session does not open their pages or scripts to work it out
-# (ops/yards.md 2026-12-22).
-PYP_STORE_LIST_PAGE = f"{PYP_BASE}/yard-inventory/"
-PYP_INVENTORY_API = f"{PYP_BASE}/DesktopModules/pyp_vehicleInventory/getVehicleInventory.aspx"
-PYP_PRICELIST_API = f"{PYP_BASE}/DesktopModules/pyp_api/api/PriceList/"
+PYP_LOCATIONS_API = f"{PYP_BASE}/api/locations"      # ?only_in_use=0: every yard (1 = a subset)
+PYP_YARD_PAGE = f"{PYP_BASE}/yard-inventory/"        # + the yard's address slug; ?page=N
+PYP_PRICES_PAGE = f"{PYP_BASE}/yard-inventory/prices/"   # + the yard's address slug
 PYP_HEADERS = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
     "Accept": "text/html, application/json, */*; q=0.01",
     "X-Requested-With": "XMLHttpRequest",
-    "Referer": PYP_STORE_LIST_PAGE,
+    "Referer": PYP_YARD_PAGE,
 }
-PYP_PAGE_SIZE = 20  # server-fixed; pageSize param is ignored
+PYP_PAGE_SIZE = 10  # server-fixed (20 before the redesign)
+
+
 def _pyp_workers() -> int:
     try:
-        return max(1, int(os.environ.get("PYP_WORKERS", "6")))
+        return max(1, int(os.environ.get("PYP_WORKERS", "4")))
     except ValueError:
-        return 6
+        return 4
 
 US_STATE_ABBREV = {
     "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR",
@@ -17461,109 +17460,85 @@ def refresh_utpap_pricing_file() -> Path:
 # ---------------------------------------------------------------------------
 # LKQ Pick Your Part (pyp.com)
 # ---------------------------------------------------------------------------
-
+# Rewritten 2026-12-22 for the redesigned site:
+#   /api/locations?only_in_use=0   every yard: store code (gyant_iid), place,
+#                                  and the address slug its pages use
+#   /yard-inventory/<slug>?page=N  a yard's cars, newest first, 10 a page. Each
+#                                  card carries its car as JSON (data-vehicle);
+#                                  the last page has no data-next-page link
+#   /yard-inventory/prices/<slug>  the yard's price list, one table
+# Reading every page of every yard is about 7,200 requests, twice what a scan
+# asked before the redesign, so a scan does not do that. It reads each yard's
+# newest pages until a page holds only cars we already have, and reads a
+# yard's whole list again when the last whole read is PYP_FULL_HOURS old (at
+# most PYP_PAGES_PER_SCAN such pages a scan, longest-unread yard first).
+# Between whole reads the yard's list is kept in the history DB (reader_rows,
+# as for VinPlus and Ario). So a new car shows within a scan and a car that
+# left within about a day; their own page says the list is updated daily.
 PYP_STORES_FILE = DATA_DIR / "pyp_stores.json"
-PYP_STORES_MIN = 40   # a store list shorter than this is not saved as "last known"
+PYP_STORES_MIN = 40          # a store list shorter than this is not saved as "last known"
+PYP_FULL_HOURS = 20.0
+PYP_KEEP_MAX_HOURS = 72.0    # an older kept list is not used; the yard is left to STALE-KEEP
+PYP_PAGES_PER_SCAN = int(os.environ.get("PYP_PAGES_PER_SCAN", "1800"))
+PYP_PAGES_UNKNOWN = 125      # pages counted for a yard whose size is not known yet
+PYP_MAX_PAGES = 450          # hard stop: no yard holds 4,500 cars
+PYP_PAGE_PAUSE = 0.4         # seconds after each page, per worker
+PYP_RETRY_WAIT = 5.0         # seconds before the one retry of a failed page
+PYP_SHORT_SHARE = 0.7        # a whole read under this share of the kept list is confirmed first
+PYP_STOP_AFTER = 3           # refusals in a row that end the chain for this scan
+
+# The names we publish where the new site shows another public name. Saved
+# yards, watches and links use ours, so they stay.
+PYP_STORE_NAMES = {
+    "1581": "Chicago North", "1225": "Daytona", "1231": "Denver 52nd Ave", "1227": "East NC",
+    "1586": "East St. Louis", "1205": "Erdman", "1207": "Hawkins Point", "1262": "Help Yourself",
+    "1235": "Houston Northville", "1239": "Houston SW", "1236": "Houston Wallisville",
+}
 
 
 class PypStoreListError(RuntimeError):
-    """The store list page could not be read; the message says what came back."""
+    """The store list could not be read; the message says what came back."""
 
 
-def _pyp_redirect_chain(r) -> str:
-    """'301 https://a/ -> 404 https://b' from a response's own history (no new request)."""
-    hops = list(getattr(r, "history", None) or []) + [r]
-    return " -> ".join(f"{getattr(h, 'status_code', '?')} {getattr(h, 'url', '') or '?'}" for h in hops)
-
-
-def _parse_pyp_store_options(page: str) -> list[dict]:
-    stores = []
-    for m in re.finditer(
-        r'option value="(\d+)" data-state="([^"]+)" data-lat="([^"]+)" '
-        r'data-lng="([^"]+)" data-name="([^"]+)"',
-        page,
-    ):
-        code, state_full, lat, lng, name = m.groups()
-        city = name.split(" - ", 1)[1] if " - " in name else name
-        stores.append({
-            "code": code,
-            "name": name.strip(),
-            "city": city.strip(),
-            "state": US_STATE_ABBREV.get(state_full.strip().lower(), state_full.strip()),
-            "lat": float(lat),
-            "lng": float(lng),
-        })
+def _parse_pyp_locations(rows) -> list[dict]:
+    """/api/locations -> [{code, name, city, state, lat, lng, slug}] (pure)."""
+    stores, seen = [], set()
+    for x in rows if isinstance(rows, list) else []:
+        if not isinstance(x, dict):
+            continue
+        code, slug = str(x.get("gyant_iid") or "").strip(), str(x.get("slug") or "").strip()
+        city = PYP_STORE_NAMES.get(code) or str(x.get("public_name") or "").strip()
+        try:
+            lat, lng = float(x.get("latitude")), float(x.get("longitude"))
+        except (TypeError, ValueError):
+            continue
+        if not code.isdigit() or not slug or not city or code in seen:
+            continue
+        seen.add(code)
+        stores.append({"code": code, "name": f"Pick Your Part - {city}", "city": city,
+                       "state": str(x.get("state") or "").strip(), "lat": lat, "lng": lng, "slug": slug})
     return stores
 
 
 def fetch_pyp_stores() -> list[dict]:
-    """Store list (code, name, state, lat, lng) embedded in PYP_STORE_LIST_PAGE.
-
-    2026-12-22: a failure raises PypStoreListError naming the redirect chain,
-    status, size, first bytes and title of what came back (the 12-22 scans
-    only said "404 ... /inventory"). Still one GET; nothing is retried."""
-    r = requests.get(PYP_STORE_LIST_PAGE, headers=PYP_HEADERS, timeout=30)
-    text = r.text or ""
-    stores = _parse_pyp_store_options(text) if r.status_code == 200 else []
+    """Every yard from PYP_LOCATIONS_API (one GET, no retry). A failure raises
+    PypStoreListError saying what came back; a good list is saved to
+    pyp_stores.json for a scan in which the call fails."""
+    r = requests.get(PYP_LOCATIONS_API, params={"only_in_use": "0"}, headers=PYP_HEADERS, timeout=30)
+    try:
+        stores = _parse_pyp_locations(r.json()) if r.status_code == 200 else []
+    except ValueError:
+        stores = []
     if not stores:
-        # A 200 page we cannot parse is a redesign: name which of the known
-        # markers it still carries, so the fix needs no extra request.
-        marks = "" if r.status_code != 200 else "; markers " + ", ".join(
-            f"{k} {text.count(k)}" for k in
-            ("<option", "data-lat", "data-name", "_locationList", "getVehicleInventory", "/yard-inventory/"))
-        raise PypStoreListError(
-            f"{'no stores on the page' if r.status_code == 200 else f'HTTP {r.status_code}'}; "
-            f"chain {_pyp_redirect_chain(r)}; {_unexpected_page_note(r.status_code, text)}{marks}")
+        raise PypStoreListError(f"no yards in the answer; {_unexpected_page_note(r.status_code, r.text or '')}")
     if len(stores) >= PYP_STORES_MIN:
         try:
             PYP_STORES_FILE.write_text(json.dumps(
                 {"savedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                 "basis": "pyp.com/yard-inventory/ store <select>, saved by the last good read",
+                 "basis": "pyp.com/api/locations, saved by the last good read",
                  "stores": stores}, indent=0, separators=(",", ":")))
         except OSError:
             pass
-    return stores
-
-
-def _pyp_stores_from_history() -> list[dict]:
-    """Last-known PYP stores when no pyp_stores.json exists yet: the store code
-    is the prefix of each car id ("1134-55524") in the history DB, and the
-    yard's place comes from our own published inventory_live.json. Only yards
-    still in the published list are returned."""
-    import sqlite3
-    try:
-        import db as _db
-    except ImportError:
-        from scraper import db as _db  # pragma: no cover
-    if not Path(_db.DB_FILE).exists():
-        return []
-    try:
-        live = json.loads((DATA_DIR / "inventory_live.json").read_text())
-        places = {y[0]: y for y in live.get("yards") or [] if str(y[0]).startswith("Pick Your Part - ")}
-    except (OSError, ValueError, AttributeError):
-        return []
-    since = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    conn = sqlite3.connect(f"file:{_db.DB_FILE}?mode=ro", uri=True)
-    try:
-        rows = conn.execute(
-            "SELECT location, substr(vehicle_id, 1, instr(vehicle_id, '-') - 1) AS code, COUNT(*) "
-            "FROM vehicles WHERE location LIKE 'Pick Your Part - %' AND instr(vehicle_id, '-') > 1 "
-            "AND last_seen >= ? GROUP BY location, code", (since,)).fetchall()
-    except sqlite3.Error:
-        rows = []
-    finally:
-        conn.close()
-    best: dict[str, tuple[int, str]] = {}
-    for loc, code, n in rows:
-        if code and code.isdigit() and n > best.get(loc, (0, ""))[0]:
-            best[loc] = (n, code)
-    stores = []
-    for loc, (_n, code) in sorted(best.items()):
-        y = places.get(loc)
-        if not y:
-            continue
-        stores.append({"code": code, "name": loc, "city": y[1], "state": y[2],
-                       "lat": y[3], "lng": y[4]})
     return stores
 
 
@@ -17572,13 +17547,11 @@ def _pyp_last_known_stores() -> tuple[list[dict], str]:
     try:
         data = json.loads(PYP_STORES_FILE.read_text())
         stores = [s for s in data.get("stores") or []
-                  if {"code", "name", "city", "state", "lat", "lng"} <= set(s)]
-        if stores:
-            return stores, f"pyp_stores.json saved {data.get('savedAt', '?')}"
+                  if {"code", "name", "city", "state", "lat", "lng", "slug"} <= set(s)]
+        return stores, f"pyp_stores.json saved {data.get('savedAt', '?')}"
     except (OSError, ValueError, AttributeError):
-        pass
-    stores = _pyp_stores_from_history()
-    return stores, "history DB codes + published yard list"
+        return [], "no pyp_stores.json"
+
 
 def _split_ymm(ymm: str) -> tuple[int, str, str]:
     """'2004 LAND ROVER DISCOVERY' -> (2004, 'Land Rover', 'Discovery')."""
@@ -17600,177 +17573,245 @@ def _split_ymm(ymm: str) -> tuple[int, str, str]:
     return year, _utpap_format_label(make), _utpap_format_label(model)
 
 
-PYP_RETRY_WAIT = 5.0  # seconds before the one retry of a failed page
+_PYP_CARD_RE = re.compile(r'<article\b[^>]*?\bdata-vehicle="([^"]*)"')
+_PYP_NEXT_RE = re.compile(r"<a\b[^>]*\bdata-next-page\b")
+_PYP_PHOTO_RE = re.compile(r"/carbuy/CAR-FRONT-LEFT_(\d+)_front_left_corner\.jpg")
+_PYP_STOP = {"refused": 0, "stopped": False, "asked": 0}
+_PYP_STOP_LOCK = threading.Lock()
+
+
+def _pyp_page_cars(text: str, code: str) -> tuple[list[list], bool]:
+    """One yard page -> (cars, is there a next page) (pure). A car is
+    [id, title, vin, section, row, space, date, photo code, color]; the id is
+    the site's stock number, "<store code>-<stock>", as before the redesign."""
+    cars = []
+    for m in _PYP_CARD_RE.finditer(text or ""):
+        try:
+            d = json.loads(html.unescape(m.group(1)))
+        except ValueError:
+            continue
+        get = lambda k: str(d.get(k) or "").strip()  # noqa: E731
+        stock = get("stockNumber")
+        if not stock:
+            continue
+        if not re.match(r"\d{4}-", stock):
+            stock = f"{code}-{stock}"
+        dm = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})$", get("availableDate"))
+        photo = next((pm.group(1) for u in d.get("images") or [] for pm in [_PYP_PHOTO_RE.search(str(u))] if pm), "")
+        color = get("color")
+        cars.append([stock, get("title"), get("vin"), get("section"), get("row"), get("space"),
+                     f"{dm.group(3)}-{int(dm.group(1)):02d}-{int(dm.group(2)):02d}" if dm else "",
+                     "p" + photo if photo else "", color if len(color) <= 20 else ""])
+    return cars, bool(_PYP_NEXT_RE.search(text or ""))
 
 
 def _pyp_get_page(session: requests.Session, store: dict, page: int):
-    """One inventory page: (response, None), or (None, why it failed).
+    """One page of a yard's list: (text, None), or (None, why it failed).
 
     A timeout, a dropped connection, a 429 or a 5xx gets ONE retry after a
-    pause (Retry-After when the site sends one, at most 30 s). Anything else
-    (403, 404, ...) is not retried. Until 2026-11-18 any error ended the
-    store's read silently: in the 16:40 scan that day 17 yards stopped after
-    their first page or two (25 or 50 cars) and were carried forward by
-    STALE-KEEP, with nothing in the log saying why."""
-    why = ""
+    pause (Retry-After when the site names one of at most 30 s; a longer one is
+    not retried). A refusal (401, 403, 429, or a 200 page without the list,
+    such as a bot check) is never worked around: after PYP_STOP_AFTER of them
+    in a row nothing more is asked in this scan (CLAUDE.md rule 2)."""
+    why, refused = "", False
     for attempt in range(2):
+        with _PYP_STOP_LOCK:
+            if _PYP_STOP["stopped"]:
+                return None, "not asked: the site is refusing"
+            _PYP_STOP["asked"] += 1
         wait = PYP_RETRY_WAIT
         try:
-            r = session.get(
-                PYP_INVENTORY_API,
-                params={"page": page, "filter": "", "store": store["code"]},
-                headers=PYP_HEADERS,
-                timeout=30,
-            )
+            r = session.get(PYP_YARD_PAGE + quote(store["slug"]), params={"page": page} if page > 1 else None,
+                            headers=PYP_HEADERS, timeout=30)
         except requests.RequestException as e:
-            why = type(e).__name__
+            why, refused = type(e).__name__, False
         else:
-            if r.status_code == 200:
-                return r, None
-            why = f"HTTP {r.status_code}"
+            text = r.text or ""
+            if r.status_code == 200 and "yard-vehicle-results" in text:
+                with _PYP_STOP_LOCK:
+                    _PYP_STOP["refused"] = 0
+                return text, None
+            why = _unexpected_page_note(200, text) if r.status_code == 200 else f"HTTP {r.status_code}"
+            refused = r.status_code in (200, 401, 403, 429)
             if r.status_code != 429 and r.status_code < 500:
-                return None, why
+                break
             ra = (r.headers.get("Retry-After") or "").strip()
             if ra.isdigit():
-                wait = min(30.0, float(ra))
+                if int(ra) > 30:
+                    why += f", Retry-After {ra}"
+                    break
+                wait = float(ra)
         if attempt == 0:
             time.sleep(wait)
-    return None, why + " (after one retry)"
+        else:
+            why += " (after one retry)"
+    if refused:
+        with _PYP_STOP_LOCK:
+            _PYP_STOP["refused"] += 1
+            if _PYP_STOP["refused"] >= PYP_STOP_AFTER and not _PYP_STOP["stopped"]:
+                _PYP_STOP["stopped"] = True
+                print(f"  [Pick Your Part] refused {_PYP_STOP['refused']} times in a row ({why}); "
+                      f"nothing more is asked in this scan", file=sys.stderr)
+    return None, why
 
 
-def _fetch_pyp_store_inventory(store: dict, session: requests.Session) -> list[dict]:
-    """Paginate one store's inventory (20 rows/page, server-fixed)."""
-    vehicles: list[dict] = []
-    page = 0
-    while page < 200:  # hard stop: no store holds 4,000 cars
-        r, why = _pyp_get_page(session, store, page)
-        if r is None:
-            print(f"  [Pick Your Part] {store.get('name', store.get('code'))}: page {page + 1} "
-                  f"failed ({why}); this read stops at {len(vehicles)} cars", file=sys.stderr)
-            break
-        if not HAS_BS4:
-            break
-        soup = BeautifulSoup(r.text, "html.parser")
-        rows = soup.select(".pypvi_resultRow")
-        if not rows:
-            break
-        for row in rows:
-            ymm_el = row.select_one(".pypvi_ymm")
-            year, make, model = _split_ymm(ymm_el.get_text(" ", strip=True) if ymm_el else "")
-            vin = ""
-            color = ""
-            for det in row.select(".pypvi_detailItem"):
-                txt = det.get_text(" ", strip=True)
-                if txt.upper().startswith("VIN"):
-                    vin = txt[3:].strip()
-                elif "\u00b7" in txt and not color:
-                    # First detail item reads "Silver · 1134-55851" (color · stock)
-                    cand = txt.split("\u00b7")[0].strip()
-                    if cand and len(cand) <= 20 and not cand[0].isdigit():
-                        color = cand
-            # Each row carries one CDN photo whose URL is derived from a
-            # numeric image id — store just the id ("p<id>").
-            photo = ""
-            img_el = row.select_one("img")
-            if img_el is not None:
-                m = re.search(r"/carbuy/CAR-FRONT-LEFT_(\d+)_front_left_corner\.jpg",
-                              img_el.get("src") or "")
-                if m:
-                    photo = "p" + m.group(1)
-            date_iso = ""
-            t = row.select_one(".pypvi_available time")
-            if t is not None and t.get("datetime"):
-                date_iso = str(t["datetime"])[:10]
-            section = row_no = space = ""
-            for td in row.select("table.locate td"):
-                label_el, val_el = td.select_one("span"), td.select_one("b")
-                label = label_el.get_text(strip=True).lower() if label_el else ""
-                val = val_el.get_text(strip=True) if val_el else ""
-                if label == "section":
-                    section = val
-                elif label == "row":
-                    row_no = val
-                elif label == "space":
-                    space = val
-            row_label = row_no or ""
-            if section and row_no:
-                row_label = f"{section}-{row_no}"
-            vehicles.append({
-                "id": row.get("id", ""),  # "1134-55524" — store code + stock
-                "vin": vin,
-                "year": year,
-                "make": make,
-                "model": model,
-                "row": row_label,
-                "space": space,
-                "dateAdded": date_iso,
-                "_photo": photo,
-                "_color": color,
-                "_location": store["name"],
-                "_city": store["city"],
-                "_state": store["state"],
-                "_lat": store["lat"],
-                "_lng": store["lng"],
-                "_source": "pyp",
-            })
-        if len(rows) < PYP_PAGE_SIZE:
-            break
-        page += 1
-        time.sleep(0.15)  # be gentle: ~6 req/s across the whole worker pool
-    return vehicles
+def _pyp_read_yard(store: dict, session: requests.Session, known: set | None) -> tuple[list[list], bool, str]:
+    """(cars, was the whole list read, why it stopped early or ""). With
+    `known` ids only the newest pages are read, up to the first page that holds
+    nothing new; without, every page."""
+    cars: dict[str, list] = {}
+    for page in range(1, PYP_MAX_PAGES + 1):
+        text, why = _pyp_get_page(session, store, page)
+        if text is None:
+            return list(cars.values()), False, f"page {page} failed ({why})"
+        got, more = _pyp_page_cars(text, store["code"])
+        if not got and page > 1:
+            return list(cars.values()), False, f"page {page} came without cars"
+        for c in got:
+            cars.setdefault(c[0], c)
+        if not more or not got:
+            return list(cars.values()), True, ""
+        if known is not None and all(c[0] in known for c in got):
+            return list(cars.values()), False, ""
+        time.sleep(PYP_PAGE_PAUSE)
+    return list(cars.values()), False, f"stopped at {PYP_MAX_PAGES} pages"
 
 
-def fetch_pyp_inventory() -> list[dict]:
-    """Fetch live inventory from every LKQ Pick Your Part yard (pyp.com)."""
-    fallback = False
+def _pyp_age_hours(saved_at, now) -> float:
+    try:
+        return (now - datetime.fromisoformat(str(saved_at).replace("Z", "+00:00"))).total_seconds() / 3600.0
+    except (ValueError, TypeError):
+        return float("inf")
+
+
+def _pyp_plan(stores: list[dict], kept: dict, now, budget: int) -> tuple[set, set]:
+    """(codes to read whole, codes to read newest pages of) (pure). kept:
+    {code: (saved_at of the last whole read, cars)}. A yard in neither has no
+    list fresh enough and no room left in this scan: STALE-KEEP decides."""
+    age = {st["code"]: _pyp_age_hours((kept.get(st["code"]) or (None,))[0], now) for st in stores}
+    pages = lambda c: len(kept[c][1]) // PYP_PAGE_SIZE + 1 if c in kept else PYP_PAGES_UNKNOWN  # noqa: E731
+    whole, used = set(), 0
+    for c in sorted((c for c in age if age[c] >= PYP_FULL_HOURS), key=lambda c: (-age[c], c)):
+        if whole and used + pages(c) > budget:
+            break
+        whole.add(c)
+        used += pages(c)
+    return whole, {c for c in age if c not in whole and age[c] < PYP_KEEP_MAX_HOURS}
+
+
+def _pyp_vehicle(store: dict, c: list) -> dict:
+    stock, title, vin, section, row_no, space, date_iso, photo, color = c
+    year, make, model = _split_ymm(title)
+    return {
+        "id": stock,
+        "vin": vin,
+        "year": year,
+        "make": make,
+        "model": model,
+        "row": f"{section}-{row_no}" if section and row_no else row_no,
+        "space": space,
+        "dateAdded": date_iso,
+        "_photo": photo,
+        "_color": color,
+        "_location": store["name"],
+        "_city": store["city"],
+        "_state": store["state"],
+        "_lat": store["lat"],
+        "_lng": store["lng"],
+        "_source": "pyp",
+    }
+
+
+def fetch_pyp_inventory(now=None, only: set | None = None) -> list[dict]:
+    """Every LKQ Pick Your Part yard's cars (pyp.com). `only`: just these store
+    codes (the hand-run probe)."""
+    try:
+        import db as _db
+    except ImportError:
+        from scraper import db as _db  # pragma: no cover
+    now = now or datetime.now(timezone.utc)
+    now_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    with _PYP_STOP_LOCK:
+        _PYP_STOP.update(refused=0, stopped=False, asked=0)
     try:
         stores = fetch_pyp_stores()
     except Exception as e:
-        print(f"  [Pick Your Part] store list failed: {e}", file=sys.stderr)
-        stores = []
-    if not stores:
-        # 2026-12-22: the store list is a page of its own; the inventory call
-        # does not depend on it. Use the last known list and make the same
-        # ordinary inventory call as always, but ask ONE yard first and stop
-        # the chain if that yard is refused (no retry, no other approach;
-        # CLAUDE.md rule 2).
         stores, basis = _pyp_last_known_stores()
-        if not stores:
-            print("  [Pick Your Part] no last-known store list either; 0 vehicles", file=sys.stderr)
-            return []
-        fallback = True
-        print(f"  [Pick Your Part] using the last-known list of {len(stores)} yards "
-              f"({basis})", file=sys.stderr)
-
-    all_vehicles: list[dict] = []
-    if fallback:
-        first = stores[0]
-        r, why = _pyp_get_page(requests.Session(), first, 0)
-        text = (r.text or "") if r is not None else ""
-        if r is None or "pypvi_" not in text:
-            note = why if r is None else _unexpected_page_note(r.status_code, text)
-            print(f"  [Pick Your Part] first yard ({first['name']}) refused the inventory "
-                  f"call ({note}); stopping the chain, no other yard asked", file=sys.stderr)
-            return []
+        print(f"  [Pick Your Part] store list failed: {e}; last known: {len(stores)} yards ({basis})",
+              file=sys.stderr)
+    if only is not None:
+        stores = [st for st in stores if st["code"] in only]
+    if not stores:
+        return []
+    try:
+        kept = {k.split(":", 1)[1]: v for k, v in _db.load_reader_rows("pyp:").items()}
+        short = {k.split(":", 1)[1]: v for k, v in _db.load_reader_rows("pypshort:").items()}
+    except Exception as e:  # noqa: BLE001 - nothing kept: every yard is due
+        print(f"  [Pick Your Part] kept lists not loaded ({e})", file=sys.stderr)
+        kept, short = {}, {}
+    whole, newest = _pyp_plan(stores, kept, now, PYP_PAGES_PER_SCAN)
     workers = _pyp_workers()
-    print(f"  [Pick Your Part] {len(stores)} yards, {workers} workers...", file=sys.stderr)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        def _one(store: dict) -> list[dict]:
-            session = requests.Session()
-            return _fetch_pyp_store_inventory(store, session)
-        for res in pool.map(_one, stores):
-            all_vehicles.extend(res)
+    print(f"  [Pick Your Part] {len(stores)} yards: {len(whole)} read whole, {len(newest)} newest pages, "
+          f"{len(stores) - len(whole) - len(newest)} left to their last copy; {workers} workers...", file=sys.stderr)
 
-    # Dedupe by id (store-code + stock number)
+    def _one(store: dict):
+        c = store["code"]
+        if c not in whole and c not in newest:
+            return None
+        known = {r[0] for r in kept[c][1]} if c in newest else None
+        try:
+            return _pyp_read_yard(store, requests.Session(), known)
+        except Exception as e:  # noqa: BLE001 - a page we cannot read must not end the scan
+            return [], False, f"{type(e).__name__}: {e}"
+
+    out: list[dict] = []
     seen: set[str] = set()
-    unique = []
-    for v in all_vehicles:
-        vid = v.get("id") or ""
-        if vid and vid not in seen:
-            seen.add(vid)
-            unique.append(v)
-    print(f"  [Pick Your Part] {len(unique)} vehicles", file=sys.stderr)
-    return unique
+    fresh = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        for store, res in zip(stores, pool.map(_one, stores)):
+            if res is None:
+                continue
+            code, (cars, complete, why) = store["code"], res
+            if why:
+                print(f"  [Pick Your Part] {store['name']}: {why}; {len(cars)} cars read", file=sys.stderr)
+            old_at, old = kept.get(code) or ("", [])
+            if _pyp_age_hours(old_at, now) >= PYP_KEEP_MAX_HOURS:
+                old = []
+            if not complete and not (cars and old):
+                continue   # not read, or cut off with nothing kept to fill it: STALE-KEEP
+            old_ids = {r[0] for r in old}
+            fresh += sum(1 for r in cars if r[0] not in old_ids) if old else 0
+            saved_at = now_iso if complete else old_at
+            if complete and len(cars) < PYP_SHORT_SHARE * len(old):
+                # A list that lost this much since the last whole read is a
+                # clear-out or a half-loaded page: believed when the next scan
+                # finds the same, until then the kept cars stay.
+                before = short.get(code)
+                if not (before and _pyp_age_hours(before[0], now) < 24
+                        and abs(before[1][0] - len(cars)) <= 0.1 * len(old)):
+                    print(f"  [Pick Your Part] {store['name']}: whole read found {len(cars)} cars, "
+                          f"{len(old)} kept; asked again next scan before it counts", file=sys.stderr)
+                    _pyp_keep(_db, f"pypshort:{code}", [len(cars)], now_iso)
+                    complete, saved_at = False, old_at
+            if not complete:
+                got = {r[0] for r in cars}
+                cars = cars + [r for r in old if r[0] not in got]
+            if saved_at != old_at or cars != old:
+                _pyp_keep(_db, f"pyp:{code}", cars, saved_at)
+            for r in cars:
+                if r[0] not in seen:
+                    seen.add(r[0])
+                    out.append(_pyp_vehicle(store, r))
+    print(f"  [Pick Your Part] {len(out)} vehicles, {fresh} new since the kept lists; "
+          f"{_PYP_STOP['asked']} pages asked", file=sys.stderr)
+    return out
+
+
+def _pyp_keep(db_mod, name: str, rows: list, saved_at: str) -> None:
+    try:
+        db_mod.store_reader_rows(name, rows, saved_at)
+    except Exception as e:  # noqa: BLE001 - not kept: asked again next scan
+        print(f"  [Pick Your Part] {name} not kept ({e})", file=sys.stderr)
 
 
 def refresh_pnp_pricing_file(store_id: int = 74) -> Path:
@@ -17810,42 +17851,72 @@ def refresh_pnp_pricing_file(store_id: int = 74) -> Path:
     return path
 
 
-def refresh_pyp_pricing_file(stores: list[dict] | None = None) -> Path:
+PYP_PRICE_YARDS_PER_RUN = 3   # a yard's price page is 1.2 MB: a few per scan, longest-unread first
+PYP_PRICE_MIN_PARTS = 25      # fewer of our kept parts than this: not a price list (they had 66 on 2026-12-22)
+_PYP_PRICE_ROW_RE = re.compile(r'<tr\b[^>]*?\bdata-part-name="([^"]*)"[^>]*>(.*?)</tr>', re.S)
+
+
+def _pyp_page_prices(text: str) -> dict:
+    """A yard's price page -> {description: {"price", "core"}} for the parts we
+    keep (pure). Columns: total, price, refundable core deposit, guarantee."""
+    out = {}
+    for m in _PYP_PRICE_ROW_RE.finditer(text or ""):
+        desc = html.unescape(m.group(1)).strip()
+        if desc not in PYP_PRICE_DESCRIPTIONS:
+            continue
+        cells = [html.unescape(re.sub(r"<[^>]+>", "", c)).strip()
+                 for c in re.findall(r"<td\b[^>]*>(.*?)</td>", m.group(2), re.S)]
+        if len(cells) < 4:
+            continue
+        price, core = (float(mm.group(1).replace(",", "")) if mm else 0
+                       for mm in (re.match(r"\$([\d,]+(?:\.\d+)?)$", x) for x in cells[2:4]))
+        if price:
+            out[desc] = {"price": price, "core": core}
+    return out
+
+
+def refresh_pyp_pricing_file(stores: list[dict] | None = None, now=None) -> Path:
     """Per-yard PYP price lists -> pyp_pricing.json, keyed by yard display name.
-    Only the keyword-mapped part descriptions are kept."""
+    Only the keyword-mapped part descriptions are kept. Each run reads
+    PYP_PRICE_YARDS_PER_RUN yards (all 60 in about four days) and leaves the
+    other yards' saved prices as they are."""
+    try:
+        import db as _db
+    except ImportError:
+        from scraper import db as _db  # pragma: no cover
+    now = now or datetime.now(timezone.utc)
+    path = DATA_DIR / "pyp_pricing.json"
     if stores is None:
         stores = fetch_pyp_stores()
-    out: dict[str, dict] = {}
-    for store in stores:
+    try:
+        out = json.loads(path.read_text())
+    except (OSError, ValueError):
+        out = {}
+    try:
+        read_at = {k.split(":", 1)[1]: v[0] for k, v in _db.load_reader_rows("pypprice:").items()}
+    except Exception:  # noqa: BLE001
+        read_at = {}
+    done = 0
+    for store in sorted(stores, key=lambda x: (read_at.get(x["code"], ""), x["code"]))[:PYP_PRICE_YARDS_PER_RUN]:
         try:
-            r = requests.get(
-                PYP_PRICELIST_API,
-                params={"locationCode": store["code"]},
-                headers=PYP_HEADERS,
-                timeout=30,
-            )
+            r = requests.get(PYP_PRICES_PAGE + quote(store["slug"]), headers=PYP_HEADERS, timeout=60)
             r.raise_for_status()
-            rows = r.json()
+            prices = _pyp_page_prices(r.text)
         except Exception as e:
             print(f"  [PYP pricing] {store['name']}: {e}", file=sys.stderr)
             continue
-        prices = {}
-        for p in rows:
-            desc = (p.get("Description") or "").strip()
-            if desc in PYP_PRICE_DESCRIPTIONS and p.get("Price"):
-                prices[desc] = {"price": p["Price"], "core": p.get("Core") or 0}
-        if prices:
-            out[store["name"]] = prices
-        time.sleep(0.15)
-    path = DATA_DIR / "pyp_pricing.json"
-    # 2026-12-22 (the pyp.com redesign): never replace the saved prices with a
-    # refresh that lost most yards.
-    if len(out) * 2 < len(stores):
-        print(f"  [PYP pricing] only {len(out)} of {len(stores)} yard price lists read "
-              "- keeping existing file", file=sys.stderr)
-        return path
-    path.write_text(json.dumps(out, separators=(",", ":")))
-    print(f"  [PYP pricing] wrote {len(out)} yard price lists", file=sys.stderr)
+        # Read or not a list, the yard goes to the back of the queue.
+        _pyp_keep(_db, f"pypprice:{store['code']}", [len(prices)], now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        if len(prices) < PYP_PRICE_MIN_PARTS:
+            print(f"  [PYP pricing] {store['name']}: only {len(prices)} of our parts on the page; "
+                  "saved prices kept", file=sys.stderr)
+            continue
+        out[store["name"]] = prices
+        done += 1
+        time.sleep(1.0)
+    if done:
+        path.write_text(json.dumps(out, separators=(",", ":")))
+    print(f"  [PYP pricing] {done} yard price lists read, {len(out)} on file", file=sys.stderr)
     return path
 
 
