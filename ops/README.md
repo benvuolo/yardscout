@@ -22,7 +22,10 @@ Builder sessions (2026-12-13, owner's "Yes"; at most two at a time,
 business plan): SEO session_016ZzJfLrQUDECT3Jq9qP5p1 (`seo/answer-pages-1213`)
 and Growth session_016ZzJfHRVSAojrfqEPtAeSj (`growth/intent-alert-1213`).
 Both merged by the hub on 2026-12-14 (growth 956c460a5, SEO 4c2c56db1;
-`ops/hub.md`). None running now.
+`ops/hub.md`).
+
+Running since 2026-12-22 13:57 UTC (owner's "Yes"): Growth, the Pro sheet,
+session_016ZzJfM7GgLkSbnJ6oL3MJ5, branch `growth/pro-sheet-1222`.
 
 Brief for a new session (paste as the first message):
 
