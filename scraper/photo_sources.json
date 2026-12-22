@@ -63,9 +63,120 @@
               "large": "https://cdn.pypapps.com/carbuy/CAR-FRONT_{1}_front.jpg"
             }
           ]
+        },
+        {
+          "code": "^pr(\\d{1,12})$",
+          "label": "Front left",
+          "card": "https://cdn.pypapps.com/CAR-FRONT-LEFT_{1}_front_left_corner.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+          "large": "https://cdn.pypapps.com/CAR-FRONT-LEFT_{1}_front_left_corner.jpg",
+          "more": [
+            {
+              "label": "Engine bay",
+              "card": "https://cdn.pypapps.com/ENGINE_{1}_hood_open.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/ENGINE_{1}_hood_open.jpg"
+            },
+            {
+              "label": "Interior",
+              "card": "https://cdn.pypapps.com/INTERIOR_{1}_interior.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/INTERIOR_{1}_interior.jpg"
+            },
+            {
+              "label": "Front right",
+              "card": "https://cdn.pypapps.com/CAR-FRONT-RIGHT_{1}_front_right_corner.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/CAR-FRONT-RIGHT_{1}_front_right_corner.jpg"
+            },
+            {
+              "label": "Right side",
+              "card": "https://cdn.pypapps.com/CAR-RIGHT_{1}_right_side.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/CAR-RIGHT_{1}_right_side.jpg"
+            },
+            {
+              "label": "Rear right",
+              "card": "https://cdn.pypapps.com/CAR-BACK-RIGHT_{1}_rear_right_corner.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/CAR-BACK-RIGHT_{1}_rear_right_corner.jpg"
+            },
+            {
+              "label": "Rear",
+              "card": "https://cdn.pypapps.com/CAR-BACK_{1}_rear.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/CAR-BACK_{1}_rear.jpg"
+            },
+            {
+              "label": "Rear left",
+              "card": "https://cdn.pypapps.com/CAR-BACK-LEFT_{1}_rear_left_corner.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/CAR-BACK-LEFT_{1}_rear_left_corner.jpg"
+            },
+            {
+              "label": "Left side",
+              "card": "https://cdn.pypapps.com/CAR-LEFT_{1}_left_side.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/CAR-LEFT_{1}_left_side.jpg"
+            },
+            {
+              "label": "Front",
+              "card": "https://cdn.pypapps.com/CAR-FRONT_{1}_front.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/CAR-FRONT_{1}_front.jpg"
+            }
+          ]
+        },
+        {
+          "code": "^pi(\\d{1,12})$",
+          "label": "Front left",
+          "card": "https://cdn.pypapps.com/CAR-FRONT-LEFT_{1}_image.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+          "large": "https://cdn.pypapps.com/CAR-FRONT-LEFT_{1}_image.jpg",
+          "more": [
+            {
+              "label": "Engine bay",
+              "card": "https://cdn.pypapps.com/ENGINE_{1}_image.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/ENGINE_{1}_image.jpg"
+            },
+            {
+              "label": "Interior",
+              "card": "https://cdn.pypapps.com/INTERIOR_{1}_image.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/INTERIOR_{1}_image.jpg"
+            },
+            {
+              "label": "Front right",
+              "card": "https://cdn.pypapps.com/CAR-FRONT-RIGHT_{1}_image.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/CAR-FRONT-RIGHT_{1}_image.jpg"
+            },
+            {
+              "label": "Right side",
+              "card": "https://cdn.pypapps.com/CAR-RIGHT_{1}_image.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/CAR-RIGHT_{1}_image.jpg"
+            },
+            {
+              "label": "Rear right",
+              "card": "https://cdn.pypapps.com/CAR-BACK-RIGHT_{1}_image.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/CAR-BACK-RIGHT_{1}_image.jpg"
+            },
+            {
+              "label": "Rear",
+              "card": "https://cdn.pypapps.com/CAR-BACK_{1}_image.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/CAR-BACK_{1}_image.jpg"
+            },
+            {
+              "label": "Rear left",
+              "card": "https://cdn.pypapps.com/CAR-BACK-LEFT_{1}_image.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/CAR-BACK-LEFT_{1}_image.jpg"
+            },
+            {
+              "label": "Left side",
+              "card": "https://cdn.pypapps.com/CAR-LEFT_{1}_image.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/CAR-LEFT_{1}_image.jpg"
+            },
+            {
+              "label": "Front",
+              "card": "https://cdn.pypapps.com/CAR-FRONT_{1}_image.jpg?quality=70&w=640&h=427&mode=max&format=webp",
+              "large": "https://cdn.pypapps.com/CAR-FRONT_{1}_image.jpg"
+            }
+          ]
+        },
+        {
+          "code": "^pf((?:carbuy/)?[A-Za-z0-9_-]{6,90}\\.(?:jpe?g|png))$",
+          "card": "https://cdn.pypapps.com/{1}?quality=70&w=640&h=427&mode=max&format=webp",
+          "large": "https://cdn.pypapps.com/{1}"
         }
       ],
-      "note": "LKQ's own CDN, PYP watermark bottom-right. mode=max (whole image, 640x360) - mode=crop trimmed the sides and could clip the watermark. The yard takes ten photos of nearly every car under one number (2026-12-22, all 60 yards read, 67,844 cars: front left listed for 65,623, engine bay for 65,403, each of the other eight for 65,646 or more); `more` are the other nine, in the order the car screen shows them: engine bay and interior, then around the car. `blank`: a photo this server does not have is answered with a 200 and a 259x194 '404 NOT FOUND' picture, never an error."
+      "note": "LKQ's own CDN, PYP watermark bottom-right. mode=max (whole image, 640x360) - mode=crop trimmed the sides and could clip the watermark. The yard takes ten photos of nearly every car under one number (2026-12-22, all 60 yards read, 67,844 cars: front left listed for 65,623, engine bay for 65,403, each of the other eight for 65,646 or more); `more` are the other nine, in the order the car screen shows them: engine bay and interior, then around the car. `blank`: a photo this server does not have is answered with a 200 and a 259x194 '404 NOT FOUND' picture, never an error. Four ways the files are named (2026-12-22; the reader picks the first that a car's list has, _pyp_photo_code): p = the usual one in /carbuy/; pr = the same names one folder up (cars set out until about June 2026); pi = one folder up, every name ending in _image.jpg; pf = the first photo listed, by its whole file name, where the names say nothing about the view (some yards upload that way): one photo, no `more`."
     },
     "pnp": {
       "enabled": true,

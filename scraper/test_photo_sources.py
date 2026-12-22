@@ -111,6 +111,15 @@ check("each is that car's own (its number), on the yard's host, whole, with the 
       all(m["card"].startswith("https://cdn.pypapps.com/carbuy/") and m["card"].count("{1}") == 1 and "mode=max" in m["card"]
           and m["large"] == m["card"].split("?")[0] for m in _pyp["more"]))
 check("ten different files", len({m["large"] for m in _pyp["more"]} | {_pyp["large"]}) == 10)
+_kinds = PUB["pyp"]["patterns"]
+check("the two older ways of naming the ten: the same views in the same order, one folder up, every file another",
+      [[p.get("label")] + [m["label"] for m in p["more"]] for p in _kinds[1:3]] == [[_pyp["label"]] + [m["label"] for m in _pyp["more"]]] * 2
+      and all("/carbuy/" not in u and "mode=max" in s["card"] and s["large"] == s["card"].split("?")[0]
+              for p in _kinds[1:3] for s in [p] + p["more"] for u in (s["card"], s["large"]))
+      and len({s["large"] for p in _kinds[:3] for s in [p] + p["more"]}) == 30)
+check("a photo known by its whole file name comes alone: whole, no name, no others",
+      len(_kinds) == 4 and not {"more", "label"} & set(_kinds[3]) and "mode=max" in _kinds[3]["card"]
+      and _kinds[3]["large"] == "https://cdn.pypapps.com/{1}")
 check("the size of its no-such-photo picture is published", PUB["pyp"].get("blank") == [259, 194])
 check("no other source publishes more photos or a blank size",
       not [k for k, s in PUB.items() if k != "pyp" and ("blank" in s or any("more" in p or "label" in p for p in s["patterns"]))])
@@ -133,6 +142,9 @@ check("a blank size that is not two whole numbers is not published",
 # --- codes -> URLs ----------------------------------------------------------
 CASES = {
     "p26140235": ("pyp", "https://cdn.pypapps.com/carbuy/CAR-FRONT-LEFT_26140235_front_left_corner.jpg?quality=70&w=640&h=427&mode=max&format=webp"),
+    "pr25452885": ("pyp", "https://cdn.pypapps.com/CAR-FRONT-LEFT_25452885_front_left_corner.jpg?quality=70&w=640&h=427&mode=max&format=webp"),
+    "pi21575610": ("pyp", "https://cdn.pypapps.com/CAR-FRONT-LEFT_21575610_image.jpg?quality=70&w=640&h=427&mode=max&format=webp"),
+    "pfupload_1707202_639245641955881387.jpeg": ("pyp", "https://cdn.pypapps.com/upload_1707202_639245641955881387.jpeg?quality=70&w=640&h=427&mode=max&format=webp"),
     "n054e0d16d12847daa3f888e2ee3b8c39": ("pnp", "https://cdn.row52.com/images/054e0d16-d128-47da-a3f8-88e2ee3b8c39.JPG"),
     "w2/1C3CCCAB3FN712637/1793896869292.j": ("wap", "https://storage.googleapis.com/wrench-car-photos/v1%2F2%2F1C3CCCAB3FN712637%2F1793896869292-front_driver-thumb.jpg"),
     "w3/1GC4KXBG8AF136387/1788281660820.p": ("wap", "https://storage.googleapis.com/wrench-car-photos/v1%2F3%2F1GC4KXBG8AF136387%2F1788281660820.png"),

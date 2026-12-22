@@ -183,7 +183,7 @@ def odd_photos(yards: int = 8) -> None:
             except ValueError:
                 continue
             shots = [str(u) for u in d.get("images") or []]
-            if any(js._PYP_PHOTO_RE.search(u) for u in shots):
+            if js._pyp_photo_code(shots)[:1] == "p" and js._pyp_photo_code(shots)[1:2].isdigit():
                 continue
             names = [u.split("?")[0].rsplit("/", 1)[-1] for u in shots]
             kinds["none at all" if not shots else re.sub(r"[0-9a-f]{6,}|\d+", "#", names[0])] += 1

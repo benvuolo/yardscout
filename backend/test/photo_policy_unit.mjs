@@ -195,6 +195,18 @@ check('every one of them carries this car\u2019s number and is on the yard\u2019
 check('the first photo is the same one as before, in lists and on the car screen', pi.url === lk.url && pi.large === lk.large && pi.inList === true);
 check('the size of the server\u2019s no-such-photo picture goes on the photo, on cards too',
   pi.blank === '259x194' && photoBoxHtml(pi, 'k', 't', 'card-photo').includes(' data-blank="259x194"') && !photoBoxHtml(photoInfo(C.pnp), 'k', 't', 'card-photo').includes('data-blank'));
+for (const [code, start, end] of [['pr25452885', '/', '_25452885_front_left_corner.jpg'], ['pi21575610', '/', '_21575610_image.jpg']]) {
+  const i = photoInfo(code), s = i ? photoShots(code, i) : [];
+  check(`cars whose files are named another way (${code.slice(0, 2)}): the same ten views, no file shared with the usual names`,
+    s.length === 10 && s.map(x => x.label).join() === ten.map(x => x.label).join() && i.large === `https://cdn.pypapps.com${start}CAR-FRONT-LEFT${end}`
+    && photoIsStrip(i, s) && i.inList === true && s.every(x => !x.large.includes('/carbuy/') && x.url.startsWith(x.large + '?')), JSON.stringify(s.map(x => x.large)));
+}
+const whole = photoInfo('pfupload_1707202_639245641955881387.jpeg');
+check('a file known only by its whole name: that one photo, in lists too, no strip',
+  !!whole && whole.large === 'https://cdn.pypapps.com/upload_1707202_639245641955881387.jpeg' && whole.inList === true && whole.blank === '259x194'
+  && photoShots('pfupload_1707202_639245641955881387.jpeg', whole).length === 1 && !photoIsStrip(whole, photoShots('pfupload_1707202_639245641955881387.jpeg', whole)));
+check('a name with a way out of the folder, an escape or another file type is no photo',
+  ['pf../../evil/upload_1.jpg', 'pfupload_1%2F..%2Fx.jpg', 'pfupload_17072.svg', 'pfa.jpg', 'pr12a', 'pi'].every(c => photoInfo(c) === null));
 check('every other source keeps its one photo', Object.entries(C).filter(([k]) => k !== 'pyp').every(([, c]) => { const i = photoInfo(c); return !i || (photoShots(c, i).length === 1 && !photoIsStrip(i, photoShots(c, i))); }));
 _blankShots.add(ten[1].url);
 check('a photo the server turned out not to have is left out', photoShots(C.pyp, pi).length === 9 && !photoShots(C.pyp, pi).some(x => x.label === 'Engine bay'));

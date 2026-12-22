@@ -17,6 +17,7 @@ import contextlib
 import html
 import io
 import json
+import re
 import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
@@ -137,12 +138,49 @@ check("card: row label, space, date", (v["row"], v["space"], v["dateAdded"]) == 
 check("card: photo code from the front-left shot, color", (v["_photo"], v["_color"]) == ("p274664", "Silver"), v)
 check("card: a next page is seen", more is True)
 got, more = js._pyp_page_cars(page_html([
-    car("1263", 7, title='1998 FORD F-150 "XLT"', images=["https://cdn.pypapps.com/upload_1_2.jpeg"], section="",
+    car("1263", 7, title='1998 FORD F-150 "XLT"', images=[], section="",
         availableDate="", stockNumber="7"),
     {"title": "no stock number"}], False), "1263")
 v = js._pyp_vehicle({"name": "x", "city": "x", "state": "CA", "lat": 0, "lng": 0}, got[0])
-check("card without a front-left shot, section, date or code prefix: empty fields, right id",
+check("card without a photo, section, date or code prefix: empty fields, right id",
       len(got) == 1 and (v["_photo"], v["row"], v["dateAdded"], v["id"]) == ("", "25", "", "1263-7") and not more, v)
+
+# --- the ways their photo files are named (real names, looked at 2026-12-22) ------
+CDN = "https://cdn.pypapps.com/"
+W = "?w=500&h=500"
+RULES = [(re.compile(p["code"]), p) for p in json.loads((Path(__file__).resolve().parent / "photo_sources.json").read_text())["sources"]["pyp"]["patterns"]]
+
+
+def address(code):
+    """The photo address the app makes from a code: exactly one rule may fit."""
+    fits = [p["large"].replace("{1}", rx.fullmatch(code).group(1)) for rx, p in RULES if rx.fullmatch(code)]
+    return fits[0] if len(fits) == 1 else fits
+
+
+for what, names, code, large in [
+    ("usual", ["carbuy/CAR-RIGHT_274664_right_side.jpg", "carbuy/CAR-FRONT-LEFT_274664_front_left_corner.jpg"],
+     "p274664", "carbuy/CAR-FRONT-LEFT_274664_front_left_corner.jpg"),
+    ("one folder up", ["CAR-FRONT-LEFT_25452885_front_left_corner.jpg", "ENGINE_25452885_hood_open.jpg"],
+     "pr25452885", "CAR-FRONT-LEFT_25452885_front_left_corner.jpg"),
+    ("all called image", ["CAR-FRONT-LEFT_21575610_image.jpg", "INTERIOR_21575610_image.jpg"],
+     "pi21575610", "CAR-FRONT-LEFT_21575610_image.jpg"),
+    ("uploaded", ["upload_1707202_639245641955881387.jpeg", "upload_1707202_639245642029352853.jpeg"],
+     "pfupload_1707202_639245641955881387.jpeg", "upload_1707202_639245641955881387.jpeg"),
+    ("a doubled slash", ["/10001000020356_1710330_639247312003663133.jpeg"],
+     "pf10001000020356_1710330_639247312003663133.jpeg", "10001000020356_1710330_639247312003663133.jpeg"),
+    ("body part", ["BodyPart_993218_246556_638229428270194308.jpeg"],
+     "pfBodyPart_993218_246556_638229428270194308.jpeg", "BodyPart_993218_246556_638229428270194308.jpeg"),
+    ("the usual one missing", ["carbuy/CAR-BACK_274664_rear.jpg"], "pfcarbuy/CAR-BACK_274664_rear.jpg", "carbuy/CAR-BACK_274664_rear.jpg"),
+]:
+    for tail in ("", W):
+        got = js._pyp_photo_code([CDN + n + tail for n in names])
+        check(f"photo files, {what}: code {code[:12]}..., and back to the same file{' (sized)' if tail else ''}",
+              (got, address(got)) == (code, CDN + large), (got, address(got)))
+check("photo files: the usual front-left one wins wherever it is in the list",
+      js._pyp_photo_code([CDN + "upload_1_639245641955881387.jpeg", CDN + "carbuy/CAR-FRONT-LEFT_5_front_left_corner.jpg"]) == "p5")
+check("photo files: another host, another file type, a name that needs escaping, or nothing at all: no photo",
+      [js._pyp_photo_code(x) for x in ([ "https://evil.example/upload_1707202_6392.jpeg"], [CDN + "upload_1707202_6392.svg"],
+       [CDN + "my car photo.jpg"], [CDN + "a/../../b/upload_1707202.jpg"], [None], [], None, "x")] == [""] * 8)
 
 # --- the yard list: our names stay, bad entries are left out ---------------------
 stores = js._parse_pyp_locations([

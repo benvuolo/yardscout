@@ -17597,9 +17597,29 @@ def _split_ymm(ymm: str) -> tuple[int, str, str]:
 
 _PYP_CARD_RE = re.compile(r'<article\b[^>]*?\bdata-vehicle="([^"]*)"')
 _PYP_NEXT_RE = re.compile(r"<a\b[^>]*\bdata-next-page\b")
-_PYP_PHOTO_RE = re.compile(r"/carbuy/CAR-FRONT-LEFT_(\d+)_front_left_corner\.jpg")
+# How a car's photos are named on their photo server, best first; the letters
+# before the number or name say which "pyp" rule of photo_sources.json makes
+# the address again. "pf", the last, takes any other file: the first one the
+# car lists, by name (the five looked at on 2026-12-22 showed the car's front).
+_PYP_PHOTO_NAMES = (
+    ("p", re.compile(r"//cdn\.pypapps\.com/carbuy/CAR-FRONT-LEFT_(\d{1,12})_front_left_corner\.jpg(?:\?|$)")),
+    ("pr", re.compile(r"//cdn\.pypapps\.com/+CAR-FRONT-LEFT_(\d{1,12})_front_left_corner\.jpg(?:\?|$)")),
+    ("pi", re.compile(r"//cdn\.pypapps\.com/+CAR-FRONT-LEFT_(\d{1,12})_image\.jpg(?:\?|$)")),
+    ("pf", re.compile(r"//cdn\.pypapps\.com/+((?:carbuy/)?[A-Za-z0-9_-]{6,90}\.(?:jpe?g|png))(?:\?|$)")),
+)
 _PYP_STOP = {"refused": 0, "stopped": False, "asked": 0}
 _PYP_STOP_LOCK = threading.Lock()
+
+
+def _pyp_photo_code(images) -> str:
+    """The photo code of a car from the addresses its card lists, or "" (pure)."""
+    urls = [str(u) for u in images] if isinstance(images, list) else []
+    for kind, rx in _PYP_PHOTO_NAMES:
+        for u in urls:
+            m = rx.search(u)
+            if m:
+                return kind + m.group(1)
+    return ""
 
 
 def _pyp_page_cars(text: str, code: str) -> tuple[list[list], bool]:
@@ -17619,11 +17639,10 @@ def _pyp_page_cars(text: str, code: str) -> tuple[list[list], bool]:
         if not re.match(r"\d{4}-", stock):
             stock = f"{code}-{stock}"
         dm = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})$", get("availableDate"))
-        photo = next((pm.group(1) for u in d.get("images") or [] for pm in [_PYP_PHOTO_RE.search(str(u))] if pm), "")
         color = get("color")
         cars.append([stock, get("title"), get("vin"), get("section"), get("row"), get("space"),
                      f"{dm.group(3)}-{int(dm.group(1)):02d}-{int(dm.group(2)):02d}" if dm else "",
-                     "p" + photo if photo else "", color if len(color) <= 20 else ""])
+                     _pyp_photo_code(d.get("images")), color if len(color) <= 20 else ""])
     return cars, bool(_PYP_NEXT_RE.search(text or ""))
 
 
