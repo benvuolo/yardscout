@@ -1075,3 +1075,35 @@ Checks:
   390 px dark, Phoenix 390 px (44 photo + 36 band) and 2000 px mixed.
 
 Web only. The apps bundle `docs/`, so they get it with the next "ship".
+
+## 2026-12-22 19:50 UTC (hub) Swipe through a car's photos (branch `hub/photo-swipe-1222`, sw `jh-v249`) — NOT merged
+
+Owner, asked whether to build it for Pick Your Part cars: "If you think? I
+don't want it to mess with the flow but if it doesn't then sure". Screenshots
+go to the owner before it goes live.
+
+- **What changes:** on the car screen the photo can be swiped. Same box, same
+  first photo, a small "1/10" at the top right. Order: front left (as today),
+  engine bay, interior, then around the car. The full-screen viewer does the
+  same and names the photo ("Interior, 3 of 10"). Arrows show with a mouse
+  only; arrow keys work. List cards and cars with one photo are unchanged.
+- **Data, not code:** `more`, `label` and `blank` in
+  `scraper/photo_sources.json`, published by a scan as part of `photoSources`.
+  So it shows only after the code is on main AND a scan has run since. The
+  apps in the stores ignore the new fields (checked in `setPublishedPhotoSources`).
+- **Loading:** the photo in view and one ahead, 10 to 20 KB each. The large
+  file (about 200 KB) only in the viewer.
+- **Their server has no 404:** a missing photo comes back as a 200 with a
+  259x194 "404 NOT FOUND" picture. The app knows it by its size (`blank`) and
+  takes that photo out of the strip; on a list card it counts as failed.
+- **How many:** of 67,844 cars about 65,650 have each of the ten photos.
+  About 2,200 cars have no standard front-left photo and show none today;
+  many of those have others under different names. Not built.
+- **Checks:** `photo_swipe_e2e` (new) 110 checks in three sizes, 0 failed;
+  `photo_layout_e2e` 622, 0 failed; `cars_feed_e2e` 148, 0 failed;
+  `card_share_e2e` pass; `ui_no_truncation` car and photo screens at 320 and
+  390 px, light/dark, 1x/2x text: 32, 0 failed; three photo unit tests pass;
+  scraper suite 59 of 59. Not tested: Safari's own engine (none here).
+- Two checks that failed on main for reasons in the tests are fixed on the
+  branch (slim paint band; a car listed twice under one VIN).
+- Not counted: swipes. `track()` drops names the backend does not list.

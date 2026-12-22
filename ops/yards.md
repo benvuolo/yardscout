@@ -649,6 +649,11 @@ somewhere. Missing or unreadable file means no sources: it fails closed.
 5. Reply to the requester (the terms page promises usually within 24 h) and
    log it under this section with the date.
 
+Only the further photos of a car (the swipe, Pick Your Part, 2026-12-22):
+delete the pattern's `more` list in `scraper/photo_sources.json`, commit, and
+dispatch a scan as above. Every car is back to its one photo; no release.
+To drop one kind (say the interiors), delete that one entry of `more`.
+
 ### Native fit (iOS WKWebView / Android WebView, Capacitor 8)
 
 - No CSP anywhere: no `<meta http-equiv>` in `docs/index.html`, none in
