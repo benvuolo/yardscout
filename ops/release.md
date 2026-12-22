@@ -859,3 +859,24 @@ App Review). Fix, then resubmit only on the owner's "ship" (rule 1).
   1.13.7 build 50, same notes): six screenshots re-uploaded incl. the new
   05_alerts, "Successfully submitted the app for review" 04:14 UTC,
   automatic release on approval.
+
+## 1.13.8: SHIP (owner 2026-12-22 ~16:43 UTC: "Ship 1.13.8")
+
+Owner tried TestFlight 1.13.8 (51) first ("looks good"). No app change between
+the test builds and the ship (only version numbers, tests, ops).
+- What is new for app users since 1.13.7: touch feedback (Buzz plugin), the new
+  Pro sheet and one free car a week, cars load again by themselves after a lost
+  signal, watches that name a body style, paint-colour cards, the alert offer
+  when nothing is near, "Coming <day>", the daily active count, the inventory
+  load count (`inv-load/*`), the Pick Your Part link.
+- Notes, both stores: "Feel a light buzz when you save a car or set a watch.
+  Pick one car a week and see what all its parts are worth. Cars now load by
+  themselves after a lost signal. Watches match body styles like sedan and
+  coupe." The word "free" was taken out before sending: Apple counts it as a
+  price reference (2.3.7, the 1.13.7 rejection). Keep it out of store notes.
+- iPhone: release-ios 51113437997 (submit_only, build 51), automatic release on
+  approval.
+- Android: release-android 51113443822 (production, versionCode 54, emulator
+  test first, rollout 20%). Then everyone with play-rollout.yml
+  action=complete, version_code 54, after a look at play-status, the daily
+  email and usage stats (RELEASING.md).
