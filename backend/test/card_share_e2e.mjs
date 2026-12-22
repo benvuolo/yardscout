@@ -182,12 +182,14 @@ try {
     const sh = await page.evaluate(() => ({ shared: window.__shared, detail: !!document.querySelector('#car-detail.open') }));
     check('phone tap: the share sheet gets the car\'s link and a title', sh.shared.length === 1 && sh.shared[0].url === 'https://yardscout.io/car/' + encodeURIComponent(key) && /\d{4} /.test(sh.shared[0].title || ''), JSON.stringify(sh.shared));
     check('…and the car screen did not open', !sh.detail);
+    // A photo-less tile's paint band (2026-12-15) is itself one tap tall, so
+    // the buttons fill it; on a photo they stay in its top half.
     const corners = () => page.evaluate(() => [...document.querySelectorAll('#live-grid .car-tile')].slice(0, 6).map(t => {
       const m = t.querySelector('.tile-media .photo-box').getBoundingClientRect(), s = t.querySelector('.tile-share').getBoundingClientRect(), b = t.querySelector('.tile-save').getBoundingClientRect();
-      return { s: [s.left - m.left, s.top - m.top, s.width, s.height], b: [m.right - b.right, b.top - m.top, b.width, b.height], mw: m.width, mh: m.height };
+      return { s: [s.left - m.left, s.top - m.top, s.width, s.height], b: [m.right - b.right, b.top - m.top, b.width, b.height], mw: m.width, mh: m.height, band: !!t.querySelector('.tile-media > .photo-band') };
     }));
     const inCorners = (cs) => cs.every(c => c.s[0] <= 1 && c.s[1] <= 1 && c.b[0] <= 1 && c.b[1] <= 1 && c.s[2] >= 43.5 && c.s[3] >= 43.5 && c.b[2] >= 43.5 && c.b[3] >= 43.5
-      && c.s[2] + c.b[2] <= c.mw && c.s[3] <= c.mh / 2 && c.b[3] <= c.mh / 2);
+      && c.s[2] + c.b[2] <= c.mw && (c.band ? c.s[3] <= c.mh + 1 && c.b[3] <= c.mh + 1 : c.s[3] <= c.mh / 2 && c.b[3] <= c.mh / 2));
     const row = await corners();
     check('390 px: share and bookmark each sit in a top corner of the picture, 44 px, apart', row.length > 1 && inCorners(row), JSON.stringify(row.slice(0, 2)));
     check('phone: no page errors', errs.length === 0, errs.join(' | '));
@@ -198,9 +200,9 @@ try {
     const { page, ctx } = await open({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true });
     const row = await page.evaluate(() => [...document.querySelectorAll('#live-grid .car-tile')].slice(0, 6).map(t => {
       const m = t.querySelector('.tile-media .photo-box').getBoundingClientRect(), s = t.querySelector('.tile-share').getBoundingClientRect(), b = t.querySelector('.tile-save').getBoundingClientRect();
-      return { s: [s.left - m.left, s.top - m.top, s.width, s.height], b: [m.right - b.right, b.top - m.top, b.width, b.height], mw: m.width, mh: m.height };
+      return { s: [s.left - m.left, s.top - m.top, s.width, s.height], b: [m.right - b.right, b.top - m.top, b.width, b.height], mw: m.width, mh: m.height, band: !!t.querySelector('.tile-media > .photo-band') };
     }));
-    check('360 px: share and bookmark each sit in a top corner of the picture, apart', row.length > 1 && row.every(c => c.s[0] <= 1 && c.s[1] <= 1 && c.b[0] <= 1 && c.b[1] <= 1 && c.s[2] + c.b[2] <= c.mw && c.s[3] <= c.mh / 2), JSON.stringify(row.slice(0, 2)));
+    check('360 px: share and bookmark each sit in a top corner of the picture, apart', row.length > 1 && row.every(c => c.s[0] <= 1 && c.s[1] <= 1 && c.b[0] <= 1 && c.b[1] <= 1 && c.s[2] + c.b[2] <= c.mw && c.s[3] <= (c.band ? c.mh + 1 : c.mh / 2)), JSON.stringify(row.slice(0, 2)));
     check('…each at least 44 px', row.every(c => c.s[2] >= 43.5 && c.s[3] >= 43.5 && c.b[2] >= 43.5 && c.b[3] >= 43.5), JSON.stringify(row.slice(0, 2)));
     // The bookmark is "Add to pull sheet": the same storage, both ways.
     const k = await page.evaluate(() => document.querySelector('#live-grid .car-tile .tile-save').dataset.vkey);
