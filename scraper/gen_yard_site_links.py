@@ -3,7 +3,8 @@
 
 Every car card links to the yard's own site (free feature, tiered):
   tier 1 — per-car page (Wrench-A-Part family / Fenix / Go Pull-It; templates
-           live in yardPageUrl() in docs/app.js, not here)
+           live in yardPageUrl() in docs/app.js, not here. Pick Your Part: made
+           by pypCarUrl() from the yard's page in this map)
   tier 2 — filtered make/model search (Pick-A-Part VA, Rupert's; also in
            yardPageUrl())
   tier 3 — the yard's inventory page (THIS map): the fallback that guarantees
@@ -13,6 +14,10 @@ This script is the single source of truth for tier 3. It merges:
   - independent_yards_registry.json  (curated inventory_url per chain)
   - BIG_CHAINS below                 (the 5 majors the registry doesn't cover)
   - OVERRIDES below                  (registry URLs that have gone stale)
+  - docs/data/pyp_stores.json        (Pick Your Part's yard list, saved by the
+                                      scan: one page per yard. Run this again
+                                      when a yard opens or changes its address;
+                                      backend/test/pyp_links_unit.mjs says so)
 then validates that every yard in docs/data/inventory_live.json matches
 exactly one pattern, and rewrites the generated block in docs/app.js between
 the GEN:YARD_INVENTORY_PAGES markers. Inventory payload growth: zero.
@@ -27,11 +32,14 @@ import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 APP_JS = ROOT / "docs" / "app.js"
 PAYLOAD = ROOT / "docs" / "data" / "inventory_live.json"
 REGISTRY = ROOT / "scraper" / "independent_yards_registry.json"
+PYP_STORES = ROOT / "docs" / "data" / "pyp_stores.json"
+PYP_YARD_PAGE = "https://www.pyp.com/yard-inventory/"
 
 BEGIN = "/* GEN:YARD_INVENTORY_PAGES:BEGIN (gen_yard_site_links.py) */"
 END = "/* GEN:YARD_INVENTORY_PAGES:END */"
@@ -61,10 +69,9 @@ ENTRIES: list[tuple[str, str | None, str | None, str]] = [
     (r"^pick[\s-]*n[\s-]*pull", None,
      "https://www.picknpull.com/check-inventory", "Pick-n-Pull"),
     (r"^pick your part", None,
-     "https://www.pyp.com/yard-inventory/",
-     "LKQ Pick Your Part (pyp.com; was /inventory/ until 2026-12-22, which now "
-     "says not found. The per-yard pages /inventory/<town>-<code>/ still open: "
-     "owner checked Sun Valley the same day)"),
+     PYP_YARD_PAGE,
+     "LKQ Pick Your Part: only a yard that is not in pyp_stores.json yet; every "
+     "other one has its own page (pyp_rows). Was /inventory/ until 2026-12-22"),
     (r"^pull[\s-]*a[\s-]*part", None,
      "https://www.pullapart.com/used-auto-parts/search-car-inventory/",
      "Pull-A-Part (their ?Locations=&MakeID= deep-link params exist in app.js "
@@ -240,11 +247,18 @@ def ario_rows() -> list[tuple[str, str]]:
     return rows
 
 
+def pyp_rows() -> list[tuple[str, str]]:
+    """Per-yard links for Pick Your Part, from the yard list the scan saves."""
+    stores = json.loads(PYP_STORES.read_text())["stores"]
+    return [(f"^{_js_regex_escape(st['name'].lower())}$", PYP_YARD_PAGE + quote(st["slug"], safe=""))
+            for st in stores]
+
+
 def build_rows() -> list[tuple[str, str]]:
     registry = json.loads(REGISTRY.read_text())
     by_name = {c["name"]: c for c in registry["chains"]}
     # Exact per-yard anchors first: they can't shadow anything else.
-    rows = ario_rows()
+    rows = ario_rows() + pyp_rows()
     for pattern, reg_name, url, _comment in ENTRIES:
         if url is None:
             chain = by_name.get(reg_name)
@@ -270,10 +284,12 @@ def validate(rows: list[tuple[str, str]]) -> dict:
     wap = re.compile(r"wrench[\s-]*a[\s-]*part", re.I)
     papva = re.compile(r"^pick-a-part va", re.I)
     rup = re.compile(r"^rupert", re.I)
+    page = {y: next(u for rx, u in compiled if rx.search(y)) for y in yards}
+    pyp_own = {y for y, u in page.items() if u.startswith(PYP_YARD_PAGE) and u != PYP_YARD_PAGE}
     tiers = {1: 0, 2: 0, 3: 0}
     for v in payload["vehicles"]:
         vid, loc = str(v[ii]), yards[v[yi]]
-        if (wap.search(loc) and v[vi]) or vid.startswith(("fenix-", "gopullit-")):
+        if (v[vi] and (wap.search(loc) or loc in pyp_own)) or vid.startswith(("fenix-", "gopullit-", "upas-")):
             tiers[1] += 1
         elif (papva.search(loc) or rup.search(loc)) and v[mki]:
             tiers[2] += 1

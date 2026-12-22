@@ -142,25 +142,20 @@ const CHAIN_PRICE_PAGES = [
   [/^san antonio pick[\s-]*n[\s-]*pull/i, 'https://www.picknpullsa.com/price-list', 'San Antonio Pick-N-Pull'],
 ];
 let siteLinksCache = { at: 0, rows: null };
-/* Pick Your Part (LKQ): each car id starts with its 4-digit store code
- * ("1263-269258" = Sun Valley), and pyp.com's store page is
- * /inventory/<town-slug>-<code>/ with a free-text ?search=. Search by make +
- * model; fall back to make only when our canonical model has punctuation
- * (F-150, S-Series) that PYP's own names may not share. */
-const PYP_STORE_PAGES = {
-  '1231': 'https://www.pyp.com/locations/co/denver/1355-w-52nd-ave/',  // Denver 52nd Ave (2026-10-29)
-};
-function pypStoreUrl(id, yardName, make, model) {
-  const m = /^(\d{4})-/.exec(String(id || ''));
-  if (!m || !/^pick your part - /i.test(yardName || '')) return null;
-  // Stores whose pyp.com page doesn't follow <town>-<code> (owner-verified).
-  const override = PYP_STORE_PAGES[m[1]];
-  if (override) return override;
-  const slug = String(yardName).split(' - ').slice(1).join(' - ').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  if (!slug) return null;
-  const q = [make, model && !/[-/]/.test(model) ? model : ''].filter(Boolean).join(' ').trim();
-  return `https://www.pyp.com/inventory/${slug}-${m[1]}/` + (q ? `?search=${encodeURIComponent(q).replace(/%20/g, '+')}` : '');
+/* Pick Your Part (LKQ): yard_site_links.json has a page per yard, and a car's
+ * own page is that address + "/<year>-<make>-<model>/<VIN>". Their site finds
+ * the car by its VIN: any name that starts with a year opens the same page
+ * (checked 2026-12-22), so our own spelling of a model does no harm. A car
+ * without a VIN gets the yard's list, searched for make + model; make only
+ * when our canonical model has punctuation (F-150, S-Series) that their own
+ * names may not share. The same function is in docs/app.js;
+ * backend/test/pyp_links_unit.mjs runs both. */
+function pypCarUrl(yardUrl, v) {
+  if (!/^https:\/\/www\.pyp\.com\/yard-inventory\/[^/?#]+$/.test(yardUrl || '')) return null;
+  const name = [v.year, v.make, v.model].filter(Boolean).join(' ').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (/^[A-Za-z0-9]{5,17}$/.test(v.vin || '') && /^\d{4}-./.test(name)) return { url: `${yardUrl}/${name}/${v.vin}`, tier: 1 };
+  const q = [v.make, v.model && !/[-/]/.test(v.model) ? v.model : ''].filter(Boolean).join(' ').trim();
+  return q ? { url: `${yardUrl}?search=${encodeURIComponent(q).replace(/%20/g, '+')}`, tier: 2 } : null;
 }
 
 async function yardSiteFor(loc) {
@@ -736,9 +731,11 @@ ${HUB_LINKS}${storesLine()}`,
 
   // The price list is a page of its own (/prices/...), linked from here: the
   // same few hundred rows used to be repeated on every car page of a chain.
-  const [siteUrl, price] = [pypStoreUrl(v.id, yardName, v.make, v.model) || await yardSiteFor(yardName), y.location ? await yardPriceLink(yardName) : null];
+  const [yardSite, price] = [await yardSiteFor(yardName), y.location ? await yardPriceLink(yardName) : null];
+  const carSite = pypCarUrl(yardSite, v);
+  const siteUrl = carSite ? carSite.url : yardSite;
   const yardLinks = (siteUrl || price)
-    ? `<p class="share-sub" style="margin:.2rem 0 .4rem">${siteUrl ? `<a href="${esc(siteUrl)}" target="_blank" rel="noopener">Yard's own inventory page &#8599;</a>` : ''}${siteUrl && price ? ' &middot; ' : ''}${price ? `<a href="${price.url}">${esc(price.label)} price list</a>` : ''}</p>` : '';
+    ? `<p class="share-sub" style="margin:.2rem 0 .4rem">${siteUrl ? `<a href="${esc(siteUrl)}" target="_blank" rel="noopener">${carSite && carSite.tier === 1 ? 'This car on the yard\'s own site' : 'Yard\'s own inventory page'} &#8599;</a>` : ''}${siteUrl && price ? ' &middot; ' : ''}${price ? `<a href="${price.url}">${esc(price.label)} price list</a>` : ''}</p>` : '';
   // Breadcrumb: Junkyards > State > City > Yard > this car.
   const trail = [...(place ? place.crumbs : [['Junkyards', SITE + '/junkyards']]), ...(y.location ? [[yardName, yardHref]] : [])];
   const more = [
@@ -867,7 +864,7 @@ export async function renderYardPage(slug) {
   };
   const items = recent.slice(0, SHOW).map(item).join('');
   const comingItems = coming.slice(0, SHOW).map(item).join('');
-  const [ySite, yPrices] = [(recent.length && pypStoreUrl(recent[0][iId], name)) || await yardSiteFor(name), await yardPrices(name)];
+  const [ySite, yPrices] = [await yardSiteFor(name), await yardPrices(name)];
   const lifeLine = avg
     ? `Cars typically last ~${avg} days here${basis === 'chain' ? ' (chain average)' : basis === 'all' ? ' (all-yards average)' : ''}, based on when departed cars arrived and left.`
     : 'Not enough departure history yet to estimate how long cars last here.';

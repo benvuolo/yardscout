@@ -8058,6 +8058,67 @@ const YARD_INVENTORY_PAGES = [
   [/^paul's auto yard - lake station$/i, 'https://app.autorecycler.io/inventory/pauls-auto-yard-lake-station-in'],
   [/^paul's auto yard - merrillville$/i, 'https://app.autorecycler.io/inventory/pauls-auto-yard-merrillville'],
   [/^paul's auto yard - demotte$/i, 'https://app.autorecycler.io/inventory/pauls-auto-yard-demotte'],
+  [/^pick your part - huntsville$/i, 'https://www.pyp.com/yard-inventory/6942-stringfield-rd-nw'],
+  [/^pick your part - anaheim$/i, 'https://www.pyp.com/yard-inventory/1235-s-beach-boulevard'],
+  [/^pick your part - bakersfield$/i, 'https://www.pyp.com/yard-inventory/5311-s-union-avenue'],
+  [/^pick your part - chula vista$/i, 'https://www.pyp.com/yard-inventory/880-energy-way'],
+  [/^pick your part - fontana$/i, 'https://www.pyp.com/yard-inventory/15228-boyle-avenue'],
+  [/^pick your part - hesperia$/i, 'https://www.pyp.com/yard-inventory/11399-santa-fe-ave-east'],
+  [/^pick your part - monrovia$/i, 'https://www.pyp.com/yard-inventory/3333-peck-road'],
+  [/^pick your part - oceanside$/i, 'https://www.pyp.com/yard-inventory/1286-pick-your-part-oceanside'],
+  [/^pick your part - ontario$/i, 'https://www.pyp.com/yard-inventory/2025-s-milliken-ave'],
+  [/^pick your part - rialto$/i, 'https://www.pyp.com/yard-inventory/221-e-santa-ana-avenue'],
+  [/^pick your part - riverside$/i, 'https://www.pyp.com/yard-inventory/3760-pyrite-street'],
+  [/^pick your part - san bernardino$/i, 'https://www.pyp.com/yard-inventory/434-e-sixth-street'],
+  [/^pick your part - santa fe springs$/i, 'https://www.pyp.com/yard-inventory/13780-imperial-highway'],
+  [/^pick your part - sun valley$/i, 'https://www.pyp.com/yard-inventory/11201-pendleton-street'],
+  [/^pick your part - victorville$/i, 'https://www.pyp.com/yard-inventory/17229-gas-line-road'],
+  [/^pick your part - help yourself$/i, 'https://www.pyp.com/yard-inventory/1232-blinn-avenue'],
+  [/^pick your part - aurora$/i, 'https://www.pyp.com/yard-inventory/11602-e-33rd-avenue'],
+  [/^pick your part - denver 52nd ave$/i, 'https://www.pyp.com/yard-inventory/1355-w-52nd-ave'],
+  [/^pick your part - bradenton$/i, 'https://www.pyp.com/yard-inventory/1880-63rd-avenue-east'],
+  [/^pick your part - clearwater$/i, 'https://www.pyp.com/yard-inventory/12501-40th-street-north'],
+  [/^pick your part - daytona$/i, 'https://www.pyp.com/yard-inventory/3157-w-intl-speedway-blvd'],
+  [/^pick your part - gainesville$/i, 'https://www.pyp.com/yard-inventory/8910-northwest-13th-street'],
+  [/^pick your part - largo$/i, 'https://www.pyp.com/yard-inventory/11900-starkey-road'],
+  [/^pick your part - orlando$/i, 'https://www.pyp.com/yard-inventory/9205-e-colonial-drive'],
+  [/^pick your part - tampa$/i, 'https://www.pyp.com/yard-inventory/5109-causeway-boulevard'],
+  [/^pick your part - west palm beach$/i, 'https://www.pyp.com/yard-inventory/451-benoist-farms-road'],
+  [/^pick your part - fayetteville$/i, 'https://www.pyp.com/yard-inventory/155-roberts-road'],
+  [/^pick your part - savannah$/i, 'https://www.pyp.com/yard-inventory/1321-us-hwy-80-west'],
+  [/^pick your part - blue island$/i, 'https://www.pyp.com/yard-inventory/2247-141st-street'],
+  [/^pick your part - chicago north$/i, 'https://www.pyp.com/yard-inventory/4555-w-north-avenue'],
+  [/^pick your part - chicago south$/i, 'https://www.pyp.com/yard-inventory/3130-s-st-louis-ave'],
+  [/^pick your part - rockford$/i, 'https://www.pyp.com/yard-inventory/601-harrison-avenue'],
+  [/^pick your part - east st\. louis$/i, 'https://www.pyp.com/yard-inventory/6111-bunkum-rd'],
+  [/^pick your part - fort wayne$/i, 'https://www.pyp.com/yard-inventory/4820-moeller-road'],
+  [/^pick your part - south bend$/i, 'https://www.pyp.com/yard-inventory/1602-s-lafayette-boulevard'],
+  [/^pick your part - wichita$/i, 'https://www.pyp.com/yard-inventory/700-e-21st-street-n'],
+  [/^pick your part - erdman$/i, 'https://www.pyp.com/yard-inventory/6201-erdman-avenue'],
+  [/^pick your part - hawkins point$/i, 'https://www.pyp.com/yard-inventory/2801-hawkins-point-road'],
+  [/^pick your part - edgewood$/i, 'https://www.pyp.com/yard-inventory/1706-pulaski-highway'],
+  [/^pick your part - mount airy$/i, 'https://www.pyp.com/yard-inventory/3923-twin-arch-road'],
+  [/^pick your part - grand rapids$/i, 'https://www.pyp.com/yard-inventory/4676-division-ave-s'],
+  [/^pick your part - charlotte$/i, 'https://www.pyp.com/yard-inventory/3900-chesapeake-drive'],
+  [/^pick your part - durham$/i, 'https://www.pyp.com/yard-inventory/1301-s-miami-blvd'],
+  [/^pick your part - east nc$/i, 'https://www.pyp.com/yard-inventory/4558-us-13'],
+  [/^pick your part - greensboro$/i, 'https://www.pyp.com/yard-inventory/100-ward-road'],
+  [/^pick your part - raleigh$/i, 'https://www.pyp.com/yard-inventory/2928-us-70'],
+  [/^pick your part - cincinnati$/i, 'https://www.pyp.com/yard-inventory/2040-east-kemper-road'],
+  [/^pick your part - dayton$/i, 'https://www.pyp.com/yard-inventory/4283-n-james-h-mcgee-blvd'],
+  [/^pick your part - oklahoma city$/i, 'https://www.pyp.com/yard-inventory/900-s-macarthur-blvd'],
+  [/^pick your part - tulsa$/i, 'https://www.pyp.com/yard-inventory/3112-n-peoria-avenue'],
+  [/^pick your part - charleston$/i, 'https://www.pyp.com/yard-inventory/4646-rivers-avenue'],
+  [/^pick your part - greenville$/i, 'https://www.pyp.com/yard-inventory/1300-white-horse-road'],
+  [/^pick your part - greer$/i, 'https://www.pyp.com/yard-inventory/13054-e-wade-hampton-blvd'],
+  [/^pick your part - chattanooga$/i, 'https://www.pyp.com/yard-inventory/400%20Workman%20Road'],
+  [/^pick your part - memphis$/i, 'https://www.pyp.com/yard-inventory/966-w-mitchell-road'],
+  [/^pick your part - nashville$/i, 'https://www.pyp.com/yard-inventory/2030-lucas-lane'],
+  [/^pick your part - austin$/i, 'https://www.pyp.com/yard-inventory/7900-s-congress-avenue'],
+  [/^pick your part - houston northville$/i, 'https://www.pyp.com/yard-inventory/1100-northville-street'],
+  [/^pick your part - houston sw$/i, 'https://www.pyp.com/yard-inventory/12575-hiram-clarke'],
+  [/^pick your part - houston wallisville$/i, 'https://www.pyp.com/yard-inventory/9314-wallisville-road'],
+  [/^pick your part - milwaukee$/i, 'https://www.pyp.com/yard-inventory/6102-s-13th-street'],
   [/^utah pic-a-part - ogden \(premium\)/i, 'https://utpap.com/ogden-premium-inventory/'],
   [/^utah pic-a-part - ogden/i, 'https://utpap.com/ogden-inventory/'],
   [/^utah pic-a-part - orem \(premium\)/i, 'https://utpap.com/orem-premium-inventory/'],
@@ -8200,34 +8261,25 @@ function yardPageUrl(v) {
       tier: 2,
     };
   }
-  if (/^pick your part - /i.test(loc)) {
-    const url = pypStoreUrl(v.id, loc, v.make, v.model);
-    if (url) return { url, tier: 2 };
-  }
-  // Tier 3 — the yard's inventory page.
+  // Tier 3 — the yard's inventory page (Pick Your Part: the car's own page).
   const hit = YARD_INVENTORY_PAGES.find(c => c[0].test(loc));
-  return hit ? { url: hit[1], tier: 3 } : null;
+  return hit ? pypCarUrl(hit[1], v) || { url: hit[1], tier: 3 } : null;
 }
 
-/* Pick Your Part (LKQ): each car id starts with its 4-digit store code
- * ("1263-269258" = Sun Valley), and pyp.com's store page is
- * /inventory/<town-slug>-<code>/ with a free-text ?search=. Search by make +
- * model; fall back to make only when our canonical model has punctuation
- * (F-150, S-Series) that PYP's own names may not share. */
-const PYP_STORE_PAGES = {
-  '1231': 'https://www.pyp.com/locations/co/denver/1355-w-52nd-ave/',  // Denver 52nd Ave (2026-10-29)
-};
-function pypStoreUrl(id, yardName, make, model) {
-  const m = /^(\d{4})-/.exec(String(id || ''));
-  if (!m || !/^pick your part - /i.test(yardName || '')) return null;
-  // Stores whose pyp.com page doesn't follow <town>-<code> (owner-verified).
-  const override = PYP_STORE_PAGES[m[1]];
-  if (override) return override;
-  const slug = String(yardName).split(' - ').slice(1).join(' - ').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-  if (!slug) return null;
-  const q = [make, model && !/[-/]/.test(model) ? model : ''].filter(Boolean).join(' ').trim();
-  return `https://www.pyp.com/inventory/${slug}-${m[1]}/` + (q ? `?search=${encodeURIComponent(q).replace(/%20/g, '+')}` : '');
+/* Pick Your Part (LKQ): the map above has a page per yard, and a car's own
+ * page is that address + "/<year>-<make>-<model>/<VIN>". Their site finds the
+ * car by its VIN: any name that starts with a year opens the same page
+ * (checked 2026-12-22), so our own spelling of a model does no harm. A car
+ * without a VIN gets the yard's list, searched for make + model; make only
+ * when our canonical model has punctuation (F-150, S-Series) that their own
+ * names may not share. The same function is in
+ * backend/site-proxy/src/share.js; backend/test/pyp_links_unit.mjs runs both. */
+function pypCarUrl(yardUrl, v) {
+  if (!/^https:\/\/www\.pyp\.com\/yard-inventory\/[^/?#]+$/.test(yardUrl || '')) return null;
+  const name = [v.year, v.make, v.model].filter(Boolean).join(' ').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (/^[A-Za-z0-9]{5,17}$/.test(v.vin || '') && /^\d{4}-./.test(name)) return { url: `${yardUrl}/${name}/${v.vin}`, tier: 1 };
+  const q = [v.make, v.model && !/[-/]/.test(v.model) ? v.model : ''].filter(Boolean).join(' ').trim();
+  return q ? { url: `${yardUrl}?search=${encodeURIComponent(q).replace(/%20/g, '+')}`, tier: 2 } : null;
 }
 
 /** The quiet link line at the bottom of a car card ('' when yard unknown). */
