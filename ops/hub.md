@@ -5804,6 +5804,9 @@ check, 10:11 copy); left alone (rule 2).
 - At merge: sw jh-v246, deploy both Workers and Pages, write the merge day in
   ops/growth.md.
 
-Later: cars_feed_e2e "a divider where the new ones end" fails on main since
-this data: one tile's key also belongs to another listing (duplicate
-vehicleKey). Find the duplicate source.
+Later: cars_feed_e2e "a divider where the new ones end" fails on main too.
+Likely cause, not proven: the test finds a tile's car by vehicleKey (the VIN),
+and 96 VINs are on two listings (95 within one yard: Auto Parts U Pull - Shelby
+67, Paul's Auto Yard - Lake Station 10; 13 pairs with different dates). Car ids
+are unique. For the data workstream: one listing per VIN and yard, the newest
+date kept; it also takes about 95 double-counted cars off the total.
