@@ -12,6 +12,8 @@ so the next scan starts from them.
 
     python3 scraper/_probe_pyp.py 1263,1265     (store codes)
     python3 scraper/_probe_pyp.py all
+    python3 scraper/_probe_pyp.py sales         (where the site announces sale
+                                                 days: 3 pages, for sale_events.py)
 """
 from __future__ import annotations
 
@@ -63,8 +65,47 @@ def as_published(v: dict) -> dict:
             "date": js._sanitize_date_added(v["dateAdded"]), "photo": v["_photo"], "color": v["_color"]}
 
 
+SALE_WORD = re.compile(r"\d{1,2}\s?% ?off|half[- ]price|\b(?:sales?|deals?|coupons?|promo\w*|specials?|discounts?)\b", re.I)
+
+
+def sale_words(page: str) -> tuple[list[str], list[str]]:
+    """(the page's own links as "address text", the text around each sale word)
+    (pure). The car list of a yard page is left out."""
+    body = re.sub(r"(?s)<(script|style|svg|noscript)\b.*?</\1>", " ", page.split("yard-vehicle-results")[0])
+    plain = lambda t: html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", t))).strip()  # noqa: E731
+    links = list(dict.fromkeys(f"{u} [{plain(t)[:40]}]" for u, t in
+                               re.findall(r'(?s)<a\b[^>]*?\bhref="([^"]+)"[^>]*>(.*?)</a>', body)))
+    text, near, end = plain(body), [], -1
+    for m in SALE_WORD.finditer(text):
+        if m.start() > end:
+            near.append(text[max(0, m.start() - 90):m.end() + 160])
+            end = m.end() + 160
+    return links, near
+
+
+def sales() -> int:
+    for path in ("/", "/deals/", "/yard-inventory/11201-pendleton-street"):
+        try:
+            r = js.requests.get(js.PYP_BASE + path, headers=js.PYP_HEADERS, timeout=30)
+        except js.requests.RequestException as e:
+            print(f"{path}: {type(e).__name__}")
+            return 1
+        hops = [f"{h.status_code} {h.headers.get('Location', '')}" for h in r.history]
+        links, near = sale_words(r.text or "")
+        print(f"\n{path}: " + " -> ".join(hops + [f"{r.status_code}, {len(r.text or '')}b"]))
+        print(f"  {len(links)} links: " + "; ".join(links[:90]))
+        for n in near[:14]:
+            print("  ... " + n)
+        if r.status_code in (401, 403, 429):
+            return 1   # refused: nothing more is asked (CLAUDE.md rule 2)
+        time.sleep(2)
+    return 0
+
+
 def main() -> int:
     which = (sys.argv[1] if len(sys.argv) > 1 else "").strip().lower()
+    if which == "sales":
+        return sales()
     only = None if which == "all" else set(re.findall(r"\d{4}", which))
     if only is not None and not only:
         print("name store codes, or all")

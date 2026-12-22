@@ -117,14 +117,20 @@ def main():
         by_state[r['state']].append(r)
     n4 = sum(1 for r in rows if r['drive'] == '4x4')
     has_drive = any(r['drive'] for r in rows)
-    L = [f'**Title:** {what}s set out at u-pull yards this week ({since.month}/{since.day} to {today.month}/{today.day}), by state', '']
+    period = 'this week' if args.days <= 7 else f'in the last {args.days} days'
+    L = [f'**Title:** {what}s set out at u-pull yards {period} ({since.month}/{since.day} to {today.month}/{today.day}), by state', '']
     if not rows:
         L.append(f'No {what if label else name}{span} was set out in the last {args.days} days at the yards I track.')
     else:
         places = 'states and provinces' if any(s in ('AB', 'BC', 'MB', 'NB', 'NS', 'ON', 'QC', 'SK') for s in by_state) else 'states'
         lead = (f'I keep track of what self-service yards put out each day. Here is every {what}{span} that was set out in the last '
                 f'{args.days} days: {len(rows)} of them in {len(by_state)} {places}')
-        L.append(lead + (f', {n4} confirmed 4x4.' if has_drive else '.'))
+        # A rare one: say how rare, from the same list.
+        total = sum(1 for v in d['vehicles']
+                    if since.isoformat() <= str(v[F['dateAdded']])[:10] <= today.isoformat())
+        rare = (f' That is out of about {round(total, -3):,} cars set out in that time, so they do not turn up often.'
+                if total >= 1000 * len(rows) else '')
+        L.append(lead + (f', {n4} confirmed 4x4.' if has_drive else '.') + rare)
         L.append('')
         how = 'Sorted by state, then generation, newest first.' if gens else 'Sorted by state, newest first.'
         tail = ' 4x4 or 2WD comes from the VIN. If neither is shown, I could not tell.' if has_drive else ''
@@ -141,7 +147,8 @@ def main():
                 dr = ' **4x4**' if r['drive'] == '4x4' else (' 2WD' if r['drive'] else '')
                 row = f', row {r["row"]}' if r['row'] not in (None, '') else ''
                 L.append(f'* {r["year"]}{dr}, {r["yard"]}{row}, set out {r["day"].month}/{r["day"].day}')
-        L += ['', 'If your state is not here, either nothing landed this week or I do not track your yard yet. '
+        when = 'this week' if args.days <= 7 else 'in that time'
+        L += ['', f'If your state is not here, either nothing landed {when} or I do not track your yard yet. '
                   'Tell me which yard you use and I will look at adding it.']
     campaign = args.campaign or (re.sub(r'[^a-z0-9]+', '', args.model.lower())
                                  + ('-' + re.sub(r'[^a-z0-9]+', '', label.lower()) if label else ''))

@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       yards:
-        description: "store codes, e.g. 1263,1265 (Sun Valley, Anaheim), or all"
+        description: "store codes, e.g. 1263,1265 (Sun Valley, Anaheim), or all; sales = where the site announces sale days (3 pages)"
         default: "1263"
       pages:
         description: "at most this many pages of whole reads (all yards at once: about 7200)"
