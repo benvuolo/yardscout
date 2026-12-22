@@ -1076,11 +1076,11 @@ Checks:
 
 Web only. The apps bundle `docs/`, so they get it with the next "ship".
 
-## 2026-12-22 19:50 UTC (hub) Swipe through a car's photos (branch `hub/photo-swipe-1222`, sw `jh-v249`) — NOT merged
+## 2026-12-22 19:50 UTC (hub) Swipe through a car's photos (sw `jh-v249`, main)
 
 Owner, asked whether to build it for Pick Your Part cars: "If you think? I
-don't want it to mess with the flow but if it doesn't then sure". Screenshots
-go to the owner before it goes live.
+don't want it to mess with the flow but if it doesn't then sure". Shown with
+screenshots at 19:50; owner: "thanks, do what you think". On main at 19:55 UTC.
 
 - **What changes:** on the car screen the photo can be swiped. Same box, same
   first photo, a small "1/10" at the top right. Order: front left (as today),
