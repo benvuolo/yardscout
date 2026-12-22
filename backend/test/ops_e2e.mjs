@@ -143,7 +143,7 @@ const bigQuiet = !!bigChain && fullBusinessDaysBetween(Date.parse(bigChain.since
 // +1 since 2026-11-24: a yard shown from its last copy for 12+ hours (the fixture's
 // 'Carried Yard - Bartow') is an open issue, not only a line under YARD HEALTH.
 // +1: the fixture's outside chain rename 5 h ago (mock-resend.mjs renames).
-const NISSUES = bigQuiet ? 5 : 6;
+const NISSUES = bigQuiet ? 6 : 7;
 check('daily dry run: 200 + not sent', r.status === 200 && d.dryRun === true && d.sent === false && (await opsSent()).length === before, JSON.stringify(d).slice(0, 300));
 check('daily subject + verdict', d.email?.subject === `[YardScout daily] ${NISSUES} issues · 3 yards · 1,541 cars`, d.email?.subject);
 check('daily: scan commit time + age', !!d.scan?.lastCommitAt && d.scan.ageHours >= 0 && d.scan.ageHours < 1, JSON.stringify(d.scan));
@@ -163,6 +163,9 @@ if (bigQuiet) {
   check('daily: chain freeze in the email text', /CHAIN FEED FROZEN \(same-day\): Big Chain — 5 of 6 yards/.test(text));
 }
 check('daily: missing yard counted as an open issue', d.openConditions?.some((c) => c.id === 'yards-missing' && /Blocked Yard - Toledo/.test(c.title)), JSON.stringify(d.openConditions));
+check('daily: a sale named on a yard\u2019s site is an open issue, in its own words, safe in the html',
+  d.openConditions?.some((c) => c.id === 'sale-notes' && c.title === "Pick Your Part's site mentions a sale that is not in the app yet: \"SAVE! New Year's Half-Price Days <Dec 31> - January 2\" (reads like 50% off, 2026-12-31 to 2027-01-02)")
+  && !(d.email?.html || '').includes('<Dec 31>') && (d.email?.html || '').includes('&lt;Dec 31&gt;'), JSON.stringify(d.openConditions));
 check('daily: per-channel 24 h sends', d.channels?.['email:auth']?.ok === 1 && d.channels?.['email:auth']?.fail === 3 && d.channels?.['email:ops']?.ok === 4, JSON.stringify(d.channels));
 check('daily: audience counts', d.audience && ['proDevices', 'freeDevices', 'emailWatchers'].every((k) => Number.isInteger(d.audience[k])), JSON.stringify(d.audience));
 check('daily: usage loads', d.usage && !d.usage.error && Number.isInteger(d.usage.devices?.total) && typeof d.usage.funnel === 'object', JSON.stringify(d.usage));

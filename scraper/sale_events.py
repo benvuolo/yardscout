@@ -6,12 +6,10 @@ Where each chain publishes sales (researched 2026-09-22):
     /api/event/banner/?language=en   -> chain-wide promo banner (title + start/end)
     /api/event/alllocations          -> event-location ids ("CA - Fairfield")
     /api/event/location/{id}         -> per-location events (empty between sales)
-- LKQ Pick Your Part:  no API. Sale dates render into each yard's
-    pyp.com/deals/{city-slug}-{code}/ page ONLY while a sale is scheduled
-    (pages are pure boilerplate otherwise). We fetch each yard's deals page
-    and parse "N% off" / "half price" copy paired with a date. Anything
-    percent-y we can't confidently date goes into `unparsed` for review —
-    never guessed into a badge.
+- LKQ Pick Your Part:  nowhere since the 2026-12-22 redesign (before: a
+    /deals/ page per yard). Each scan looks for the words of a sale on their
+    front page and one yard's page; what it finds goes into `unparsed` for
+    review — never guessed into a badge.
 - Pull-A-Part:  offers live behind the VIP-club login; nothing public to
     scrape. Sales for PAP (or anything seen on Facebook etc.) can be entered
     by hand in scraper/sale_events_manual.json and flow through this same
@@ -28,13 +26,15 @@ Output shape (docs/data/sale_events.json):
 
 from __future__ import annotations
 
+import html
 import json
 import re
 import sys
-import unicodedata
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 import requests
 
@@ -164,62 +164,58 @@ def fetch_pnp_events() -> tuple[list[dict], list[dict]]:
 
 # --------------------------------------------------------- LKQ Pick Your Part
 
-def _pyp_slug(name: str) -> str:
-    city = name.split(" - ", 1)[-1]
-    city = unicodedata.normalize("NFKD", city).encode("ascii", "ignore").decode()
-    return re.sub(r"[^a-z0-9]+", "-", city.lower()).strip("-")
+PYP_STORES_FILE = DATA_DIR / "pyp_stores.json"
+# The words of a sale. Not one: "Quality Discount Used Auto Parts" (their
+# page title) and "Sales Policies" (a link in every footer).
+PYP_SALE_RE = re.compile(r"\d{1,2}\s?%\s?off|half[\s-]?price|\bsale\b|\b(?:deal|coupon|promo|promotion|special)s?\b"
+                         r"|\bdiscount(?:s|ed)?\b(?!\s+used\s+auto)", re.IGNORECASE)
 
 
-def _pyp_locations() -> list[dict]:
-    """[{code, name}] from the _locationList blob embedded in pyp.com pages."""
-    r = requests.get(f"{PYP_BASE}/deals/", headers={**UA, "Accept": "text/html"},
-                     timeout=30)
-    m = re.search(r"_locationList\s*=\s*(\[.*?\]);", r.text, re.DOTALL)
-    if not m:
-        raise RuntimeError("pyp.com _locationList blob not found")
-    return [{"code": l["LocationCode"], "name": l["Name"]}
-            for l in json.loads(m.group(1))]
+def pyp_sale_notes(page: str) -> list[str]:
+    """The passages of one of their pages that speak of a sale (pure). A yard
+    page's car list, scripts and styles are left out."""
+    body = re.sub(r"(?s)<(script|style|svg|noscript)\b.*?</\1>", " ", (page or "").split("yard-vehicle-results")[0])
+    text = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body))).strip()
+    notes, end = [], -1
+    for m in PYP_SALE_RE.finditer(text):
+        if m.start() > end:   # one note per passage
+            end = m.end() + 160
+            notes.append(text[max(0, m.start() - 60):end].strip())
+    return notes
 
 
-def fetch_pyp_events() -> tuple[list[dict], list[dict]]:
-    events, unparsed = [], []
+def fetch_pyp_events(hour: int | None = None) -> tuple[list[dict], list[dict]]:
+    """Never an event, only `unparsed` notes. Since 2026-12-22 their site has
+    no page for sale days (the /deals/ pages are gone) and none is announced,
+    so nobody knows yet how one will look there. Until then each scan looks at
+    two pages: the front page and one yard's, another yard every hour. A note
+    is an open issue in the daily ops email (backend/src/ops_monitor.js);
+    someone reads it and enters the dates in sale_events_manual.json."""
+    unparsed: list[dict] = []
+    pages = [(None, "/")]
     try:
-        locs = _pyp_locations()
-    except Exception as e:  # noqa: BLE001
-        print(f"  [sale-events] PYP location list failed: {e}", file=sys.stderr)
-        return events, unparsed
-
-    def one(loc):
-        url = f"{PYP_BASE}/deals/{_pyp_slug(loc['name'])}-{loc['code']}/"
-        r = requests.get(url, headers={**UA, "Accept": "text/html"}, timeout=30)
+        stores = json.loads(PYP_STORES_FILE.read_text())["stores"]
+        one = stores[(int(time.time() // 3600) if hour is None else hour) % len(stores)]
+        pages.append((one["name"], "/yard-inventory/" + quote(one["slug"])))
+    except Exception as e:  # noqa: BLE001 (the front page alone will do)
+        print(f"  [sale-events] PYP yard list unreadable: {e}", file=sys.stderr)
+    for yard, path in pages:
+        try:
+            r = requests.get(PYP_BASE + path, headers={**UA, "Accept": "text/html"}, timeout=30)
+        except requests.RequestException as e:
+            print(f"  [sale-events] PYP {path}: {type(e).__name__}", file=sys.stderr)
+            continue
         if r.status_code != 200:
-            return loc, None
-        m = re.search(r"Start_Module_499(.*?)End_Module_499", r.text, re.DOTALL)
-        seg = m.group(1) if m else r.text
-        return loc, re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", seg))
-
-    with ThreadPoolExecutor(max_workers=6) as ex:
-        for fut in as_completed(ex.submit(one, l) for l in locs):
-            try:
-                loc, text = fut.result()
-            except Exception:  # noqa: BLE001
-                continue
-            if not text:
-                continue
-            parsed = parse_sale_text(text)
-            if parsed:
-                events.append({
-                    "chain": "Pick Your Part", "yard": loc["name"],
-                    "title": f"{parsed['pct']}% off sale",
-                    "start": parsed["start"], "end": parsed["end"],
-                    "pct": parsed["pct"], "source": "pyp-deals-page",
-                })
-            elif PCT_RE.search(text):
-                # discount copy we couldn't date — surface it, never badge it
-                i = PCT_RE.search(text).start()
-                unparsed.append({"chain": "Pick Your Part", "yard": loc["name"],
-                                 "raw": text[max(0, i - 80):i + 160]})
-    return events, unparsed
+            print(f"  [sale-events] PYP {path}: HTTP {r.status_code}", file=sys.stderr)
+            if r.status_code in (401, 403, 429):
+                break   # refused: nothing more is asked (CLAUDE.md rule 2)
+            continue
+        for note in pyp_sale_notes(r.text)[:3]:
+            guess = parse_sale_text(note)   # for the reader of the note only
+            unparsed.append({"chain": "Pick Your Part", "yard": yard, "raw": note, **({"readsLike": guess} if guess else {})})
+    if unparsed:
+        print(f"  [sale-events] PYP mentions a sale; read it and enter the dates by hand: {unparsed[0]['raw']}", file=sys.stderr)
+    return [], unparsed
 
 
 # ------------------------------------------------------------ manual entries

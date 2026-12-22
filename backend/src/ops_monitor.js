@@ -1621,9 +1621,10 @@ export async function buildDailyReport(env, { now = Date.now(), storeSnapshot = 
   const row = await env.DB.prepare('SELECT directory FROM inv_meta WHERE id = 1').first();
   let dir = null;
   try { dir = row ? JSON.parse(row.directory) : null; } catch { dir = null; }
-  const [health, pubMeta] = await Promise.all([
+  const [health, pubMeta, sales] = await Promise.all([
     fetchPublicJson(env, 'yard_health.json'),
     fetchPublicJson(env, 'inventory_meta.json'),
+    fetchPublicJson(env, 'sale_events.json'),
   ]);
   const yardHealth = health.data ? (yardFlags(health.data) || { error: 'unexpected shape' }) : { error: health.error };
 
@@ -1683,6 +1684,13 @@ export async function buildDailyReport(env, { now = Date.now(), storeSnapshot = 
     }
   }
   conds.push(...renameConditions(yardHealth, now));
+  // Sale words on a yard's site that the scan does not turn into sale days by
+  // itself (scraper/sale_events.py `unparsed`): a person enters the dates.
+  const saleNotes = sales.data && Array.isArray(sales.data.unparsed) ? sales.data.unparsed : [];
+  if (saleNotes.length) {
+    const s = saleNotes[0], g = s.readsLike;
+    conds.push({ id: 'sale-notes', title: `${s.yard || s.chain}'s site mentions a sale that is not in the app yet: "${String(s.raw || '').replace(/\s+/g, ' ').slice(0, 160)}"${g ? ` (reads like ${g.pct}% off, ${g.start} to ${g.end})` : ''}${saleNotes.length > 1 ? ` +${saleNotes.length - 1} more` : ''}` });
+  }
   // Visits that opened to "Couldn't load inventory" yesterday (invLoadConditions).
   conds.push(...invLoadConditions(usage));
   if (watchCheck && !watchCheck.error && watchCheck.newlyOrphaned.length) {

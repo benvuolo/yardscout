@@ -62,6 +62,9 @@ const YARD_HEALTH = {
   ],
 };
 const INVENTORY_META = { scrapedAt: iso(now), vehicles: 1541 };
+// A sale the scan saw the words of (scraper/sale_events.py `unparsed`).
+const SALE_EVENTS = { updatedAt: iso(now), events: [], unparsed: [{ chain: 'Pick Your Part', yard: null, raw: "SAVE! New Year's Half-Price Days <Dec 31> - January 2",
+  readsLike: { pct: 50, start: '2026-12-31', end: '2027-01-02' } }] };
 // Every make/model name in the scan (docs/data/models.json). POST /models
 // replaces it, so a test can "rename" a model between two daily runs.
 let MODELS = { scrapedAt: iso(now), makes: { Toyota: { '4Runner': 12, Tacoma: 5 }, Chevrolet: { 'Silverado 1500': 30 }, Scion: { tC: 3 } } };
@@ -83,6 +86,7 @@ createServer(async (req, res) => {
   if (req.method === 'GET' && url.pathname === '/rejected') return json(res, 200, rejected);
   if (req.method === 'GET' && url.pathname === '/data/yard_health.json') return json(res, 200, YARD_HEALTH);
   if (req.method === 'GET' && url.pathname === '/data/inventory_meta.json') return json(res, 200, INVENTORY_META);
+  if (req.method === 'GET' && url.pathname === '/data/sale_events.json') return json(res, 200, SALE_EVENTS);
   if (req.method === 'GET' && url.pathname === '/data/models.json') return json(res, 200, MODELS);
   if (req.method === 'POST' && url.pathname === '/models') {
     try { MODELS = { ...MODELS, ...JSON.parse(await readBody(req)) }; } catch { /* keep */ }
