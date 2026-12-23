@@ -10977,6 +10977,33 @@ function pfParseFits(fits) {
   const m = String(fits || '').match(/(\d{4})\s*[–-]\s*(\d{4})/);
   return m ? [parseInt(m[1], 10), parseInt(m[2], 10)] : null;
 }
+/* The years a part fits for a car of `year`, from the part rows of the cars of
+ * its own model: narrower than the generation when a facelift or a new dash
+ * cut it. Rows that differ (coupe, sedan) are joined. No row that names the
+ * year: the whole generation. */
+function pfFitWindow(cars, cat, year, gen) {
+  let lo = 0, hi = 0;
+  if (gen) for (const v of cars) {
+    const row = pfPartRow(v, cat);
+    const win = row ? pfParseFits(row.fits) : null;
+    if (!win || year < win[0] || year > win[1] || v.year < win[0] || v.year > win[1]) continue;
+    lo = lo ? Math.min(lo, win[0]) : win[0];
+    hi = Math.max(hi, win[1]);
+  }
+  return lo ? [Math.max(lo, gen[0]), Math.min(hi, gen[1])] : gen;
+}
+/* What the list leaves out and why: same generation, but the part on those
+ * cars is for other years. */
+function pfLeftOutText(years) {
+  if (!years.length) return '';
+  const runs = [];
+  for (const y of [...new Set(years)].sort((a, b) => a - b)) {
+    const r = runs[runs.length - 1];
+    if (r && y === r[1] + 1) r[1] = y; else runs.push([y, y]);
+  }
+  const list = runs.map(r => yearsLabel(r[0], r[1])).join(', ');
+  return `Left out: ${years.length.toLocaleString()} car${years.length === 1 ? '' : 's'} of the same generation from ${list}. In those years this part differs, or we can\u2019t confirm that it fits yours.`;
+}
 /* VIN model-year character (position 10, 49 CFR 565): a 30-year cycle from
  * 1980 (A=1980/2010 ... Y=2000/2030, 1-9 = 2001-09/2031-39); I, O, Q, U, Z
  * and 0 are never year codes. The cycle resolves toward the listed year
@@ -12086,8 +12113,8 @@ function pfDonorCardHtml(r, cls, chip, valueHtml) {
  * rest of the app (free limit, radius and Pro gates unchanged). */
 function pfWatchHtml(s, compact) {
   if (!s || !s.make || !s.model) return '';
-  const w = pfGenWindow(s.make, s.model, s.year);
-  const yrs = w ? `${w[0]}–${w[1]} ` : '';
+  const w = s.fitWin || pfGenWindow(s.make, s.model, s.year);
+  const yrs = w ? `${yearsLabel(w[0], w[1])} ` : '';
   return `<div class="pf-watch${compact ? ' pf-watch-compact' : ''}"><p>${compact ? 'Want the next one? Get pinged when' : 'Yards set out new cars every day. Get told when'} another ${escapeHtml(yrs + s.make + ' ' + s.model)} lands near you.${isPro() ? '' : ` <span class="watch-strip-note">${freeDeliveryNote()}</span>`}</p>
     <button type="button" class="btn btn-line pf-watch-btn" data-make="${escapeHtml(s.make)}" data-model="${escapeHtml(s.model)}" data-ymin="${w ? w[0] : ''}" data-ymax="${w ? w[1] : ''}">${ICON.bell} Watch for another ${escapeHtml(s.model)}</button>${proBoxHtml(PRO_PUSH_LINE, 'watch-toast', '', 'strip-pro')}</div>`;
 }
@@ -12250,7 +12277,7 @@ function pfPlanItems(rows) {
 function pfPlanStart(rows, s, radius, variants, famId, total, specs, allRows) {
   const key = [pfCat && pfCat.id, s.year, s.make, s.model, famId || '', radius || ''].join('|');
   if (pfPlanView.key !== key) pfPlanView = { key, order: 'most', yard: '', all: false };
-  const w = pfGenWindow(s.make, s.model, s.year);
+  const w = s.fitWin || pfGenWindow(s.make, s.model, s.year);
   pfPlan = {
     rows, variants, radius, total: Math.max(total || 0, rows.length), perEach: !!(pfCat && pfCat.perEach),
     specs: Array.isArray(specs) ? specs : [],
@@ -12481,6 +12508,7 @@ function pfRunSearch() {
   const specs = [];           // the vehicle specs the matching below accepts (DONOR MODELS)
   let famNote = '';
   let groupNotes = [];
+  let leftOut = '';           // "Left out: 12 cars from 2007–2009. ..." (pfLeftOutText)
 
   if (pfCat.kind === 'engine') {
     // A family offers the part to this seeker only when the part's own
@@ -12776,17 +12804,22 @@ function pfRunSearch() {
     // both lists gains the unit line). Never Verified, never engine-family.
     if (pfAmRows(s, lazy.amGroups, results, radius, famFilter, specs)) groupNotes.push(PF_AM_HEAD_PART);
     // Same model, same generation. Two honest sources, donor-row first:
-    // (1) the donor's own researched part row carries a fits window;
-    // (2) the factory generation table — seeker and donor years inside ONE
-    //     window of the same model. Both are Likely, never Verified.
+    // (1) the donor's own researched part row carries a fits window, and it
+    //     decides: a facelift (lamps) or a new dash (cluster, climate panel)
+    //     cuts a generation in two, and the row says which side the car is on;
+    // (2) with no such row, the factory generation table — seeker and donor
+    //     years inside ONE window of the same model. Both are Likely, never
+    //     Verified.
     const sKey = pfSquashModel(s.model, s.make);
     const sWin = pfGenWindow(s.make, s.model, s.year);
+    const ownCars = liveInventory.filter(v => canonicalMake(v.make) === s.make
+      && pfSquashModel(canonicalModel(v.make, v.model), v.make) === sKey);
+    s.fitWin = pfFitWindow(ownCars, pfCat, s.year, sWin);   // the watch and the forecast name these years
     // DONOR MODELS: the seeker's own generation (Likely, as its rows)
-    if (sWin) specs.push({ make: s.make, model: s.model, yrMin: sWin[0], yrMax: sWin[1], tier: 'likely' });
-    for (const v of liveInventory) {
+    if (s.fitWin) specs.push({ make: s.make, model: s.model, yrMin: s.fitWin[0], yrMax: s.fitWin[1], tier: 'likely' });
+    const otherYears = [];
+    for (const v of ownCars) {
       if (results.has(v.id)) continue;  // verified group row already won
-      if (canonicalMake(v.make) !== s.make) continue;
-      if (pfSquashModel(canonicalModel(v.make, v.model), v.make) !== sKey) continue;
       const d = vehicleDistanceMi(v);
       if (radius && (d == null || d > radius)) continue;
       if (famFilter) {
@@ -12802,6 +12835,9 @@ function pfRunSearch() {
       const win = row ? pfParseFits(row.fits) : null;
       if (win && s.year >= win[0] && s.year <= win[1]) {
         warns.push(`same ${escapeHtml(s.make)} ${escapeHtml(s.model)} generation (${row.fits}) — trim and options still vary, verify part number`);
+      } else if (win && v.year >= win[0] && v.year <= win[1]) {
+        if (sWin && v.year >= sWin[0] && v.year <= sWin[1]) otherYears.push(v.year);
+        continue;  // its own row covers this car but not the seeker's year
       } else if (sWin && v.year >= sWin[0] && v.year <= sWin[1]) {
         warns.push(`same ${escapeHtml(s.make)} ${escapeHtml(s.model)} generation (${sWin[0]}\u2013${sWin[1]}) — trim and options still vary`);
       } else {
@@ -12811,13 +12847,15 @@ function pfRunSearch() {
       results.set(v.id, { v, d, tier: 'likely', warns });
     }
     if (!groupNotes.length) famNote = 'Same-generation donors of your own model' + (pfCat ? ` — ${pfCat.label.toLowerCase().replace(/s?$/, 's')} rarely cross model lines without a verified platform group` : '');
+    leftOut = pfLeftOutText(otherYears);
+    if (leftOut) groupNotes.push(leftOut);
   }
 
   const rows = pfSortRows([...results.values()]);
   const nVer = rows.filter(r => r.tier === 'verified').length;
   const nSame = rows.filter(r => r.src === 'same-engine').length;
   if (!rows.length) {
-    out.innerHTML = `<div class="pf-empty">No donor cars for a ${s.year} ${escapeHtml(s.make)} ${escapeHtml(s.model)} ${escapeHtml(pfCat.label.toLowerCase())} within ${radius ? radius + ' mi' : 'range'} right now. Yards rotate stock weekly &mdash; widen the search area, or watch for one below.</div>${pfPlanStart([], s, radius, [], pfChosenFam, 0, specs)}${pfNoneAskHtml(s, specs, radius)}`;
+    out.innerHTML = `<div class="pf-empty">No donor cars for a ${s.year} ${escapeHtml(s.make)} ${escapeHtml(s.model)} ${escapeHtml(pfCat.label.toLowerCase())} within ${radius ? radius + ' mi' : 'range'} right now. Yards rotate stock weekly &mdash; widen the search area, or watch for one below.</div>${leftOut ? `<div class="pf-caveat">${escapeHtml(leftOut)}</div>` : ''}${pfPlanStart([], s, radius, [], pfChosenFam, 0, specs)}${pfNoneAskHtml(s, specs, radius)}`;
     pfPlanAfterRender();
     pfRenderTiles(); pfRevealResults();
     return;

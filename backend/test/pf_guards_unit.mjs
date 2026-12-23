@@ -47,7 +47,7 @@ const REAL_FNS = ['escapeHtml', 'pfYardPriceHtml', 'normalizeVinForDedupe', 'pfS
   'pfParseFits', 'pfPartRow', 'pfTierChip', 'pfEngineQuoteVariants', 'pfRunSearch',
   // Pull Sheet round 4: the donor card + sort the rows are rendered through
   // (real, so the markup parsed below is the markup users get).
-  'pfSortRows', 'pfSortRowHtml', 'pfDonorName', 'pfDonorCardHtml', 'pfWatchHtml'];
+  'pfSortRows', 'pfSortRowHtml', 'pfDonorName', 'pfDonorCardHtml', 'pfWatchHtml', 'yearsLabel'];
 const NEW_FNS = ['pfVinModelYear', 'pfVinValid', 'pfDonorIdentity'];
 const NEW_CONSTS = ['PF_VIN_YEAR_CHARS', 'PF_VIN_TRANSLIT', 'PF_VIN_WEIGHTS'];
 // Phase 1 (§7.4 / §12). Absent in an older app.js: stubbed so the P0 checks
@@ -110,6 +110,15 @@ const OLD_OEM_READ = 'function pfOemGroupsOf(d) { return d && Array.isArray(d.oe
   check('app.js has top-level function pfOemGroupsOf', !!s);
   if (s) new vm.Script(s);
   code += (s || OLD_OEM_READ) + '\n';
+}
+
+// A generation cut in two by a facelift (2026-12-23). Absent in an older
+// app.js: stubbed to the whole generation, so the facelift checks fail there.
+for (const [fn, old] of [['pfFitWindow', '(cars, cat, year, gen) { return gen; }'], ['pfLeftOutText', "() { return ''; }"]]) {
+  const s = extractFn(fn);
+  check(`app.js has top-level function ${fn}`, !!s);
+  if (s) new vm.Script(s);
+  code += (s || `function ${fn}${old}`) + '\n';
 }
 
 /* ---- stubs for everything else pfRunSearch touches ---------------------- */
@@ -1237,6 +1246,54 @@ print(json.dumps([G.engine_agrees(G.parse_engine(a), G.parse_engine(b)) for a, b
     JSON.stringify(newRead({ oemGroups: [1], oemGroups2: [2] })) === '[1,2]'
     && JSON.stringify(newRead({ oemGroups: [1] })) === '[1]' && JSON.stringify(newRead(null)) === '[]'
     && JSON.stringify(newRead({ oemGroups: 'x', oemGroups2: [2] })) === '[2]');
+}
+
+/* ---- a facelift inside the generation (2026-12-23): the donor's own row decides ---- */
+{
+  const LAMPS = { id: 'headlights', label: 'Headlights', kind: 'body', tokens: ['headlight'], priceTokens: ['headlight'] };
+  const lamp = (fits) => ({ topParts: [{ name: 'Headlights (clear, non-hazed)', ...(fits ? { fits } : {}), low: 40, high: 110 }] });
+  const altima = (id, year, fits, over = {}) => car(id, year, 'Nissan', 'Altima', { ...(fits === null ? {} : lamp(fits)), ...over });
+  const data = base([], { modelGenerations: [['Nissan', 'Altima', [[2002, 2006], [2007, 2012], [2013, 2018]]]] });
+  const seek = (year) => ({ year, make: 'Nissan', model: 'Altima' });
+  const names = (r) => Object.keys(r.rows).map(n => n.slice(0, 4)).sort().join(' ');
+  const watch = (r) => (r.html.match(/data-ymin="(\d*)" data-ymax="(\d*)"/) || []).slice(1).join('-');
+  const inv = [altima(1, 2008, '2007–2009'), altima(2, 2009, '2007–2009'), altima(3, 2010, '2010–2012'),
+    altima(4, 2012, '2010–2012'), altima(5, 2011, null), altima(6, 2005, '2005–2006'), altima(7, 2014, '2013–2015')];
+  let r = run(data, inv, seek(2011), LAMPS);
+  check('facelift: a 2011 gets the 2010-12 lamps, and a car without a row by its generation', names(r) === '2010 2011 2012', names(r));
+  check('facelift: the list says what it left out, and from which years',
+    r.head.includes('Left out: 2 cars of the same generation from 2008–2009.'), r.head);
+  check('facelift: the watch names the years the part fits', watch(r) === '2010-2012' && r.html.includes('another 2010–2012 Nissan Altima'), watch(r));
+  r = run(data, inv, seek(2008), LAMPS);
+  check('facelift: a 2008 gets the 2007-09 lamps', names(r) === '2008 2009 2011' && watch(r) === '2007-2009'
+    && r.head.includes('Left out: 2 cars of the same generation from 2010, 2012.'), names(r) + ' ' + watch(r) + ' ' + r.head);
+  // no row names the year: the generation, as before
+  r = run(data, [altima(1, 2008, null), altima(2, 2012, ''), altima(3, 2005, null)], seek(2011), LAMPS);
+  check('no years on any row: the whole generation, nothing left out', names(r) === '2008 2012' && watch(r) === '2007-2012'
+    && !r.html.includes('Left out'), names(r) + ' ' + watch(r));
+  // the 2013 coupe is the old body: its row names other years than its own, so it says nothing about the 2013-18 generation
+  r = run(data, [altima(1, 2013, '2010–2012'), altima(2, 2014, '2013–2015')], seek(2014), LAMPS);
+  check('a row that does not even cover its own car is no evidence: the generation decides', names(r) === '2013 2014' && !r.html.includes('Left out'), names(r));
+  // coupe and sedan rows differ: the watch covers both
+  r = run(data, [altima(1, 2010, '2010–2011'), altima(2, 2010, '2008–2012', { id: 9 })], seek(2010), LAMPS);
+  check('rows that differ are joined for the watch', watch(r) === '2008-2012', watch(r));
+  // only what is in range counts
+  ctx.effectiveRadiusMi = () => 50;
+  r = run(data, [altima(1, 2008, '2007–2009', { _d: 200 }), altima(2, 2009, '2007–2009', { _d: 20 }), altima(3, 2010, '2010–2012', { _d: 30 })], seek(2011), LAMPS);
+  check('cars out of range are not counted', r.head.includes('Left out: 1 car of the same generation from 2009.'), r.head);
+  r = run(data, [altima(2, 2009, '2007–2009', { _d: 20 })], seek(2011), LAMPS);
+  check('nothing left: the empty list says why', !Object.keys(r.rows).length && r.html.includes('No donor cars for a 2011 Nissan Altima')
+    && r.html.includes('Left out: 1 car of the same generation from 2009.'), r.html);
+  ctx.effectiveRadiusMi = () => 0;
+  // three looks in one generation
+  const focus = (id, year, fits) => car(id, year, 'Ford', 'Focus', lamp(fits));
+  r = run(base([], { modelGenerations: [['Ford', 'Focus', [[2008, 2018]]]] }),
+    [focus(1, 2009, '2008–2011'), focus(2, 2010, '2008–2011'), focus(3, 2012, '2012–2014'), focus(4, 2016, '2015–2018')],
+    { year: 2013, make: 'Ford', model: 'Focus' }, LAMPS);
+  check('years on both sides are named apart', names(r) === '2012' && r.head.includes('Left out: 3 cars of the same generation from 2009–2010, 2016.'), r.head);
+  check('a verified platform row stays whatever the years say',
+    run({ ...data, platformGroups: [grp('verified', { cat: 'headlights', apps: [['Nissan', 'Altima', 2007, 2012]] })] }, [altima(1, 2008, '2007–2009')], seek(2011), LAMPS)
+      .rows['2008 Nissan Altima']?.tier === 'verified');
 }
 
 console.log(failures ? `\n${failures} FAILURES` : '\nALL PASS');
