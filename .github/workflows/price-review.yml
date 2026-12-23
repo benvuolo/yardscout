@@ -32,9 +32,6 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Install dependencies
-        run: pip install requests
-
       - name: Run price validator
         run: python scraper/validate_prices.py --top 50 --summary /tmp/price_summary.json
 
@@ -95,7 +92,7 @@ jobs:
           | UNVERIFIABLE | {s['unverifiable']} |
           | New-part ceiling violations | {s.get('ceiling_violations', 0)} |
 
-          Evidence baseline: manual audit of {s['baseline_date']}; fresh eBay data used for {s['fresh_used']} part(s) this run. Ceiling rule: used high must stay under 80% of the new OEM-quality price (`new_ceilings` in `scraper/price_baseline.json`) — see the report's "New-part ceiling check" section for flagged rows.
+          Evidence baseline: manual audit of {s['baseline_date']}. Ceiling rule: used high must stay under 80% of the new OEM-quality price (`new_ceilings` in `scraper/price_baseline.json`) — see the report's "New-part ceiling check" section for flagged rows.
 
           ## INFLATED rows (need a pricing decision)
           {rows('INFLATED')}

@@ -6,15 +6,12 @@ high), compares each displayed (calibrated) range against market evidence, and
 regenerates scraper/price_validation_report.md. It NEVER edits prices — the
 output is a review artifact for a human decision.
 
-Evidence sources, in order of preference:
-  1. Fresh eBay sold-listing prices — attempted politely, but eBay bot-blocks
-     datacenter IPs (documented in the 2026-09 audit). Two consecutive
-     failures disable the source for the rest of the run.
-  2. The committed baseline (scraper/price_baseline.json) — machine-readable
-     evidence from the most recent MANUAL audit. This is the workhorse: the
-     quarterly run detects *drift* (DB values edited past reviewed evidence)
-     and *new entrants* (parts that rose into the top-50 with no reviewed
-     evidence -> UNVERIFIABLE, i.e. "needs a manual look").
+Evidence: the committed baseline (scraper/price_baseline.json), machine-readable
+from the most recent MANUAL audit. The run detects *drift* (DB values edited past
+reviewed evidence) and *new entrants* (parts that rose into the top-50 with no
+reviewed evidence -> UNVERIFIABLE, i.e. "needs a manual look"). It makes no web
+request: eBay's pages are off limits (CLAUDE.md rule 2), eBay prices come only
+through its APIs (ebay_prices.py).
 
 Classification vs. an evidence range [obs_low, obs_high]:
   INFLATED     displayed low above the observed ceiling, or displayed high
@@ -33,7 +30,6 @@ OEM-quality new parts (e.g. Aisin hubs), never the cheapest knockoff.
 
 Usage:
   python scraper/validate_prices.py [--top 50] [--report PATH] [--summary PATH]
-                                    [--no-fresh]
 """
 
 from __future__ import annotations
@@ -42,22 +38,15 @@ import argparse
 import json
 import re
 import sys
-import time
 from collections import Counter
 from datetime import date
 from pathlib import Path
-
-try:
-    import requests
-except ImportError:  # keep the script importable without deps for --help
-    requests = None
 
 ROOT = Path(__file__).resolve().parent.parent
 INVENTORY = ROOT / "docs" / "data" / "inventory_live.json"
 BASELINE = ROOT / "scraper" / "price_baseline.json"
 DEFAULT_REPORT = ROOT / "scraper" / "price_validation_report.md"
 
-UA = {"User-Agent": "yardscout price validator (github.com/benvuolo/yardscout)"}
 INFLATION_TOLERANCE = 1.5  # displayed high may sit up to 1.5x the observed ceiling
 NEW_CEILING_FRACTION = 0.8  # used high must stay under this fraction of new OEM-quality price
 
@@ -153,40 +142,6 @@ def match_baseline(part: dict, entries: list[dict]) -> dict | None:
     return min(pool, key=dist)
 
 
-# ---------------------------------------------------------- fresh evidence --
-
-class FreshSource:
-    """Best-effort eBay sold-listing fetch. Backs off permanently after two
-    consecutive failures — a blocked or down source must not crash or stall
-    the run (affected parts fall back to baseline / UNVERIFIABLE)."""
-
-    def __init__(self, enabled: bool = True):
-        self.enabled = enabled and requests is not None
-        self.failures = 0
-
-    def prices(self, query: str) -> list[int]:
-        if not self.enabled or self.failures >= 2:
-            return []
-        try:
-            r = requests.get(
-                "https://www.ebay.com/sch/i.html",
-                params={"_nkw": query, "LH_Sold": "1", "LH_Complete": "1"},
-                headers=UA, timeout=20,
-            )
-            body = r.text
-            if r.status_code != 200 or "captcha" in body.lower():
-                self.failures += 1
-                return []
-            self.failures = 0
-            time.sleep(1.0)  # be polite
-            vals = [int(v.replace(",", "").split(".")[0])
-                    for v in re.findall(r'\$([\d,]+\.?\d*)', body)]
-            return [v for v in vals if 10 <= v <= 20000]
-        except Exception:
-            self.failures += 1
-            return []
-
-
 # ------------------------------------------------------- new-part ceilings --
 
 def match_ceiling(part: dict, ceilings: list[dict]) -> dict | None:
@@ -230,38 +185,20 @@ def classify(low: int, high: int, obs_low: int, obs_high: int) -> str:
     return "ACCURATE"
 
 
-def validate(top_n: int, use_fresh: bool) -> dict:
+def validate(top_n: int) -> dict:
     parts = top_exposure_parts(top_n)
     baseline = load_baseline()
     ceilings = baseline.get("new_ceilings", [])
-    fresh = FreshSource(enabled=use_fresh)
-    fresh_used = 0
 
     results = []
     for part in parts:
         top_models = [m for m, _ in part["models"].most_common(2)]
-        evidence, source, note, b = None, None, "", None
-
-        prices = fresh.prices(f"{top_models[0]} {part['name']} OEM used" if top_models else part["name"])
-        if len(prices) >= 5:
-            prices.sort()
-            # trim outliers: middle 80%
-            k = max(1, len(prices) // 10)
-            body = prices[k:-k] or prices
-            evidence = (body[0], body[-1])
-            source = "fresh (eBay sold)"
-            fresh_used += 1
-        else:
-            b = match_baseline(part, baseline["entries"])
-            if b and b.get("obs_low") is not None:
-                evidence = (b["obs_low"], b["obs_high"])
-                source = f"audit {baseline['audit_date']}"
-                note = b.get("note", "")
-
-        if evidence:
-            verdict = classify(part["low"], part["high"], *evidence)
-            if source and source.startswith("audit") and b:
-                note = b.get("note", "")
+        evidence, source = None, None
+        b = match_baseline(part, baseline["entries"])
+        if b and b.get("obs_low") is not None:
+            evidence = (b["obs_low"], b["obs_high"])
+            source = f"audit {baseline['audit_date']}"
+            verdict, note = classify(part["low"], part["high"], *evidence), b.get("note", "")
         else:
             verdict, note = "UNVERIFIABLE", "no reviewed evidence — new high-exposure entrant, needs a manual look"
         ceiling_status, ceiling_detail = check_ceiling(part, match_ceiling(part, ceilings))
@@ -285,8 +222,6 @@ def validate(top_n: int, use_fresh: bool) -> dict:
         "ceiling_counts": dict(ceiling_counts),
         "baseline_date": baseline["audit_date"],
         "ceilings_date": baseline.get("new_ceilings_date"),
-        "fresh_used": fresh_used,
-        "fresh_blocked": fresh.enabled and fresh.failures >= 2,
     }
 
 
@@ -294,16 +229,13 @@ def validate(top_n: int, use_fresh: bool) -> dict:
 
 def write_report(v: dict, path: Path) -> None:
     c = v["counts"]
-    fresh_note = ("blocked from this network — expected on CI" if v["fresh_blocked"]
-                  else f"{v['fresh_used']} part(s) used fresh data")
     lines = [
         "# Price Validation Report — UNOBTANIUM_DB vs. market evidence",
         "",
         f"**Date:** {date.today().isoformat()}",
         "**Generated by:** `scraper/validate_prices.py` (quarterly automated re-validation)",
         f"**Scope:** top {len(v['results'])} parts by live-inventory exposure (frequency × displayed high).",
-        f"**Evidence baseline:** manual audit of {v['baseline_date']} "
-        f"(`scraper/price_baseline.json`); fresh eBay sold prices attempted per run ({fresh_note}).",
+        f"**Evidence baseline:** manual audit of {v['baseline_date']} (`scraper/price_baseline.json`).",
         "",
         "## Verdict counts",
         "",
@@ -396,10 +328,9 @@ def main() -> int:
     ap.add_argument("--top", type=int, default=50)
     ap.add_argument("--report", type=Path, default=DEFAULT_REPORT)
     ap.add_argument("--summary", type=Path, default=None)
-    ap.add_argument("--no-fresh", action="store_true", help="skip fresh-source attempts")
     args = ap.parse_args()
 
-    v = validate(args.top, use_fresh=not args.no_fresh)
+    v = validate(args.top)
     write_report(v, args.report)
     c = v["counts"]
     cc = v["ceiling_counts"]
@@ -416,7 +347,6 @@ def main() -> int:
             "inflated": c.get("INFLATED", 0),
             "unverifiable": c.get("UNVERIFIABLE", 0),
             "ceiling_violations": cc.get("VIOLATION", 0) + cc.get("DEAD FLIP", 0),
-            "fresh_used": v["fresh_used"],
             "baseline_date": v["baseline_date"],
         }, indent=1))
     return 0
