@@ -860,17 +860,31 @@ Basis, rules and numbers: `PARTS_GAPS_2026-11.md` §38 and §39.
   push renames about 1,000 cars; the daily mail marks those as ours.
 - A new body under an old name is one line in `_CARRYOVER_RULES`; a new model name one
   line in `model_generations.txt`, with its basis.
-- **Next, by value:**
-  - §40 Rows that span two bodies: audit every row against the body years (F-250
-    cluster and climate rows "1980-1998" cross 1987 and 1992).
-  - §41 Names that take another model's rows, about 2,600 cars: Versa Note 310,
-    Outlander Sport 205, Range Rover Sport 199, Santa Fe Sport 156, Montero Sport 147,
-    Elantra GT, Elantra Touring, Taurus X 98, Malibu Maxx 82, Prius C 77. Give each its
-    own entry (`_own_body_entries`).
-  - §42 Names on one line of `model_generations.txt` are one car (F-250 = F-250 Super
-    Duty): publish the groups, so the Parts tab counts them as donors.
-  - Versa 2007-11 has a row "CVT Transmission": against rule 4, remove or explain.
-  - Altima coupes show the sedan's lamps next to the coupe's.
+- **First scan (run 51418126730, started 19:23 UTC, published 40b3c6d39): as measured.**
+  1,024 cars got their name from the VIN's body, 2,989 other rows, none lost its list.
+  206 Rogue Select of 2014-15 show 2011-2013 headlights, 130 Versa hatchbacks of 2012
+  the 2007-2011 rows, 25 F-250 of 1998 the light-duty lamps; the 2007 V6 trucks split 14
+  new body, 42 old. No Pick Your Part refusal, all 60 of its yards read.
 - **Do not run `rebuild_from_cache.py` in place:** since §37 it drops the basics of
   7,273 cars whose model has no entry (it does not read `vin_decodes.json.gz`). The
   scan does not use it.
+
+## 2026-12-23 21:45 UTC (hub) Parts only some cars had (§40), years inside the body (§41)
+
+Takes effect with the first scan started after the push. Basis, rules and numbers:
+`PARTS_GAPS_2026-11.md` §40 and §41.
+
+- A row that only some cars of a model had goes into `_SOME_CARS_ROWS`, one gate per
+  line, with its source in §40.2. A key that names no row stops the import.
+- 28,434 cars rank lower, because their best part was not certain. The Versa's $505
+  gearbox (rule 4) was the largest: 2,440 cars.
+- After a change here run all of `scraper/test_*.py` (63 files, about a minute with four
+  at a time). No workflow runs them.
+- **Next, by value:**
+  - Own rows for cars that take another model's rows through their name (§41.2, about
+    1,400 cars).
+  - Names on one line of `model_generations.txt` are one car (F-250 = F-250 Super
+    Duty): publish the groups, so the Parts tab counts them as donors.
+  - Altima coupes show the sedan's lamps next to the coupe's.
+  - For the owner: do whole transfer cases count under rule 4? They stay, on 4WD cars
+    only.

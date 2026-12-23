@@ -89,6 +89,7 @@ BODIES = [
     ("Audi", "A4", 2009, "WAUDF48H09K000001", "A4", 2008, ("OEM Xenon", None)),
     ("BMW", "328i", 2012, "WBADW3C50CE000001", "328i", 2011, ("OEM LED/Adaptive", None)),
     ("BMW", "328i", 1999, "WBABF8330XE000001", "328i", 1998, ("Instrument Cluster", "1992–1998")),
+    ("BMW", "325Ci", 2006, "WBABW33476P000001", "325Ci", 2005, ("Instrument Cluster", "1999–2005")),
     ("Mercedes-Benz", "C250", 2015, "WDDGJ4HB0FG000001", "C250", 2014, ("OEM LED Headlights", None)),
     ("Mercedes-Benz", "CLK320", 2003, "WDBLK65G03T000001", "CLK320", 2002, ("Headlights", "1998–2002")),
     ("Mercedes-Benz", "E320", 2003, "WDBJH65J03X000001", "E320", 2002, "Mercedes-Benz E-Class"),
@@ -143,7 +144,8 @@ OTHERS = [
     ("Hyundai", "Sonata", 2015, "5NPE24AF0FH000001", ("Gauge Cluster", "2015–2019")),
     ("Kia", "Optima", 2016, "5XXGT4L30GG000001", ("Gauge Cluster", "2016–2020")),
     ("Volkswagen", "Tiguan", 2018, "3VV2B7AX0JM000001", ("Tail Lights", "2018–2024")),
-    ("Volkswagen", "Golf", 2006, "WVWDR71K06W000001", ("Gauge Cluster", "2006–2009")),
+    # §41: under the name Golf the years to 2006 are the old body's
+    ("Volkswagen", "Golf", 2006, "WVWDR71K06W000001", ("Gauge Cluster", "2006–2006")),
     ("Volkswagen", "Jetta", 1999, "3VWSA29M0XM000001", ("Gauge Cluster", "1999–2005")),
     ("Audi", "A4", 2009, "WAULF78K09N000001", ("OEM Xenon", "2009–2016")),
     ("BMW", "328i", 2012, "WBA3A5C50CF000001", ("OEM LED/Adaptive", "2012–2015")),

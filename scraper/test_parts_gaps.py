@@ -872,8 +872,8 @@ check("§27 Xterra 2nd gen: pump, A/C, mirrors 2005-15 by Nissan numbers; headli
       and _x05["Window Regulator + Motor (front)"]["trim_status"] == "unconfirmed" and "Power Window Master Switch" not in dated(_x05)
       and _x06["Power Window Master Switch"]["fits"] == "2006–2007" and "trim_status" not in _x09["Window Regulator + Motor (front)"]
       and _x09["Power Window Master Switch"]["fits"] == "2008–2015" and _RF27 not in _x09)
-check("§27 Xterra: the ranking value did not move (the new rows sit below the roof rack)",
-      all(max(m["max_value"] for m in js.match_vehicle(y, "Nissan", "Xterra")) == 265 for y in (2000, 2003, 2005, 2009, 2014)))
+check("§27 Xterra: the new rows sit below the roof rack, which every Xterra of 2001-08 had (§40: an option in 2000 and from 2009)",
+      [max(m["max_value"] for m in js.match_vehicle(y, "Nissan", "Xterra")) for y in (2000, 2003, 2005, 2009, 2014)] == [110, 265, 265, 110, 110])
 check("§25.1 1st gen bands are the pre-split anchors",
       [(q["low"], q["high"]) for q in js.UNOBTANIUM_DB["xterra"]["top_parts"] if q.get("yr_max") == 2004 and q["name"] == _RACK] == [(150, 350)])
 check("§25.1 diff-lock switch keeps its trim gate", _x08["Rear Diff Locker Switch"].get("trim_status") == "unconfirmed")
@@ -1058,7 +1058,7 @@ check("§30 lamp windows cut: CR-V 2003 / 2006, 300 2013 / 2016, C-Class 2017 / 
       parts(2003, "Honda", "CR-V", FWD)["Headlights (clear, non-hazed)"]["fits"] == "2002–2004"
       and parts(2006, "Honda", "CR-V", FWD)["Tail Lights (pair, uncracked)"]["fits"] == "2005–2006"
       and parts(2013, "Chrysler", "300")["HID/LED Headlights (pair)"]["fits"] == "2011–2014"
-      and parts(2016, "Chrysler", "300")["Chrome Grille"]["fits"] == "2015–2023"
+      and parts(2016, "Chrysler", "300")["Front Grille"]["fits"] == "2015–2023"
       and parts(2017, "Mercedes-Benz", "C-Class")["OEM LED Headlights"]["fits"] == "2015–2018"
       and parts(2020, "Mercedes-Benz", "C-Class")["OEM LED Headlights"]["fits"] == "2019–2021"
       and [parts(y, "Acura", "TL")["OEM HID Headlights"]["fits"] for y in (2005, 2006, 2008, 2013)] == ["2004–2005", "2006–2006", "2007–2008", "2012–2014"]

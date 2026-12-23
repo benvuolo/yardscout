@@ -293,26 +293,6 @@
   {
    "make": "Nissan",
    "match": [
-    "versa"
-   ],
-   "display": "Nissan Versa",
-   "parts": [
-    {
-     "name": "CVT Transmission (low-mile donor, test first)",
-     "rarity": "Epic",
-     "low": 300,
-     "high": 650,
-     "cost": 200,
-     "yr_min": 2007,
-     "yr_max": 2019,
-     "source": "agent-research",
-     "added": "2026-10-09"
-    }
-   ]
-  },
-  {
-   "make": "Nissan",
-   "match": [
     "sentra"
    ],
    "display": "Nissan Sentra",

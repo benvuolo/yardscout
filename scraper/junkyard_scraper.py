@@ -523,7 +523,7 @@ UNOBTANIUM_DB = {
             {"name": "Roof Rack Crossbars", "rarity": "Rare", "low": 84, "high": 250, "cost": 20},
             {"name": "Transfer Case Shift Motor", "rarity": "Epic", "low": 90, "high": 200, "cost": 15},
             {"name": "Center Console Lid (uncracked)", "rarity": "Rare", "low": 50, "high": 250, "cost": 8},
-            {"name": "Heated Side Mirrors (pair)", "rarity": "Rare", "low": 80, "high": 175, "cost": 15, "yr_min": 1996},
+            {"name": "Side Mirrors (pair)", "rarity": "Rare", "low": 80, "high": 175, "cost": 15, "yr_min": 1996},
         ],
     },
     "tacoma": {
@@ -729,7 +729,7 @@ UNOBTANIUM_DB = {
             {"name": "Si Front Lip (OEM)", "rarity": "Rare", "low": 75, "high": 175, "cost": 12, "trim": ["Si"]},
             {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 35, "yr_min": 2016, "option": True},
             {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "yr_min": 2016, "option": True},
-            {"name": "Power Side Mirror (heated)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 30, "yr_min": 2006},
+            {"name": "Side Mirror", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 30, "yr_min": 2006},
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 22, "yr_max": 2015},
             {"name": "Instrument Cluster", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 18},
             {"name": "OEM Radio / Climate Panel", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15, "yr_max": 2015},
@@ -1146,7 +1146,7 @@ UNOBTANIUM_DB = {
         "year_range": (2000, 2024),
         "top_parts": [
             {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 400, "cost": 38, "yr_min": 2020, "option": True},
-            {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 20, "yr_max": 2019},
+            {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 20, "yr_min": 2000, "yr_max": 2019},
             {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 180, "cost": 35, "yr_min": 2013, "option": True},
         ],
     },
@@ -1778,10 +1778,8 @@ UNOBTANIUM_DB = {
             {"name": "Headlights (E36, pair)", "rarity": "Rare", "low": 80, "high": 220, "cost": 25, "yr_max": 1998},
             {"name": "Instrument Cluster (E36, M3/sport worth more)", "rarity": "Rare", "low": 80, "high": 280, "cost": 20, "yr_max": 1998},
             {"name": "Sport Seats (E36 Vaders top the range, pair)", "rarity": "Rare", "low": 250, "high": 700, "cost": 55, "yr_max": 1998, "trim": ["M Sport", "328", "M3"]},
-            # E36 swap economy: auto->manual conversions want the whole kit
-            # (box, pedal assembly, clutch hydraulics, shifter, driveshaft);
+            # No gearbox kits here (rule 4, PARTS_GAPS §40.1).
             # OBD2 M52 harness+DME is the E30/E36 engine-swap staple.
-            {"name": "5-Speed Manual + Pedal Box + Shifter (E36 swap kit)", "rarity": "Epic", "low": 300, "high": 700, "cost": 120, "yr_max": 1998, "manual": True},
             {"name": "Limited-Slip Differential (E36 — 'S' on the diff tag)", "rarity": "Legendary", "low": 300, "high": 700, "cost": 60, "yr_max": 1998, "option": True},
             {"name": "M52 DME + OBD2 Engine Harness (96-98; E30/E36 swap)", "rarity": "Rare", "low": 150, "high": 400, "cost": 40, "yr_min": 1996, "yr_max": 1998},
             {"name": "M-Tech II / Sport Steering Wheel (E36)", "rarity": "Rare", "low": 150, "high": 400, "cost": 20, "yr_max": 1998, "option": True},
@@ -1795,13 +1793,12 @@ UNOBTANIUM_DB = {
             # owners both buy. MAF: new OEM VDO $171-272; cheap clones exist but
             # BMW buyers pay the OEM premium (clone MAFs are a known lemon).
             {"name": "ABS/DSC Hydraulic Module (E46)", "rarity": "Epic", "low": 80, "high": 220, "cost": 15, "yr_min": 1999, "yr_max": 2005},
-            {"name": "MAF (OEM Siemens/VDO, M54)", "rarity": "Uncommon", "low": 40, "high": 90, "cost": 10, "yr_min": 1999, "yr_max": 2005},
+            {"name": "MAF (OEM Siemens/VDO, M54)", "rarity": "Uncommon", "low": 40, "high": 90, "cost": 10, "yr_min": 2001, "yr_max": 2005},
             # E46 enthusiast pulls: 330i 325mm fronts bolt onto 323/325 (same
             # master cylinder); ZHP (03-06 330i Performance Package) knob /
             # wheel / cluster are option-package content; the "purple tag"
             # quick rack is the E36/Z3 steering swap favorite.
             {"name": "330i Front Brakes — 325 mm calipers + carriers (bolt-on 323/325 upgrade)", "rarity": "Rare", "low": 120, "high": 300, "cost": 35, "yr_min": 2001, "yr_max": 2005, "trim": ["330"]},
-            {"name": "5/6-Speed Manual + Pedal Box + Shifter (E46 swap kit)", "rarity": "Epic", "low": 300, "high": 700, "cost": 120, "yr_min": 1999, "yr_max": 2005, "manual": True},
             {"name": "ZHP Package: Illuminated Shift Knob + Wheel + Cluster (03-05 330i)", "rarity": "Epic", "low": 150, "high": 450, "cost": 30, "yr_min": 2003, "yr_max": 2005, "trim": ["330"], "option": True},
             {"name": "Purple-Tag Quick Steering Rack (E46 ZHP/M3 — check the tag; E36/Z3 swap)", "rarity": "Rare", "low": 150, "high": 400, "cost": 35, "yr_min": 2001, "yr_max": 2005, "trim": ["330", "M3"], "option": True},
             {"name": "Sport Steering Wheel (E46 3-spoke)", "rarity": "Rare", "low": 100, "high": 250, "cost": 15, "yr_min": 1999, "yr_max": 2005, "option": True},
@@ -1833,15 +1830,13 @@ UNOBTANIUM_DB = {
             # 315 mm front brakes and the M3 control arms/sway bars all
             # bolt onto 325/328s; S52 (96-99, OBD2) is the E30/E36 swap engine.
             {"name": "3.23 Limited-Slip Differential (E36 M3)", "rarity": "Legendary", "low": 400, "high": 900, "cost": 60, "yr_max": 1999},
-            {"name": "ZF 5-Speed Manual + Pedal Box + Shifter (E36 M3)", "rarity": "Epic", "low": 350, "high": 800, "cost": 120, "yr_max": 1999, "manual": True},
             {"name": "Vader Sport Seats (E36 M3, pair)", "rarity": "Legendary", "low": 500, "high": 1200, "cost": 55, "yr_max": 1999},
             {"name": "Front Control Arms + Sway Bars (E36 M3; bolt-on 325/328 upgrade)", "rarity": "Rare", "low": 100, "high": 250, "cost": 40, "yr_max": 1999},
             {"name": "315 mm Front Brakes — calipers + carriers (E36 M3)", "rarity": "Rare", "low": 120, "high": 300, "cost": 35, "yr_max": 1999},
             {"name": "S52 DME + OBD2 Engine Harness (96-99; E30/E36 swap)", "rarity": "Rare", "low": 150, "high": 400, "cost": 40, "yr_min": 1996, "yr_max": 1999},
             {"name": "M-Tech II Steering Wheel (E36 M3)", "rarity": "Rare", "low": 150, "high": 400, "cost": 20, "yr_max": 1999},
-            # E46 M3 (2001-2006): 3.62 LSD, Getrag 6-speed, S54-only engine.
+            # E46 M3 (2001-2006): 3.62 LSD, S54-only engine.
             {"name": "3.62 Limited-Slip Differential (E46 M3)", "rarity": "Legendary", "low": 500, "high": 1200, "cost": 60, "yr_min": 2001, "yr_max": 2006},
-            {"name": "Getrag 6-Speed Manual + Pedal Box + Shifter (E46 M3)", "rarity": "Epic", "low": 500, "high": 1200, "cost": 130, "yr_min": 2001, "yr_max": 2006, "manual": True},
             {"name": "Sport Seats (E46 M3, pair)", "rarity": "Epic", "low": 400, "high": 900, "cost": 55, "yr_min": 2001, "yr_max": 2006},
             {"name": "325 mm Front + 328 mm Rear Brakes (E46 M3 calipers/carriers)", "rarity": "Rare", "low": 150, "high": 350, "cost": 40, "yr_min": 2001, "yr_max": 2006},
             {"name": "M3 Front Fenders + Bumper (E46)", "rarity": "Rare", "low": 150, "high": 400, "cost": 45, "yr_min": 2001, "yr_max": 2006},
@@ -2162,7 +2157,7 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "Tailgate (straight, w/ TOYOTA stamp)", "rarity": "Legendary", "low": 150, "high": 450, "cost": 30},
             {"name": "22RE EFI Intake/Throttle Body", "rarity": "Epic", "low": 100, "high": 250, "cost": 20},
-            {"name": "Front Grille + Corner Lights (chrome)", "rarity": "Epic", "low": 100, "high": 300, "cost": 20},
+            {"name": "Front Grille + Corner Lights", "rarity": "Epic", "low": 100, "high": 300, "cost": 20},
             {"name": "Bench Seat (uncracked)", "rarity": "Rare", "low": 100, "high": 300, "cost": 25, "option": True},  # buckets were sold too: §34.1
             {"name": "Rear Steel Bumper (straight)", "rarity": "Rare", "low": 60, "high": 150, "cost": 15},
             {"name": "Gauge Cluster w/ Tach", "rarity": "Epic", "low": 100, "high": 250, "cost": 10},
@@ -2573,7 +2568,7 @@ UNOBTANIUM_DB = {
         "year_range": (1973, 2000),
         "top_parts": [
             {"name": "Tailgate (straight)", "rarity": "Epic", "low": 100, "high": 300, "cost": 30},
-            {"name": "Front Grille + Bezels (chrome)", "rarity": "Rare", "low": 80, "high": 250, "cost": 15},
+            {"name": "Front Grille + Bezels", "rarity": "Rare", "low": 80, "high": 250, "cost": 15},
             {"name": "Bench Seat (60/40, uncracked)", "rarity": "Rare", "low": 100, "high": 300, "cost": 25, "option": True},  # §34.1
             {"name": "Tow Mirrors (pair)", "rarity": "Rare", "low": 60, "high": 150, "cost": 15, "option": True},
             {"name": "Interior Trim / Dash Pieces (clean)", "rarity": "Rare", "low": 50, "high": 175, "cost": 10},
@@ -2866,6 +2861,7 @@ UNOBTANIUM_DB = {
             {"name": "Rear Cargo Rail System", "rarity": "Rare", "low": 60, "high": 150, "cost": 10},
             {"name": "GT (2ZZ) Engine Accessories", "rarity": "Epic", "low": 100, "high": 300, "cost": 20, "trim": ["GT"]},
             {"name": "Headlights (clear)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 20},
+            {"name": "OEM Roof Rack", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 10, "yr_max": 2008, "standard": "§40"},
         ],
     },
     # =====================================================================
@@ -3409,7 +3405,6 @@ _gap_extend("equinox", parts=_gap_rows(2005, 2024, [
 # B14 (1995-1999), which matched nothing: lamp rows for it, evergreens apply.
 _gap_extend("sentra", year_range=(1995, 2024), parts=_gap_rows(2007, 2019, [
     {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 20, "yr_min": 1995, "yr_max": 1999},
-    {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15, "yr_min": 1995, "yr_max": 1999},
     {"name": "SR Rear Spoiler", "rarity": "Uncommon", "low": 50, "high": 110, "cost": 28, "yr_min": 2013, "yr_max": 2019, "trim": ["SR"]},
     {"name": "SR 17\" Alloy Wheels (set of 4, straight)", "rarity": "Uncommon", "low": 150, "high": 320, "cost": 100, "yr_min": 2013, "yr_max": 2019, "trim": ["SR"]},
     {"name": "Bose Amp + Speakers (SL)", "rarity": "Uncommon", "low": 50, "high": 120, "cost": 15, "yr_min": 2013, "yr_max": 2019, "option": True},
@@ -3444,7 +3439,7 @@ UNOBTANIUM_DB.update({
         "top_parts": [
             {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "yr_min": 2017, "option": True},
             {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15, "yr_min": 2014, "option": True},
-            {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 15},
+            {"name": "Side Mirrors (pair)", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 15},
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
         ],
     },
@@ -3462,7 +3457,7 @@ UNOBTANIUM_DB.update({
             {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 40, "yr_min": 2015, "option": True},
             {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "option": True},
             {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15, "yr_min": 2009, "option": True},
-            {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 45, "high": 130, "cost": 15},
+            {"name": "Side Mirrors (pair)", "rarity": "Uncommon", "low": 45, "high": 130, "cost": 15},
         ],
     },
     "titan": {
@@ -3513,7 +3508,7 @@ UNOBTANIUM_DB.update({
         "display": "GMC Terrain", "make": "GMC", "year_range": (2010, 2024),
         "top_parts": [
             {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 400, "cost": 40, "yr_min": 2018, "option": True},
-            {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 15},
+            {"name": "Side Mirrors (pair)", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 15},
             {"name": "Pioneer Amp + Speakers", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 20, "option": True},
         ],
     },
@@ -3580,7 +3575,7 @@ UNOBTANIUM_DB.update({
         "display": "Buick LaCrosse", "make": "Buick", "year_range": (2005, 2019),
         "top_parts": [
             {"name": "OEM HID/LED Headlights", "rarity": "Rare", "low": 150, "high": 350, "cost": 35, "yr_min": 2010, "option": True},
-            {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
+            {"name": "Side Mirrors (pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
         ],
     },
     "century": {
@@ -3602,7 +3597,7 @@ UNOBTANIUM_DB.update({
         "display": "Buick Lucerne", "make": "Buick", "year_range": (2006, 2011),
         "top_parts": [
             {"name": "Headlights (clear pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 20},
-            {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
+            {"name": "Side Mirrors (pair)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
         ],
     },
     "verano": {
@@ -3708,7 +3703,7 @@ UNOBTANIUM_DB.update({
         "display": "Chrysler 300", "make": "Chrysler", "year_range": (2005, 2023),
         "top_parts": [
             {"name": "HID/LED Headlights (pair)", "rarity": "Rare", "low": 150, "high": 400, "cost": 35, "yr_min": 2011, "option": True},
-            {"name": "Chrome Grille", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 15},
+            {"name": "Front Grille", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 15},
             {"name": "Uconnect 8.4 Touchscreen", "rarity": "Rare", "low": 100, "high": 250, "cost": 40, "yr_min": 2011, "option": True},
             {"name": "SRT Spoiler + Badging", "rarity": "Rare", "low": 80, "high": 220, "cost": 20, "trim": ["SRT"]},
         ],
@@ -3761,14 +3756,14 @@ UNOBTANIUM_DB.update({
             {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 420, "cost": 40, "yr_min": 2016, "option": True},
             # Sorento sold in 5- and 7-seat configs — 3rd row optional.
             {"name": "3rd Row Seat", "rarity": "Uncommon", "low": 100, "high": 260, "cost": 30, "yr_min": 2011, "option": True},
-            {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
+            {"name": "Side Mirrors (pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
         ],
     },
     "sportage": {
         "display": "Kia Sportage", "make": "Kia", "year_range": (2005, 2024),
         "top_parts": [
             {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 400, "cost": 40, "yr_min": 2017, "option": True},
-            {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
+            {"name": "Side Mirrors (pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
         ],
     },
@@ -3791,7 +3786,7 @@ UNOBTANIUM_DB.update({
         "top_parts": [
             {"name": "OEM LED Headlights", "rarity": "Rare", "low": 150, "high": 380, "cost": 40, "yr_min": 2019, "option": True},
             {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 60, "high": 160, "cost": 35, "yr_min": 2014, "option": True},
-            {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
+            {"name": "Side Mirrors (pair)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
         ],
     },
     "santa fe": {
@@ -3800,7 +3795,7 @@ UNOBTANIUM_DB.update({
             {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 420, "cost": 40, "yr_min": 2017, "option": True},
             # Infinity audio first offered on the 2007 CM Santa Fe — was claiming 2001+.
             {"name": "Infinity Amp + Speakers", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 20, "yr_min": 2007, "option": True},
-            {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
+            {"name": "Side Mirrors (pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
             {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15, "yr_min": 2013, "option": True},
         ],
     },
@@ -3808,7 +3803,7 @@ UNOBTANIUM_DB.update({
         "display": "Hyundai Tucson", "make": "Hyundai", "year_range": (2005, 2024),
         "top_parts": [
             {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 400, "cost": 40, "yr_min": 2016, "option": True},
-            {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
+            {"name": "Side Mirrors (pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
         ],
     },
@@ -3840,7 +3835,7 @@ UNOBTANIUM_DB.update({
         "display": "Mazda CX-5", "make": "Mazda", "year_range": (2013, 2024),
         "top_parts": [
             {"name": "OEM LED Headlights", "rarity": "Rare", "low": 180, "high": 420, "cost": 40, "yr_min": 2016, "option": True},
-            {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
+            {"name": "Side Mirrors (pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
             {"name": "Bose Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "option": True},
         ],
     },
@@ -3946,7 +3941,7 @@ UNOBTANIUM_DB.update({
         "top_parts": [
             {"name": "Xenon/LED Headlights (pair)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30, "option": True},
             {"name": "R Trim Seats (pair)", "rarity": "Epic", "low": 200, "high": 500, "cost": 60, "trim": [" R", "T6 R"]},
-            {"name": "Side Mirrors (heated, pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
+            {"name": "Side Mirrors (pair)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 15},
         ],
     },
     "avalanche": {
@@ -4185,7 +4180,7 @@ _split_generations("4runner", display="Toyota 4Runner", make="Toyota", gens=[
         {"name": "Headlights (clear, non-hazed)", "rarity": "Rare", "low": 80, "high": 180, "cost": 20},  # new DEPO/TYC pair $148-172 (HeadlightsDepot 2026-09) — 80% ceiling caps used high
         # electric t-case shift is Limited multi-mode gear; SR5s use a lever (2026-09-21 audit)
         {"name": "Transfer Case Shift Motor", "rarity": "Epic", "low": 90, "high": 200, "cost": 15, "drive": ["4wd"], "option": True},
-        {"name": "Heated Side Mirrors (pair)", "rarity": "Rare", "low": 80, "high": 130, "cost": 15},  # new heated power pairs (Dorman/Kool Vue) ~$100-160 — 80% ceiling ~$104 displayed (2026-09)
+        {"name": "Side Mirrors (pair)", "rarity": "Rare", "low": 80, "high": 130, "cost": 15},  # new heated power pairs (Dorman/Kool Vue) ~$100-160 — 80% ceiling ~$104 displayed (2026-09)
         {"name": "Center Console Lid (uncracked)", "rarity": "Rare", "low": 50, "high": 250, "cost": 8},
         {"name": "Roof Rack Crossbars", "rarity": "Rare", "low": 84, "high": 250, "cost": 20},
         {"name": "Manual Shifter + Knob (5-spd)", "rarity": "Rare", "low": 40, "high": 120, "cost": 12, "manual": True},
@@ -4206,7 +4201,7 @@ _split_generations("4runner", display="Toyota 4Runner", make="Toyota", gens=[
         {"name": "Headlights (clear, non-hazed)", "rarity": "Rare", "low": 80, "high": 200, "cost": 20},
         # electric shift = V8/full-time cars; V6 SR5s use a lever (2026-09-21 audit)
         {"name": "Transfer Case Shift Motor", "rarity": "Epic", "low": 90, "high": 200, "cost": 15, "drive": ["4wd"], "option": True},
-        {"name": "Heated Side Mirrors (pair)", "rarity": "Rare", "low": 80, "high": 130, "cost": 15},  # new heated power pairs ~$100-160 — 80% ceiling (2026-09)
+        {"name": "Side Mirrors (pair)", "rarity": "Rare", "low": 80, "high": 130, "cost": 15},  # new heated power pairs ~$100-160 — 80% ceiling (2026-09)
         {"name": "Center Console Lid (uncracked)", "rarity": "Rare", "low": 50, "high": 250, "cost": 8},
         {"name": "Roof Rack Crossbars", "rarity": "Rare", "low": 84, "high": 250, "cost": 20},
         {"name": "Window Master Switch", "rarity": "Uncommon", "low": 30, "high": 90, "cost": 10},
@@ -4219,7 +4214,7 @@ _split_generations("4runner", display="Toyota 4Runner", make="Toyota", gens=[
         {"name": "Rear E-Locker Actuator Motor", "rarity": "Epic", "low": 200, "high": 450, "cost": 15, "trim": ["Trail", "TRD Off-Road", "TRD Pro"]},
         # electric shift = Limited full-time 4WD; SR5/TRD use a lever (2026-09-21 audit)
         {"name": "Transfer Case Shift Motor", "rarity": "Epic", "low": 90, "high": 200, "cost": 15, "drive": ["4wd"], "option": True},
-        {"name": "Heated Side Mirrors (pair)", "rarity": "Rare", "low": 80, "high": 130, "cost": 15},  # new heated power pairs ~$120-180 (Kool Vue) — 80% ceiling (2026-09)
+        {"name": "Side Mirrors (pair)", "rarity": "Rare", "low": 80, "high": 130, "cost": 15},  # new heated power pairs ~$120-180 (Kool Vue) — 80% ceiling (2026-09)
         {"name": "Roof Rack Crossbars", "rarity": "Rare", "low": 84, "high": 250, "cost": 20},
         {"name": "Center Console Lid (uncracked)", "rarity": "Rare", "low": 50, "high": 250, "cost": 8},
     ]},
@@ -4278,7 +4273,7 @@ _split_generations("civic", display="Honda Civic", make="Honda", gens=[
     {"label": "8th gen", "years": (2006, 2011), "parts": [
         {"name": "Si/Type R Seats (pair)", "rarity": "Epic", "low": 300, "high": 700, "cost": 50, "trim": ["Si", "Type R", "Type-R"]},
         {"name": "Si Front Lip (OEM)", "rarity": "Rare", "low": 75, "high": 175, "cost": 12, "trim": ["Si"]},
-        {"name": "Power Side Mirror (heated)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 30},
+        {"name": "Side Mirror", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 30},
         {"name": "Instrument Cluster", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 18},
         {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 22},
         {"name": "OEM Radio / Climate Panel", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
@@ -4286,7 +4281,7 @@ _split_generations("civic", display="Honda Civic", make="Honda", gens=[
     {"label": "9th gen", "years": (2012, 2015), "parts": [
         {"name": "Si Seats (pair)", "rarity": "Epic", "low": 300, "high": 700, "cost": 50, "trim": ["Si"]},
         {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "yr_min": 2014, "option": True},
-        {"name": "Power Side Mirror (heated)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 30},
+        {"name": "Side Mirror", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 30},
         {"name": "Instrument Cluster", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 18},
         {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 22},
     ]},
@@ -4294,7 +4289,7 @@ _split_generations("civic", display="Honda Civic", make="Honda", gens=[
         {"name": "Si/Type R Seats (pair)", "rarity": "Epic", "low": 300, "high": 700, "cost": 50, "trim": ["Si", "Type R", "Type-R"]},
         {"name": "OEM LED Headlights", "rarity": "Rare", "low": 200, "high": 450, "cost": 35, "option": True},
         {"name": "Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 200, "cost": 35, "option": True},
-        {"name": "Power Side Mirror (heated)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 30},
+        {"name": "Side Mirror", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 30},
         {"name": "Instrument Cluster", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 18},
     ]},
 ])
@@ -7043,7 +7038,25 @@ GENERATION_BREAKS = {
     "tracker": [1999],
     "rodeo": [1998],
     "scion tc": [2011],
+    # --- §41: several bodies in one entry, some of them under another name ---
+    "prizm": [1993, 1998],                 # Geo to 1997, then Chevrolet
+    "infiniti i30": [2000],                # the I35 is the 2000 body
+    "volvo v70": [2001, 2008],
+    "jaguar xj": [1998, 2004, 2011],       # X300, X308, X350, X351
+    "thunderbird": [1989, 2002],
+    "insight": [2010, 2019],
 }
+
+# §41: years in which nobody could buy the model, between two bodies. The part
+# that says "fits 2002-2020" on a 2006 TrailBlazer claims ten years without a
+# TrailBlazer, so both ends of the pause are breaks. (A model that went on
+# under another name is not listed: the 328i of 2000 became the 330i.)
+for _k, _first, _last in (
+        ("trailblazer", 2010, 2020), ("colorado", 2013, 2014), ("pacifica", 2009, 2016), ("sable", 2006, 2007),
+        ("ridgeline", 2015, 2016), ("regal", 2005, 2010), ("insight", 2007, 2009), ("insight", 2015, 2018),
+        ("thunderbird", 1998, 2001), ("monte carlo", 1989, 1994), ("z4", 2017, 2018), ("mr2", 1996, 1999),
+        ("jaguar xj", 2010, 2010)):
+    GENERATION_BREAKS[_k] = sorted({*GENERATION_BREAKS[_k], _first, _last + 1})
 
 # §17: first US model year of mid-cycle facelifts that restyled the exterior
 # lamps/trim, per model (same keys as GENERATION_BREAKS). Only appearance rows
@@ -7600,9 +7613,10 @@ def lint_gate_tokens() -> list[str]:
         seen.add(id(info))
         kws = [str(x).lower() for x in (info.get("match") or (key,))]
         for p in info["top_parts"]:
-            tokens = [str(t).lower() for t in p.get("trim", [])]
-            tokens += [str(t).lower() for t in p.get("drive", [])]
-            tokens += [str(t).lower() for t in p.get("body", [])]
+            tokens = []
+            for gate in (p, *(line[2] for line in p.get("some", ()))):   # §40
+                for words in (gate.get("trim", ()), gate.get("drive", ()), gate.get("body", ()), *gate.get("equip", ())):
+                    tokens += [str(t).lower() for t in words]
             for t in tokens:
                 if not t.strip():
                     problems.append(f"{key}: empty gate token on {p['name']!r}")
@@ -8171,7 +8185,6 @@ PLATFORM_FAMILIES: dict[str, dict] = {
              "members": {"blazer": (1976, 1991), "jimmy": (1976, 1991)},
              "note": "76–91 half-cab tops swap K5↔Jimmy; 73–75 full tops differ; tailgates same 73–91"},
             {"part": "Front Grille + Bezels",
-             "names": {"c/k": "Front Grille + Bezels (chrome)"},
              "members": {"blazer": (1973, 1987), "c/k": (1973, 1987)},
              "note": "K5 shares the square-body truck front clip by facelift era — Chevy vs GMC grilles differ"},
             {"part": "Tailgate (straight)",
@@ -9760,6 +9773,27 @@ _gen_problems = _lint_model_generations()
 if _gen_problems:
     raise ValueError(
         "MODEL_GENERATIONS lint failed:\n  " + "\n  ".join(_gen_problems))
+
+
+def _body_key(make: str, model: str) -> tuple[str, str]:
+    return tuple(re.sub(r"[^a-z0-9]", "", str(x or "").lower()) for x in (make, model))
+
+
+_BODY_WINDOWS = {_body_key(mk, md): wins for mk, md, wins in MODEL_GENERATIONS}
+
+
+def _own_body_years(year: int, make: str, model: str) -> tuple[int, int]:
+    """(first, last) model year a part of this car may claim to fit: from the
+    year after the body before it to the year before the next one (§41). The
+    years between stay in: a 2000 Tahoe came with either body, and after the
+    328i of 2000 the same car was a 330i. Open at an end where the name has no
+    other body, and at both ends for a name or a year without a window."""
+    wins = _BODY_WINDOWS.get(_body_key(make, model)) or ()
+    for i, (first, last) in enumerate(wins):
+        if first <= year <= last:
+            return (wins[i - 1][1] + 1 if i else 0,
+                    wins[i + 1][0] - 1 if i + 1 < len(wins) else 9999)
+    return 0, 9999
 
 
 # ===========================================================================
@@ -17222,6 +17256,11 @@ _ENGINE_ROWS: dict[tuple[str, str], list[tuple[int, int, str, str]]] = {
     # Not on the four-cylinders: TRD made the kit for the 3.4 and the 4.0 V6.
     ("Toyota Tacoma (1st gen)", "TRD Supercharger (complete)"): [(1995, 2004, "3.4L 6-cyl", "all")],
     ("Toyota Tacoma (2nd gen)", "TRD Supercharger (complete)"): [(2005, 2015, "4.0L 6-cyl", "all")],
+    # §40.4: VIN characters 4-5: UD (1994-95) and JM (1996-98) are the 2.7
+    ("Toyota T100", "3RZ Intake/EFI Components"): [(1994, 1995, "2.7L 4-cyl", "UD"), (1996, 1998, "2.7L 4-cyl", "JM")],
+    ("Nissan Pickup / Hardbody (720/D21)", "KA24E Intake/EFI Parts"): [(1990, 1997, "2.4L 4-cyl", "S")],
+    ("Honda Prelude", "H22 Intake / Accessories"): [
+        (1993, 1996, "2.2L 4-cyl", "BB1"), (1997, 2001, "2.2L 4-cyl", "only")],
     ("Toyota Previa", "Supercharger (S/C models)"): [(1994, 1995, "2.4L 4-cyl", "some"), (1996, 1997, "2.4L 4-cyl", "only")],
     ("Toyota Cressida", "7M-GE Engine Accessories / Harness"): [(1989, 1992, "3.0L 6-cyl", "only")],
     # The carbureted 22R was sold beside the 22RE, and nothing in the VIN decode tells them apart.
@@ -17281,6 +17320,259 @@ def _apply_engine_rows() -> None:
 
 
 _apply_engine_rows()
+
+
+# ---------------------------------------------------------------------------
+# §40: parts that only some cars of a model had. A 4WD part belongs on the 4WD
+# cars, a convertible top on the convertibles, a sliding-door motor on the vans
+# that came with one. Each line says which cars, one gate per line:
+#   _OPT      nothing we know tells: "if equipped"
+#   _ALL      every US car of these years had it (a source says so)
+#   _4WD, _MT, _COUPE, _OPEN_TOP   the VIN decode tells
+#   _came_on("ex", ..., not_on=("lx",))   standard on these trims, not to be
+#             had on those; a car whose trim is neither is "if equipped"
+#   {"vin_is": pattern}   the VIN's own letters tell
+# One gate for all the row's years, or a list of (first year, last year, gate
+# [, pattern the car's model name must match]); the first line that fits
+# counts. In a year without a line no car of the model had the part.
+# Basis, per row: PARTS_GAPS §40 (consumerguide.com's year-by-year equipment
+# lists, NHTSA decodes).
+# ---------------------------------------------------------------------------
+_OPT = {"option": True}
+_ALL = {"standard": "§40"}
+_4WD = {"drive": ["4wd", "awd"]}
+_MT = {"manual": True}
+_COUPE = {"body": ["coupe"]}
+_OPEN_TOP = {"body": ["convertible", "roadster"]}
+
+
+def _came_on(*trims, not_on=()) -> dict:
+    return {"equip": (trims, tuple(not_on))}
+
+
+_CARAVAN_DOORS = [
+    (2001, 2003, _came_on("es"), r"\bgrand\b"), (2004, 2004, _came_on("sxt", "ex"), r"\bgrand\b"),
+    (2005, 2007, _came_on("sxt"), r"\bgrand\b"), (2001, 2007, _OPT),
+    (2008, 2010, _came_on("sxt", not_on=("c/v",))), (2011, 2013, _came_on("crew", "r/t", not_on=("c/v",))),
+    (2014, 2020, _came_on(not_on=("c/v",)))]
+_SIENNA_DOORS = [
+    (1999, 2003, _OPT), (2004, 2010, _came_on("xle", "limited")), (2011, 2012, _came_on("se", "xle", "limited")),
+    (2013, 2015, _came_on("le", "se", "xle", "limited", not_on=("l",))), (2016, 2024, _OPT)]
+_X5_AIR = [(2000, 2006, _came_on("4.4i")), (2007, 2013, _came_on("4.8i", "xdrive48i")), (2014, 2024, _OPT)]
+_PANTHER_REAR = [(1992, 1997, _OPT), (1998, 2011, _ALL)]   # the Watt's linkage came in 1998
+
+_SOME_CARS_ROWS: dict[tuple[str, str], dict | list] = {
+    # 4WD and AWD
+    ("Nissan Pathfinder", "4WD Actuator Motor"): [
+        (2001, 2004, {**_4WD, **_OPT}), (2005, 2012, _4WD)],   # 1996-2000: a lever; 2013 on: no transfer case
+    ("Nissan Pickup / Hardbody (720/D21)", "4x4 Transfer Case Shifter / Hubs"): _4WD,
+    ("Toyota Previa", "AWD (All-Trac) Driveline Components"): _4WD,
+    ("GMC Safari (Astro twin)", "AWD Transfer Case"): [(1990, 2005, _4WD)],
+    ("Chevy Astro / GMC Safari", "AWD Transfer Case (van-life gold)"): [(1990, 2005, _4WD)],
+    ("Lexus GX", "Center Diff Lock Actuator"): _ALL,
+    ("Audi Q5 / SQ5", "Quattro / Differential Controller"): _ALL,
+    ("Isuzu Trooper", "Rear Diff (often LSD) + 4x4 Parts"): _4WD,
+    ("Land Rover Discovery", "Rear Diff / CDL Transfer Case Parts"): _ALL,
+    ("Mitsubishi Montero / Montero Sport", "Super Select Transfer Case Shifter/Motor"): _4WD,
+    ("Suzuki Samurai", "Transfer Case (crawler gold)"): _4WD,
+    ("Geo/Chevy Tracker (Sidekick twin)", "Transfer Case + 4x4 Parts"): _4WD,
+    ("Suzuki Sidekick / Geo Tracker", "Transfer Case + 4x4 Parts"): _4WD,
+    ("Chevrolet TrailBlazer", "Transfer Case / 4WD Selector"): [(2002, 2009, _4WD)],
+    ("BMW X5", "Transfer Case / XDrive Actuator"): [(2004, 2013, _ALL), (2014, 2024, _4WD)],
+    ("Jeep Liberty", "Transfer Case Motor"): [(2008, 2012, _4WD)],   # 2002-2007: a lever
+    # two doors, open roofs
+    ("Infiniti G35", "Coupe Seats (pair)"): _COUPE,
+    ("Infiniti G37", "Coupe Seats (pair)"): _COUPE,
+    ("Chrysler Sebring", "Convertible Top Motor + Pump"): _OPEN_TOP,
+    ("Toyota Camry Solara", "Convertible Top Motor/Pump"): _OPEN_TOP,
+    ("BMW Z3", "Soft Top Frame + Latches (roadster)"): _OPEN_TOP,
+    ("BMW Z4", "Retractable Hardtop Motor / Hydraulics"): [(2009, 2016, _ALL)],   # soft top again since 2019
+    # manual gearbox
+    ("Lexus SC300 / SC400", "5-Speed Pedal Box / Shifter (manual SC300)"): {**_MT, **_came_on(not_on=("sc400", "sc 400"))},
+    ("Honda Prelude", "5MT Shifter / Pedal Assembly"): _MT,
+    ("Infiniti G35", "6MT Shifter + Pedal Assembly"): _MT,
+    ("Acura TSX", "6MT Shifter Assembly + Pedals"): _MT,
+    ("Acura Legend", "6MT/5MT Manual Swap Parts (pedals, shifter)"): _MT,
+    ("BMW Z3", "Manual / SMG Cluster + Gauges"): _MT,
+    ("Nissan 240SX (S13/S14)", "Manual Pedal Box / Shifter"): _MT,
+    ("Lexus IS", "Manual Shift Assembly (IS300 swap demand)"): _MT,
+    ("Toyota MR2", "SMT/Manual Shifter Assembly"): [(1985, 1999, _MT), (2000, 2005, _ALL)],   # no automatic in the Spyder
+    ("Acura RSX", "Shift Assembly (manual)"): _MT,
+    ("Ford Focus", "DCT Transmission Control Module (TCM, match part #)"): [
+        (2012, 2012, {"automatic": True, **_came_on("sel")}),
+        (2013, 2018, {"automatic": True, **_came_on(not_on=("st", "rs"))})],
+    # power sliding doors
+    ("Honda Odyssey", "Power Sliding Door Motor"): [
+        (1999, 2015, _came_on("ex", "exl", "with leather", "touring", "trg", not_on=("lx",))), (2016, 2024, _OPT)],
+    ("Toyota Sienna", "Power Sliding Door Motor"): _SIENNA_DOORS,
+    ("Toyota Sienna", "Power Sliding Door Cable"): _SIENNA_DOORS,
+    ("Dodge Grand Caravan", "Power Sliding Door Motor"): _CARAVAN_DOORS,
+    ("Dodge Grand Caravan", "Power Sliding Door Control Module"): _CARAVAN_DOORS,
+    ("Dodge Grand Caravan", "Power Sliding Door Cable/Track"): _CARAVAN_DOORS,
+    ("Chrysler Town & Country", "Power Sliding Door Motor"): [
+        (2001, 2002, _came_on("ex", "lxi", "limited")), (2003, 2003, _came_on("lxi", "limited")),
+        (2004, 2010, _came_on("ex", "touring", "touring edition", "signature", "limited")),
+        (2011, 2013, _ALL), (2014, 2016, _came_on("touring", "limited"))],
+    ("Kia Sedona", "Power Sliding Door Motor"): [
+        (2006, 2008, _OPT), (2009, 2014, _came_on("ex", "sx")), (2015, 2021, _OPT)],
+    ("Nissan Quest", "Power Sliding Door Motor"): _OPT,
+    ("Chrysler Pacifica", "Power Sliding Door Motor"): _OPT,
+    # power liftgates
+    ("Chevrolet Traverse", "Power Liftgate Motor"): [
+        (2009, 2010, _came_on("ltz", not_on=("ls",))),
+        (2011, 2017, _came_on("2lt", "ltz", "premier", not_on=("ls", "1lt"))), (2018, 2024, _OPT)],
+    ("GMC Acadia", "Power Liftgate Motor"): [
+        (2007, 2009, _came_on(not_on=("sle",))),
+        (2010, 2016, _came_on("sle-2", "sle 2", "slt", "denali", not_on=("sle-1", "sle 1"))), (2017, 2024, _OPT)],
+    ("Buick Enclave", "Power Liftgate Motor"): [
+        (2008, 2014, _ALL), (2015, 2017, _came_on("convenience", "leather", "premium")), (2018, 2024, _OPT)],
+    ("Acura MDX", "Power Liftgate Motor"): [
+        (2007, 2008, _OPT), (2009, 2009, _came_on("tech", "technology", "sport")), (2010, 2014, _ALL), (2015, 2024, _OPT)],
+    ("Infiniti QX56/QX80", "Power Liftgate Motor"): [(2004, 2014, _ALL), (2015, 2024, _OPT)],
+    ("Toyota Sequoia", "Power Liftgate Motor"): [
+        (2008, 2009, _came_on("platinum", not_on=("sr5",))),
+        (2010, 2015, _came_on("limited", "platinum", not_on=("sr5",))), (2016, 2024, _OPT)],
+    ("GMC Yukon (Tahoe twin)", "Power Liftgate Motor"): [(2007, 2014, _came_on("denali")), (2015, 2024, _OPT)],
+    ("Chevy Tahoe (K2XX/T1XX)", "Power Liftgate Motor"): _OPT,
+    ("Toyota Highlander", "Power Liftgate Motor"): _OPT,
+    ("Nissan Armada", "Power Liftgate Motor"): _OPT,
+    ("Jeep Cherokee (KL)", "Power Liftgate Motor"): _OPT,
+    ("Ford Flex", "Power Liftgate Motor"): _OPT,
+    ("BMW X3", "Power Liftgate Motor"): _OPT,
+    # air and self-levelling suspension
+    ("Chevy Tahoe (GMT400/800)", "AutoRide Rear Shocks (pair)"): _OPT,
+    ("Chevy Tahoe (GMT900)", "AutoRide Rear Shocks (pair)"): _OPT,
+    ("GMC Yukon (Tahoe twin)", "Autoride Rear Air Shocks"): [
+        (2000, 2000, _OPT), (2001, 2014, _came_on("denali")), (2015, 2024, _OPT)],
+    ("Lincoln Navigator", "Air Suspension Compressor"): [(1998, 2006, _ALL), (2007, 2024, _OPT)],
+    ("Ford Crown Victoria", "Rear Air Springs / Watts Link Parts"): _PANTHER_REAR,
+    ("Mercury Grand Marquis (Panther)", "Rear Air Springs / Watts Link Parts"): _PANTHER_REAR,
+    ("BMW X5", "Rear Air Suspension Compressor"): _X5_AIR,
+    ("BMW X5", "Air Suspension Compressor / Valve Block"): _X5_AIR,
+    ("BMW X6", "Air Suspension Module / Compressor"): _OPT,
+    ("BMW 7 Series", "Air Suspension Compressor / Valve"): _OPT,
+    # roof racks and rails
+    ("Subaru Outback", "Roof Rails + Crossbars"): [
+        (2000, 2004, {"body": ["wagon"]}), (2005, 2009, _OPT), (2010, 2014, _ALL), (2015, 2024, _OPT)],
+    ("Subaru Forester", "Roof Rails + Crossbars"): [(1998, 1999, _OPT), (2000, 2008, _ALL), (2009, 2024, _OPT)],
+    ("Subaru Impreza", "Roof Rails"): [(2012, 2014, _came_on("sport", not_on=("base",))), (2015, 2024, _OPT)],
+    ("Jeep Patriot", "Roof Rails (pair)"): [(2007, 2014, _ALL), (2015, 2017, _OPT)],
+    ("Nissan Xterra", "OEM Roof Rack (tube-style)"): [(2000, 2000, _OPT), (2001, 2008, _ALL), (2009, 2015, _OPT)],
+    **{key: _OPT for key in (
+        ("Toyota Matrix / Pontiac Vibe", "OEM Roof Rack"),   # the Vibe has its own entry
+        ("Chevrolet HHR", "Roof Rails (pair)"), ("Mitsubishi Outlander", "Roof Rails + Crossbars"),
+        ("VW Tiguan", "Roof Rails + Crossbars"), ("Volvo XC70 / V70 Cross Country", "Roof Rails + Crossbars"),
+        ("Nissan Pathfinder", "OEM Roof Rack"), ("Infiniti QX4 (Pathfinder twin)", "OEM Roof Rack"),
+        ("Isuzu Trooper", "OEM Roof Rack"), ("Mitsubishi Montero / Montero Sport", "OEM Roof Rack"),
+        ("Honda Element", "OEM Roof Rack (full)"), ("Toyota FJ Cruiser", "OEM Roof Rack (full)"),
+        ("Chevy Astro / GMC Safari", "Roof Rack"), ("Dodge Nitro", "Roof Rack Crossbars"),
+        ("Toyota 4Runner (1st/2nd gen)", "Roof Rack Crossbars"), ("Toyota 4Runner (3rd gen)", "Roof Rack Crossbars"),
+        ("Toyota 4Runner (4th gen)", "Roof Rack Crossbars"), ("Toyota 4Runner (5th gen)", "Roof Rack Crossbars"),
+        ("Land Rover Discovery", "Safari/Roof Rack + Ladder"))},
+    # police cars: P71 and P7B are the Police Interceptor
+    ("Ford Crown Victoria", "P71 Police Parts (spotlight, steelies, calipers)"): {"vin_is": r"....P7[1B]"},
+    # lamps, covers, trim
+    ("Ford Focus", "OEM Fog Lights + Bezels"): [
+        (2008, 2011, _came_on("ses")), (2012, 2012, _came_on("se", "sel", "titanium", not_on=("s",))),
+        (2013, 2018, _came_on("titanium", "st"))],
+    ("Honda CR-V", "Rear Cargo Cover"): [
+        (1997, 2010, _OPT), (2011, 2016, _came_on("ex", "exl", "touring", not_on=("lx",))), (2017, 2024, _OPT)],
+    ("Mercedes-Benz C-Class", "Wood Trim Set (unbroken)"): [(1994, 2000, _ALL), (2001, 2024, _OPT)],
+    ("Mercedes-Benz E-Class", "Wood Trim Set (unbroken)"): [(1996, 2009, _ALL), (2010, 2024, _OPT)],
+    ("Toyota Celica", "GT-S Seats (pair)"): {"trim": ["gt-s", "gts"]},
+    ("Toyota 4Runner (5th gen)", "TRD Pro Grille"): {"trim": ["trd pro"]},
+    ("Toyota Tundra", "TRD Pro Grille"): {"trim": ["trd pro"]},
+    # bought or ordered extra
+    **{key: _OPT for key in (
+        ("Volvo XC70 / V70 Cross Country", "Cargo Cover / Dog Gate"), ("Chevy Suburban", "Rear Barn Door Glass + Hardware"),
+        ("Chevy Astro / GMC Safari", "Dutch Door Glass + Hardware"), ("GMC Safari (Astro twin)", "Dutch Door Glass + Hardware"),
+        ("Jeep Liberty", "Skid Plates (set)"), ("Nissan Xterra", "Side Steps / Rock Rails (pair, match part #)"),
+        ("Ford Fusion", "Heated/Cooled Seat Module"), ("Toyota Avalon", "Heated/Cooled Seat Module"),
+        ("Audi A6 / S6", "Heated / Ventilated Seats (pair)"), ("Mercedes-Benz S-Class", "Front Seats (heated/vented, pair)"),
+        ("Lexus GS300 / GS400 / GS430", "Front Seats (heated)"), ("Lexus LS400 / LS430", "Front Seats (heated, uncracked)"),
+        ("Cadillac DeVille / DTS", "Chrome Wheels (set)"), ("Chrysler PT Cruiser", "Chrome Accessories (shifter/vents)"),
+        ("Volvo 240/245 (brick)", "Chrome Bumpers / Trim"), ("Mercedes W123/W124 300", "Euro Headlights / Chrome Trim"),
+        ("Oldsmobile Cutlass", "Rally Wheels (set)"), ("Ford F-350 / Super Duty", "Dually Fenders / Bed Parts"),
+        ("Ram 3500 (Cummins candidates)", "Dually Fenders / Bed Parts"), ("Jeep Wrangler (YJ)", "Half Doors (pair)"),
+        ("Jeep Wrangler (TJ)", "Half Doors (pair)"), ("Jeep Wrangler (JK)", "Half Doors (pair)"),
+        ("Jeep Wrangler (JL)", "Half Doors (pair)"), ("Subaru Baja", "Hard Tonneau / Bed Caps"),
+        ("GMC Sonoma (S10 twin)", "Highrider/ZR2 Parts"), ("Toyota Previa", "Ice Maker / Cooler Console"),
+        ("Volvo XC90", "Integrated Child Booster Seats"), ("Land Rover Discovery", "Jump Seats (pair)"),
+        ("Chevy Silverado (T1XX)", "Multi-Flex Tailgate Steps"), ("GMC Sierra (Silverado twin) (T1XX)", "MultiPro Tailgate Steps"),
+        ("Ford F-250 / Super Duty", "Tailgate (w/ step)"), ("Ford F-350 / Super Duty", "Tailgate (w/ step)"),
+        ("GMC Sierra (Silverado twin) (K2XX)", "Tailgate (w/ camera)"), ("Toyota Tundra", "Tailgate (w/ camera)"),
+        ("Audi A8 / S8", "Night Vision / Thermal Camera"), ("Audi A8 / S8", "Rear Seat Entertainment / Screens"),
+        ("BMW 7 Series", "Rear Seat Entertainment Screens"), ("Mercedes-Benz S-Class", "Soft-Close Door Motors (each)"),
+        ("Lexus LS 460", "Power Trunk Motor"), ("Lexus GX", "KDSS Hydraulic Actuators"),
+        ("Audi RS Q8", "Carbon Ceramic Brakes (set)"), ("Audi RS5", "Carbon Ceramic Brakes (set)"),
+        ("Audi RS6", "Carbon Ceramic Brakes (set)"), ("Audi S8", "Carbon Ceramic Brakes (set)"),
+        ("BMW M5", "OEM Carbon Ceramic Brakes (set)"), ("BMW M5", "Competition Wheels (set)"),
+        ("BMW M3", "Competition Wheels (set)"), ("BMW M3", "Carbon Roof Panel"),
+        ("Infiniti G Coupe (G37)", "Sport Pkg Akebono Calipers (set)"), ("Infiniti G Sedan (G25/G37)", "Sport Pkg Akebono Calipers (set)"),
+        ("Nissan 300ZX (Z31/Z32)", "Digital Dash / Cluster"), ("Jeep Cherokee (XJ)", "Overhead Console (digital)"),
+        ("Toyota RAV4", "Spare Tire Cover (hard shell)"), ("Toyota Pickup (Hilux)", "Sliding Rear Window"),
+        ("Scion tC", "TRD Parts (springs, exhaust bits)"), ("Toyota Celica", "TRD/Action Package Body Pieces"),
+        ("Acura RSX", "OEM Lip Kit Pieces"), ("Volvo 940/960 (brick era)", "Tow Hitch (bolt-on)"),
+        ("Hyundai Elantra", "Wireless Charging Pad Module"), ("Hyundai Sonata", "Wireless Charging Pad Module"))},
+    # EyeSight: some decodes name it ("Sport+EyeSight+Moonroof")
+    **{(display, "Eyesight Camera Module"): _came_on("eyesight")
+       for display in ("Subaru Outback", "Subaru Forester", "Subaru Impreza", "Subaru Legacy")},
+}
+
+
+def _apply_some_cars_rows() -> None:
+    """Put the gates of _SOME_CARS_ROWS on their rows: a single gate becomes
+    part of the row, a list of lines goes on as "some" (_row_for reads it) and
+    narrows the row's years to the lines. A key that names no row fails loud."""
+    left = set(_SOME_CARS_ROWS)
+    seen: set[int] = set()
+    for info in UNOBTANIUM_DB.values():
+        if id(info) in seen:
+            continue
+        seen.add(id(info))
+        lo, hi = info["year_range"]
+        kept = []
+        for p in info["top_parts"]:
+            key = (info.get("display"), p["name"])
+            gate = _SOME_CARS_ROWS.get(key)
+            if gate is not None:
+                left.discard(key)
+                q = dict(p)    # two generations can share one row object
+                if isinstance(gate, dict):
+                    q.update(gate)
+                else:
+                    plo, phi = max(lo, p.get("yr_min", lo)), min(hi, p.get("yr_max", hi))
+                    here = [x for x in gate if x[0] <= phi and x[1] >= plo]
+                    if not here:
+                        continue   # nobody had it in these years
+                    first, last = min(x[0] for x in here), max(x[1] for x in here)
+                    if first > plo:
+                        q["yr_min"] = first
+                    if last < phi:
+                        q["yr_max"] = last
+                    q["some"] = here
+                if _is_gap_row(p):
+                    _GAP_BLOCK_IDS[id(q)] = q
+                p = q
+            kept.append(p)
+        info["top_parts"] = kept
+    if left:
+        raise ValueError(f"_SOME_CARS_ROWS: no such row {sorted(left)}")
+
+
+_apply_some_cars_rows()
+_gate_problems = lint_gate_tokens()
+if _gate_problems:
+    raise ValueError("_SOME_CARS_ROWS gate-token lint failed:\n  " + "\n  ".join(_gate_problems))
+
+
+def _row_for(p: dict, year: int, model_lower: str) -> dict | None:
+    """The row with the gates of this car's model year, None when nobody had
+    the part that year."""
+    for first, last, gate, *name in p["some"]:
+        if first <= year <= last and (not name or re.search(name[0], model_lower)):
+            return {**{k: v for k, v in p.items() if k != "some"}, **gate}
+    return None
 
 
 def _row_engine(lines, year: int, engine: str = "", vin: str = "") -> str:
@@ -17398,6 +17690,57 @@ VERIFY_HINTS = [
     ("diff lock", "Dash/console switch labeled DIFF LOCK plus a wired actuator on the diff or transfer case — check both ends of that wire before pulling."),
     ("winch", "Check behind the front bumper cover for the winch drum and fairlead."),
     ("headlight washer", "Small spray nozzle caps in the front bumper below each headlight."),
+    # §40: parts that only some cars of the model have
+    ("power sliding door", "Door buttons up front (overhead or left of the wheel) or on the door pillar. No buttons: the doors are manual."),
+    ("power liftgate", "A close button on the edge of the open liftgate and another up front. No button: the gate is manual."),
+    ("autoride", "Rear shocks with an air line and a wire plug. Plain shocks have neither."),
+    ("air springs", "Rubber air bags instead of steel coil springs at the rear axle."),
+    ("roof rails", "Rails along both sides of the roof, visible from outside."),
+    ("crossbars", "Bars across the roof between the side rails. Check the end caps and locks."),
+    ("transfer case", "4WD and AWD only. Look under the front: a second driveshaft runs to the front axle."),
+    ("4wd actuator", "4WD trucks with a 4WD knob or switch on the dash."),
+    ("4x4 parts", "4WD only. Look under the front: a second driveshaft runs to the front axle."),
+    ("all-trac", "AWD vans only: All-Trac badge, and axle shafts at the front wheels."),
+    ("convertible top", "Convertibles only. The pump sits behind the rear seat or in the trunk."),
+    ("soft top frame", "Convertibles only."),
+    ("coupe seats", "Two-door cars only: the front seatbacks tip forward to reach the back row."),
+    ("pedal", "Manual cars only: look for the third pedal."),
+    ("shift assembly", "Manual cars only: look for the third pedal."),
+    ("manual shifter", "Manual cars only: look for the third pedal."),
+    ("manual / smg", "Manual cars only: look for the third pedal."),
+    ("dct transmission control", "Automatics only (two pedals). Match the part number on the module."),
+    ("eyesight", "Two camera lenses at the top of the windshield, one on each side of the mirror."),
+    ("fog light", "Lamps low in the front bumper, not blank covers."),
+    ("cargo cover", "Look through the rear glass. The cover is often gone."),
+    ("skid plate", "Look under the front: metal plates below the engine and the gas tank."),
+    ("wireless charging", "A tray with a phone or charging symbol at the front of the center console."),
+    ("dually", "Four wheels on the rear axle and wide rear fenders."),
+    ("barn door", "Two doors that open to the sides at the back, no liftgate."),
+    ("dutch door", "One-piece rear glass that lifts, over two short side-opening doors."),
+    ("half doors", "Short steel doors with soft upper windows."),
+    ("side steps", "Tubes or boards below the doors."),
+    ("w/ step", "A folding step and grab handle inside the top edge of the tailgate."),
+    ("w/ camera", "A small lens next to the tailgate handle."),
+    ("tailgate steps", "The inner part of the tailgate folds down on its own."),
+    ("jump seats", "Look through the rear glass: small seats that fold out in the cargo area."),
+    ("spare tire cover", "On the spare at the rear door. Hard shell, not vinyl."),
+    ("chrome wheels", "Mirror-bright plating, not painted silver."),
+    ("sliding rear window", "A pane with a latch in the middle of the rear glass."),
+    ("booster seat", "A cushion that folds up out of the rear seat."),
+    ("police parts", "Spotlight at the driver's mirror, steel wheels with small caps."),
+    ("alloy wheels", "Metal spokes, no plastic wheel cover."),
+    ("window regulator", "Window buttons in the driver's door, no cranks."),
+    ("power window", "Window buttons in the driver's door, no cranks."),
+    ("a/c compressor", "An A/C button on the dash."),
+    ("xenon", "A round lens in the lamp and a ballast box on it. The bulb is marked D1S, D2S or D3S."),
+    ("hid head", "A round lens in the lamp and a ballast box on it. The bulb is marked D1S, D2S or D3S."),
+    ("bsm", "A warning symbol in the mirror glass."),
+    ("heated leather", "Seat heater buttons on the dash, console or seat side."),
+    ("leather heated", "Seat heater buttons on the dash, console or seat side."),
+    ("leather, heated", "Seat heater buttons on the dash, console or seat side."),
+    ("seats (heated", "Seat heater buttons on the dash, console or seat side."),
+    ("heated/cooled seat", "Seat buttons with a fan and a heat symbol."),
+    ("heated / ventilated", "Seat buttons with a fan and a heat symbol."),
 ]
 
 
@@ -17617,10 +17960,16 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
         entries = _matched_entries(year, _keyword_hits(f"{make_lower} {model_lower}"))
     else:
         entries = _entries
+    body_low, body_high = _own_body_years(year, make, model)   # §41
     for keyword, info in entries:
         low, high = info["year_range"]
+        low, high = max(low, body_low), min(high, body_high)
         filtered_parts = []
         for p in info["top_parts"]:
+            if "some" in p:
+                p = _row_for(p, year, model_lower)   # §40: the gates of this model year
+                if p is None:
+                    continue
             gas_only = bool(power) and p["name"] in _HYBRID_GAS_ONLY_ROWS
             if power == "ev" and _EV_DROP_RE.search(p["name"]):
                 continue
@@ -17674,6 +18023,28 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
                     trim_status = "unconfirmed"
                 if trim_status != "unconfirmed":
                     engine_open = False   # the trim says it
+            if "equip" in p:
+                # Standard on some trims, not to be had on others (§40).
+                has, lacks = p["equip"]
+                says = _trim_says(has, model_lower, vin_decode) if has else ""
+                if not says and lacks and _trim_says(lacks, model_lower, vin_decode):
+                    continue
+                trim_status = says or "unconfirmed"
+            if "vin_is" in p:
+                # The VIN's own letters say which cars (police packages, §40).
+                full_vin = (vin or "").strip().upper()
+                if len(full_vin) != 17:
+                    trim_status = "unconfirmed"
+                elif re.match(p["vin_is"], full_vin):
+                    trim_status = "vin"
+                else:
+                    continue
+            if p.get("automatic"):
+                # A part of the automatic (§40): the manual cars have none.
+                if is_manual:
+                    continue
+                if is_definitely_auto:
+                    trim_status = "vin"
             if p.get("manual"):
                 # Manual-transmission-only part (shifters, pedal boxes...).
                 if is_manual:
@@ -17773,7 +18144,8 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
                 enriched.update({"low": eb["low"], "high": eb["high"], "src": eb["src"], "n": eb["n"]})
             # Provenance: the model years this part actually fits — the
             # entry's (generation) year range narrowed by the part's own
-            # yr_min/yr_max gates. Shipped to the UI as "fits 1996–2002".
+            # yr_min/yr_max gates and by the car's own body (§41). Shipped to
+            # the UI as "fits 1996–2002".
             if not p.get("no_span"):  # §37: "this car has one", no years claimed
                 enriched["fits"] = f"{max(low, p.get('yr_min', low))}–{min(high, p.get('yr_max', high))}"
             if trim_status:
@@ -18119,6 +18491,8 @@ _CARRYOVER_RULES: list[tuple[str, str, int, int, str, str, int | str]] = [
      r"WBA[DK]", "", 2011),                                                    # coupe and convertible
     ("BMW", "323i;328i;323iC;328iC;323is;328is;3 Series", 1999, 1999,
      r"WBAB[FGJK]", "", 1998),                                                 # coupe and convertible
+    ("BMW", "325Ci;330Ci;325CiC;330CiC;325i;330i;3 Series", 2006, 2006,
+     r"WBAB[DW]", "", 2005),                                                   # coupe and convertible
     ("Mercedes-Benz", "C-Class;C250;C300;C350;C63 AMG", 2015, 2015, r"...GJ", "", 2014),   # the coupe
     ("Mercedes-Benz", "CLK-Class;CLK;CLK320;CLK430;CLK55 AMG", 2003, 2003, r"...LK", "", 2002),   # the Cabriolet
     ("Mercedes-Benz", "E-Class;E320", 2003, 2003, r"...JH", "", 2002),         # the wagon

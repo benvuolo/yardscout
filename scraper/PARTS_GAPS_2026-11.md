@@ -4492,3 +4492,133 @@ list, none matches two entries. The best confirmed part is worth more on 147, le
   `test_interchange.py` checks the body years (§38).
 - The app does not know the body of a car that keeps the plain name (Versa hatch,
   Tahoe 2000), so those years have no window (38.2).
+
+## 40. Parts that only some cars of a model had (2026-12-23, hub)
+
+An audit of every row against rules 3 and 4. Rows like "Transfer Case", "Convertible
+Top Motor" or "Power Sliding Door Motor" stood on every car of the model as certain
+and set its value. `_SOME_CARS_ROWS` in `junkyard_scraper.py` now says per row (161
+rows) which cars had it.
+
+### 40.1 Gearboxes out (rule 4)
+
+Removed: "CVT Transmission" (Versa, 2,440 cars, its best part at $505) and four BMW
+rows that sold the gearbox with pedals and shifter (E36, E46, both M3). Pedals,
+shifters and the Focus's gearbox computer stay; a gearbox or engine row now fails
+`test_some_cars_rows.py`.
+
+Whole transfer cases (TrailBlazer, X5, Astro, Samurai, Tracker, 4x4 Pathfinder parts)
+stay, on 4WD cars only. Rule 4 does not name them. The owner may see that differently.
+
+### 40.2 Which cars, and how we know
+
+| Gate | Read from | Result |
+|---|---|---|
+| 4WD, two-door, convertible, manual | NHTSA decode | other cars lose the row; no decode: "if equipped" |
+| trim (`_came_on`) | decode or the yard's own name | standard trims certain, trims without it lose the row, the rest "if equipped" |
+| `vin_is` | the VIN's letters | Crown Victoria `P71`/`P7B` = Police Interceptor |
+| every car (`_ALL`) | equipment list | certain, only in the years the list names |
+| nothing tells | | "if equipped", $0 |
+
+Equipment lists read (Consumer Guide's used-car pages, standard and optional equipment
+per year and trim):
+
+- **Power sliding doors.** Odyssey: EX and up, never LX ([1999-04](https://consumerguide.com/used/1999-04-honda-odyssey/),
+  [2005-10](https://consumerguide.com/used/2005-10-honda-odyssey/), [2011-15](https://consumerguide.com/used/2011-15-honda-odyssey/)).
+  Sienna: XLE and Limited from 2004, SE from 2011, LE from 2013
+  ([2011-15](https://consumerguide.com/used/2011-15-toyota-sienna/)). Grand Caravan: none before 2001, then ES,
+  SXT/EX, SXT, Crew and R/T; never the C/V ([2001-04](https://consumerguide.com/used/2001-04-dodge-caravan/)).
+  Town & Country: EX, LXi, Limited, later Touring, all 2011-13
+  ([2001-04](https://consumerguide.com/used/2001-04-chrysler-town-country/)).
+- **Power liftgates.** Traverse LTZ, from 2011 also 2LT
+  ([2009-15](https://consumerguide.com/used/2009-15-chevrolet-traverse/)); Acadia SLE-2, SLT, Denali from 2010;
+  Enclave all to 2014; QX56 all; MDX all 2010-14.
+- **4WD.** Liberty: a floor lever to 2007, a switch from 2008
+  ([owners' guide](https://lr.eu.psf.lt/r/JeepLiberty/comments/sft4ti/transfer_case_guide),
+  [jeepkj.com](https://www.jeepkj.com/goto/post?id=644690),
+  [systems list](https://jeep.fandom.com/wiki/Jeep_four_wheel_drive_systems)). Pathfinder:
+  the motor 2005-12, "if equipped" 2001-04, none before or after
+  ([2005-12](https://consumerguide.com/used/2005-12-nissan-pathfinder/)). Every Q5 is AWD
+  ([2009-14](https://consumerguide.com/used/2009-14-audi-q5/)), every Discovery 4WD
+  ([1999-04](https://consumerguide.com/used/1999-04-land-rover-discovery/)), every GX 4WD (33 of 33 decodes),
+  every X5 2004-13 AWD (440 of 440).
+- **Air springs.** Crown Victoria and Grand Marquis: Watt's linkage on all from 1998
+  ([Panther platform](https://handwiki.org/wiki/Engineering:Ford_Panther_platform),
+  [Marauder forum](https://mercurymarauder.net/forums/archive/index.php/t-29563.html)).
+  Town Car: rear air springs on all 1990-2011, row unchanged
+  ([Strutmasters](https://strutmasters.com/products/1990-2011-lincoln-town-car-rear-air-suspension-conversion-kit-fa1r0)).
+- **Roof racks.** Xterra all 2001-08 ([2005-14](https://consumerguide.com/used/2005-14-nissan-xterra/)), Forester all
+  2000-08, Outback wagons 2000-04 and all 2010-14, Vibe all 2003-08 (row added to the
+  Vibe's own entry; [2003-08](https://consumerguide.com/used/2003-08-pontiac-vibe/)).
+- **Focus.** Fog lights: SES 2008-11, SE and up 2012, Titanium and ST from 2013. DCT
+  computer: certain on the 2012 SEL, never on ST, RS or a manual, else "if equipped"
+  ([2012-15](https://consumerguide.com/used/2012-15-ford-focus/)).
+- **Z4.** Folding hardtop on all 2009-16 ([2009-14](https://consumerguide.com/used/2009-14-bmw-z4/)).
+
+Not sourced: Patriot rails 2015-17 and everything after the lists end are "if
+equipped"; the Z4 from 2019 has no roof-motor row (soft top, from memory).
+
+### 40.3 Names
+
+"Heated", "chrome" and "power" came out of mirror and grille names that stood on every
+car ("Side Mirrors (heated, pair)" is now "Side Mirrors (pair)", "Chrome Grille" on the
+300 is "Front Grille"). Prices unchanged.
+
+### 40.4 Engine rows
+
+T100 "3RZ" only on the 2.7 (VIN characters 4-5 `UD`, `JM`), Hardbody "KA24E" only on the
+1990-97 four-cylinder (`S`), Prelude "H22" only on the VTEC (`BB1`, all from 1997), the
+E46 air-flow meter from 2001 (M54). Basis: EPA engine table plus decodes.
+
+### 40.5 "Spot it" tips
+
+47 new `VERIFY_HINTS`, so nearly every part that became "if equipped" says how to tell
+at the car ("Door buttons up front or on the door pillar. No buttons: the doors are
+manual.").
+
+## 41. "Fits" stays inside the car's own body (2026-12-23, hub)
+
+On 13,329 cars a part claimed years of another body: a 2013 Chrysler 200 "2011-2017", a
+1997 Sentra "1995-2006". The Parts tab offers a donor when the years match, so those
+were false "Likely" donors.
+
+- `match_vehicle` now cuts every row at the body years of the car's own name
+  (`_own_body_years`, from `model_generations.txt`, §38): from the year after the body
+  before it to the year before the next one. The years between stay in, because a name
+  can end while the body goes on (the 328i of 2000 became the 330i).
+- Pauses in which nobody could buy the model are breaks too: TrailBlazer 2010-20,
+  Colorado 2013-14, Pacifica 2009-16, Regal 2005-10, Insight, Thunderbird, Monte Carlo,
+  Ridgeline, Z4, MR2, Sable, XJ.
+- New breaks: Prizm 1993/1998, I30 2000, V70 2001/2008, XJ 1998/2004/2011.
+- 2006 BMW 325Ci and 330Ci (`WBABD`, `WBABW`) are the old body and take the 2005 rows
+  (`_CARRYOVER_RULES`, §39).
+- The heavy-duty F-250 kept its 1992-96 body in 1997.
+
+### 41.1 Before and after (§40 and §41 together)
+
+All 328,696 cars of the 19:23 UTC scan, old code (861d4c554) against new:
+
+| | Cars |
+|---|---|
+| lost their list, gained one, or match two entries | 0 |
+| lost a part they never had | 11,569 |
+| a part is now "if equipped" | 49,463 |
+| a part is now confirmed by the VIN or the listing | 10,155 |
+| years corrected | 18,188 |
+| best confirmed part worth less / more | 28,434 / 16 |
+
+Rows that still reach into another body: only the carry-over cars of §39, on purpose.
+24 old vans and trucks (F-350 1980-87, Astro and Safari 1986-87) have "if equipped"
+rows only.
+
+`scraper/test_some_cars_rows.py`: rule 4 by name, a gate for every row that names 4WD,
+a roof, two doors or a manual, 68 sample cars, and all 1,212 model names against their
+body years.
+
+### 41.2 Open
+
+- Cars that take another model's rows through their name: Versa Note 316, Outlander
+  Sport 204, Range Rover Sport 201, Montero Sport 150, Elantra GT 131, Elantra Touring
+  114, Prius C 73, Accord Crosstour 58, Rogue Sport 51, Elantra Coupe, Prius V, Evoque
+  and smaller ones. They need rows of their own (`_own_body_entries`).
+- Names that hit two entries: C/K Suburban about 93, Civic del Sol 13.
