@@ -5875,9 +5875,9 @@ function carValueParts(v, unlocked) {
       // Trim-honesty marker: shown to everyone (it's about whether the part
       // exists on the car, not its value).
       const trimMark = p.trim_status === 'vin'
-        ? ' <span class="trim-badge trim-vin" title="This car\u2019s VIN decode confirms the trim, drivetrain, or transmission that carries this part">VIN-confirmed</span>'
+        ? ' <span class="trim-badge trim-vin" title="This car\u2019s VIN decode confirms the trim, engine, drivetrain, or transmission that carries this part">VIN-confirmed</span>'
         : ifEquipped
-        ? ' <span class="trim-badge trim-unknown" title="This part is specific to a trim, drivetrain, or transmission that couldn\u2019t be confirmed from the VIN or the yard listing — check the car at the yard">if equipped &mdash; unconfirmed</span>'
+        ? ' <span class="trim-badge trim-unknown" title="This part is specific to a trim, engine, drivetrain, or transmission that couldn\u2019t be confirmed from the VIN or the yard listing — check the car at the yard">if equipped &mdash; unconfirmed</span>'
         : '';
       // Generation provenance: which model years this part actually fits
       // (from the generation-specific DB entry) — shown to everyone.
