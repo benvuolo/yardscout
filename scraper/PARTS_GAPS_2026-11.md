@@ -4620,5 +4620,108 @@ body years.
 - Cars that take another model's rows through their name: Versa Note 316, Outlander
   Sport 204, Range Rover Sport 201, Montero Sport 150, Elantra GT 131, Elantra Touring
   114, Prius C 73, Accord Crosstour 58, Rogue Sport 51, Elantra Coupe, Prius V, Evoque
-  and smaller ones. They need rows of their own (`_own_body_entries`).
-- Names that hit two entries: C/K Suburban about 93, Civic del Sol 13.
+  and smaller ones. Done in §42.
+- Names that hit two entries: C/K Suburban about 93, Civic del Sol 13. Done in §42.3.
+
+## 42. Cars that only share a word of their name (2026-12-23, hub)
+
+"Versa Note" took the Versa sedan's rows, "Rogue Sport" the Rogue's, "Prius C" the
+Prius', "City Express" the full-size Express van's: another car's years, trims and
+parts. Each has rows of its own now (`_own_body_entries`): headlights, mirrors and tail
+lights, the seven basics, the parts named below, and the rows a federal rule puts on
+every car. The lamps are cut where the car was restyled. Nothing is said about the model
+it shares the word with.
+
+### 42.1 The cars, and the basis of each
+
+"?" = ships "if equipped". Equipment by trim is from the linked Consumer Guide page
+where there is one. Price bands are those of the same part elsewhere in the table.
+
+| Car | Years | Lamps cut | Sure on every one | "If equipped" | Basis |
+|---|---|---|---|---|---|
+| Nissan Versa Note | 2014-19 | 2017 | A/C, mirrors | power windows (not on the S), navigation | [equipment](https://consumerguide.com/used/2014-nissan-versa-note/), 2017 front and rear: [Nissan](https://usa.nissannews.com/en-US/releases/release-c4f7631c42ad4d96af655e5df55d1760-us-2017-nissan-versa-note-press-kit), [KBB](https://www.kbb.com/car-news/2017-nissan-versa-note-refreshed) |
+| Nissan Rogue Sport | 2017-22 | 2020 | | A/C, leather, navigation; AWD unit by drivetrain | AWD on every grade: [Nissan](https://usa.nissannews.com/en-US/releases/nissan-announces-u-s-pricing-for-new-2017-rogue-sport); SL: [Carvana](https://www.carvana.com/buy/2017-nissan-rogue-sport/); 2020: [Nissan](https://usa.nissannews.com/en-US/releases/2020-nissan-rogue-sport-adds-new-front-end-styling-interior-enhancements-and-standard-nissan-safety-shield), [Carscoops](https://www.carscoops.com/?p=1768838) |
+| Nissan NV200 | 2013-21 | | A/C, windows | power mirrors (SV) | [equipment](https://consumerguide.com/used/2013-14-nissan-nv200/) |
+| Chevrolet City Express | 2015-18 | | | mirrors, windows, A/C | the NV200 sold by Chevrolet; trims not checked |
+| Mitsubishi Outlander Sport / RVR | 2011-24 | 2016, 2018, 2020 | A/C | rails, alloys, navigation; AWD unit by drivetrain | [equipment](https://consumerguide.com/used/2011-14-mitsubishi-outlander-sport/); [2016](https://www.autoblog.com/2015/11/19/2016-mitsubishi-outlander-sport-la-2015/), [2018](https://www.autoblog.com/2017/04/05/2018-mitsubishi-outlander-sport-refresh/), [2020](https://media.mitsubishicars.com/releases/mitsubishi-motors-what-s-new-for-2020), [bulletin](https://static.nhtsa.gov/odi/tsbs/2019/MC-10164841-9999.pdf) |
+| Mitsubishi Montero Sport | 1997-2004 | 2000 | A/C from 2000 | A/C to 1999, rails, sunroof, leather | [equipment](https://consumerguide.com/used/1997-04-mitsubishi-montero-sport/); 2000: [Cars.com](https://www.cars.com/articles/2000-mitsubishi-montero-sport-whats-new-1420687108826), [Edmunds](https://www.edmunds.com/mitsubishi/montero-sport/2000/review). No inclinometer pod, Super Select shifter or rear locker row: those were the Montero's |
+| Range Rover Sport | 2006-13, 2014-22 | 2010, 2018 | A/C, wheels; air suspension to 2013 | air suspension from 2014 (steel springs on some), sunroof, cooled seats | [2006-09](https://consumerguide.com/used/2006-09-land-rover-range-rover-sport/), [2010-13](https://consumerguide.com/used/2010-13-land-rover-range-rover-sport/); air suspension "standard on the HSE" in 2019: [Consumer Guide](https://blog.consumerguide.com/range-rover-sport-hse-p360/); 2010: [Carvana](https://www.carvana.com/buy/2010-land-rover-range-rover-sport/), [Cars.com](https://www.cars.com/articles/2009/04/2010-land-rover-range-rover-sport-at-2009-new-york-auto-show); 2018: [Carscoops](https://www.carscoops.com/2017/10/2018-range-rover-sport-lineup-revealed.html), [Carbuyer](https://www.carbuyer.co.uk/news/160586/2018-range-rover-sport-launches-with-plug-in-hybrid-option) |
+| Range Rover Evoque | 2012-19, 2020-25 | 2016 | A/C | leather, navigation, liftgate; AWD unit by drivetrain | [equipment](https://consumerguide.com/used/2012-14-land-rover-range-rover-evoque/); 2016: [Cars.com](https://www.cars.com/articles/2016-land-rover-range-rover-evoque-first-look-1420668844269/), [CAR](https://carmagazine.co.uk/car-news/first-official-pictures/land-rover/range-rover-evoque-2016-model-year-update-official-details). Coil springs, so no air suspension row: [CarExpert](https://www.carexpert.com.au/land-rover/range-rover-evoque/handling-and-mechanics), [Land Rover part](https://parts.landrovercary.com/oem-parts/land-rover-coil-spring-lr024490) |
+| Land Rover Discovery Sport | 2015-19, 2020-25 | | | A/C; AWD unit by drivetrain | 2020 is a new platform: [Autoblog](https://www.autoblog.com/2019/05/21/2020-land-rover-discovery-sport-new-platform-48-volt-hybrid/), [Land Rover](https://media.jaguarlandrover.com/en-us/news/2019/05/land-rover-announces-new-refined-versatile-2020-discovery-sport) |
+| Hyundai Elantra GT | 2013-17, 2018-20 | 2016 | A/C | sunroof, leather, navigation, alloys | [equipment](https://consumerguide.com/used/2011-14-hyundai-elantra/); 2016: [WardsAuto](https://www.wardsauto.com/hyundai/hyundai-elantra-gt-gets-refresh), [Hyundai](https://prnewswire.com/news-releases/2016-hyundai-elantra-gt-sports-refreshed-look-and-new-tech-300035061.html) |
+| Hyundai Elantra Touring | 2009-12 | | | A/C, sunroof, rails, alloys | [equipment](https://consumerguide.com/used/2007-10-hyundai-elantra/) |
+| Hyundai Elantra Coupe | 2013-14 | | A/C | sunroof, leather, navigation, alloys | [equipment](https://consumerguide.com/used/2011-14-hyundai-elantra/) |
+| Honda (Accord) Crosstour | 2010-15 | 2013 | A/C | sunroof, leather, navigation; AWD unit by drivetrain | [equipment](https://consumerguide.com/used/2010-15-honda-accord-crosstour/); 2013: [Cars.com](https://www.cars.com/articles/2012/11/2013-honda-crosstour-first-look), [Guideautoweb](https://mobile.guideautoweb.com/en/articles/18204/honda-releases-2013-honda-crosstour-details) |
+| Toyota Prius C | 2012-19 | 2015, 2018 | battery, inverter, inverter pump | navigation | [equipment](https://consumerguide.com/used/2012-15-toyota-prius-c/); [2015](https://pressroom.toyota.com/toyota-2015-prius-c-pricing/); 2018: [Toyota](https://pressroom.toyota.com/2018-toyota-prius-c-toyota-most-affordable-hybrid-delivers-new-exterior-design-style-2018/), [Toyota Canada](https://media.toyota.ca/en/releases/2017/striking-nimble-advanced-and-efficient-the-2018-toyota-priusc.html) |
+| Toyota Prius V | 2012-17 | 2015 | battery, inverter, inverter pump | navigation, sunroof | [equipment](https://consumerguide.com/used/2012-15-toyota-prius-v/); [2015](https://pressroom.toyota.com/toyota-2015-prius-v-restyled/) |
+| VW Golf SportWagen / Alltrack | 2015-19 | 2018 | | sunroof | 2018: [Cars.com](https://www.cars.com/articles/volkswagen-refreshes-2018-golf-1420694959229/), [Carscoops](https://www.carscoops.com/2017/04/2018-vw-golf-facelift-family-including.html) |
+| VW Jetta SportWagen | 2009-14 | 2010 | | sunroof | 2010: [Velocity Journal](https://velocityjournal.com/journal/2010/volkswagen/21460/whatsnew.html), [Cars.com](https://www.cars.com/articles/2010-volkswagen-golf-at-2009-new-york-auto-show-1420663249619) (the new nose; the lamp itself is not named) |
+| Chevrolet Lumina APV | 1990-96 | 1994 | | mirrors, windows, A/C (standard only in 1996) | [equipment](https://consumerguide.com/used/1990-96-chevrolet-lumina-apvminivan/); 1994: [Auto Channel](https://www.theautochannel.com/vehicles/new/reviews/wk9348.html), [Cars.com](https://www.cars.com/reviews/chicagotribune-coms-view-1420689070201) |
+| Scion iA, Toyota Yaris iA / Yaris sedan | 2016; 2017-20 | 2019 | | | Mazda's sedan, not the Yaris hatch. The 2019 cut is for safety |
+| Toyota Corolla iM | 2017-18 | | | | the hatch, not the sedan |
+| BMW 5 Series GT | 2010-17 | 2014 | | sunroof | 2014: [BMWBlog](https://www.bmwblog.com/2013/05/19/bmw-5-series-gt-facelift-world-premiere/), [BMW](https://www.press.bmwgroup.com/usa/article/detail/T0141999EN_US/the-new-bmw-5-series-sedan-and-bmw-5-series-gran-turismo) |
+| BMW 3 Series GT | 2014-19 | 2017 | | sunroof | the 2017 cut is for safety |
+
+A cut "for safety" never claims anything: it only shortens the years a lamp says it fits.
+
+The Prius C and V have no alternator, no starter motor and no belt-driven A/C
+compressor, so those rows stay away (§37.1). Their battery rows leave out the big Prius'
+"swap all 28 modules": the C has 20 ([Toyota NZ](https://www.toyota.co.nz/globalassets/about-toyota/hybrid-battery-recycling-project/priu_c-nhp10-min.pdf),
+[PriusChat](https://priuschat.com/goto/post?id=3090554)), the V the Prius' own pack
+([Weekly Driver](https://theweeklydriver.com/reliability/batteries/toyota-prius-gen3-nimh/)).
+
+### 42.2 Prius: no converter apart from the inverter
+
+"DC-DC Converter" was a row of its own on every Prius. Toyota sells one "inverter assy
+w/converter" ([Toyota parts](https://autoparts.toyota.com/products/product/inverter-assy-w-con-g920047150),
+[bulletin](https://static.nhtsa.gov/odi/tsbs/2023/MC-10235230-9999.pdf)), so the row counted
+one part twice. It is gone. The 2016-22 car had no inverter row; it has one now at
+$100-200 (two units listed at $145 and $200:
+[G9200-47260](https://www.ebay.com/itm/175395422249),
+[G9200-47270](https://ahparts.com/buy-used/2017-toyota-prius-inverter-assembly-prime-plus-g9200-47270-g920047270/431187-1),
+read as search results).
+
+### 42.3 Names that hold two models' words
+
+`not_with` picks one: "C1500 Suburban" is a Suburban (1988 on; the 1984-85 C10 and K20
+Suburbans keep the square-body truck rows), "Civic Del Sol" a del Sol, "Legacy Outback"
+an Outback, "Impreza Outback" an Impreza. Left with two entries: "Golf Except Gti" and
+"Celica Supra", one car each.
+
+### 42.4 Named by the VIN
+
+22 new `_CARRYOVER_RULES` name the car when the yard only wrote the family's name (a
+Jetta SportWagen listed as "Jetta"). Each pattern was run against all 656,250 decoded
+VINs: it hits the car it names and no other of that name. 425 cars get a new name: 155
+Legacy Outback, 87 Jetta SportWagen, 58 Escort ZX2, 54 Versa Note, 13 Camry Solara, 13
+Prius C, 9 Explorer Sport Trac, 8 BMW 5 Series GT and smaller ones. A name only ever
+grows, so a watch on "Jetta" still finds the SportWagen. Three "Lumina APV" are Lumina
+sedans.
+
+### 42.5 Before and after
+
+All 328,696 cars of the 19:23 UTC scan, §41 (b0f963beb) against this:
+
+| | Cars |
+|---|---|
+| lost their list, or match two entries | 0 |
+| gained a list (NV200, Crosstour, RVR, iA, Discovery Sport) | 19 |
+| lost a part they never had | 2,656 |
+| a part is now "if equipped" | 547 |
+| years corrected | 2,005 |
+| best confirmed part worth less / more | 498 / 213 |
+
+`scraper/test_own_rows.py` holds 32 of these cars, 14 base models that must not change
+and the names of 42.3; `scraper/test_carryover_bodies.py` one car per naming rule.
+
+### 42.6 Open
+
+- **Rows shown for sure that the base trim lacked.** The Versa S sedan had crank windows,
+  the 2007-10 Elantra GLS optional A/C, and `versa` and `elantra` show both rows as
+  certain. The Consumer Guide pages list equipment by trim; go through all entries.
+- Solara (566 cars), Escort ZX2 and Outback have no tail light or mirror row, as many
+  others: 117,000 cars have no headlight row, 195,000 no tail light row, 169,000 no
+  mirror row.
+- 76 MINI convertibles and 42 Clubmans are listed as "Cooper". They show basics without
+  years, so nothing is wrong; the names would help the search.
+- One Versa Note listed as 2020 and one 2020 Yaris hatch (Mazda's) keep the base rows.

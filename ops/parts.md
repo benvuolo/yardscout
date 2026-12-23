@@ -881,10 +881,30 @@ Takes effect with the first scan started after the push. Basis, rules and number
 - After a change here run all of `scraper/test_*.py` (63 files, about a minute with four
   at a time). No workflow runs them.
 - **Next, by value:**
-  - Own rows for cars that take another model's rows through their name (§41.2, about
-    1,400 cars).
+  - Own rows for cars that take another model's rows through their name: done, see the
+    next entry.
   - Names on one line of `model_generations.txt` are one car (F-250 = F-250 Super
     Duty): publish the groups, so the Parts tab counts them as donors.
   - Altima coupes show the sedan's lamps next to the coupe's.
   - For the owner: do whole transfer cases count under rule 4? They stay, on 4WD cars
     only.
+
+## 2026-12-23 22:20 UTC (hub) Own rows for cars that only share a word of their name (§42)
+
+Takes effect with the first scan started after the push. Basis, sources and numbers:
+`PARTS_GAPS_2026-11.md` §42.
+
+- 23 cars (Versa Note, Outlander Sport, Range Rover Sport, Prius C, Rogue Sport ...) have
+  rows of their own. A new one is a line `_own_body_entries(...)` plus a car in
+  `scraper/test_own_rows.py`.
+- 425 cars listed under the family's name get their own ("Jetta" to "Jetta SportWagen"),
+  by VIN. A naming rule needs a car in `scraper/test_carryover_bodies.py`.
+- **Next, by value:**
+  - Rows shown for sure that the base trim lacked: power windows, power mirrors, A/C
+    (§42.6). Read the equipment lists for every entry, then "if equipped" where the base
+    trim lacked the part.
+  - Headlight, tail light and mirror rows for the entries without one (117,000, 195,000
+    and 169,000 cars).
+  - Names on one line of `model_generations.txt` are one car (F-250 = F-250 Super Duty,
+    Legacy Outback = Outback): publish the groups, so the Parts tab counts them as donors.
+  - Altima coupes show the sedan's lamps next to the coupe's.

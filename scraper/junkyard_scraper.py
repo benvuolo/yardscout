@@ -616,7 +616,8 @@ UNOBTANIUM_DB = {
         "make": "Toyota",
         "year_range": (2004, 2024),
         "top_parts": [
-            {"name": "DC-DC Converter", "rarity": "Rare", "low": 150, "high": 350, "cost": 20},
+            # No row for the DC-DC converter: Toyota's part is one "inverter
+            # assy w/converter" (§42.2).
             {"name": "Hybrid Inverter Pump", "rarity": "Rare", "low": 100, "high": 275, "cost": 20},
             {"name": "Hybrid Battery Cells (bulk)", "rarity": "Epic", "low": 20, "high": 50, "cost": 3},
             # Gen-2/gen-3 split: packs, meters and inverters are the classic
@@ -634,6 +635,8 @@ UNOBTANIUM_DB = {
              "yr_min": 2004, "yr_max": 2009},
             {"name": "Inverter Assembly (complete)", "rarity": "Rare", "low": 175, "high": 400, "cost": 40,
              "yr_min": 2010, "yr_max": 2015},
+            {"name": "Inverter Assembly (complete)", "rarity": "Rare", "low": 100, "high": 200, "cost": 40,
+             "yr_min": 2016, "yr_max": 2022},
         ],
     },
     "rav4": {
@@ -8892,14 +8895,32 @@ _routing_entry("ram 1500 classic 2019-2024", "Ram 1500 Classic", "Ram", "4th gen
 
 
 def _own_body_entries(key: str, display: str, make: str, match: list[str],
-                      windows: list[tuple[int, int]], option_names: tuple = ()) -> None:
+                      windows: list[tuple[int, int]], option_names: tuple = (),
+                      facelifts: tuple = (), rows: tuple = (), without: tuple = ()) -> None:
     """One entry per body for a car that shares a word of its name with
-    another model but not its lamps (PARTS_GAPS §39, §41): headlights, mirrors,
-    tail lights and the seven basics, bounded to the body's years. Nothing is
-    said about the other model."""
+    another model but not its lamps (PARTS_GAPS §39, §41, §42): headlights,
+    mirrors, tail lights and the seven basics, bounded to the body's years,
+    then `rows` (parts a source gives this car) and the rows a federal rule
+    puts on every car; `without`: basics it does not have. Lamps are cut at
+    the `facelifts` years. Nothing is said about the other model."""
     for lo, hi in windows:
-        _routing_entry(f"{key} {lo}-{hi}", display, make, "", match, (lo, hi),
-                       [dict(r) for r in _GENERIC_LAMP_ROWS] + _evergreen_rows(option_names))
+        parts = []
+        for r in [*_GENERIC_LAMP_ROWS, *_evergreen_rows(option_names), *rows,
+                  *({**r, "yr_min": yr} for yr, r, _ in _MANDATE_ROWS)]:
+            if r["name"] in without:
+                continue
+            r = dict(r)
+            if r["name"] in option_names:
+                r["option"] = True
+            a, b = max(lo, r.get("yr_min", lo)), min(hi, r.get("yr_max", hi))
+            if a > b:
+                continue
+            cuts = [y for y in facelifts if a < y <= b] if _FACELIFT_SENSITIVE_RE.search(r["name"]) else []
+            for y0, y1 in zip([a, *cuts], [*(c - 1 for c in cuts), b]):
+                parts.append({**{k: v for k, v in r.items() if k not in ("yr_min", "yr_max")},
+                              **({"yr_min": y0} if y0 > lo or "yr_min" in r else {}),
+                              **({"yr_max": y1} if y1 < hi else {})})
+        _routing_entry(f"{key} {lo}-{hi}", display, make, "", match, (lo, hi), parts)
 
 
 # --- §39 (2026-12-23): bodies sold on beside their successor ----------------
@@ -8927,6 +8948,98 @@ UNOBTANIUM_DB["montana"]["year_range"] = (1999, 2005)
 for _kw, _years in (("montana sv6", (2005, 2009)), ("montana", (2006, 2009))):
     _routing_entry(f"{_kw} {_years[0]}-{_years[1]}", "Pontiac Montana SV6", "Pontiac", "",
                    [_kw], _years, [dict(_p) for _p in _montana_rows])
+
+
+# --- §42 (2026-12-23): cars that only share a word of their name ------------
+# "Versa Note" took the Versa sedan's rows, "Rogue Sport" the Rogue's, "Prius
+# C" the Prius', and so on: another car's years, trims and parts. Each has its
+# own rows now. Basis per car (body years, facelifts, what every trim had):
+# PARTS_GAPS §42.1. Bands are those of the same part elsewhere in this table.
+_OWN_ROOF = {"name": "Sunroof Glass + Motor", "rarity": "Uncommon", "low": 60, "high": 140, "cost": 30, "option": True}
+_OWN_SEATS = {"name": "Leather Heated Seats (pair)", "rarity": "Uncommon", "low": 120, "high": 260, "cost": 60,
+              "option": True}
+_OWN_NAV = {"name": "Navigation Touchscreen", "rarity": "Rare", "low": 120, "high": 280, "cost": 45, "option": True}
+_OWN_RAILS = {"name": "Roof Rails + Crossbars", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 15, "option": True}
+_OWN_ALLOYS = {"name": '16"/17" Alloy Wheels (set of 4, straight)', "rarity": "Uncommon", "low": 140, "high": 300,
+               "cost": 100, "option": True}
+_OWN_AWD = {"name": "AWD Rear Differential / Coupling", "rarity": "Rare", "low": 90, "high": 200, "cost": 60,
+            "drive": ["awd", "4wd"]}
+_OWN_GATE = {"name": "Power Liftgate Motor", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 15, "option": True}
+_OWN_AC_OPT = {**_GAP_AC, "option": True}
+_POWER_WINDOWS = ("Window Regulator + Motor (front)", "Power Window Master Switch")
+_POWER_MIRRORS = ("Side Mirrors (power, pair)",)
+
+_own_body_entries("versa note", "Nissan Versa Note", "Nissan", ["versa note"], [(2014, 2019)],
+                  _POWER_WINDOWS, (2017,), (_GAP_PUMP, _GAP_AC, _GAP_FAN, _OWN_NAV))
+_own_body_entries("rogue sport", "Nissan Rogue Sport", "Nissan", ["rogue sport"], [(2017, 2022)],
+                  (), (2020,), (_GAP_PUMP, _OWN_AC_OPT, _GAP_FAN, _OWN_AWD, _OWN_SEATS, _OWN_NAV))
+_own_body_entries("nv200", "Nissan NV200", "Nissan", ["nv200", "nv 200"], [(2013, 2021)],
+                  _POWER_MIRRORS, (), (_GAP_PUMP, _GAP_AC, _GAP_FAN))
+_own_body_entries("city express", "Chevrolet City Express", "Chevrolet", ["city express"], [(2015, 2018)],
+                  _POWER_MIRRORS + _POWER_WINDOWS, (), (_GAP_PUMP, _OWN_AC_OPT, _GAP_FAN))
+_own_body_entries("outlander sport", "Mitsubishi Outlander Sport", "Mitsubishi",
+                  ["outlander sport", "mitsubishi rvr"], [(2011, 2024)], (), (2016, 2018, 2020),
+                  (_GAP_PUMP, _GAP_AC, _GAP_FAN, _OWN_AWD, _OWN_RAILS, _OWN_ALLOYS, _OWN_NAV))
+_own_body_entries("montero sport", "Mitsubishi Montero Sport", "Mitsubishi", ["montero sport"], [(1997, 2004)],
+                  (), (2000,), (_GAP_PUMP, {**_OWN_AC_OPT, "yr_max": 1999}, {**_GAP_AC, "yr_min": 2000},
+                                _OWN_RAILS, _OWN_ROOF, _OWN_SEATS))
+_OWN_ROVER = {_p["name"].split()[0]: {k: v for k, v in _p.items() if k not in ("yr_min", "yr_max")}
+              for _p in UNOBTANIUM_DB["range rover"]["top_parts"]}
+_own_body_entries("range rover sport", "Range Rover Sport", "Land Rover", ["range rover sport"],
+                  [(2006, 2013), (2014, 2022)], (), (2010, 2018),
+                  ({**_OWN_ROVER["Air"], "yr_max": 2013}, {**_OWN_ROVER["Air"], "yr_min": 2014, "option": True},
+                   _OWN_ROVER["OEM"], _OWN_ROVER["Front"], _GAP_PUMP, _GAP_AC, _OWN_ROOF))
+_own_body_entries("range rover evoque", "Range Rover Evoque", "Land Rover", ["range rover evoque"],
+                  [(2012, 2019), (2020, 2025)], (), (2016,),
+                  (_GAP_PUMP, _GAP_AC, _GAP_FAN, _OWN_AWD, _OWN_SEATS, _OWN_NAV, _OWN_GATE))
+_own_body_entries("discovery sport", "Land Rover Discovery Sport", "Land Rover", ["discovery sport"],
+                  [(2015, 2019), (2020, 2025)], (), (), (_GAP_PUMP, _OWN_AC_OPT, _GAP_FAN, _OWN_AWD))
+_own_body_entries("elantra gt", "Hyundai Elantra GT", "Hyundai", ["elantra gt"], [(2013, 2017), (2018, 2020)],
+                  (), (2016,), (_GAP_PUMP, _GAP_AC, _GAP_FAN, _OWN_ROOF, _OWN_SEATS, _OWN_NAV, _OWN_ALLOYS))
+_own_body_entries("elantra touring", "Hyundai Elantra Touring", "Hyundai", ["elantra touring"], [(2009, 2012)],
+                  (), (), (_GAP_PUMP, _OWN_AC_OPT, _GAP_FAN, _OWN_ROOF, _OWN_RAILS, _OWN_ALLOYS))
+_own_body_entries("elantra coupe", "Hyundai Elantra Coupe", "Hyundai", ["elantra coupe"], [(2013, 2014)],
+                  (), (), (_GAP_PUMP, _GAP_AC, _GAP_FAN, _OWN_ROOF, _OWN_SEATS, _OWN_NAV, _OWN_ALLOYS))
+_own_body_entries("accord crosstour", "Honda Crosstour", "Honda", ["accord crosstour", "crosstour"], [(2010, 2015)],
+                  (), (2013,), (_GAP_PUMP, _GAP_AC, _GAP_FAN, _OWN_AWD, _OWN_ROOF, _OWN_SEATS, _OWN_NAV))
+# The hybrids: battery, inverter and its pump are theirs, without the big
+# Prius' "swap all 28 modules" note (the C has 20). They have no alternator, no
+# starter motor and no belt-driven A/C compressor.
+_NO_ALTERNATOR = ("Alternator (spin-test at yard)", "Starter (verify part number)")
+_OWN_HYBRID = tuple({k: v for k, v in _p.items() if k in ("name", "rarity", "low", "high", "cost", "verify")}
+                    for _p in UNOBTANIUM_DB["prius"]["top_parts"]
+                    if _p["name"] in ("Hybrid Battery Pack (complete)", "Hybrid Battery Cells (bulk)",
+                                      "Inverter Assembly (complete)", "Hybrid Inverter Pump")
+                    and _p.get("yr_max") == 2009)
+_own_body_entries("prius c", "Toyota Prius C", "Toyota", ["prius c"], [(2012, 2019)],
+                  (), (2015, 2018), (*_OWN_HYBRID, _GAP_PUMP, _GAP_FAN, _OWN_NAV), _NO_ALTERNATOR)
+_own_body_entries("prius v", "Toyota Prius V", "Toyota", ["prius v"], [(2012, 2017)],
+                  (), (2015,), (*_OWN_HYBRID, _GAP_PUMP, _GAP_FAN, _OWN_NAV, _OWN_ROOF), _NO_ALTERNATOR)
+_own_body_entries("golf sportwagen", "Volkswagen Golf SportWagen / Alltrack", "Volkswagen",
+                  ["golf sportwagen", "golf alltrack"], [(2015, 2019)], (), (2018,), (_GAP_PUMP, _GAP_FAN, _OWN_ROOF))
+_own_body_entries("jetta sportwagen", "Volkswagen Jetta SportWagen", "Volkswagen", ["jetta sportwagen"], [(2009, 2014)],
+                  (), (2010,), (_GAP_PUMP, _GAP_FAN, _OWN_ROOF))
+_own_body_entries("lumina apv", "Chevrolet Lumina APV", "Chevrolet", ["lumina apv"], [(1990, 1996)],
+                  _POWER_MIRRORS + _POWER_WINDOWS, (1994,), (_GAP_PUMP, _OWN_AC_OPT, _GAP_FAN))
+_own_body_entries("scion ia", "Scion iA", "Scion", ["scion ia"], [(2016, 2016)], (), (), (_GAP_PUMP, _GAP_FAN))
+_own_body_entries("yaris ia", "Toyota Yaris iA / Yaris Sedan", "Toyota", ["yaris ia"], [(2017, 2020)],
+                  (), (2019,), (_GAP_PUMP, _GAP_FAN))
+_own_body_entries("corolla im", "Toyota Corolla iM", "Toyota", ["corolla im"], [(2017, 2018)],
+                  (), (), (_GAP_PUMP, _GAP_FAN))
+_own_body_entries("bmw 5 gt", "BMW 5 Series Gran Turismo", "BMW", ["bmw 535i gt", "bmw 550i gt"], [(2010, 2017)],
+                  (), (2014,), (_GAP_PUMP, _OWN_ROOF))
+_own_body_entries("bmw 3 gt", "BMW 3 Series Gran Turismo", "BMW", ["bmw 328i gt", "bmw 330i gt", "bmw 335i gt", "bmw 340i gt"],
+                  [(2014, 2019)], (), (2017,), (_GAP_PUMP, _OWN_ROOF))
+
+# Names that hold two models' words are one of them (§42.3).
+for _k, _e in UNOBTANIUM_DB.items():
+    if (_e["make"] in ("Chevrolet", "GMC") and _e["year_range"][0] >= 1988
+            and any(re.search(r"\b[ck][123]500$", _m) for _m in _e.get("match") or (_k,))):
+        _e["not_with"] = [*dict.fromkeys([*(_e.get("not_with") or ()), "suburban"])]
+    elif re.match(r"civic \d{4}-\d{4}$", _k):
+        _e["not_with"] = [*dict.fromkeys([*(_e.get("not_with") or ()), "del sol"])]
+UNOBTANIUM_DB["legacy"]["not_with"] = ["legacy outback"]
+UNOBTANIUM_DB["outback"]["not_with"] = ["impreza outback"]
 
 
 # ===========================================================================
@@ -18514,6 +18627,29 @@ _CARRYOVER_RULES: list[tuple[str, str, int, int, str, str, int | str]] = [
     ("Hyundai", "Elantra", 2013, 2017, r"KMHD[23]5", "Elantra GT", 0),
     ("Hyundai", "Elantra", 2013, 2014, r"KMHDH6", "Elantra Coupe", 0),
     ("Hyundai", "Genesis", 2010, 2016, r"KMHH[TU]6", "Genesis Coupe", 0),
+    # §42.4
+    ("Hyundai", "Elantra", 2018, 2020, r"KMHH[35]5", "Elantra GT", 0),
+    ("Nissan", "Versa", 2014, 2019, r"3N1CE2", "Versa Note", 0),
+    ("Toyota", "Prius", 2012, 2019, r"JTDKDT", "Prius C", 0),
+    ("Toyota", "Prius", 2012, 2017, r"JTDZN3", "Prius V", 0),
+    ("Toyota", "Camry", 1999, 2008, r"[24]T1[CF]", "Camry Solara", 0),
+    ("Toyota", "Yaris", 2019, 2020, r"3MYDLBY", "", "Yaris iA"),               # the sedan by Mazda, no longer "iA"
+    ("Mitsubishi", "Outlander", 2011, 2024, r"...A[PRUJVK]", "Outlander Sport", 0),
+    ("Land Rover", "Range Rover;Rover Spt;SPT", 2006, 2013, r"SALS", "Range Rover Sport", 0),
+    ("Land Rover", "Range Rover;Rover Spt;SPT", 2014, 2022, r"SALW", "Range Rover Sport", 0),
+    ("Land Rover", "Disco Spt", 2015, 2025, r"SALC", "Discovery Sport", 0),
+    ("Volkswagen", "Jetta;Jetta TDI", 2009, 2014, r"3VW[PTKM]..(?:AJ|1K)", "Jetta SportWagen", 0),
+    ("Volkswagen", "Golf", 2015, 2019, r"3VW[CA0D]..AU", "Golf Sportwagen", 0),
+    ("Volkswagen", "Golf", 2017, 2019, r"3VW[HM]..AU", "Golf Alltrack", 0),
+    ("BMW", "535i", 2010, 2017, r"WBA(?:S[NP]|5M)", "535i GT", 0),
+    ("BMW", "550i", 2010, 2017, r"WBA(?:S[NP]|5M)", "550i GT", 0),
+    ("BMW", "328i", 2014, 2016, r"WBA(?:3X|8Z)", "328i GT", 0),
+    ("Honda", "Accord", 2010, 2015, r"5J6TF", "Accord Crosstour", 0),
+    ("Ford", "Escort", 1998, 2003, r"....P11", "Escort ZX2", 0),
+    ("Ford", "Explorer;Trac", 2007, 2010, r"1FM.U[235]", "Explorer Sport Trac", 0),
+    ("Subaru", "Legacy", 2005, 2022, r"4S4B", "Legacy Outback", 0),
+    ("Chevrolet", "Lumina", 1990, 1996, r"1G[NB][CD]U06", "Lumina APV", 0),
+    ("Chevrolet", "Lumina APV", 1990, 2001, r"2G1W", "=Lumina", 0),            # the sedan
 ]
 # The VIN's tenth character: its model year (the 1980 series and 30 years on).
 _VIN_YEAR_CODES = {c: 1980 + i for i, c in enumerate("ABCDEFGHJKLMNPRSTVWXY123456789")}
