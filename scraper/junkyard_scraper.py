@@ -9602,7 +9602,9 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
         "tokens": ["3rd row"],
         "priceTokens": ["3rd row seat", "third row seat", "3rd row",
                         "third row", "seat (rear", "rear seat", "bench seat",
-                        "seat rear", "=seat", "seat ("]},
+                        "seat rear", "=seat", "seat ("],
+        # An option on many of these trucks and vans, by year (PARTS_GAPS §35).
+        "rowWarn": "not every one was built with a third row: look through the rear glass first"},
     "tailgate": {
         "label": "Tailgate", "kind": "body",
         "tokens": ["tailgate"], "priceTokens": ["tailgate"]},

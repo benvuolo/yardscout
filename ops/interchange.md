@@ -6717,3 +6717,18 @@ The 02:58Z scan (run 49202101209, success; data commit 3c8e80dca, payload
   "3.0L 6-cyl Diesel", and both the app (`pfEngineVerdict`) and the
   scraper (`engine_matches_family`) drop diesel decodes, so it is never
   shown as a donor.
+
+## 2026-12-23 01:15 UTC (hub) "3rd row seat": every donor line now says to check for one
+
+The Parts tab offers donors of this category by model and generation, as
+"verified" inside the GM and Ford platform groups. On many of them the third row
+was an option (Tahoe and Yukon 2000-08, Expedition 1997-99 and 2007-12, ...) or
+never fitted (Escalade EXT): `scraper/PARTS_GAPS_2026-11.md` §35. The category
+now has a `rowWarn`: "not every one was built with a third row: look through the
+rear glass first". Data only, so it reaches the site and the apps with the next
+scan.
+
+Next step, in the app: `pfPartRow(v, pfCat)` already finds the donor's own row.
+Where that row is "if equipped", the donor could say so (and count under "to
+check first"); where the donor's list has no such row although its model has one,
+it could be left out. The same would serve tow mirrors and other option parts.

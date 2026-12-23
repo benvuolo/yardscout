@@ -4099,6 +4099,10 @@ changes. Ranking: 6,621 go down, none up, every car keeps other rows.
 - Audi Q7 "Third Row / Power Seat Motors" (16 cars): the name covers the front
   seats too; left.
 
+The Parts tab's "3rd row seat" category matches by model and generation, not by
+these rows; its donor lines now carry a reminder (`ops/interchange.md`,
+2026-12-23).
+
 **Tests.** `test_parts_gaps.py` §35: 75 sample cars; a guard that fails when a
 new third-row or Stow 'n Go row is neither an option nor in the list with a
 basis; the "spot it" notes.

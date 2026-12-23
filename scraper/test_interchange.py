@@ -525,6 +525,9 @@ check("3rd row seat never substring-matches a brake light",
           for t in PC["third-row-seat"]["priceTokens"])
       and "3rd" not in PC["third-row-seat"]["priceTokens"]
       and "third" not in PC["third-row-seat"]["priceTokens"])
+check("3rd row seat: every donor line says the car may not have had one (PARTS_GAPS §35)",
+      "third row" in PC["third-row-seat"].get("rowWarn", "")
+      and "third row" in CATS["third-row-seat"].get("rowWarn", ""))
 
 # Generation windows (spec §5.1).
 GENS = {(mk, md): wins for mk, md, wins in js.MODEL_GENERATIONS}
