@@ -190,8 +190,15 @@ try {
     await first.locator('.photo-box').click(); await settle(600);
     const words = () => page.evaluate(() => { const el = document.getElementById('photo-viewer'); return el.classList.contains('open') ? el.querySelector('.pv-credit').textContent : null; });
     ok(await words() === 'Photo: LKQ Pick Your Part · Interior, 3 of 10', `${name}: a tap opens the viewer on the interior`, await words());
-    await page.goBack(); await settle();
-    ok(await words() === null && await page.evaluate(() => !document.querySelector('#car-detail.open') && document.getElementById('tab-parts').classList.contains('active')) && Math.abs(await page.evaluate(() => scrollY) - y0) < 3, `${name}: Back leaves the list where it was`);
+    await page.goBack();
+    // A busy computer closes the viewer later than an idle one: wait for the end state, then say what was found.
+    let back = null;
+    for (let i = 0; i < 30; i++) {
+      await settle(100);
+      back = await page.evaluate(() => ({ viewer: document.getElementById('photo-viewer').classList.contains('open'), car: !!document.querySelector('#car-detail.open'), tab: document.getElementById('tab-parts').classList.contains('active'), y: scrollY }));
+      if (!back.viewer && !back.car && back.tab && Math.abs(back.y - y0) < 3) break;
+    }
+    ok(!back.viewer && !back.car && back.tab && Math.abs(back.y - y0) < 3, `${name}: Back leaves the list where it was`, { ...back, before: y0 });
     const strip = () => page.evaluate(() => { const s = document.querySelector('#car-detail .photo-strip'); if (!s) return null; const c = s._cur, i = c.querySelector('img'); return { said: s.querySelector('.ps-count').textContent, shot: c.dataset.shot, aria: c.getAttribute('aria-label'), shown: i.complete && i.naturalWidth > 0, exposed: s.querySelectorAll('.ps-slide:not([aria-hidden])').length, tab: s.querySelectorAll('.ps-slide[tabindex="0"], .ps-slide:not([tabindex])').length }; });
     asked.length = 0;
     await first.locator('.car-open').click(); await settle(800);
