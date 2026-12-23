@@ -127,6 +127,8 @@ try {
   check('its row says so, and counts only Tacomas that list a 2.7', r.length === 1 && r[0].detail.includes('2.7L only') && r[0].n === by('2.7'), { r, want: by('2.7') });
   const listed = await page.evaluate(() => getWatchlistHits()[0].hits.map(v => { const ex = extrasFor(v); return (ex && ex[extraIdx.engine]) || ''; }));
   check('...every one of them', listed.length === by('2.7') && listed.every(t => size(t) === '2.7'), listed.filter(t => size(t) !== '2.7').slice(0, 5));
+  const cards = await page.evaluate(() => [...document.querySelectorAll('#alert-matches-grid .car-card .car-meta-text')].map(x => x.textContent));
+  check('the cards name the engine the watch asked for', cards.length > 0 && cards.every(t => /matched: Toyota Tacoma 2\.7L$/.test(t.trim())), cards.slice(0, 3));
   const seeded = await page.evaluate(() => { const a = loadAlerted(); return liveInventory.filter(v => v.make === 'Toyota' && v.model === 'Tacoma' && haversineMiles(40.7557, -111.8967, v.lat, v.lng) <= 250 && !a[`${v.id || v.vin || ''}:${v.year}:${v.make}:${v.model}`]).length; });
   check('no Tacoma already on a lot counts as an arrival later, whatever its listing says then', seeded === 0, seeded);
   check('no forecast under it (the history counts every engine)', await page.evaluate(() => watchForecastCtx(loadWatchlist()[0]) === null));

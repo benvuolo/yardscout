@@ -13932,7 +13932,7 @@ function alertMatchCardHtml(v, watchlist, alerted) {
   const dateStr = setOutDate ? setOutDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
   const matchedEntries = watchlist.filter(e => watchlistMatches(e, v));
   const matchedRules = matchedEntries.map(e =>
-    [e.make, e.model].filter(Boolean).join(' ') || 'Any'
+    [e.make, e.model, e.engineFilter && engineOption(e.engineFilter).label].filter(Boolean).join(' ') || 'Any'
   );
   const key = vehicleKey(v);
   const d = vehicleDistanceMi(v);
