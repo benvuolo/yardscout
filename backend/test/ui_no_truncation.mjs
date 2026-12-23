@@ -627,7 +627,17 @@ const SCREENS = [
     if (await page.evaluate(() => !document.querySelector('#live-grid .since-line'))) throw new Error('no since-last-visit line');
     await page.evaluate(() => window.scrollTo(0, 0));
   }],
+  // The day is looked for, not fixed: the two newest set-out days sort as one
+  // group by distance and have no divider inside, so "3 days ago" shows none
+  // when the newest cars near the test's place are two days old (2026-12-23).
   ['feed-since-divider', async (page) => {
+    await page.evaluate(() => {
+      for (let back = 3; back <= 14; back++) {
+        const d = new Date(); d.setDate(d.getDate() - back); FEED_SINCE_DAY = localDayStr(d); renderLive();
+        if (_feed.dividerAt > 0) break;
+      }
+    });
+    await settle(page, 300);
     await page.evaluate(() => { for (let i = 0; i < 40 && !document.querySelector('#live-grid .feed-divider'); i++) feedMore(); const d = document.querySelector('#live-grid .feed-divider'); if (!d) throw new Error('no divider'); d.scrollIntoView({ block: 'center' }); });
   }, async (page) => { await resetUi(page); await page.evaluate(() => { FEED_SINCE_DAY = null; liveSinceOnly = false; renderLive(); }); }],
   ['feed-first-note', async (page) => {

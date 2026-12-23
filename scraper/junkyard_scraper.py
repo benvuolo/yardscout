@@ -16648,7 +16648,7 @@ def _gm_chassis(vin: str) -> str:
 # Rows for one cab ("cab") and for rear rows of seats in a van ("rear_rows"),
 # PARTS_GAPS §34. The cab type is not in the decode cache; the VIN says it.
 # Checked 2026-12-23 against NHTSA (BodyCabType, Doors) for every F-250 and
-# S-10 on the lots with a full VIN: 1,214 of 1,215 and 951 of 951 agree.
+# S-10 on the lots with a full VIN: 1,214 of 1,215 and 949 of 949 agree.
 _FORD_CAB = {"W": "crew", "X": "extended", "F": "regular"}      # F-series, 5th character
 _S10_CAB = {"3": "crew", "9": "extended", "4": "regular"}       # S-10 / Sonoma, 7th character
 _CAB_NAME = (("crew", re.compile(r"(?<![a-z])(?:crew[\s-]?cab|super[\s-]?crew)(?![a-z])")),
