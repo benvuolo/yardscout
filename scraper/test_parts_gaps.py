@@ -822,11 +822,12 @@ _GEN25 = {("Nissan", "Xterra"): ((2000, 2004), (2005, 2015)),
           ("Ford", "Ranger"): ((1983, 1992), (1993, 1997), (1998, 2011), (2019, 2023)),
           ("Jeep", "Cherokee"): ((1984, 2001), (2014, 2023)),
           ("Toyota", "Tacoma"): ((1995, 2004), (2005, 2015), (2016, 2023))}
-# Tacoma has no MODEL_GENERATIONS row; its windows are the split entries.
+# MODEL_GENERATIONS goes further back (Cherokee 1974-83) and on (Tacoma 2024).
 _MG = dict(((mk, md), w) for mk, md, w in js.MODEL_GENERATIONS)
-check("§25 truck windows match MODEL_GENERATIONS / the Tacoma split entries",
-      all(_MG[k] == w for k, w in _GEN25.items() if k != ("Toyota", "Tacoma"))
-      and tuple(sorted(e["year_range"] for k, e in js.UNOBTANIUM_DB.items() if k.startswith("tacoma "))) == _GEN25[("Toyota", "Tacoma")])
+check("§25 truck windows are in MODEL_GENERATIONS and match the Tacoma split entries",
+      all(set(w) <= set(_MG[k]) for k, w in _GEN25.items())
+      and tuple(sorted(e["year_range"] for k, e in js.UNOBTANIUM_DB.items() if k.startswith("tacoma "))) == _GEN25[("Toyota", "Tacoma")],
+      str({k: _MG[k] for k in _GEN25}))
 _bad25 = []
 for (mk, md), wins in _GEN25.items():
     for y in range(wins[0][0], 2026):

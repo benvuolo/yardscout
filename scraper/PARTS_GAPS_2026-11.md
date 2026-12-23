@@ -4484,11 +4484,11 @@ renamed, 3,047 with other rows, all of them on models named above. No car lost i
 list, none matches two entries. The best confirmed part is worth more on 147, less on
 114, the same on 2,786.
 
-### 39.5 Open
+### 39.5 Tests and what stays open
 
-- **Tests.** `test_pnp_model_names.py` covers a 2007 Sierra of each body. Not done:
-  `test_interchange.py` (Yaris 2018) and `test_parts_gaps.py` (§25 windows) each hold
-  one check that §38 outdates, and the checks for §38 and for each rule here are not
-  written into the test files. Do not merge before that.
+- `scraper/test_carryover_bodies.py`: a car for each of the 65 rules, 45 cars of the
+  year's other body that must stay as they are, cars without a VIN or with a VIN of
+  another year, and six cars through the scan step. A new rule needs a car there.
+  `test_interchange.py` checks the body years (§38).
 - The app does not know the body of a car that keeps the plain name (Versa hatch,
   Tahoe 2000), so those years have no window (38.2).

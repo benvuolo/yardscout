@@ -574,6 +574,60 @@ check("every generation row survives model normalization (squash-stable)",
       all((mk.lower(), js._squash_model(js.normalize_model(md, mk), mk))
           in _gen_keys for mk, md, _ in js.MODEL_GENERATIONS))
 
+# PARTS_GAPS §38 (2026-12-23): the other ~940 names, model_generations.txt.
+_txt38 = js._read_model_generations(js.MODEL_GENERATIONS_FILE.read_text(encoding="utf-8"))
+check("§38 every line of model_generations.txt is in the table and names its basis",
+      len(_txt38) > 900 and all(basis.strip() and (mk, md, w) in js.MODEL_GENERATIONS for mk, md, w, basis in _txt38),
+      str(len(_txt38)))
+
+
+def _raises38(line):
+    try:
+        js._read_model_generations(line)
+    except ValueError as exc:
+        return "line 1" in str(exc)
+    return False
+
+
+check("§38 a line without a basis, or with a window that is no span, stops the scan's import",
+      _raises38("Ford | Escort | 1991-1996") and _raises38("Ford | Escort | 1991 | CT120")
+      and _raises38("Ford | Escort |  | CT120") and not js._read_model_generations("# a comment\n\n"))
+_dup38 = ("Ford", "Windstar!", ((1995, 2003),))
+js.MODEL_GENERATIONS.append(_dup38)
+_lint38 = js._lint_model_generations()
+js.MODEL_GENERATIONS.remove(_dup38)
+check("§38 the lint refuses one name under two spellings with different years",
+      any("other windows" in x for x in _lint38) and not js._lint_model_generations(), str(_lint38))
+_win38 = {
+    # one body, one window; the next body, the next window
+    ("Ford", "Windstar", 1998): (1995, 1998), ("Ford", "Windstar", 1999): (1999, 2003),
+    ("Lexus", "RX 330", 2005): (2004, 2006), ("BMW", "528i", 2009): (2004, 2010),
+    ("Chevrolet", "Silverado 1500", 2006): (1999, 2006), ("Chevrolet", "Silverado 1500", 2007): (2007, 2013),
+    ("Toyota", "Tacoma", 2004): (1995, 2004), ("Ford", "Mustang", 2010): (2010, 2014),
+    # the app's own spellings (its model aliases)
+    ("Subaru", "Crosstrek", 2014): (2013, 2017), ("Subaru", "WRX", 2012): (2008, 2014),
+    ("Subaru", "WRX STI", 2016): (2015, 2021), ("Mazda", "Miata (MX-5)", 1992): (1990, 1997),
+    # a year that holds two bodies has none
+    ("Nissan", "Versa", 2012): None, ("Volkswagen", "Jetta", 2005): None, ("Chevrolet", "Tahoe", 2000): None,
+    ("GMC", "Yukon", 2000): None, ("Kia", "Optima", 2006): None, ("Kia", "Spectra", 2004): None,
+    ("Jeep", "Compass", 2017): None, ("Ford", "F-250", 1997): None, ("Ford", "F-250", 1999): None,
+    ("Cadillac", "CTS", 2014): None, ("BMW", "328i", 2012): None, ("Jeep", "Wrangler", 2018): None,
+    # bodies sold on under a name of their own (§39)
+    ("Nissan", "Rogue Select", 2014): (2008, 2015), ("Chevrolet", "Cruze Limited", 2016): (2016, 2016),
+    ("Chevrolet", "Impala Limited", 2015): (2014, 2016), ("Ram", "1500 Classic", 2021): (2019, 2024),
+    ("Pontiac", "Montana SV6", 2005): (2005, 2009), ("Pontiac", "Montana", 2005): (1999, 2005),
+}
+_bad38 = [(k, _gen_win(*k), w) for k, w in _win38.items() if _gen_win(*k) != w]
+check(f"§38 body years of {len(_win38)} sample cars", not _bad38, str(_bad38))
+_sq38 = {}
+for _mk, _md, _w in js.MODEL_GENERATIONS:
+    _sq38.setdefault((_mk.lower(), re.sub(r"[^a-z0-9]", "", _md.lower())), set()).add(_w)
+check("§38 two spellings the app squashes to one carry the same years",
+      not [k for k, w in _sq38.items() if len(w) > 1])
+_nowin39 = [(mk, own, y) for mk, _n, y0, y1, _v, own, _r in js._CARRYOVER_RULES
+            if own and not own.startswith(("=", "Impreza WRX")) for y in range(y0, y1 + 1) if _gen_win(mk, own, y) is None]
+check("§39 every name a car gets from its VIN has body years", not _nowin39, str(_nowin39))
+
 # =========================================================================
 # Intake system + P1 lights-up (owner request, 2026-10-25)
 # =========================================================================
@@ -700,10 +754,11 @@ check("1nz: alternator verified covers 16-18 but NOT the 2015 date-split",
                       for r in g)
                   for g in js.ENGINE_FAMILIES["toyota-1nz"]["parts"]
                   ["alternator"]["verified"]["groups"]))
-check("gens: Yaris window opens 2006 and the Mazda-based 19-20 is its own",
+check("gens: Yaris window opens 2006, 2012 (old sedan, new hatch) has none and the Mazda-based 19-20 is its own",
       _gen_win("Toyota", "Yaris", 2006) == (2006, 2011)
+      and _gen_win("Toyota", "Yaris", 2012) is None
       and _gen_win("Toyota", "Yaris", 2019) == (2019, 2020)
-      and _gen_win("Toyota", "Yaris", 2018) == (2012, 2018))
+      and _gen_win("Toyota", "Yaris", 2018) == (2013, 2018))
 # Next-tier coverage (2026-10-23): Sentra B17, Juke, R52 Pathfinder.
 check("mra8: Sentra 2013-19 covered; 2020+ (B18, different engine) is not",
       _fam_hit("nissan-mra8", 2013, "Nissan", "Sentra")

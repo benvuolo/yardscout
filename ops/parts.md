@@ -847,17 +847,17 @@ Takes effect with the first scan started after the push. Basis and numbers:
   2500 525, ...). For those it can offer same-model donors only where a row names
   years.
 
-## 2026-12-23 07:40 UTC (hub) Body years (§38) and carry-over bodies (§39): branch `hub/generation-years-1223`, not merged
+## 2026-12-23 16:40 UTC (hub) Body years (§38) and carry-over bodies (§39)
+
+Takes effect with the first scan started after the push.
 
 Basis, rules and numbers: `PARTS_GAPS_2026-11.md` §38 and §39.
 
 - Cars without body years 49,477 -> 1,639. 1,038 cars get the right name from their
   VIN, 3,047 the right body's parts.
-- **Before merging:** update the one outdated check in `test_interchange.py` (Yaris
-  2018 is 2013-18) and in `test_parts_gaps.py` (§25), add checks for §38 and for each
-  §39 rule, run every scraper test. The other 59 test files pass.
-- Merge §38 and §39 together: the windows rely on the names. The first scan after it
-  renames about 1,000 cars; the daily mail marks those as ours.
+- Tests: `test_carryover_bodies.py` (every rule), `test_interchange.py` (body years).
+- §38 and §39 belong together: the windows rely on the names. The first scan after the
+  push renames about 1,000 cars; the daily mail marks those as ours.
 - A new body under an old name is one line in `_CARRYOVER_RULES`; a new model name one
   line in `model_generations.txt`, with its basis.
 - **Next, by value:**
@@ -871,3 +871,6 @@ Basis, rules and numbers: `PARTS_GAPS_2026-11.md` §38 and §39.
     Duty): publish the groups, so the Parts tab counts them as donors.
   - Versa 2007-11 has a row "CVT Transmission": against rule 4, remove or explain.
   - Altima coupes show the sedan's lamps next to the coupe's.
+- **Do not run `rebuild_from_cache.py` in place:** since §37 it drops the basics of
+  7,273 cars whose model has no entry (it does not read `vin_decodes.json.gz`). The
+  scan does not use it.
