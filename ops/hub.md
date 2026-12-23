@@ -6017,3 +6017,8 @@ it with the next release.
   own now, the Cherokee one more). Updating them, and adding the new checks, was
   blocked in this session; that is the owner's to allow.
 - Merge only after both files are updated and every scraper test passes.
+- **16:35 UTC: merged.** The owner allowed the update of the two files. New:
+  `scraper/test_carryover_bodies.py`, a car for each of the 65 body rules. All 62
+  scraper tests pass. It takes effect with the first scan started after the push
+  (expected 19:23 UTC); check then: about 1,040 renamed cars marked as ours, no car
+  without its list, `modelGenerations` with 1,212 rows in `interchange.json`.
