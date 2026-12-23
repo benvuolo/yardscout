@@ -881,3 +881,21 @@ the test builds and the ship (only version numbers, tests, ops).
   production 1.13.8 (54) inProgress rollout 0.2. Then everyone with play-rollout.yml
   action=complete, version_code 54, after a look at play-status, the daily
   email and usage stats (RELEASING.md).
+
+## Android counts on the day of the 1.13.8 uploads (hub, 2026-12-23)
+
+usage-stats 51260827338 and 51261420756. On 12-22 Android counted 20 first
+visits (1 to 3 on 12-20 and 12-21), 14 Pro sheet opens, 10 failed price loads
+(Play codes 12 six times, -3 three times, -2 once) and 2 checkout tries, both
+"failed-network". Three uploads went to Play that day (15:54, 16:05, 16:53 UTC).
+- Points to Google's pre-launch test phones: same pattern as the two uploads of
+  12-06; 13 phones counted as "active", a counter only 1.13.8 sends, on the first
+  day of a 20% rollout; 1 first visit in the first six hours of 12-23.
+- Not proven, and against it: `AppEnv` (`firebase.test.lab`) is there to keep
+  those phones out of the counts, and on 12-10 (1.13.7 to internal) it seemed to.
+  A Reddit post went up on 12-22 too.
+- **Settle before 1.13.8 goes from 20% to everyone** (17:10 UTC check): do price
+  loads and checkouts still fail on Android on 12-23, a day without an upload?
+  Does the AppEnv answer arrive in the release build (R8)?
+- Idea: send the app version with these counters, so a new version's failures can
+  be told apart from the old one's.

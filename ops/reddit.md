@@ -132,3 +132,15 @@ never in a code block; the plain-text version is only a fallback.
 - **Feature request: search and alerts by engine.** We know the engine on 82%
   of cars, and 57% of cars are models with two or more common engine sizes.
   The Cars filters and the watches have drive and trim, not engine.
+- **2026-12-23, replies so far** (drafts for all nine given to the owner in the
+  hub at 06:10 UTC, seven here and two older or on another post): u/69VWslayer
+  (Victorville, needs parts), u/UserPrincipalName ("how do I subscribe"),
+  u/rockerguy246 ("monthly series for the sub"), u/Lazy-Potential, u/forestdude
+  (lock cylinder), u/Exotic_Aspect9819, u/Andraste_Sideyr, plus a second answer
+  to u/blue_arrow69: engine search is live on the website.
+- r/CherokeeXJ, u/Swimming_Ad5902 asked how to know the interior color before
+  driving out. No yard list says it. Pick Your Part posts about ten photos per
+  car and the third is the interior (website only until the next app version).
+  Of their 21 Cherokees from 1990 to 1996, none had a clearly blue interior.
+- What a post brings (first visits on the web per day, about 15 on a normal
+  day): XJ post 78, 67, 48, 26 (12-14 to 12-17); Tacoma post 43 on 12-22.

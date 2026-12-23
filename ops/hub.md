@@ -18,8 +18,8 @@ at the end of the file.
   apps yet: that takes a new "ship".
 - **Scan**: `scan.yml` runs from GitHub's own timer (`0 */4`, often late or
   skipped) or from `scan-watchdog.yml`, once the last good scan started 3 h 45
-  or more ago. About 85 to 90 minutes. Published at 02:49 UTC on 12-23:
-  329,591 cars at 302 yards.
+  or more ago. About 60 to 90 minutes. Published at 05:08 UTC on 12-23:
+  329,506 cars at 302 yards.
 - **Cloudflare free plan**: 100,000 Workers requests a day; the owner cannot pay
   for more (2026-11-14 entry). Check: `cf-usage.yml`.
 - **Daily ops email** 13:07 UTC (`backend/src/ops_monitor.js`); paid
@@ -27,8 +27,6 @@ at the end of the file.
 
 ## Scheduled tasks bound to this session (2026-12-23)
 
-- `trig_01QKMSJSMAEFCGgCvRPQAZo1` 12-23 06:45 UTC: check the first scan with the
-  parts changes of §36 and §37.
 - `trig_012eNUjsFaBccJkxqr4QrHsu` 12-23 17:10 UTC: 1.13.8, Android to everyone,
   Apple's review.
 - `trig_01LPU9du3byrcW9bM2x5UG4Y` 12-24 18:10 UTC: free-alert forecast line and
@@ -5974,3 +5972,34 @@ it with the next release.
     **Not run:** `scraper/test_engine_text.py` (written, not in the branch), which
     compares how the scan and the app read an engine text; the session was refused
     that command. It has to pass before the branch goes live.
+
+### 2026-12-23 06:10 UTC (hub) Owner: "Read Reddit comments and reply, aside from that what's next?"
+
+- **Reddit**: nine reply drafts given in the chat (`ops/reddit.md`).
+- **Four people who asked for a yard never got an answer.** The coverage digest
+  carries their address and asks to reply; only the Kennewick one (11-14) was
+  answered. Drafts are in the owner's Gmail since 06:01 UTC: LKQ Wichita (11-21;
+  on the site all along as Pick Your Part Wichita), U Pull It Davie (11-19; needs
+  the yard's OK), Shelton Auto Parts in Temple GA (12-03; no list of cars found
+  online), Go Pull-It Jacksonville (12-14; one of the 22 VinPlus yards out since
+  11-22). **When Go Pull-It is back, that person was promised an email** (digest
+  of 12-15). Gap: nothing reminds us of an unanswered request; the daily report
+  could list requests with an address that are older than two days.
+- **Paying iPhone users don't open the app.** Apple counts 5 paying (12-21). Six
+  iPhones are marked Pro with alerts on; one was opened in the last 30 days (11
+  days ago), five not since October (58 to 85 days). Sync runs at every launch and
+  works on the free iPhones (12 of 27 this week), so this is not a counting
+  error. Four of the six got a push this week; one has a single watch with no
+  match in 30 days, one has no watch at all. All five Pro Android phones were
+  opened this week. Whether the five old ones are customers or early testers is
+  unknown: the device list knows no store account. Two cheap ideas, both wait for
+  the owner: ask for alerts and a first watch right after a purchase; a note to a
+  Pro phone whose watches found nothing in 30 days ("widen the years or the
+  distance?"), which today only free phones get once.
+- **Android**: the burst of 12-22 is written up in `ops/release.md`; settle it
+  before the rollout to everyone.
+- **Parts**: §36 and §37 checked in the first scan that has them (`ops/parts.md`).
+- Next without asking: generation years for the Parts tab (`ops/parts.md`).
+  Waiting for a yes: matching photos (`hub/parts-photo-1223`), alerts by engine
+  (`hub/engine-alerts-1223`, also needs the check that the scan and the app read
+  engines the same way).

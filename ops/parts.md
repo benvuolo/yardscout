@@ -835,7 +835,14 @@ Takes effect with the first scan started after the push. Basis and numbers:
   (0 = always, `NEVER` = "if equipped"). Raise it only with a source.
 - `_powertrain()` decides hybrid / electric / eAssist for all rows.
 - `DASH_BREAKS`: dashboard years inside a generation, for cluster and climate rows.
-- **Next gap (being worked on): the Parts tab has no generation years for 1,907
-  model names, 51,151 cars** (S-10 1,119, E-250 688, F-250 Super Duty 604, Express
+- **First scan with §36 and §37** (published 05:08 UTC 12-23, 329,506 cars): cars
+  without a parts list 4,123; none left with "if equipped" rows only; no
+  supercharger on a 4-cylinder Tacoma, no Power Stroke row on a gas Ford van, no
+  Scion row on a BMW, no SS row on a 4.2 TrailBlazer, no alternator on a Prius,
+  Volt, Leaf or eAssist LaCrosse. A car with basics only (1997 Acura TL) opens
+  fine on the live site.
+- **Next gap (being worked on): the Parts tab has no generation years for 1,900
+  model names, 49,492 cars** (counted with the app's own name rule; an earlier
+  note here said 1,907 and 51,151) (S-10 1,119, E-250 688, F-250 Super Duty 604, Express
   2500 525, ...). For those it can offer same-model donors only where a row names
   years.
