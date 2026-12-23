@@ -888,14 +888,23 @@ usage-stats 51260827338 and 51261420756. On 12-22 Android counted 20 first
 visits (1 to 3 on 12-20 and 12-21), 14 Pro sheet opens, 10 failed price loads
 (Play codes 12 six times, -3 three times, -2 once) and 2 checkout tries, both
 "failed-network". Three uploads went to Play that day (15:54, 16:05, 16:53 UTC).
-- Points to Google's pre-launch test phones: same pattern as the two uploads of
-  12-06; 13 phones counted as "active", a counter only 1.13.8 sends, on the first
-  day of a 20% rollout; 1 first visit in the first six hours of 12-23.
-- Not proven, and against it: `AppEnv` (`firebase.test.lab`) is there to keep
-  those phones out of the counts, and on 12-10 (1.13.7 to internal) it seemed to.
-  A Reddit post went up on 12-22 too.
-- **Settle before 1.13.8 goes from 20% to everyone** (17:10 UTC check): do price
-  loads and checkouts still fail on Android on 12-23, a day without an upload?
-  Does the AppEnv answer arrive in the release build (R8)?
+- **Settled as far as it can be: Google's own phones, and our check works.** The
+  emulator test on the very commit that became 54 (run 51113443822) shows the
+  shrunk release build answering `AppEnv.testDevice` = true when the Test Lab
+  setting is on. So the phones of 12-22 do not carry that setting.
+- Why Google's and not customers': since 11-28 a price has failed to load on 5 of
+  the 6 days with an upload to Play (11-30: 3, 12-01: 4, 12-06: 12, 12-10: 5,
+  12-13: 0, 12-22: 10) and on none of the other 20 days, with 47 Pro sheet opens
+  on them. Code -2 (feature not supported) came twice in all, on 12-06 and 12-22.
+  On 12-22 all 30 inventory loads worked while Play answered "network error", so
+  those phones were online. 13 phones counted as "active", a counter that only
+  1.13.8 sends, on the first day of a 20% rollout.
+- 12-23 is the first ordinary day for 1.13.8. At 17:10 UTC: no failed price load
+  on 12-23 = go on to everyone; a failed one = wait and look. Android's "active"
+  row says how many phones ran 1.13.8 that day.
+- For the next app version: Android can say which app installed it
+  (`getInstallSourceInfo`); customers come from the Play Store
+  (`com.android.vending`), a phone set up by a test script does not. Count the
+  others apart from the customers instead of hoping for the setting.
 - Idea: send the app version with these counters, so a new version's failures can
   be told apart from the old one's.
