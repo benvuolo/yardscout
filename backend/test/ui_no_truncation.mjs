@@ -244,9 +244,10 @@ const CHECK_FN = () => {
     cv.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
     // A select may wrap its choice onto more lines (styles.css: select
     // { white-space: normal; height: auto }), so only its longest word has
-    // to fit; an input's value or placeholder stays on one line.
+    // to fit ("Mercedes-Benz" breaks after its hyphen, seen in Chromium
+    // 2026-12-23); an input's value or placeholder stays on one line.
     const wraps = f.tagName === 'SELECT' && cs.whiteSpace === 'normal' && !f.multiple;
-    const need = wraps ? Math.max(...t.trim().split(/\s+/).map(w => cv.measureText(w).width)) : cv.measureText(t.trim()).width;
+    const need = wraps ? Math.max(...t.trim().split(/\s+|(?<=\w-)(?=\w)/).map(w => cv.measureText(w).width)) : cv.measureText(t.trim()).width;
     // The room inside the field: its border box less borders and padding.
     // Not clientWidth: Chromium 158 gives an <input> a clientWidth without
     // its padding (a div's includes it), so clientWidth minus padding took
@@ -2081,6 +2082,52 @@ const SCREENS = [
     });
     await settle(page, 300);
   }],
+  // The strip under a list narrowed to one engine (2026-12-23): free, its Pro
+  // line names the engine; Pro, the watch it offers does.
+  ...[['feed-strip-engine', false], ['feed-strip-engine-pro', true]].map(([name, pro]) => [name, async (page) => {
+    await tab(page, 'live');
+    if (pro) await page.evaluate(() => { localStorage.setItem('jh_pro', '1'); applyProGates(); });
+    const g = await engineCase(page);
+    await page.evaluate(({ g, pro }) => {
+      carSearchSetFilter(g.make, g.model);
+      setLiveEngine(g.id);
+      renderLive();
+      const s = document.querySelector('#live-grid .watch-strip'), at = s && (pro ? s.querySelector('strong') : s.querySelector('.strip-pro .pro-box-line'));
+      if (!at || !at.textContent.includes(liveEngineLabel())) throw new Error('the strip does not name the engine: ' + (s ? s.textContent.replace(/\s+/g, ' ').slice(0, 200) : 'no strip'));
+      s.scrollIntoView({ block: 'center' });
+    }, { g, pro });
+    await settle(page, 600);
+  }, async (page) => {
+    await page.evaluate(() => { localStorage.removeItem('jh_pro'); applyProGates(); carSearchClearAll(); document.getElementById('car-search-input').blur(); renderLive(); });
+    await settle(page, 300);
+  }]),
+  // A Pro watch with every filter at once, open for editing: the row and the
+  // form's Engine choice (2026-12-23).
+  ['alerts-engine', async (page) => {
+    await page.evaluate(async () => {
+      window.__wlWas4 = localStorage.getItem('yardscout_watchlist');
+      localStorage.setItem('jh_pro', '1'); applyProGates();
+      localStorage.setItem('yardscout_watchlist', JSON.stringify([{ make: 'Mercedes-Benz', model: 'Sprinter 2500', yrMin: 2007, yrMax: 2018, matchOnly: true, radiusMi: 250, lat: 37.35, lng: -121.89,
+        driveFilter: '4x4', trimFilter: 'High Roof', engineFilter: '3.0d', addedAt: '2026-12-23T10:00:00.000Z~eng001' }]));
+      await loadWatchNames(true);
+      watchEngines = { ...watchEngines, 'Mercedes-Benz': { 'Sprinter 2500': '2.1d:4 2.2d:4 2.7d:5 3.0d:6 3.5:6' } };
+      document.querySelector('.tab[data-tab="alerts"]').click();
+      renderAlerts();
+      const row = document.querySelector('#alert-watchlist .wl-detail').textContent;
+      if (!/3\.0L diesel only/.test(row)) throw new Error('the row does not name the engine: ' + row);
+      document.querySelector('#alert-watchlist .wl-edit').click();
+      const sel = document.getElementById('alert-engine');
+      if (sel.disabled || sel.value !== '3.0d') throw new Error('the form does not hold the engine: ' + sel.value);
+    });
+    await settle(page, 700);
+    await page.evaluate(() => { const g = document.getElementById('alert-watchlist'); window.scrollTo(0, g.getBoundingClientRect().top + window.scrollY - 90); });
+  }, async (page) => { await page.evaluate(() => {
+    cancelWatchEdit();
+    if (window.__wlWas4 != null) localStorage.setItem('yardscout_watchlist', window.__wlWas4); else localStorage.removeItem('yardscout_watchlist');
+    window.__wlWas4 = undefined;
+    localStorage.removeItem('jh_pro'); applyProGates();
+    renderAlerts();
+  }); }],
   ['yards', async (page) => { await tab(page, 'yards'); }],
   // Filter panels open (2026-11-13: no screen opened them, so a zip
   // placeholder and "From" cut off in the two-column layout on an iPhone

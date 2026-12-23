@@ -85,6 +85,32 @@ check('new arrival → one user, one email', r.data.users === 1 && r.data.emails
 r = await api('/v1/admin/email-alerts/dispatch', J({ arrivals: arrival2 }, ADMIN));
 check('same arrival again → dedupe sends nothing', r.data.users === 0 && r.data.emails === 0, JSON.stringify(r.data));
 
+/* ---- 3b. a watch for one engine (Pro, 2026-12-23): only cars whose listing
+ * or VIN says that engine; the scan sends it with each new car ---- */
+const EMAIL3 = 'engine-watcher@test.dev', TOKEN3 = randomBytes(32).toString('hex');
+const RANGER = { make: 'Ford', model: 'Ranger', lat: 40.76, lng: -111.89, radiusMi: 100 };
+const ranger = (id, engine) => ({ id, year: 1999, make: 'Ford', model: 'Ranger', row: '7', dateAdded: '2026-10-20',
+  location: 'Utah Pick-A-Part - Ogden', city: 'Ogden', state: 'UT', lat: 41.19, lng: -111.94, ...(engine ? { engine } : {}) });
+await api('/v1/admin/test/ent', J({ email: EMAIL3, token: TOKEN3 }, ADMIN));
+r = await api('/v1/email-alerts/sync', J({ token: TOKEN3, watches: [{ ...RANGER, engineFilter: '2.3' }] }));
+check('watch for a 2.3L Ranger accepted', r.status === 200 && r.data.ok, JSON.stringify(r.data));
+r = await api('/v1/admin/email-alerts/dispatch', J({ arrivals: [ranger(9701, '4.0:6'), ranger(9702, '')] }, ADMIN));
+check('a 4.0 and one that names no engine → no email', r.data.users === 0 && r.data.emails === 0, JSON.stringify(r.data));
+r = await api('/v1/admin/email-alerts/dispatch', J({ arrivals: [ranger(9703, '2.3:4')] }, ADMIN));
+check('a 2.3 → one email', r.data.users === 1 && r.data.emails === 1, JSON.stringify(r.data));
+// Through a commit: the engine is stored with the arrival, so a watch made
+// afterwards seeds (never alerts on) the 2.3 already there, and only that.
+r = await api('/v1/admin/inventory/commit', J({ ...commitBody, newArrivals: [ranger(9711, '2.3:4'), ranger(9712, '4.0:6'), ranger(9713, '')] }, UPLOAD));
+check('commit with engines accepted', r.status === 200 && r.data.arrivals === 3, JSON.stringify(r.data));
+await sleep(2500); // waitUntil dispatch
+r = await api('/v1/admin/email-alerts/dispatch', J({ arrivals: [ranger(9711, '2.3:4')] }, ADMIN));
+check('the commit told the 2.3 watcher already', r.data.emails === 0, JSON.stringify(r.data));
+const EMAIL4 = 'engine-late@test.dev', TOKEN4 = randomBytes(32).toString('hex');
+await api('/v1/admin/test/ent', J({ email: EMAIL4, token: TOKEN4 }, ADMIN));
+r = await api('/v1/email-alerts/sync', J({ token: TOKEN4, watches: [{ ...RANGER, engineFilter: 'c4' }] }));
+check('a later watch for any 4-cylinder seeds the stored 2.3 only', r.status === 200 && r.data.seeded === 1, JSON.stringify(r.data));
+for (const token of [TOKEN3, TOKEN4]) await api('/v1/email-alerts/sync', J({ token, watches: [RANGER], enabled: false }));   // later steps test one subscriber
+
 /* ---- 4. watch creation never alerts on cars already on the lot ---- */
 const EMAIL2 = 'late-subscriber@test.dev';
 const TOKEN2 = randomBytes(32).toString('hex');
@@ -161,6 +187,14 @@ r = await api('/v1/watches', J(TACOMA, FREE_AUTH));
 check('free radius watch created', r.status === 200 && r.data.id, JSON.stringify(r.data));
 r = await api('/v1/watches', J(TACOMA, PRO_AUTH));
 check('pro watch created', r.status === 200 && r.data.id, JSON.stringify(r.data));
+// One engine is Pro, as trim and drivetrain are; the account keeps it.
+r = await api('/v1/watches', J({ ...RANGER, engineFilter: '2.3' }, FREE_AUTH));
+check('free account: a watch for one engine is refused (403)', r.status === 403 && r.data.error === 'pro_required', JSON.stringify(r.data));
+r = await api('/v1/watches', J({ ...RANGER, engineFilter: '2.3' }, PRO_AUTH));
+check('pro account: made', r.status === 200 && r.data.id, JSON.stringify(r.data));
+r = await api('/v1/watches', { headers: PRO_AUTH });
+check('...and listed with its engine; the Tacoma watch has none',
+  JSON.stringify((r.data.watches || []).map((w) => [w.model, w.engine_filter]).sort()) === JSON.stringify([['Ranger', '2.3'], ['Tacoma', null]]), JSON.stringify(r.data.watches));
 
 const FIELDS = ['id', 'vin', 'year', 'make', 'model', 'row', 'dateAdded', 'yard', 'partSet', 'maxValue', 'premium'];
 const OGDEN = 'Utah Pick-A-Part - Ogden';
