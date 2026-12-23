@@ -1831,3 +1831,25 @@ a refusal aimed at us, and the LKQ draft (section M) is on hold.
   whole list is read again (about once a day per yard), so they fill in over a
   day. Of the 1,725 cars set out on 12-22 only 15 have none.
 - The sale watch ran in that scan without an error and found no sale words.
+
+## 2026-12-23 17:20 UTC (hub) Pick Your Part: one bot check, then slow answers
+
+The seven scans since the new reader went live:
+
+| Scan started (UTC) | Result |
+|---|---|
+| 12-22 19:03, 21:11; 12-23 01:23, 04:11 | all 61 yards answered |
+| 12-23 08:23 | **HTTP 403, a Cloudflare page titled "Just a moment..."** (a bot check) on the yard list and the first yards |
+| 12-23 12:23 | all 61 yards answered |
+| 12-23 15:23 | 37 yards cut short: 22 timeouts, 15 HTTP 500; no refusal |
+
+- The reader did what it should: after three refusals in a row it asked nothing more
+  in that scan. Nothing was written to get past the check, and nothing will be
+  (rule 2). The next scan asked in the ordinary way and was let in.
+- What people see: 72,249 cars, all 60 yards. 45 yards are from the 16:51 scan, 15
+  from the 13:22 one. A yard that cannot be read keeps its last list for at most
+  120 h, so a refusal that lasts five days would take 22% of all cars off the site.
+- Why the check appeared is unknown. We asked 62 to 103 pages a scan overnight.
+- **For the owner (rule 2):** keep reading while the site lets us in, or pause. The
+  way forward is a contact: who gave the permission, and an address for a short note
+  (draft M in `ops/yard-outreach-drafts.md` has no recipient).

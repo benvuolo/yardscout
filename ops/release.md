@@ -908,3 +908,16 @@ visits (1 to 3 on 12-20 and 12-21), 14 Pro sheet opens, 10 failed price loads
   others apart from the customers instead of hoping for the setting.
 - Idea: send the app version with these counters, so a new version's failures can
   be told apart from the old one's.
+
+## 1.13.8, first ordinary day: stays at 20% (hub, 2026-12-23 17:20 UTC)
+
+play-status 51390906474, asc-status 51390910840, usage-stats 51390914092.
+
+- **Android:** production 1.13.8 (54) inProgress at 20%, 1.13.7 (51) for the rest. On
+  12-23 until 17:12 UTC: no failed price load, no failed checkout, no failed
+  inventory load; 4 first visits, 2 Pro sheet opens, 1 inventory load. But only
+  **1 phone** ran 1.13.8 ("active"), too few to conclude anything. Rule of the check:
+  0 or 1 = wait a day. Next look 12-24 18:10 UTC, then `play-rollout.yml`
+  `action=complete`, `version_code=54` if nothing failed on more than one phone.
+- **iPhone:** 1.13.8 (51) WAITING_FOR_REVIEW since 12-22 16:46 UTC, 1.13.7 on sale.
+  5 paid subscriptions on 12-22 (Apple).
