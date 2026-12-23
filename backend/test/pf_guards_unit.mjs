@@ -178,6 +178,8 @@ var ICON = { bell: '' };
 function freeDeliveryNote() { return ''; }
 function proBoxHtml() { return ''; }
 function cardPhotoHtml() { return ''; }
+function pfPartShot() { return null; }   // the photo that shows the part: parts_photo_unit.mjs
+function pfShotNote() {}
 var PRO_PUSH_LINE = '';
 // Best yards card (2026-11-19): tested in pf_plan_unit.mjs and pf_plan_e2e.mjs.
 function pfPlanStart() { return ''; }
