@@ -6,8 +6,8 @@
  *  - list cards are the same markup as before;
  *  - a finger moving up or down from the photo scrolls the screen, and a
  *    sideways swipe past the first or last photo goes nowhere (no "back").
- * Then the photos: swipe by touch, one at a time; only the next one is loaded
- * ahead; the viewer opens on the photo in view, swipes too, says which photo
+ * Then the photos: swipe by touch, one at a time, each named beside the count
+ * ("Engine bay 2/10"; the first one is not); only the next one is loaded ahead; the viewer opens on the photo in view, swipes too, says which photo
  * it is, and closing it leaves the car screen on the photo seen last; a
  * redraw keeps the photo; another car starts on its first; a photo the yard's
  * server does not have (its "404" picture, answered with a 200) is never
@@ -108,8 +108,8 @@ try {
     const state = () => page.evaluate(() => {
       const s = document.querySelector('#car-detail .photo-strip'); if (!s) return null;
       const t = s.querySelector('.ps-track'), slides = [...s.querySelectorAll('.ps-slide')], cur = slides[Math.round(t.scrollLeft / t.clientWidth)];
-      const img = cur && cur.querySelector('img');
-      return { count: s.querySelector('.ps-count').textContent, n: slides.length, left: t.scrollLeft, w: t.clientWidth, shot: cur && cur.dataset.shot,
+      const img = cur && cur.querySelector('img'), said = s.querySelector('.ps-count').textContent;   // "1/10", "Engine bay 2/10"
+      return { count: said.replace(/^.* /, ''), named: said.replace(/ ?\d+\/\d+$/, ''), n: slides.length, left: t.scrollLeft, w: t.clientWidth, shot: cur && cur.dataset.shot,
         shown: !!(img && img.complete && img.naturalWidth), size: img && img.naturalWidth + 'x' + img.naturalHeight, label: cur && cur.getAttribute('aria-label'),
         exposed: slides.filter(x => x.getAttribute('aria-hidden') !== 'true').length, tabbable: slides.filter(x => x.tabIndex === 0).length,
         one: s.classList.contains('ps-one'), failed: s.classList.contains('photo-failed'), blanks: s.querySelectorAll('.ps-blank').length };
@@ -167,7 +167,7 @@ try {
     const after = await rects();
     ok(JSON.stringify(before) === JSON.stringify(after), `${name}: the photo box, the name, the yard, the parts and the buttons sit where they did, on the same first photo`, { before, after });
     let s = await state();
-    ok(s && s.count === '1/10' && s.n === 10 && s.left === 0 && s.shown, `${name}: ten photos, on the first`, s);
+    ok(s && s.count === '1/10' && !s.named && s.n === 10 && s.left === 0 && s.shown, `${name}: ten photos, on the first`, s);
     ok(JSON.stringify(askedOf(A)) === JSON.stringify(['ENGINE']), `${name}: beyond the first photo (already here) only the next one is loaded`, askedOf(A));
     ok(s.exposed === 1 && s.tabbable === 1 && /^View photo 1 of 10 of the \d{4} .+: front left$/.test(s.label), `${name}: one photo for a screen reader, named`, s);
     // The count and the credit are on top of the photo and clear of the watermark corner (bottom right).
@@ -198,7 +198,7 @@ try {
       asked.length = 0;
       await swipe(STRIP, -Math.round(W * 0.5), 0);
       s = await state();
-      ok(s.count === '2/10' && s.left === s.w && s.shown && /ENGINE_/.test(s.shot) && /2 of 10 .*: engine bay$/.test(s.label) && s.exposed === 1, `${name}: a swipe shows the engine bay`, s);
+      ok(s.count === '2/10' && s.named === 'Engine bay' && s.left === s.w && s.shown && /ENGINE_/.test(s.shot) && /2 of 10 .*: engine bay$/.test(s.label) && s.exposed === 1, `${name}: a swipe shows the engine bay`, s);
       ok(JSON.stringify(askedOf(A)) === JSON.stringify(['INTERIOR']), `${name}: and loads one more photo`, askedOf(A));
       await swipe(STRIP, -Math.round(W * 0.8), 0, true);
       s = await state();
@@ -212,7 +212,7 @@ try {
       await page.click(`${STRIP} .ps-next`);
       await settle(700);
       s = await state();
-      ok(s.count === '2/10' && s.shown && !(await viewer()), `${name}: the arrow shows the engine bay, not the viewer`, s);
+      ok(s.count === '2/10' && s.named === 'Engine bay' && s.shown && !(await viewer()), `${name}: the arrow shows the engine bay, not the viewer`, s);
       nv = await nav();
       ok(nv[0].seen && nv[1].seen, `${name}: then both arrows show`, nv);
       await page.click(`${STRIP} .ps-prev`); await settle(700);
@@ -242,12 +242,12 @@ try {
     ok(v && v.words === 'Photo: LKQ Pick Your Part · Front right, 4 of 10' && v.large && v.note === 'none' && /CAR-FRONT-RIGHT_\d+_front_right_corner\.jpg\n/.test(v.removal), `${name}: the viewer goes on to the next photo`, v);
     await page.goBack(); await settle();
     s = await state();
-    ok(!(await viewer()) && s && s.count === '4/10' && s.left === 3 * s.w && await page.evaluate((k) => carDetailKey === k, A), `${name}: back closes the viewer only; the car screen is on the photo seen last`, s);
+    ok(!(await viewer()) && s && s.count === '4/10' && s.named === 'Front right' && s.left === 3 * s.w && await page.evaluate((k) => carDetailKey === k, A), `${name}: back closes the viewer only; the car screen is on the photo seen last`, s);
 
     // --- a redraw keeps the photo, another car starts over ------------------------
     await page.evaluate(() => renderCarDetail()); await settle();
     s = await state();
-    ok(s.count === '4/10' && s.left === 3 * s.w && s.shown, `${name}: the screen drawn again stays on the same photo`, s);
+    ok(s.count === '4/10' && s.named === 'Front right' && s.left === 3 * s.w && s.shown, `${name}: the screen drawn again stays on the same photo`, s);
     asked.length = 0;
     await page.evaluate(k => openCarDetail(k), B); await settle();
     ok(JSON.stringify(askedOf(B)) === JSON.stringify(['CAR-FRONT-LEFT', 'ENGINE']), `${name}: a car not seen before loads two photos, not ten`, askedOf(B));
@@ -257,7 +257,7 @@ try {
     const go = touch ? () => page.evaluate(() => stripGo(document.querySelector('#car-detail .photo-strip'), 1)) : () => page.click(`${STRIP} .ps-next`);
     for (let i = 0; i < 9; i++) { await go(); await settle(560); }
     s = await state();
-    ok(s.count === '10/10' && s.left === 9 * s.w && s.shown, `${name}: all ten photos`, s);
+    ok(s.count === '10/10' && s.named === 'Front' && s.left === 9 * s.w && s.shown, `${name}: all ten photos`, s);
     if (touch) await swipe(STRIP, -Math.round(W * 0.5), 0);
     s = await state();
     ok(s.count === '10/10' && await page.evaluate((k) => carDetailKey === k, B), `${name}: swiping past the last photo stays there`, s);

@@ -1397,10 +1397,11 @@ function photoInfo(code) {
   }
   return null;
 }
-/* Every photo of one car, for the car screen and the viewer: [{label, url
- * (card size), large}], the car's own photo first. Never asked for a list:
- * photoInfo alone decides there. An address off the source's own host is left
- * out, like a photo the yard's server turned out not to have (_blankShots). */
+/* Every photo of one car, for the car screen, the viewer and the Parts tab's
+ * donor cards (pfPartShot): [{label, url (card size), large}], the car's own
+ * photo first. The Cars list never asks: photoInfo alone decides there. An
+ * address off the source's own host is left out, like a photo the yard's
+ * server turned out not to have (_blankShots). */
 const _blankShots = new Set();   // card addresses, this session only (memory, never stored)
 function photoShots(code, info) {
   const own = { label: '', url: info.url, large: info.large };
@@ -1426,7 +1427,10 @@ function photoSizeText(kb) {
   const mb = kb / 1000;
   return '~' + (mb < 10 ? mb.toFixed(1).replace(/\.0$/, '') : Math.round(mb)) + '\u00a0MB';
 }
-function photoBoxHtml(info, key, title, cls, under) {
+/* shot (a donor card in the Parts tab, pfPartShot): another of the car's
+ * photos to show in place of its own, named in the corner. data-own is the
+ * way back to the car's own photo (photoToOwn). */
+function photoBoxHtml(info, key, title, cls, under, shot) {
   const rawKey = key;
   key = escapeHtml(key);
   if (!info) return `<div class="photo-box photo-none ${cls || ''}" aria-hidden="true"><span>No photo from this yard</span></div>`;
@@ -1442,13 +1446,14 @@ function photoBoxHtml(info, key, title, cls, under) {
   // copy, or the original once the person tapped to load it.
   const onCard = /(^|\s)card-photo(\s|$)/.test(cls || '');
   const tapped = info.heavy && heavyPhotosLoaded.has(rawKey);
-  const src = onCard ? (info.thumb || info.url)
+  const own = onCard ? (info.thumb || info.url)
     : info.heavy ? (tapped ? info.large : (info.thumbLarge || info.large)) : info.url;
   // Where the source's own file may show in lists, a resized copy that fails falls back to it.
   const direct = onCard && info.thumb && info.onCards ? info.url : '';
-  return `<button type="button" class="photo-box ${under ? 'has-illo ' : ''}${cls || ''}" data-photo-vkey="${key}" aria-label="View photo of the ${escapeHtml(title)}">
-      ${under || ''}<span class="ph-fill" aria-hidden="true"></span><img src="${escapeHtml(src)}" alt="" ${tapped ? '' : 'loading="lazy" '}decoding="async" width="${info.w}" height="${info.h}"${direct ? ` data-direct="${escapeHtml(direct)}"` : ''}${info.blank ? ` data-blank="${info.blank}"` : ''} onload="photoFill(this)" onerror="photoImgFail(this)">
-      <span class="photo-credit">${escapeHtml(info.label)}</span>
+  return `<button type="button" class="photo-box ${under ? 'has-illo ' : ''}${cls || ''}" data-photo-vkey="${key}"${shot ? ` data-shot="${escapeHtml(shot.url)}"` : ''} aria-label="View photo of the ${escapeHtml(title)}${shot ? ': ' + escapeHtml(shot.label.toLowerCase()) : ''}">
+      ${under || ''}<span class="ph-fill" aria-hidden="true"></span><img src="${escapeHtml(shot ? shot.url : own)}" alt="" ${tapped ? '' : 'loading="lazy" '}decoding="async" width="${info.w}" height="${info.h}"${shot ? ` data-own="${escapeHtml(own)}"` : ''}${direct ? ` data-direct="${escapeHtml(direct)}"` : ''}${info.blank ? ` data-blank="${info.blank}"` : ''} onload="photoFill(this)" onerror="photoImgFail(this)">
+      <span class="photo-credit">${escapeHtml(info.label)}</span>${shot ? `
+      <span class="ph-name" aria-hidden="true">${escapeHtml(shot.label)}</span>` : ''}
     </button>`;
 }
 /* A photo that did not load. A resized copy gives way once to the yard's own
@@ -1458,11 +1463,23 @@ function photoBoxHtml(info, key, title, cls, under) {
 function photoImgFail(img) {
   const slide = img.closest('.ps-slide');
   if (slide) { stripSync(slide.closest('.photo-strip')); return; }   // one photo of several: the others stay
+  if (img.dataset && img.dataset.own) { photoToOwn(img); return; }
   const d = img.dataset ? img.dataset.direct : '';
   if (d) { delete img.dataset.direct; img.src = d; return; }
   const box = img.closest('.photo-box');
   if (box) box.classList.add('photo-failed');
   else if (img.closest('.yr-thumb')) img.remove();
+}
+/* The photo picked for a donor card did not come: the car's own takes its
+ * place, the box says nothing of the other any more, and a tap opens the
+ * viewer on the first photo. */
+function photoToOwn(img) {
+  const box = img.closest('.photo-box'), own = img.dataset.own, name = box.querySelector('.ph-name');
+  delete img.dataset.own;
+  delete box.dataset.shot;
+  if (name) name.remove();
+  box.setAttribute('aria-label', box.getAttribute('aria-label').replace(/: [^:]*$/, ''));
+  img.src = own;
 }
 /* Once a photo has loaded, the space around it (its shape differs from the
  * box) shows a soft blur of the same photo instead of grey bars. Same image,
@@ -1473,7 +1490,8 @@ function photoFill(img) {
   const slide = img.closest('.ps-slide');
   if (img.dataset.blank && img.dataset.blank === img.naturalWidth + 'x' + img.naturalHeight) {
     if (slide) { stripDrop(slide.dataset.shot); return; }
-    delete img.dataset.direct;
+    if (img.dataset.own) stripDrop(img.closest('.photo-box').dataset.shot);   // not asked for again, on the car screen either
+    else delete img.dataset.direct;
     photoImgFail(img);
     return;
   }
@@ -1561,11 +1579,12 @@ function pendingBoxHtml(v) {
 }
 /* The card's photo slot: the real photo when it may show on cards (the
  * paint sits under it, so a photo that fails to load leaves paint, not a
- * hole); otherwise the band, marked when a photo exists elsewhere. */
-function cardPhotoHtml(v, key) {
+ * hole); otherwise the band, marked when a photo exists elsewhere. shot: the
+ * photo to show in place of the car's own (Parts tab only, pfPartShot). */
+function cardPhotoHtml(v, key, shot) {
   const ex = extrasFor(v);
   const info = ex && ex[extraIdx.photo] ? photoInfo(ex[extraIdx.photo]) : null;
-  if (info && info.inList) return photoBoxHtml(info, key, `${v.year} ${v.make} ${v.model}`, 'card-photo', illoUnderHtml(v, ex));
+  if (info && info.inList) return photoBoxHtml(info, key, `${v.year} ${v.make} ${v.model}`, 'card-photo', illoUnderHtml(v, ex), shot);
   if (!extrasKnown(ex)) return pendingBoxHtml(v);
   return bandBoxHtml(v, ex, 'card-photo', { photo: info ? (info.heavy ? 'heavy' : 'inside') : '' });
 }
@@ -1960,11 +1979,12 @@ function hydratePhotos() {
       if (!v) continue;
       // A car with no extras row redraws too: it is now known to list none.
       const tile = box.parentElement.classList.contains('tile-media');
-      box.outerHTML = tile ? tilePhotoHtml(v, key) : cardPhotoHtml(v, key);
+      box.outerHTML = tile ? tilePhotoHtml(v, key) : cardPhotoHtml(v, key, card.classList.contains('pf-row-card') ? pfPartShot(v) : null);
       // A tile that now shows the band says in words what it lists.
       const spec = tile && card.querySelector(':scope > .tile-open > .tile-spec');
       if (spec) spec.textContent = tileSpec(v);
     }
+    pfShotNote();
   }
   // The car screen drew its no-photo badge before the extras arrived (or
   // without a photo that has now come in): redraw once.
@@ -4550,8 +4570,11 @@ document.getElementById('zip-chip').addEventListener('click', () => {
  * (the published `more`; Pick Your Part: ten), the car screen's photo box
  * holds them side by side. Same box, same place, same first photo, plus a
  * small "1/10". A sideways swipe (arrows with a mouse, arrow keys) shows the
- * next one; a tap opens the viewer on the photo in view, and closing it comes
- * back to the photo seen last. List cards keep their one photo.
+ * next one, and the count says what it shows ("Interior 3/10"; the first one
+ * needs no name). A tap opens the viewer on the photo in view, and closing it
+ * comes back to the photo seen last. List cards keep their one photo. A car
+ * opened from a donor card that shows its seats opens on that photo
+ * (THE PHOTO THAT SHOWS THE PART).
  * Loading: the photo in view, then one ahead, never the whole set. A photo
  * the yard's server turns out not to have (its no-such-photo picture,
  * photoFill) leaves the strip, and the count follows. One that failed to load
@@ -4565,12 +4588,13 @@ function photoIsStrip(info, shots) {
 function stripNavHtml() {
   return `<button type="button" class="ps-nav ps-prev" aria-label="Previous photo">${ICON.back}</button><button type="button" class="ps-nav ps-next" aria-label="Next photo">${ICON.chevR}</button>`;
 }
-function photoStripHtml(info, shots, key, title) {
-  const k = escapeHtml(key), t = escapeHtml(title);
+/* start: the photo it opens on (its card address), else the first. */
+function photoStripHtml(info, shots, key, title, start) {
+  const k = escapeHtml(key), t = escapeHtml(title), at = Math.max(0, shots.findIndex(s => s.url === start));
   return `<div class="photo-box cd-photo photo-strip" role="group" aria-label="Photos of the ${t}" data-title="${t}" data-say="View photo">
-      <div class="ps-track">${shots.map((s, i) => `<button type="button" class="ps-slide" data-photo-vkey="${k}" data-shot="${escapeHtml(s.url)}" data-label="${escapeHtml(s.label)}"${i ? ' tabindex="-1" aria-hidden="true"' : ''}><span class="ph-fill" aria-hidden="true"></span><img ${i ? 'data-src' : 'src'}="${escapeHtml(s.url)}" alt="" decoding="async" draggable="false" width="${info.w}" height="${info.h}"${info.blank ? ` data-blank="${info.blank}"` : ''} onload="photoFill(this)" onerror="photoImgFail(this)"></button>`).join('')}</div>
+      <div class="ps-track">${shots.map((s, i) => `<button type="button" class="ps-slide" data-photo-vkey="${k}" data-shot="${escapeHtml(s.url)}" data-label="${escapeHtml(s.label)}"${i !== at ? ' tabindex="-1" aria-hidden="true"' : ''}><span class="ph-fill" aria-hidden="true"></span><img ${i !== at ? 'data-src' : 'src'}="${escapeHtml(s.url)}" alt="" decoding="async" draggable="false" width="${info.w}" height="${info.h}"${info.blank ? ` data-blank="${info.blank}"` : ''} onload="photoFill(this)" onerror="photoImgFail(this)"></button>`).join('')}</div>
       <span class="photo-credit">${escapeHtml(info.label)}</span>
-      <span class="ps-count" aria-hidden="true">1/${shots.length}</span>
+      <span class="ps-count" aria-hidden="true"></span>
       ${stripNavHtml()}
     </div>`;
 }
@@ -4609,7 +4633,7 @@ function stripSync(strip) {
     cur.setAttribute('aria-label', `${strip.dataset.say}${n > 1 ? ` ${i + 1} of ${n}` : ''} of the ${strip.dataset.title}${cur.dataset.label ? ': ' + cur.dataset.label.toLowerCase() : ''}`);
     if (focusLeft) cur.focus({ preventScroll: true });
     const count = strip.querySelector('.ps-count');
-    if (count) count.textContent = said;
+    if (count) count.textContent = i && cur.dataset.label ? `${cur.dataset.label} ${said}` : said;
     strip.querySelector('.ps-prev').setAttribute('aria-disabled', String(i === 0));
     strip.querySelector('.ps-next').setAttribute('aria-disabled', String(i === n - 1));
     // Back on a photo that failed to load: ask once more.
@@ -4856,7 +4880,7 @@ function renderCarDetail() {
   const pinfo = ex && ex[0] ? photoInfo(ex[0]) : null;
   const shots = pinfo ? photoShots(ex[0], pinfo) : [];
   box.innerHTML = `
-    ${pinfo && photoIsStrip(pinfo, shots) ? photoStripHtml(pinfo, shots, key, `${v.year} ${v.make} ${v.model}`)
+    ${pinfo && photoIsStrip(pinfo, shots) ? photoStripHtml(pinfo, shots, key, `${v.year} ${v.make} ${v.model}`, _stripShot)
       : pinfo ? photoBoxHtml(pinfo, key, `${v.year} ${v.make} ${v.model}`, 'cd-photo', pinfo.heavy ? illoUnderHtml(v, ex) : '') : cdBadgeHtml(v, ex)}
     <p class="eyebrow">${dateStr ? setOutWords(v.dateAdded) + (setOutAhead(v.dateAdded) ? ' &middot; not on the lot yet' : '') : 'Set-out date unknown'}${isNewArrival(v) && !setOutAhead(v.dateAdded) ? ' &middot; <span class="eyebrow-new">New</span>' : ''}</p>
     <h2 class="cd-name" id="car-detail-title">${escapeHtml(`${v.year} ${v.make} ${v.model}`)}</h2>
@@ -4902,13 +4926,15 @@ function renderCarDetail() {
     <button type="button" class="btn btn-quiet watch-btn cd-icon-btn ${hasWatchFor(v.make, v.model) ? 'watching' : ''}" data-make="${escapeHtml(v.make || '')}" data-model="${escapeHtml(v.model || '')}" title="${hasWatchFor(v.make, v.model) ? 'Watching \u2014 tap to stop' : 'Watch this model \u2014 get alerted when another shows up'}" aria-label="Watch this model">${ICON.bell}</button>
     <button type="button" class="btn btn-quiet share-btn cd-icon-btn" data-vkey="${escapeHtml(key)}" title="Share this find" aria-label="Share this car">${ICON.share}</button>`;
 }
-function openCarDetail(key, opener) {
+/* shot: the photo to open on (its card address; a donor card that shows one),
+ * else the car's first. */
+function openCarDetail(key, opener, shot) {
   if (!key) return;
   const el = document.getElementById('car-detail');
   const wasOpen = el.classList.contains('open');
   carDetailKey = key;
   carDetailOpener = opener || document.activeElement;
-  _stripShot = '';   // every car opens on its first photo
+  _stripShot = shot || '';
   renderCarDetail();
   el.scrollTop = 0;
   const sc = document.getElementById('car-detail-scroll'); if (sc) sc.scrollTop = 0;
@@ -11479,7 +11505,7 @@ function pfRunBrowse(s) {
   const nVin = rows.filter(r => r.badge).length;
   out.classList.toggle('pf-vonly-on', pfCat.kind === 'engine' && pfVerifiedOnly);
   out.innerHTML =
-    `<div class="pf-results-head">${headTop} ${pfSort === 'new' ? 'Newest arrivals first.' : 'Nearest first.'} Yards track cars, not parts left on them &mdash; a long-sitting donor may be picked over.</div>${(!unlocked && !pfCat.noValue) ? proBoxHtml('See what the same used part goes for online', 'pf-value', '', 'pf-pro-box') : ''}`
+    `<div class="pf-results-head">${headTop} ${pfSort === 'new' ? 'Newest arrivals first.' : 'Nearest first.'} Yards track cars, not parts left on them &mdash; a long-sitting donor may be picked over.<span class="pf-shot-note"></span></div>${(!unlocked && !pfCat.noValue) ? proBoxHtml('See what the same used part goes for online', 'pf-value', '', 'pf-pro-box') : ''}`
     + pfSortRowHtml()
     + (pfCat.kind === 'engine' ? pfVonlyRowHtml(nVin, rows.length - nVin, 'vin') : '')
     + filterNote
@@ -11505,6 +11531,7 @@ function pfRunBrowse(s) {
     + (rows.length > CAP
       ? `<div class="pf-more">Showing the first ${CAP} of ${rows.length.toLocaleString()} cars — tighten the radius to narrow.</div>`
       : '');
+  pfShotNote();
   pfRenderTiles(); pfRevealResults();
 }
 
@@ -12084,15 +12111,47 @@ function pfSortRowHtml() {
 function pfDonorName(v) {
   return `${v.year} ${escapeHtml(v.make)} ${escapeHtml(v.model.toLowerCase().startsWith(v.make.toLowerCase() + ' ') ? v.model.slice(v.make.length + 1) : v.model)}`;
 }
+/* ===== THE PHOTO THAT SHOWS THE PART (2026-12-23) =====
+ * Where the yard has several photos of a car (MORE PHOTOS OF ONE CAR; Pick
+ * Your Part), its donor card shows the one with the part in view, named in
+ * the corner: the interior for seats, the open hood for an alternator, the
+ * rear for tail lights. A tap opens the viewer on it, Details the car screen.
+ * Still one photo per card: it takes the place of the car's own, and gives it
+ * back when the yard's server does not have it (photoToOwn). Found by the
+ * photos' published names, so a renamed one only falls back.
+ * The car's own photo stays for a part no photo shows (a heater core, a fuel
+ * pump) and for one the front left corner shows best (mirrors, hood, fender).
+ * backend/test/parts_photo_unit.mjs lists those: a new category goes in there
+ * or in here. */
+const PF_SHOT = {
+  'Engine bay': ['alternator', 'starter', 'engine-assembly', 'ignition-coils', 'intake-manifold', 'airbox', 'throttle-body', 'radiator', 'ac-compressor'],
+  'Interior': ['front-seats', 'gauge-cluster', 'climate-control', 'radio', 'center-console', 'door-panel', 'window-switch'],
+  'Rear': ['tail-lights', 'tailgate', 'trunk-lid', 'liftgate', 'bumper-rear'],
+  'Front': ['headlights', 'grille', 'bumper-front', 'fog-lights'],
+  'Left side': ['wheels', 'door-front', 'door-rear'],
+};
+/* This car's photo of the part looked for, as photoShots gives it, or null:
+ * the card then shows the car's own. */
+function pfPartShot(v) {
+  const name = pfCat && Object.keys(PF_SHOT).find(k => PF_SHOT[k].includes(pfCat.id));
+  const ex = name && extrasFor(v), code = ex && ex[extraIdx.photo], info = code ? photoInfo(code) : null;
+  if (!info || !info.onCards) return null;
+  return photoShots(code, info).find(s => s.label === name && s.url !== info.url) || null;
+}
+/* Such a photo is as old as the listing: of 41,383 cars listed on 2026-12-01
+ * and still there on 12-22, every one had the same photos. Said once, above
+ * the donors, when a card shows one. */
+function pfShotNote() {
+  const el = document.querySelector('#pf-results .pf-shot-note');
+  if (el) el.textContent = document.querySelector('#pf-results .photo-box[data-shot]') ? ' Photos show the car as it was listed, not as it is today.' : '';
+}
 function pfDonorCardHtml(r, cls, chip, valueHtml) {
   const v = r.v, key = vehicleKey(v);
-  const ex = extrasFor(v);
-  const photo = ex && ex[0] ? photoInfo(ex[0]) : null;
   const dateLbl = pfDateLabel(v.dateAdded);
   const lot = carLotClock(v);   // listed far past the usual stay: say so here too, this is the car someone drives out for
   const trimBadge = notableTrimBadgeHtml(v);
   return `<div class="pf-row-card ${cls}" data-vkey="${escapeHtml(key)}">
-      ${cardPhotoHtml(v, key)}
+      ${cardPhotoHtml(v, key, pfPartShot(v))}
       <div class="cc-head">
         ${rowPlateHtml(v.row)}
         <div class="cc-id">
@@ -12158,7 +12217,11 @@ document.getElementById('pf-results').addEventListener('click', e => {
   const heart = e.target.closest('.heart-btn');
   if (heart) { e.preventDefault(); toggleSaved(heart.dataset.vkey); return; }
   const open = e.target.closest('.car-open');
-  if (open) { e.preventDefault(); openCarDetail(open.dataset.vkey, open); }
+  if (open) {
+    e.preventDefault();
+    const card = open.closest('.pf-row-card'), photo = card && card.querySelector('.photo-box[data-shot]');
+    openCarDetail(open.dataset.vkey, open, photo ? photo.dataset.shot : '');
+  }
 });
 document.getElementById('pf-tiles').addEventListener('click', e => {
   const t = e.target.closest('.pf-tile');
@@ -12870,7 +12933,7 @@ function pfRunSearch() {
     const qFam = interchangeData.engineFamilies.find(f => f.id === pfChosenFam);
     if (qFam) quoteVariants = pfEngineQuoteVariants(qFam.cyl).concat(quoteVariants);
   }
-  const head = `<div class="pf-results-head"><strong>${rows.length.toLocaleString()} donor car${rows.length === 1 ? '' : 's'} in range</strong> ${rows.length === 1 ? 'It carries' : 'They carry'} ${/s$/.test(pfCat.label) ? '' : 'a '}fitting ${escapeHtml(pfCat.label.toLowerCase())} for a ${s.year} ${escapeHtml(s.make)} ${escapeHtml(s.model)}. ${pfSort === 'new' ? 'Newest arrivals first' : 'Nearest first, then confidence'}. Yards track cars, not parts left on them — a long-sitting donor may be picked over.</div>${(!unlocked && !pfCat.noValue) ? proBoxHtml('See what the same used part goes for online', 'pf-value', '', 'pf-pro-box') : ''}`
+  const head = `<div class="pf-results-head"><strong>${rows.length.toLocaleString()} donor car${rows.length === 1 ? '' : 's'} in range</strong> ${rows.length === 1 ? 'It carries' : 'They carry'} ${/s$/.test(pfCat.label) ? '' : 'a '}fitting ${escapeHtml(pfCat.label.toLowerCase())} for a ${s.year} ${escapeHtml(s.make)} ${escapeHtml(s.model)}. ${pfSort === 'new' ? 'Newest arrivals first' : 'Nearest first, then confidence'}. Yards track cars, not parts left on them — a long-sitting donor may be picked over.<span class="pf-shot-note"></span></div>${(!unlocked && !pfCat.noValue) ? proBoxHtml('See what the same used part goes for online', 'pf-value', '', 'pf-pro-box') : ''}`
     // Best yards for this part: the rows rendered below, by yard.
     + pfPlanStart(rows.slice(0, CAP), s, radius, quoteVariants, pfChosenFam, rows.length, specs, rows)
     + pfWatchHtml(s, true)
@@ -12909,6 +12972,7 @@ function pfRunSearch() {
   }).join('') + (rows.length > CAP
     ? `<div class="pf-more">Showing the first ${CAP} of ${rows.length.toLocaleString()} donors — tighten the radius to narrow.</div>`
     : '');
+  pfShotNote();
   pfPlanAfterRender();
   pfRenderTiles(); pfRevealResults();
 }
