@@ -68,8 +68,9 @@ function sanitizeWatches(raw) {
     const radiusMi = Number.isFinite(+w.radiusMi) && +w.radiusMi > 0
       ? Math.min(Math.floor(+w.radiusMi), 3000) : null;
     // Sync is already Pro-gated (entitlement checked above), so the trim /
-    // drivetrain filters are accepted as-is; old clients never send them.
-    const { driveFilter, trimFilter } = sanitizeVpicFilters(w);
+    // drivetrain / engine filters are accepted as-is; old clients never send
+    // them.
+    const { driveFilter, trimFilter, engineFilter } = sanitizeVpicFilters(w);
     out.push({
       make, model,
       year_min: Number.isFinite(+w.yearMin) && +w.yearMin > 1900 ? Math.floor(+w.yearMin) : null,
@@ -79,6 +80,7 @@ function sanitizeWatches(raw) {
       radius_mi: radiusMi,
       drive_filter: driveFilter || null,
       trim_filter: trimFilter || null,
+      ...(engineFilter ? { engine_filter: engineFilter } : {}),
     });
   }
   return out;

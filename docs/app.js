@@ -1709,6 +1709,11 @@ function loadVehicleExtrasFile() {
       vehicleExtras = d.extras;
       photoEpochBump();
       if (liveTrimKey()) renderLiveQuiet();   // one model: its engines are known now
+      if (liveLoaded && loadWatchlist().some(e => e.engineFilter)) {   // and so are the cars of a watch for one
+        checkAndNotify();
+        updateAlertsBadge();
+        if (document.getElementById('tab-alerts').classList.contains('active')) renderAlerts();
+      }
       hydratePhotos();
     })
     .catch(() => { /* enrichment is optional */ });
@@ -4089,7 +4094,7 @@ function proSheetPitch(trigger, o) {
       : 'An email the same day a car you’re watching is found (free: a Monday recap)',
     watches: 'Up to 20 watches at any distance (free: 5, within 250 mi)',
     far: 'Every yard in the country, not just within 250 mi',
-    trims: 'Watches for one trim, or for 4WD/AWD only',
+    trims: 'Watches for one engine, one trim, or 4WD/AWD only',
     sorts: 'Lists sorted by most to save or leaving soonest',
   };
   const pick = (title, lead, ...keys) => ({ title, lead, points: keys.map(k => P[k]) });
@@ -4126,7 +4131,9 @@ function proSheetPitch(trigger, o) {
     case 'trim-filter':
       return pick('Filter cars by trim', 'Show only the trims you’re after, confirmed by the VIN.', 'trims', 'prices', 'alerts');
     case 'watch-trim':
-      return pick('Watch for one trim, or 4WD only', 'Pro alerts skip the cars that aren’t the trim or drivetrain you want, confirmed by the VIN.', 'alerts', 'watches', 'prices');
+      return pick('Watch for one engine or trim, or 4WD only', 'Pro alerts skip the cars that don’t have the engine, trim or drivetrain you want.', 'alerts', 'watches', 'prices');
+    case 'watch-engine':
+      return pick('Watch for the engine you want', 'Pro alerts skip the cars with a different one. The engine comes from the VIN or the yard’s own listing.', 'alerts', 'watches', 'prices');
     default: {
       // The header pill, the alert gates, and anything new: alerts first.
       const lead = native ? 'Pro pushes every watch, so you get there before the parts are gone.' : 'Pro emails you the day a scan finds one, so you get there before the parts are gone.';
@@ -4275,10 +4282,13 @@ function applyProGates() {
   // trip (that's what they paid for); free default stays Newest arrivals. An
   // explicit choice (jh_sort) always wins and is restored at boot.
   if (pro && !localStorage.getItem('jh_sort')) sortSel.value = 'smart-profit';
-  // Trim / drivetrain watch filters are Pro: free sees the fields disabled
-  // with an honest lock line; Pro gets them live.
+  // Engine / trim / drivetrain watch filters are Pro: free sees the fields
+  // disabled with an honest lock line; Pro gets them live (the engines once a
+  // model is picked, populateWatchEngines).
   const driveEl = document.getElementById('alert-drive');
   const trimEl = document.getElementById('alert-trim');
+  const engEl = document.getElementById('alert-engine');
+  if (engEl && !pro) { engEl.disabled = true; engEl.value = ''; } else if (engEl && liveLoaded) populateWatchEngines();
   const lock = document.getElementById('alert-vpic-lock');
   if (driveEl) { driveEl.disabled = !pro; if (!pro) driveEl.value = ''; }
   if (trimEl) { trimEl.disabled = !pro; if (!pro) trimEl.value = ''; }
@@ -7301,10 +7311,15 @@ function modelEngines(make, model) {
   if (!vehicleExtras) return null;
   if (_engTablesOf !== _scopedVehicles || _engTablesEx !== vehicleExtras) { _engTables = new Map(); _engTablesOf = _scopedVehicles; _engTablesEx = vehicleExtras; }
   const key = make + '\u0000' + model;
-  if (_engTables.has(key)) return _engTables.get(key);
+  if (!_engTables.has(key)) _engTables.set(key, engineTable(modelCars(make, model)));
+  return _engTables.get(key);
+}
+/* The table of any list of one model's cars. The scan reads the engines it
+ * sends with new cars the same way (scraper/engine_text.py model_engines). */
+function engineTable(cars) {
   const read = [];
   const fuels = new Set();   // "5.9d6": a 5.9 said to be a 6-cylinder diesel (0: no count said); "5.9d": of any count
-  for (const v of modelCars(make, model)) {
+  for (const v of cars) {
     const ex = extrasFor(v), p = ex ? engineParts(ex[extraIdx.engine]) : null;
     if (!p) continue;
     read.push([v, p]);
@@ -7330,13 +7345,21 @@ function modelEngines(make, model) {
   }).sort((a, b) => (parseFloat(a.l) || 99) - (parseFloat(b.l) || 99) || a.d - b.d);
   const cyl = new Map(opts.map(o => [o.id, o.c]));
   for (const e of car.values()) if (!e.c && e.id) e.c = cyl.get(e.id);
-  const many = opts.length > 1, diesels = opts.filter(o => o.d), counts = [...new Set(opts.map(o => o.c).filter(Boolean))].sort((a, b) => a - b);
+  return { opts: [...engineGroups(opts), ...opts], car, many: opts.length > 1 };
+}
+/* "Every 6-cylinder", "every diesel": offered when they stand for two sizes or
+ * more, and not for all of them. */
+function engineGroups(opts) {
+  const diesels = opts.filter(o => o.d), counts = [...new Set(opts.map(o => o.c).filter(Boolean))].sort((a, b) => a - b);
   const groups = (counts.length > 1 ? counts : []).map(c => opts.filter(o => o.c === c))
     .filter(g => g.length > 1 && !(g.length === diesels.length && g.every(o => o.d))).map(g => engineOption('c' + g[0].c));
   if (diesels.length > 1 && diesels.length < opts.length) groups.push(engineOption('d'));
-  const t = { opts: [...groups, ...opts], car, many };
-  _engTables.set(key, t);
-  return t;
+  return groups;
+}
+/* A car's table entry as the scan writes it for the alert server: "2.7:4",
+ * "5.9d:6", "5.9?:6" (gas or diesel not known), ":6", "d:0", "ev:0". */
+function engineKey(e) {
+  return !e ? '' : e.id === 'ev' ? 'ev:0' : `${e.l}${e.d ? 'd' : e.d === null && e.l ? '?' : ''}:${e.c || 0}`;
 }
 function engineOf(t, id) { return t.opts.find(o => o.id === id) || engineOption(id); }
 /* Is this car's engine the one asked for? (e: its entry in the table) */
@@ -13655,7 +13678,35 @@ function watchlistMatchesAs(entry, v, carMake, carModel) {
     if (haversineMiles(entry.lat, entry.lng, v.lat, v.lng) > entry.radiusMi) return false;
   }
   if (!vpicFilterMatches(entry, v)) return false;
-  return true;
+  return !entry.engineFilter || engineFits(entry.engineFilter, watchEngineKey(v));
+}
+
+/* Does a car's engine fit the engine a watch asks for? (2026-12-23)
+ *   want: the app's option id: "2.7" that size, "5.9d" that size in diesel,
+ *     "c6" every 6-cylinder, "d" every diesel, "ev" electric;
+ *   key: the car's engine as the scan reads it (scraper/engine_text.py):
+ *     "2.7:4", "5.9d:6", ":6" (size not known), "4.0:0" (cylinders not
+ *     known), "5.9?:6" (gas or diesel not known), "d:0", "ev:0".
+ * A car whose listing does not say never matches a watch for one engine.
+ * The same code is in backend/src/alerts.js; keep the two identical. */
+function engineFits(want, key) {
+  if (!want) return true;
+  const m = /^(?:(ev)|(\d{1,2}\.\d)?([d?]?)):(\d{1,2})$/.exec(String(key || ''));
+  if (!m) return false;
+  if (want === 'ev') return !!m[1];
+  if (want === 'd') return m[3] === 'd';
+  if (want[0] === 'c') return +m[4] > 0 && +want.slice(1) === +m[4];
+  return !!m[2] && want === m[2] + m[3];
+}
+/* The engine of a loaded car as the scan sends it (engineKey), read beside
+ * every loaded car of its model: a watch looks past the search radius. */
+let _watchEng = new Map(), _watchEngOf = null, _watchEngEx = null;
+function watchEngineKey(v) {
+  if (!vehicleExtras) return '';
+  if (_watchEngOf !== liveInventory || _watchEngEx !== vehicleExtras) { _watchEng = new Map(); _watchEngOf = liveInventory; _watchEngEx = vehicleExtras; }
+  const k = v.make + '\u0000' + v.model;
+  if (!_watchEng.has(k)) _watchEng.set(k, engineTable(liveInventory.filter(x => x.make === v.make && x.model === v.model)));
+  return engineKey(_watchEng.get(k).car.get(v));
 }
 
 /* Trim / drivetrain filters (Pro) — the SAME rule as vpicMatches() in
@@ -13751,16 +13802,16 @@ function getWatchlistHits() {
 /* ===== FORECAST UNDER A WATCH (Alerts tab, 2026-11-19) =====
  * A watch row gets the compact arrival forecast (docs/forecast.js) when the
  * history can answer for exactly what it watches: one make and one model, a
- * saved centre and a finite radius, and no trim, drive or "Parts only"
- * filter (the history counts the whole model, so a narrower watch would be
- * overstated: nothing shows there). Read only: the watch list is never
+ * saved centre and a finite radius, and no trim, drive, engine or "Parts
+ * only" filter (the history counts the whole model, so a narrower watch would
+ * be overstated: nothing shows there). Read only: the watch list is never
  * written here (rule 6). Pure (tested): the ctx, or null. */
 function watchForecastCtx(e) {
   if (!e || typeof e !== 'object') return null;
   const make = String(e.make || '').trim();
   let model = String(e.model || '').trim();
   if (!make || !model) return null;
-  if (e.trimFilter || e.driveFilter || e.matchOnly) return null;
+  if (e.trimFilter || e.driveFilter || e.engineFilter || e.matchOnly) return null;
   const lat = typeof e.lat === 'number' && isFinite(e.lat) ? e.lat : null;
   const lng = typeof e.lng === 'number' && isFinite(e.lng) ? e.lng : null;
   const r = typeof e.radiusMi === 'number' && isFinite(e.radiusMi) && e.radiusMi > 0 ? e.radiusMi : null;
@@ -13965,7 +14016,8 @@ function renderAlerts() {
       if (!isPro() && i >= FREE_WATCH_LIMIT) {
         missLine = `<span class="wl-miss wl-off">Not sending alerts &mdash; free covers ${FREE_WATCH_LIMIT} watches. Remove one above, or go Pro.</span>${proBoxHtml('Watch up to 20 cars', 'watch-limit', '', 'wl-pro')}`;
       }
-      const vpicLabel = (e.driveFilter === '4x4' ? ' &middot; 4WD/AWD only' : e.driveFilter === '2wd' ? ' &middot; 2WD only' : '')
+      const vpicLabel = (e.engineFilter ? ` &middot; ${escapeHtml(engineOption(e.engineFilter).label)} only` : '')
+        + (e.driveFilter === '4x4' ? ' &middot; 4WD/AWD only' : e.driveFilter === '2wd' ? ' &middot; 2WD only' : '')
         + (e.trimFilter ? ' &middot; trim &ldquo;' + escapeHtml(e.trimFilter) + '&rdquo;' : '');
       // Free instant alert (apps): mark the one, offer the move on the others
       // that alert at all. A very old watch with no addedAt can't be keyed.
@@ -14155,16 +14207,28 @@ if (!IS_NATIVE) document.addEventListener('click', (e) => {
   if (ev) track(ev);
 }, true);
 
-/** Adds one make/model watch scoped to the current search. Returns
+/* Does a watch take every car asked for? a: { make, model, yrMin, yrMax,
+ * engine, trim }, '' or null for any. A watch for one engine, one trim or 4WD
+ * only is narrower than the model. (hasWatchFor, the bell's rule, counts any
+ * watch on the model.) */
+function watchCovers(e, a) {
+  const low = (x) => String(x || '').toLowerCase();
+  return low(canonicalMake(e.make)) === low(canonicalMake(a.make))
+    && (!e.model || low(canonicalModel(e.make, e.model)) === low(canonicalModel(a.make, a.model)))
+    && (!e.yrMin || (a.yrMin && a.yrMin >= e.yrMin)) && (!e.yrMax || (a.yrMax && a.yrMax <= e.yrMax))
+    && (!e.engineFilter || e.engineFilter === a.engine) && (!e.trimFilter || low(e.trimFilter) === low(a.trim)) && !e.driveFilter;
+}
+
+/** Adds one make/model watch scoped to the current search. only (Pro): the
+ * Cars list's { engine, trim } choices. Returns
  * 'added' | 'exists' | 'limit' | 'no-zip'. */
-function addQuickWatch(make, model, yrMin, yrMax, source) {
+function addQuickWatch(make, model, yrMin, yrMax, source, only) {
   if (!make) return 'exists';
   model = model || '';
-  const watchlist = loadWatchlist();
-  const same = (e) => canonicalMake(e.make).toLowerCase() === canonicalMake(make).toLowerCase()
-    && String(e.model || '').toLowerCase() === model.toLowerCase()
-    && (e.yrMin || null) === (yrMin || null) && (e.yrMax || null) === (yrMax || null);
-  if (watchlist.some(same) || (!yrMin && !yrMax && hasWatchFor(make, model))) return 'exists';
+  const { engine = '', trim = '' } = (isPro() && only) || {};
+  const watchlist = loadWatchlist(), asked = { make, model, yrMin, yrMax, engine, trim };
+  if (watchlist.some(e => watchCovers(e, asked) && ((!yrMin && !yrMax)
+    || (String(e.model || '').toLowerCase() === model.toLowerCase() && (e.yrMin || null) === (yrMin || null) && (e.yrMax || null) === (yrMax || null))))) return 'exists';
   if (!isPro() && watchlist.length >= FREE_WATCH_LIMIT) return 'limit';
   // Free watches need a centre: the backend requires a radius for free tiers.
   // A guess or a link's place is never one (A PLACE FOR THIS VISIT): ask for
@@ -14173,6 +14237,7 @@ function addQuickWatch(make, model, yrMin, yrMax, source) {
   const c = ownCenter();
   const radiusMi = c ? (effectiveRadiusMi() || null) : null;
   const entry = { make, model, yrMin: yrMin || null, yrMax: yrMax || null, matchOnly: false, radiusMi,
+    ...(engine ? { engineFilter: engine } : {}), ...(trim ? { trimFilter: trim } : {}),
     addedAt: new Date().toISOString() + '~' + Math.random().toString(36).slice(2, 8) };
   if (radiusMi) { entry.lat = c.lat; entry.lng = c.lng; }
   watchlist.push(entry);
@@ -14190,13 +14255,13 @@ function addQuickWatch(make, model, yrMin, yrMax, source) {
 /* Bell on a Live card: make+model, all years. Tapping an already-watched
  * card just confirms. */
 /* A "quick" watch is exactly what a bell tap creates: make+model, all
- * years, no trim/drivetrain. Only those come off again with a bell tap —
- * a watch someone configured in Alerts is never deleted from a card. */
+ * years, no trim/drivetrain/engine. Only those come off again with a bell
+ * tap — a watch someone configured in Alerts is never deleted from a card. */
 function quickWatchEntries(make, model) {
   return loadWatchlist().filter(e =>
     canonicalMake(e.make).toLowerCase() === canonicalMake(make).toLowerCase()
     && String(e.model || '').toLowerCase() === String(model || '').toLowerCase()
-    && !e.yrMin && !e.yrMax && !e.driveFilter && !e.trimFilter);
+    && !e.yrMin && !e.yrMax && !e.driveFilter && !e.trimFilter && !e.engineFilter);
 }
 function setCardBells(make, model, on) {
   document.querySelectorAll('.watch-btn').forEach(b => {
@@ -14256,13 +14321,18 @@ function liveWatchScope() {
   const models = [...selectedModels];
   const yrMin = parseInt(document.getElementById('live-filter-year-min').value, 10) || null;
   const yrMax = parseInt(document.getElementById('live-filter-year-max').value, 10) || null;
+  // The Trim and Engine choices go into the watch for Pro (watches for one
+  // trim or engine are Pro); a free watch holds the model and the years.
+  const engine = isPro() ? liveEngineId() : '', trim = isPro() ? liveTrimWord() : '';
   const label = (models.length === 1 ? `${make} ${models[0]}` : models.length ? `${make} (${models.length} models)` : make)
-    + (yrMin || yrMax ? ` ${yearsLabel(yrMin, yrMax)}` : '');
-  const watched = (models.length ? models : ['']).every(m => loadWatchlist().some(e =>
-    canonicalMake(e.make).toLowerCase() === canonicalMake(make).toLowerCase()
-    && (!e.model || String(e.model).toLowerCase() === m.toLowerCase())
-    && (!e.yrMin || (yrMin && yrMin >= e.yrMin)) && (!e.yrMax || (yrMax && yrMax <= e.yrMax))));
-  return { make, models, yrMin, yrMax, label, watched };
+    + [trim, engine && liveEngineLabel(), yrMin || yrMax ? yearsLabel(yrMin, yrMax) : ''].filter(Boolean).map(x => ' ' + x).join('');
+  const covers = (models.length ? models : ['']).map(m => loadWatchlist().filter(e => watchCovers(e, { make, model: m, yrMin, yrMax, engine, trim })));
+  const watched = covers.every(l => l.length);
+  // Of the trim and the engine picked, those the watch (the one there is, or
+  // the one the strip would make) leaves open.
+  const holds = (k, on) => (watched ? covers[0].some(e => e[k]) : on);
+  const wider = [!holds('trimFilter', trim) && liveTrimWord() && ['trim', liveTrimWord()], !holds('engineFilter', engine) && liveEngineLabel() && ['engine', liveEngineLabel()]].filter(Boolean);
+  return { make, models, yrMin, yrMax, engine, trim, label, watched, wider };
 }
 
 /** Strip above the Live grid while a make is filtered: one tap watches it.
@@ -14286,11 +14356,11 @@ function stripForecastMount() {
     lat: activeZipCoords ? activeZipCoords.lat : null, lng: activeZipCoords ? activeZipCoords.lng : null,
     radiusMi: r || null, where: 'cars' });
 }
-/* The list is narrower than its watch: a watch made here holds the model and
- * the years, so with a trim or an engine picked the strip says it covers more. */
-function stripWiderNote() {
-  const t = liveTrimWord(), e = liveEngineLabel();
-  return t || e ? ` It covers every ${[t && 'trim', e && 'engine'].filter(Boolean).join(' and ')}, not just the ${escapeHtml([t, e].filter(Boolean).join(' '))}.` : '';
+/* The list is narrower than its watch: with a trim or an engine picked that the
+ * watch leaves open, the strip says it covers more. */
+function stripWiderNote(sc) {
+  const w = sc.wider;
+  return w.length ? ` It covers every ${w.map(x => x[0]).join(' and ')}, not just the ${escapeHtml(w.map(x => x[1]).join(' '))}.` : '';
 }
 function watchStripBodyHtml(nCars) {
   if (focusedCarKey) return '';
@@ -14304,7 +14374,7 @@ function watchStripBodyHtml(nCars) {
     const faNote = fa && fa.label === falertLabel({ make: sc.make, model: sc.models[0], yrMin: sc.yrMin, yrMax: sc.yrMax })
       ? (fa.state === 'on' ? ' Its free email alert is on.' : ' Check your inbox to turn on its email alert.') : '';
     return `<div class="watch-strip watching" style="grid-column:1/-1;">${ICON.check}
-      <span>Watching <strong>${escapeHtml(sc.label)}</strong> &mdash; ${IS_NATIVE ? 'we&rsquo;ll tell you when another lands' : 'new ones light up in Alerts'}.${stripWiderNote()}${faNote}</span>
+      <span>Watching <strong>${escapeHtml(sc.label)}</strong> &mdash; ${IS_NATIVE ? 'we&rsquo;ll tell you when another lands' : 'new ones light up in Alerts'}.${stripWiderNote(sc)}${faNote}</span>
       <button type="button" class="linklike" onclick="jhOpenAlertsTab()">Manage</button></div>`;
   }
   const r = activeZipCoords ? effectiveRadiusMi() : null;
@@ -14312,8 +14382,16 @@ function watchStripBodyHtml(nCars) {
   if (mail) return mail;
   const where = r ? ` within ${r}\u00a0mi` : (isPro() ? ' anywhere' : ' near you');
   return `<div class="watch-strip" style="grid-column:1/-1;">${ICON.bell}
-    <span>${nCars ? 'Want the next one?' : 'None here right now.'} Get pinged when ${nCars ? 'another' : 'one'} <strong>${escapeHtml(sc.label)}</strong> lands${where}.${stripWiderNote()}${isPro() ? '' : ` <span class="watch-strip-note">${freeDeliveryNote()}</span>`}</span>
-    <button type="button" class="btn btn-primary btn-sm" onclick="jhWatchSearch()">Watch</button>${proBoxHtml(PRO_PUSH_LINE, 'watch-toast', '', 'strip-pro')}</div>`;
+    <span>${nCars ? 'Want the next one?' : 'None here right now.'} Get pinged when ${nCars ? 'another' : 'one'} <strong>${escapeHtml(sc.label)}</strong> lands${where}.${stripWiderNote(sc)}${isPro() ? '' : ` <span class="watch-strip-note">${freeDeliveryNote()}</span>`}</span>
+    <button type="button" class="btn btn-primary btn-sm" onclick="jhWatchSearch()">Watch</button>${stripProHtml()}</div>`;
+}
+
+/* The strip's Pro line. With an engine or a trim picked it names what Pro adds
+ * right here: alerts for those cars alone. */
+function stripProHtml() {
+  const t = liveTrimWord(), e = liveEngineLabel();
+  return proBoxHtml(t || e ? `Alerts for just the ${escapeHtml([t, e].filter(Boolean).join(' '))}` : PRO_PUSH_LINE,
+    e ? 'watch-engine' : t ? 'watch-trim' : 'watch-toast', '', 'strip-pro');
 }
 
 function jhWatchSearch() {
@@ -14321,7 +14399,7 @@ function jhWatchSearch() {
   if (!sc) return;
   let added = 0, blocked = null;
   for (const m of (sc.models.length ? sc.models : [''])) {
-    const r = addQuickWatch(sc.make, m, sc.yrMin, sc.yrMax, 'search');
+    const r = addQuickWatch(sc.make, m, sc.yrMin, sc.yrMax, 'search', sc);
     if (r === 'added') added++;
     else if (r === 'limit' || r === 'no-zip') { blocked = r; break; }
   }
@@ -14442,7 +14520,7 @@ function stripMailHtml(sc, nCars, r) {
     const justFa = '<button type="button" class="linklike strip-just-watch" onclick="falertToastDismiss(); jhWatchSearch()">or just watch it here</button>';
     return `<div class="watch-strip strip-mail strip-falert" style="grid-column:1/-1;">${ICON.bell}
     <div class="mail-ask strip-ask">
-      <span class="mail-line">${nCars ? 'Want the next one?' : 'None here right now.'} Free email alert for <strong>${escapeHtml(falertLabel(car))}</strong>: we email you when ${nCars ? 'another' : 'one'} is set out within ${falertRadiusMi(car)}&nbsp;mi${ofWhere}, usually the same day. One car, one address, no account.${stripWiderNote()}</span>
+      <span class="mail-line">${nCars ? 'Want the next one?' : 'None here right now.'} Free email alert for <strong>${escapeHtml(falertLabel(car))}</strong>: we email you when ${nCars ? 'another' : 'one'} is set out within ${falertRadiusMi(car)}&nbsp;mi${ofWhere}, usually the same day. One car, one address, no account.${stripWiderNote(sc)}</span>
       ${falertForecastSlotHtml(askZip ? null : falertForecastCtx(car, ownCenter()))}
       <form class="watch-zip-row mail-form strip-form" novalidate>
         ${zipField}<input type="email" class="watch-zip-input mail-email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"
@@ -14451,20 +14529,20 @@ function stripMailHtml(sc, nCars, r) {
       </form>
       <span class="watch-zip-msg mail-msg" role="status"></span>
       ${justFa}
-    </div>${proBoxHtml(PRO_PUSH_LINE, 'watch-toast', '', 'strip-pro')}</div>`;
+    </div>${stripProHtml()}</div>`;
   }
   const just = '<button type="button" class="linklike strip-just-watch" onclick="jhWatchSearch()">or just watch it here</button>';
   if (kind === 'recap-add') {
     return `<div class="watch-strip strip-mail" style="grid-column:1/-1;">${ICON.bell}
       <div class="mail-ask strip-ask">
-        <span class="mail-line">Add ${what} to your free Monday email?${stripWiderNote()}</span>
+        <span class="mail-line">Add ${what} to your free Monday email?${stripWiderNote(sc)}</span>
         <div class="strip-row">${zipField}<button type="button" class="btn btn-primary btn-sm" data-act="recap-add">Add</button>${just}</div>
         <span class="watch-zip-msg mail-msg" role="status"></span>
-      </div>${proBoxHtml(PRO_PUSH_LINE, 'watch-toast', '', 'strip-pro')}</div>`;
+      </div>${stripProHtml()}</div>`;
   }
   return `<div class="watch-strip strip-mail" style="grid-column:1/-1;">${ICON.bell}
     <div class="mail-ask strip-ask">
-      <span class="mail-line">${nCars ? 'Want the next one?' : 'None here right now.'} Get a free Monday email with every ${what} set out within ${escapeHtml(String(r))}&nbsp;mi${ofWhere}.${stripWiderNote()}</span>
+      <span class="mail-line">${nCars ? 'Want the next one?' : 'None here right now.'} Get a free Monday email with every ${what} set out within ${escapeHtml(String(r))}&nbsp;mi${ofWhere}.${stripWiderNote(sc)}</span>
       <form class="watch-zip-row mail-form strip-form" novalidate>
         ${zipField}<input type="email" class="watch-zip-input mail-email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false"
           placeholder="Email" aria-label="Email address for the Monday email" maxlength="254" value="${escapeHtml(st ? st.email : '')}">
@@ -14472,7 +14550,7 @@ function stripMailHtml(sc, nCars, r) {
       </form>
       <span class="watch-zip-msg mail-msg" role="status"></span>
       ${just}
-    </div>${proBoxHtml(PRO_PUSH_LINE, 'watch-toast', '', 'strip-pro')}</div>`;
+    </div>${stripProHtml()}</div>`;
 }
 /* After a render: the strip's Monday-email field shown counts 'email-asked',
  * once a visit; the strip's free email alert ask counts 'free-alert-shown'
@@ -15597,15 +15675,17 @@ async function startWatchIntent(fromHash) {
  * inventory loads and the Make list used to stay empty; a visitor with only
  * the nearby regions in saw only nearby names. Same strings as the rows. */
 let watchNames = null;        // { make: { model: cars } } from models.json
+let watchEngines = null;      // { make: { model: "2.4:4 2.7:4 3.4:6" } }, its engines (scraper _model_engine_lists)
 let _watchNamesP = null;
-function loadWatchNames() {
-  if (watchNames || liveComplete) return Promise.resolve(watchNames);
+function loadWatchNames(forEngines) {
+  if (watchNames || (liveComplete && !forEngines)) return Promise.resolve(watchNames);
   if (!_watchNamesP) {
     _watchNamesP = fetch(DATA_BASE + 'data/models.json', { cache: 'no-cache' })
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
         if (!d || !d.makes || typeof d.makes !== 'object' || Array.isArray(d.makes)) { _watchNamesP = null; return null; }
         watchNames = d.makes;
+        watchEngines = d.engines && typeof d.engines === 'object' ? d.engines : {};
         if (!modelYearSpans) setModelYears(d.modelYears);
         if (!liveComplete) populateWatchOptions();
         return watchNames;
@@ -15756,7 +15836,36 @@ function updateWatchModelBtnLabel() {
     : watchSelectedModels.size === 1 ? [...watchSelectedModels][0]
     : `${watchSelectedModels.size} models`;
   btn.classList.toggle('has-selection', watchSelectedModels.size > 0);
+  populateWatchEngines();
 }
+
+/* The form's Engine choice (Pro, 2026-12-23): the engines the picked model
+ * comes with anywhere in the country (models.json), not only near you: a
+ * watch is for a car that is not here yet. Same options as Cars -> Filters.
+ * One model at a time: with none or several there is nothing to choose. */
+let _watchEngPick = { key: '', id: '' };   // the choice and the model it is for
+function watchEngineOpts(make, model) {
+  const of = (watchEngines && watchEngines[make]) || {}, s = of[model] || of[canonicalModel(make, model)];
+  const opts = (typeof s === 'string' && s ? s.split(' ') : []).map(x => engineOption(x.split(':')[0], +x.split(':')[1] || 0));
+  return [...engineGroups(opts), ...opts];
+}
+function watchEngineKeyOfForm() {
+  return document.getElementById('alert-make').value + '\u0000' + (watchSelectedModels.size === 1 ? [...watchSelectedModels][0] : '');
+}
+function populateWatchEngines() {
+  const sel = document.getElementById('alert-engine');
+  if (!sel) return;
+  const key = watchEngineKeyOfForm(), [make, model] = key.split('\u0000'), pro = isPro();
+  if (pro && model && !watchEngines) loadWatchNames(true).then(() => { if (watchEngines) populateWatchEngines(); });
+  const want = pro && _watchEngPick.key === key ? _watchEngPick.id : '';
+  const opts = pro && model ? watchEngineOpts(make, model) : [];
+  if (want && !opts.some(o => o.id === want)) opts.push(engineOption(want));
+  sel.innerHTML = `<option value="">${pro && !model ? 'Pick one model' : 'Any'}</option>` + opts.map(o =>
+    `<option value="${escapeHtml(o.id)}">${escapeHtml(engineOptionText(o))}</option>`).join('');
+  sel.value = want;
+  sel.disabled = !opts.length;
+}
+document.getElementById('alert-engine').addEventListener('change', (e) => { _watchEngPick = { key: watchEngineKeyOfForm(), id: e.target.value }; });
 
 /* Watches alert on FUTURE arrivals, never the cars already sitting on the
  * lot when the watch was created — mark every current match as
@@ -15775,9 +15884,12 @@ function seedAlertedForEntry(entry) {
     } catch (e) { /* storage full/blocked */ }
   }
   const alerted = loadAlerted();
+  // Without its engine, trim and drivetrain: a car on a lot today whose VIN is
+  // only read tomorrow is no arrival either.
+  const any = { ...entry, engineFilter: '', trimFilter: '', driveFilter: '' };
   let n = 0;
   for (const v of liveInventory) {
-    if (!watchlistMatches(entry, v)) continue;
+    if (!watchlistMatches(any, v)) continue;
     const key = `${v.id || v.vin || ''}:${v.year}:${v.make}:${v.model}`;
     if (!alerted[key]) { alerted[key] = new Date().toISOString(); n++; }
   }
@@ -15818,6 +15930,8 @@ function editWatchItem(idx) {
   const driveEl = document.getElementById('alert-drive'), trimEl = document.getElementById('alert-trim');
   if (driveEl && isPro()) driveEl.value = e.driveFilter || '';
   if (trimEl && isPro()) trimEl.value = e.trimFilter || '';
+  _watchEngPick = { key: watchEngineKeyOfForm(), id: e.engineFilter || '' };
+  populateWatchEngines();
   editingWatchAddedAt = e.addedAt;
   setWatchFormMode();
   document.getElementById('alert-add-btn').scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -15825,6 +15939,7 @@ function editWatchItem(idx) {
 function cancelWatchEdit() {
   editingWatchAddedAt = null;
   _alertAddOpen = false;   // folds the form again for someone with watches (setWatchFormMode)
+  _watchEngPick = { key: '', id: '' };
   document.getElementById('alert-make').value = '';
   populateWatchModelOptions();
   document.getElementById('alert-yr-min').value = '';
@@ -15867,10 +15982,12 @@ function addWatchItem() {
     return;
   }
   const matchOnly = document.getElementById('alert-match-only').checked;
-  // Trim / drivetrain filters are Pro — free watches stay make/model/years
-  // (the fields are disabled for free users; this is the belt to that brace).
+  // Engine / trim / drivetrain filters are Pro — free watches stay
+  // make/model/years (the fields are disabled for free users; this is the belt
+  // to that brace). The engine goes with one model only.
   const driveEl = document.getElementById('alert-drive');
   const trimEl = document.getElementById('alert-trim');
+  const engineFilter = isPro() && watchSelectedModels.size === 1 ? document.getElementById('alert-engine').value : '';
   const driveFilter = isPro() && driveEl ? (driveEl.value || '') : '';
   const trimFilter = isPro() && trimEl ? (trimEl.value || '').trim().slice(0, 40) : '';
   // Editing: the old watch leaves the list only once its replacement is in.
@@ -15892,11 +16009,12 @@ function addWatchItem() {
       (e.radiusMi || null) === radiusMi &&
       (e.driveFilter || '') === driveFilter &&
       (e.trimFilter || '').toLowerCase() === trimFilter.toLowerCase() &&
+      (e.engineFilter || '') === engineFilter &&
       !!e.matchOnly === matchOnly);
     if (dupe) continue;
     // addedAt doubles as the local↔server sync key — the random suffix keeps
     // it unique when several models are added in the same millisecond.
-    const entry = { make, model, yrMin, yrMax, matchOnly, radiusMi, driveFilter, trimFilter,
+    const entry = { make, model, yrMin, yrMax, matchOnly, radiusMi, driveFilter, trimFilter, ...(engineFilter ? { engineFilter } : {}),
       addedAt: new Date().toISOString() + '~' + Math.random().toString(36).slice(2, 8) };
     if (radiusMi) { const c = ownCenter(); entry.lat = c.lat; entry.lng = c.lng; }
     watchlist.push(entry);
@@ -15954,7 +16072,7 @@ async function syncWatchToServer(entry) {
     const w = {
       make: entry.make || null, model: entry.model || null,
       yearMin: entry.yrMin || null, yearMax: entry.yrMax || null,
-      driveFilter: entry.driveFilter || '', trimFilter: entry.trimFilter || '',
+      driveFilter: entry.driveFilter || '', trimFilter: entry.trimFilter || '', ...(entry.engineFilter ? { engineFilter: entry.engineFilter } : {}),
     };
     if (entry.radiusMi && entry.lat != null && entry.lng != null) {
       // Explicit per-watch radius, chosen when the watch was created.
@@ -16562,7 +16680,7 @@ async function syncDeviceRegistration(freshToken) {
         lat: w.lat == null ? w.lat : Math.round(w.lat * 100) / 100,
         lng: w.lng == null ? w.lng : Math.round(w.lng * 100) / 100,
         radiusMi: w.radiusMi,
-        driveFilter: w.driveFilter || '', trimFilter: w.trimFilter || '',
+        driveFilter: w.driveFilter || '', trimFilter: w.trimFilter || '', ...(w.engineFilter ? { engineFilter: w.engineFilter } : {}),
       })),
       // Saved cars (yard-visit list) for Pro "gone" / "leaving soon" pushes.
       saved: savedSyncPayload(),
@@ -17699,7 +17817,7 @@ async function refreshNativeIapUi() {
       yearMin: e.yrMin || null, yearMax: e.yrMax || null,
       lat: e.lat != null ? e.lat : null, lng: e.lng != null ? e.lng : null,
       radiusMi: e.radiusMi || null,
-      driveFilter: e.driveFilter || '', trimFilter: e.trimFilter || '',
+      driveFilter: e.driveFilter || '', trimFilter: e.trimFilter || '', ...(e.engineFilter ? { engineFilter: e.engineFilter } : {}),
     }));
   }
 

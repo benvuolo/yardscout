@@ -161,25 +161,53 @@ def arrival_held_fn(data: dict):
     return lambda y, d: bool(cols.get(y)) and yfr.arrival_held(cols[y][1], cols[y][3], d)
 
 
-def load_body_styles(inventory_path: str) -> dict[str, str]:
-    """{car id: body style} from vehicle_extras.json beside the inventory: the
-    VIN decode's body (junkyard_scraper.body_style_from_vpic), never guessed
-    from a name. {} when the file is missing or has no body field."""
+def _extras_column(inventory_path: str, field: str, what: str) -> dict[str, str]:
+    """{car id: value} of one vehicle_extras.json column beside the inventory;
+    {} when the file is missing or has no such column."""
     path = os.path.join(os.path.dirname(os.path.abspath(inventory_path)), "vehicle_extras.json")
     try:
         with open(path, encoding="utf-8") as f:
             raw = json.load(f)
-        i = raw["extraFields"].index("body")
+        i = raw["extraFields"].index(field)
         return {k: ex[i] for k, ex in raw["extras"].items() if len(ex) > i and ex[i]}
     except (OSError, ValueError, KeyError, AttributeError, TypeError) as e:
-        print(f"WARN no body styles for alerts ({e})", file=sys.stderr)
+        print(f"WARN no {what} for alerts ({e})", file=sys.stderr)
         return {}
 
 
-def build_arrivals(data: dict, bodies: dict[str, str] | None = None) -> list[dict]:
+def load_body_styles(inventory_path: str) -> dict[str, str]:
+    """{car id: body style}: the VIN decode's body
+    (junkyard_scraper.body_style_from_vpic), never guessed from a name."""
+    return _extras_column(inventory_path, "body", "body styles")
+
+
+def load_engines(inventory_path: str, data: dict) -> dict[str, str]:
+    """{car id: engine key} (engine_text.py: "2.7:4", "5.9d:6"), for watches
+    that ask for one engine. Read per model over the whole scan, so a listing
+    that says only "4.0L" gets the cylinders its model's other 4.0s give."""
+    texts = _extras_column(inventory_path, "engine", "engines")
+    if not texts:
+        return {}
+    try:
+        import engine_text
+    except ImportError:
+        from scraper import engine_text  # pragma: no cover
+    models: dict[tuple, list[str]] = {}
+    for r in data["vehicles"]:
+        models.setdefault((r[IDX_MAKE], r[IDX_MODEL]), []).append(str(r[IDX_ID]))
+    out: dict[str, str] = {}
+    for ids in models.values():
+        keys, _ = engine_text.model_engines([texts.get(i) for i in ids])
+        out.update((i, k) for i, k in zip(ids, keys) if k)
+    return out
+
+
+def build_arrivals(data: dict, bodies: dict[str, str] | None = None,
+                   engines: dict[str, str] | None = None) -> list[dict]:
     """Recent arrivals expanded into self-contained dicts (with yard coords)
     for the Worker's watch matching — it never has to parse shards. `bodies`
-    (load_body_styles) lets a "Versa Sedan" watch find a car listed "Versa"."""
+    (load_body_styles) lets a "Versa Sedan" watch find a car listed "Versa";
+    `engines` (load_engines) is what a watch for one engine is matched on."""
     from datetime import datetime, timedelta, timezone
 
     yards = data["yards"]
@@ -220,6 +248,7 @@ def build_arrivals(data: dict, bodies: dict[str, str] | None = None) -> list[dic
             "lng": yard[yi["lng"]] if "lng" in yi else None,
             **({"vpic": list(vp[:4])} if vp else {}),
             **({"body": bodies[str(row[IDX_ID])]} if bodies and bodies.get(str(row[IDX_ID])) else {}),
+            **({"engine": engines[str(row[IDX_ID])]} if engines and engines.get(str(row[IDX_ID])) else {}),
         })
     return out
 
@@ -367,7 +396,7 @@ def main() -> int:
             print(f"  FAILED {key}: {msg}", file=sys.stderr)
         raise SystemExit(f"FATAL: {len(failed)} shard uploads failed — not committing")
 
-    arrivals = build_arrivals(data, load_body_styles(args.file))
+    arrivals = build_arrivals(data, load_body_styles(args.file), load_engines(args.file, data))
     print(f"{len(arrivals)} arrivals in the last {ARRIVAL_WINDOW_DAYS} days ride along for alert dispatch")
     sale_events = build_sale_events(data, args.file)
     print(f"{len(sale_events)} per-yard sale events ride along for sale alerts")

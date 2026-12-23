@@ -31178,6 +31178,10 @@ def _write_inventory_meta(payload: dict) -> None:
         separators=(",", ":")))
 
 
+EXTRA_FIELDS = ["photo", "color", "engine", "trans", "transSrc", "body"]   # a vehicle_extras.json row
+EXTRA_ENGINE = EXTRA_FIELDS.index("engine")
+
+
 def _write_extras_and_shards(payload: dict, extras: dict) -> None:
     """vehicle_extras.json + data/inv shards. Photo codes are filtered against
     the ENABLED sources in photo_sources.json first (after stale-keep, so a
@@ -31191,7 +31195,7 @@ def _write_extras_and_shards(payload: dict, extras: dict) -> None:
     published = published_photo_sources(sources)
     EXTRAS_FILE.write_text(json.dumps(
         {"version": 1, "scrapedAt": payload["scrapedAt"],
-         "extraFields": ["photo", "color", "engine", "trans", "transSrc", "body"],
+         "extraFields": EXTRA_FIELDS,
          "photoSources": published,
          "extras": extras}, separators=(",", ":")))
     _write_inventory_shards(payload, extras, photo_sources=published)
@@ -31691,11 +31695,39 @@ def _write_junkyards_json(payload: dict) -> None:
          "newest": newest, "stateMakes": top}, separators=(",", ":")))
 
 
-def _write_models_json(payload: dict) -> None:
+MODEL_ENGINE_MIN_CARS = 2   # an engine on one car of a model is a typo or a misread VIN more often than not
+
+
+def _model_engine_lists(payload: dict, extras: dict | None) -> dict[str, dict[str, str]]:
+    """{make: {model: "2.4:4 2.7:4 3.4:6"}}: the engines a model's cars list
+    (engine_text.py), for the Engine choice of a watch. Only models that come
+    with two or more; one seen on a single car is left out."""
+    fi = {n: i for i, n in enumerate(payload.get("fields") or [])}
+    if not extras or not {"id", "make", "model"} <= set(fi):
+        return {}
+    try:
+        import engine_text
+    except ImportError:
+        from scraper import engine_text  # pragma: no cover
+    texts: dict[tuple[str, str], list] = {}
+    for r in payload.get("vehicles") or []:
+        ex = extras.get(str(r[fi["id"]])) or ()
+        texts.setdefault((str(r[fi["make"]] or ""), str(r[fi["model"]] or "")), []).append(
+            ex[EXTRA_ENGINE] if len(ex) > EXTRA_ENGINE else None)
+    out: dict[str, dict[str, str]] = {}
+    for (mk, md), cars in sorted(texts.items()):
+        sizes = [(sid, cyl) for sid, cyl, n in engine_text.model_engines(cars)[1] if n >= MODEL_ENGINE_MIN_CARS]
+        if mk and md and len(sizes) > 1:
+            out.setdefault(mk, {})[md] = " ".join(f"{sid}:{cyl}" for sid, cyl in sizes)
+    return out
+
+
+def _write_models_json(payload: dict, extras: dict | None = None) -> None:
     """docs/data/models.json — every make/model name in the scan with its car
-    count (~1,700 names, ~40 KB). The daily health email checks each saved
-    watch name against it so a rename on our side can never quietly orphan a
-    watch (backend/src/ops_monitor.js, 2026-11-02)."""
+    count (~1,700 names, ~40 KB) and the engines a model comes with. The
+    daily health email checks each saved watch name against it so a rename on
+    our side can never quietly orphan a watch (backend/src/ops_monitor.js,
+    2026-11-02)."""
     fields = payload.get("fields") or []
     fi = {n: i for i, n in enumerate(fields)}
     if "make" not in fi or "model" not in fi:
@@ -31716,7 +31748,8 @@ def _write_models_json(payload: dict) -> None:
         {"scrapedAt": payload.get("scrapedAt"),
          "makes": {mk: dict(sorted(v.items())) for mk, v in sorted(makes.items())},
          "noPick": {mk: dict(sorted(v.items())) for mk, v in sorted(no_pick.items())},
-         "modelYears": payload.get("modelYears") or {}},
+         "modelYears": payload.get("modelYears") or {},
+         "engines": _model_engine_lists(payload, extras)},
         separators=(",", ":")))
 
 
@@ -33426,7 +33459,7 @@ def main():
                     _write_landed_json(payload)
                     _write_landed_models_safe(payload)
                     _write_junkyards_json(payload)
-                    _write_models_json(payload)
+                    _write_models_json(payload, extras)
                     _write_model_lifespan_json(payload.get("scrapedAt"))
                     _write_yards_added(payload)
                     _write_extras_and_shards(payload, extras)
@@ -33474,7 +33507,7 @@ def main():
                 _write_landed_json(payload)
                 _write_landed_models_safe(payload)
                 _write_junkyards_json(payload)
-                _write_models_json(payload)
+                _write_models_json(payload, extras)
                 _write_model_lifespan_json(payload.get("scrapedAt"))
                 _write_yards_added(payload)
                 _write_extras_and_shards(payload, extras)

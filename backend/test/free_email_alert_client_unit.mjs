@@ -164,11 +164,11 @@ check('the card builders (and the watch toast\'s and the strip\'s offer) are the
 check('the watch toast\'s offer has no Pro prompt either', !/openUpgradeSheet|proBoxHtml|pro-box|See Pro/.test(htmlFns.slice(6, 8).join('\n')));
 {
   // The strip's alert ask: no Pro prompt inside the .mail-ask box (the
-  // strip's own Pro box after it is unchanged and sits outside the ask).
+  // strip's own Pro box, stripProHtml, comes after it, outside the ask).
   const fa = (fn('stripMailHtml') || '').match(/if \(kind === 'falert'\) \{[\s\S]*?\n  \}/);
-  const ask = fa ? (fa[0].match(/<div class="mail-ask strip-ask">[\s\S]*?<\/div>\$\{proBoxHtml/) || [''])[0].replace(/\$\{proBoxHtml$/, '') : '';
+  const ask = fa ? (fa[0].match(/<div class="mail-ask strip-ask">[\s\S]*?<\/div>\$\{stripProHtml\(/) || [''])[0].replace(/\$\{stripProHtml\($/, '') : '';
   check('the strip\'s alert ask: found, "usually the same day", one car, no account', !!ask && /usually the same day\. One car, one address, no account\./.test(ask), ask.slice(0, 200));
-  check('the strip\'s alert ask has no Pro prompt inside it', !!ask && !/openUpgradeSheet|proBoxHtml|pro-box|See Pro|\bPro\b/.test(ask));
+  check('the strip\'s alert ask has no Pro prompt inside it', !!ask && !/openUpgradeSheet|proBoxHtml|stripProHtml|pro-box|See Pro|\bPro\b/.test(ask));
   check('the strip\'s alert ask never says "Monday"', !!ask && !/Monday/.test(ask));
 }
 const copy = htmlFns.join('\n') + A.FALERT_LIMIT_NOTE + A.FALERT_INTRO_HTML;

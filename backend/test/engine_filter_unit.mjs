@@ -23,7 +23,7 @@ const fn = (name) => {
   if (i < 0 || j < 0) throw new Error('missing function ' + name);
   return lines.slice(i, j + 1).join('\n');
 };
-const names = ['engineParts', 'engineOption', 'modelCars', 'modelEngines', 'engineOf', 'engineIs', 'engineMaybe', 'engineOptionText', 'engineUnlisted', 'trimPlural',
+const names = ['engineParts', 'engineOption', 'modelCars', 'modelEngines', 'engineTable', 'engineGroups', 'engineOf', 'engineIs', 'engineMaybe', 'engineOptionText', 'engineUnlisted', 'trimPlural',
   'carSearchSquash', 'parseCarsHash', 'carSearchMatch', 'carSearchTrimMatch', 'carSearchReadings', 'carSearchEngineWords', 'engineWordsLabel', 'enginesAsked',
   'carSearchNamed', 'carSearchAnswer', 'carSearchNames', 'carSearchClearMatch', 'carSearchCars', 'carSearchCount', 'carSearchEngineRows', 'yearsLabel', 'carSearchLabel',
   'intentNames', 'intentMatch', 'listShareUrlFrom'];

@@ -37,7 +37,7 @@ export async function handleWatchesList(req, env) {
   const user = await getSessionUser(req, env);
   if (!user) return err(401, 'auth_required', 'Sign in first.');
   const rows = (await env.DB.prepare(
-    'SELECT id, make, model, year_min, year_max, lat, lng, radius_mi, drive_filter, trim_filter, created_at FROM watches WHERE user_id = ?1 ORDER BY created_at DESC'
+    'SELECT id, make, model, year_min, year_max, lat, lng, radius_mi, drive_filter, trim_filter, engine_filter, created_at FROM watches WHERE user_id = ?1 ORDER BY created_at DESC'
   ).bind(user.id).all()).results || [];
   return json({ watches: rows, tier: resolveTier(user) });
 }
@@ -70,11 +70,11 @@ export async function handleWatchCreate(req, env) {
     radiusMi = Math.min(radiusMi, 250);
   }
 
-  // Trim / drivetrain filters are Pro (free watches stay make/model/years).
-  // Old clients never send them; an empty string means "any".
-  const { driveFilter, trimFilter } = sanitizeVpicFilters(body);
-  if (tier !== 'pro' && (driveFilter || trimFilter)) {
-    return err(403, 'pro_required', 'Trim and drivetrain filters are a Pro feature.');
+  // Trim / drivetrain / engine filters are Pro (free watches stay
+  // make/model/years). Old clients never send them; an empty string means "any".
+  const { driveFilter, trimFilter, engineFilter } = sanitizeVpicFilters(body);
+  if (tier !== 'pro' && (driveFilter || trimFilter || engineFilter)) {
+    return err(403, 'pro_required', 'Engine, trim and drivetrain filters are a Pro feature.');
   }
 
   const maxWatches = tier === 'pro' ? MAX_WATCHES_PER_USER : MAX_WATCHES_FREE;
@@ -88,12 +88,12 @@ export async function handleWatchCreate(req, env) {
 
   const id = crypto.randomUUID();
   await env.DB.prepare(
-    `INSERT INTO watches (id, user_id, make, model, year_min, year_max, lat, lng, radius_mi, drive_filter, trim_filter, created_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`
+    `INSERT INTO watches (id, user_id, make, model, year_min, year_max, lat, lng, radius_mi, drive_filter, trim_filter, engine_filter, created_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)`
   ).bind(id, user.id, make, model, yearMin, yearMax,
          (lat != null && lng != null) ? lat : null,
          (lat != null && lng != null) ? lng : null,
-         radiusMi, driveFilter || null, trimFilter || null, isoNow()).run();
+         radiusMi, driveFilter || null, trimFilter || null, engineFilter || null, isoNow()).run();
 
   // Watches alert on FUTURE arrivals only: seed the sent-log with every
   // current match in the arrivals window (a 10-day superset of the 3-day
@@ -105,6 +105,7 @@ export async function handleWatchCreate(req, env) {
     lng: (lat != null && lng != null) ? lng : null,
     radius_mi: radiusMi,
     drive_filter: driveFilter || null, trim_filter: trimFilter || null,
+    engine_filter: engineFilter || null,
   };
   const existing = await loadArrivals(env);
   const seedStmt = env.DB.prepare(
@@ -545,15 +546,36 @@ function canonModelLow(make, model) {
   return (ren && ren[low.replace(/[^a-z0-9]/g, '')]) || low;
 }
 
-/* ===== trim / drivetrain filters (Pro) =====
+/* ===== trim / drivetrain / engine filters (Pro) =====
  * Shared by every sync path (account watches, native devices, email
- * watchers). Returns {driveFilter: '4x4'|'2wd'|'', trimFilter: string}.
- * Both optional; old clients never send them. */
+ * watchers). Returns {driveFilter: '4x4'|'2wd'|'', trimFilter: string,
+ * engineFilter: an option id of the app's Engine choice (engineFits), or ''}.
+ * All optional; old clients never send them. */
 export function sanitizeVpicFilters(w) {
   const d = String(w?.driveFilter || '').toLowerCase();
   const driveFilter = d === '4x4' || d === '2wd' ? d : '';
   const trimFilter = String(w?.trimFilter || '').trim().slice(0, 40);
-  return { driveFilter, trimFilter };
+  const e = String(w?.engineFilter || '').toLowerCase();
+  const engineFilter = /^(?:\d{1,2}\.\dd?|c\d{1,2}|d|ev)$/.test(e) ? e : '';
+  return { driveFilter, trimFilter, engineFilter };
+}
+
+/* Does a car's engine fit the engine a watch asks for? (2026-12-23)
+ *   want: the app's option id: "2.7" that size, "5.9d" that size in diesel,
+ *     "c6" every 6-cylinder, "d" every diesel, "ev" electric;
+ *   key: the car's engine as the scan reads it (scraper/engine_text.py):
+ *     "2.7:4", "5.9d:6", ":6" (size not known), "4.0:0" (cylinders not
+ *     known), "5.9?:6" (gas or diesel not known), "d:0", "ev:0".
+ * A car whose listing does not say never matches a watch for one engine.
+ * The same code is in docs/app.js; keep the two identical. */
+export function engineFits(want, key) {
+  if (!want) return true;
+  const m = /^(?:(ev)|(\d{1,2}\.\d)?([d?]?)):(\d{1,2})$/.exec(String(key || ''));
+  if (!m) return false;
+  if (want === 'ev') return !!m[1];
+  if (want === 'd') return m[3] === 'd';
+  if (want[0] === 'c') return +m[4] > 0 && +want.slice(1) === +m[4];
+  return !!m[2] && want === m[2] + m[3];
 }
 
 /** The one matching rule for VIN-decode filters — mirrored verbatim by
@@ -850,7 +872,7 @@ function watchMatchesAs(w, v, make, model) {
     if (haversineMiles(w.lat, w.lng, v.lat, v.lng) > w.radius_mi) return false;
   }
   if (!vpicMatches(w, v.vpic, v.make)) return false;
-  return true;
+  return engineFits(w.engine_filter, v.engine);
 }
 
 /** Rolling-window arrivals as the dispatch-shaped objects watchMatches
@@ -868,6 +890,7 @@ export async function loadArrivals(env, since = null) {
       id: r.vehicle_id, year: r.year, make: r.make, model: r.model,
       row: r.row, location: r.location, lat: r.lat, lng: r.lng, vpic,
       body: (Array.isArray(vpic) && vpic[4]) || '',   // storedVpic's fifth item
+      engine: (Array.isArray(vpic) && vpic[5]) || '',   // and its sixth
       seenAt: r.seen_at,   // first sighting — lets the weekly digest say how long ago it landed
       dateAdded: r.date_added || null,   // the yard's own listing date (YYYY-MM-DD)
     };
@@ -1201,7 +1224,7 @@ export async function dispatchAlerts(env, arrivals, { scan = null } = {}) {
   // Active watches for users whose tier is currently pro (expiry honored).
   const rows = (await env.DB.prepare(
     `SELECT w.id AS wid, w.make, w.model, w.year_min, w.year_max, w.lat, w.lng, w.radius_mi,
-            w.drive_filter, w.trim_filter,
+            w.drive_filter, w.trim_filter, w.engine_filter,
             u.id AS user_id, u.email, u.tier, u.tier_expires_at
        FROM watches w JOIN users u ON u.id = w.user_id`
   ).all()).results || [];
@@ -1307,14 +1330,16 @@ export async function dispatchAlerts(env, arrivals, { scan = null } = {}) {
  * week of history to match against. */
 
 /** An arrival's VIN decode as stored: [trim, trimQuality, series, driveType],
- * plus the body style as a fifth item when the decode has one. */
+ * plus the body style as a fifth item when the decode has one, and the
+ * engine (engineFits' key) as a sixth when the listing or the VIN names it. */
 export function storedVpic(v) {
   const vp = Array.isArray(v.vpic) ? v.vpic.slice(0, 4) : null;
   const body = typeof v.body === 'string' ? v.body.slice(0, 12) : '';
-  if (!body) return vp ? JSON.stringify(vp) : null;
+  const engine = typeof v.engine === 'string' ? v.engine.slice(0, 12) : '';
+  if (!body && !engine) return vp ? JSON.stringify(vp) : null;
   const four = vp || [];
   while (four.length < 4) four.push('');
-  return JSON.stringify([...four, body]);
+  return JSON.stringify([...four, body, ...(engine ? [engine] : [])]);
 }
 
 /** Called from handleCommit (via ctx.waitUntil). Upserts the commit's
@@ -1388,7 +1413,7 @@ export async function sendWeeklyDigests(env, { now = Date.now(), previews = null
 
   const rows = (await env.DB.prepare(
     `SELECT w.make, w.model, w.year_min, w.year_max, w.lat, w.lng, w.radius_mi,
-            w.drive_filter, w.trim_filter,
+            w.drive_filter, w.trim_filter, w.engine_filter,
             u.id AS user_id, u.email, u.tier, u.tier_expires_at
        FROM watches w JOIN users u ON u.id = w.user_id`
   ).all()).results || [];
