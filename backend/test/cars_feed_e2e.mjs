@@ -821,6 +821,15 @@ try {
     ok(ln.day === daysAgo(3) && ln.stored === ln.today, 'the last visit day is read, then today is remembered', ln);
     ok(ln.n > 0 && ln.text.startsWith(`${ln.n.toLocaleString('en-US')} set out near you since your last visit (`) && ln.undatedCounted === 0, `"${ln.text}"`, ln);
     // The divider in the default (newest-first) list where the new ones end.
+    // The day is looked for, not fixed at three days ago: the two newest
+    // set-out days sort as one group and have no divider inside (2026-12-23).
+    const nDv = await S.page.evaluate(() => {
+      for (let back = 3; back <= 14; back++) {
+        const d = new Date(); d.setDate(d.getDate() - back); FEED_SINCE_DAY = localDayStr(d); renderLive();
+        if (_feed.dividerAt > 0) break;
+      }
+      return getFilteredLive().filter(v => setOutSince(v, FEED_SINCE_DAY)).length;
+    });
     for (let i = 0; i < 40 && !(await S.page.evaluate(() => !!document.querySelector('#live-grid .feed-divider'))); i++) await S.page.evaluate(() => feedMore());
     const dv = await S.page.evaluate(() => {
       const kids = [...document.getElementById('live-grid').children];
@@ -834,8 +843,8 @@ try {
       const after = kids[i + 1] ? cars(kids[i + 1]) : [];
       return { i, nBefore: before.length, allNew: before.every(c => c.some(v => setOutSince(v, FEED_SINCE_DAY))), afterOld: after.length ? after.some(v => !setOutSince(v, FEED_SINCE_DAY)) : null };
     });
-    ok(dv.i > 0 && dv.nBefore === ln.n && dv.allNew && dv.afterOld === true, 'a divider where the new ones end', dv);
-    await S.page.evaluate(() => window.scrollTo(0, 0));
+    ok(dv.i > 0 && dv.nBefore === nDv && dv.allNew && dv.afterOld === true, 'a divider where the new ones end', { ...dv, nDv });
+    await S.page.evaluate((day) => { FEED_SINCE_DAY = day; renderLive(); window.scrollTo(0, 0); }, ln.day);
     await S.page.click('#live-grid .since-show');
     await S.page.waitForTimeout(300);
     const only = await S.page.evaluate(() => ({ n: getFilteredLive().length, bad: getFilteredLive().filter(v => !setOutSince(v, FEED_SINCE_DAY)).length, text: document.querySelector('#live-grid .since-line').textContent.replace(/\s+/g, ' '), divider: !!document.querySelector('#live-grid .feed-divider') }));
