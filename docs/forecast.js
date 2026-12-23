@@ -25,6 +25,8 @@
  * is the surface that mounts the forecast ('parts' in the Parts card, 'cars'
  * in the Cars watch strip); it is never shown (hub, 2026-11-19: the app
  * passes where: 'parts', which once read "within 100 mi of parts").
+ * `anyOf` ('engine', 'trim', 'trim or engine'): what the list on screen is
+ * narrowed by and the history is not; the subject then says "any engine".
  *
  * Data comes from the same place as the app's other data: app.js's global
  * DATA_BASE ('' on the web, 'https://yardscout.io/' in the native shells).
@@ -260,11 +262,11 @@
   function plural(n, one, many) { return n === 1 ? one : many; }
 
   function subject(q) {
-    var lo = num(q.yrMin), hi = num(q.yrMax), m = String(q.model || '');
-    if (lo !== null && hi !== null) return (lo === hi ? String(lo) : lo + '-' + hi) + ' ' + m;
-    if (lo !== null) return lo + '+ ' + m;
-    if (hi !== null) return 'up to ' + hi + ' ' + m;
-    return m + ', any year';
+    var lo = num(q.yrMin), hi = num(q.yrMax), m = String(q.model || ''), any = q.anyOf ? ', any ' + q.anyOf : '';
+    if (lo !== null && hi !== null) return (lo === hi ? String(lo) : lo + '-' + hi) + ' ' + m + any;
+    if (lo !== null) return lo + '+ ' + m + any;
+    if (hi !== null) return 'up to ' + hi + ' ' + m + any;
+    return m + ', any year' + any;
   }
 
   /* The sentences. Order: no counted yard, none, exactly one, then the rate. */

@@ -14324,15 +14324,15 @@ function liveWatchScope() {
   // The Trim and Engine choices go into the watch for Pro (watches for one
   // trim or engine are Pro); a free watch holds the model and the years.
   const engine = isPro() ? liveEngineId() : '', trim = isPro() ? liveTrimWord() : '';
-  const label = (models.length === 1 ? `${make} ${models[0]}` : models.length ? `${make} (${models.length} models)` : make)
-    + [trim, engine && liveEngineLabel(), yrMin || yrMax ? yearsLabel(yrMin, yrMax) : ''].filter(Boolean).map(x => ' ' + x).join('');
   const covers = (models.length ? models : ['']).map(m => loadWatchlist().filter(e => watchCovers(e, { make, model: m, yrMin, yrMax, engine, trim })));
   const watched = covers.every(l => l.length);
-  // Of the trim and the engine picked, those the watch (the one there is, or
-  // the one the strip would make) leaves open.
-  const holds = (k, on) => (watched ? covers[0].some(e => e[k]) : on);
-  const wider = [!holds('trimFilter', trim) && liveTrimWord() && ['trim', liveTrimWord()], !holds('engineFilter', engine) && liveEngineLabel() && ['engine', liveEngineLabel()]].filter(Boolean);
-  return { make, models, yrMin, yrMax, engine, trim, label, watched, wider };
+  // The trim and the engine picked: in the watch (the one there is, or the one
+  // the strip would make) and its name, or left open by it (stripWiderNote).
+  const picked = [['trim', liveTrimWord(), watched ? covers[0].some(e => e.trimFilter) : trim],
+    ['engine', liveEngineLabel(), watched ? covers[0].some(e => e.engineFilter) : engine]].filter(x => x[1]);
+  const label = (models.length === 1 ? `${make} ${models[0]}` : models.length ? `${make} (${models.length} models)` : make)
+    + [...picked.filter(x => x[2]).map(x => x[1]), yrMin || yrMax ? yearsLabel(yrMin, yrMax) : ''].filter(Boolean).map(x => ' ' + x).join('');
+  return { make, models, yrMin, yrMax, engine, trim, label, watched, wider: picked.filter(x => !x[2]) };
 }
 
 /** Strip above the Live grid while a make is filtered: one tap watches it.
@@ -14352,9 +14352,12 @@ function stripForecastMount() {
   const sc = liveWatchScope();
   if (!sc || sc.models.length !== 1) return;
   const r = activeZipCoords ? effectiveRadiusMi() : null;
+  // The history counts the whole model: with a trim or an engine picked the
+  // forecast's name says so ("Tacoma, any year, any engine").
+  const anyOf = [liveTrimWord() && 'trim', liveEngineLabel() && 'engine'].filter(Boolean).join(' or ');
   ysForecastMount(el, { make: sc.make, model: sc.models[0], year: null, yrMin: sc.yrMin || null, yrMax: sc.yrMax || null,
     lat: activeZipCoords ? activeZipCoords.lat : null, lng: activeZipCoords ? activeZipCoords.lng : null,
-    radiusMi: r || null, where: 'cars' });
+    radiusMi: r || null, where: 'cars', ...(anyOf ? { anyOf } : {}) });
 }
 /* The list is narrower than its watch: with a trim or an engine picked that the
  * watch leaves open, the strip says it covers more. */

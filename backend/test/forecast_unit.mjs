@@ -125,6 +125,9 @@ check('facts: always present, even with no counted yard', W({ status: 'no counte
 check('subject: span named "2003-2009 4Runner"', W({ total: 0 }, { ...Q, yrMin: 2003, yrMax: 2009 }).subject === '2003-2009 4Runner');
 check('subject: one year "2005 4Runner"', W({ total: 0 }, { ...Q, yrMin: 2005, yrMax: 2005 }).subject === '2005 4Runner');
 check('subject: no span "4Runner, any year"', W({ total: 0 }).subject === '4Runner, any year');
+// The list on screen narrowed to one engine: the history still counts them all.
+check('subject: "4Runner, any year, any engine"', W({ total: 0 }, { ...Q, anyOf: 'engine' }).subject === '4Runner, any year, any engine');
+check('subject: with years and a trim "2003-2009 4Runner, any trim or engine"', W({ total: 0 }, { ...Q, yrMin: 2003, yrMax: 2009, anyOf: 'trim or engine' }).subject === '2003-2009 4Runner, any trim or engine');
 check('label fixed', W({ total: 0 }).label === 'From set-out dates YardScout has recorded. Past weeks, not a promise.');
 check('most: two yards when total >= 3', W({ total: 3, rate: 0.4, top: [['A', 2], ['B', 1], ['C', 0]] }).most === 'Most land at: A (2), B (1)');
 check('most: one yard when only one has arrivals', W({ total: 9, rate: 1.2, top: [['A', 9]] }).most === 'Most land at: A (9)');
