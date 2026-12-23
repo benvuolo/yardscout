@@ -124,6 +124,14 @@ try {
     const settle = (ms = 450) => page.waitForTimeout(ms);
     const open = async (key) => { asked.length = 0; await page.evaluate(k => openCarDetail(k), key); await settle(); };
     const closeCar = async () => { await page.evaluate(() => closeCarDetail()); await settle(300); };
+    /* The photos have stopped moving: no strip changed for 15 frames. A fixed
+     * wait was too short on a busy machine (2026-12-23: a swipe read half way). */
+    const rest = () => page.evaluate(() => new Promise(done => {
+      const at = () => [...document.querySelectorAll('.ps-track')].map(t => t.scrollLeft).join(), t0 = performance.now();
+      let last = at(), n = 0;
+      const look = () => { const now = at(); n = now === last ? n + 1 : 0; last = now; if (n >= 15 || performance.now() - t0 > 5000) done(); else requestAnimationFrame(look); };
+      requestAnimationFrame(look);
+    }));
     /* A finger: touch start, moves, touch end, through the browser's own
      * gesture code (synthesizeScrollGesture scrolls nothing in headless). A
      * hard flick is a long move in few steps. */
@@ -134,7 +142,7 @@ try {
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
       for (let i = 1; i <= n; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + dx * i / n, y: y0 + dy * i / n }] }); await page.waitForTimeout(hard ? 6 : 16); }
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await settle(800);
+      await settle(500); await rest();
     };
     const STRIP = '#car-detail .photo-strip', W = cfg.viewport.width;
 
