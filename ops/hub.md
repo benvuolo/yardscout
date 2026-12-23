@@ -6022,3 +6022,19 @@ it with the next release.
   scraper tests pass. It takes effect with the first scan started after the push
   (expected 19:23 UTC); check then: about 1,040 renamed cars marked as ours, no car
   without its list, `modelGenerations` with 1,212 rows in `interchange.json`.
+
+## 2026-12-23 23:40 UTC (hub) Parts accuracy, second half (§40-§43); Parts tab fix live
+
+- **Parts (`ops/parts.md`, four entries of today).** §40-§43 take effect in the first scan
+  started after the push (expected 00:00-01:23 UTC 12-24); the check is scheduled for
+  03:05 UTC. Expected in the daily mail: about 425 cars renamed by VIN, marked as ours, and
+  28,000 cars with a lower best part.
+- **Parts tab (web, `jh-v256`):** donors from the other side of a facelift are left out.
+- **Cache names:** `hub/parts-photo-1223` (v254) and `hub/engine-alerts-1223` (v255) are
+  behind the live v256 now. Give them v257 and v258 when they are merged; both touch the
+  Parts tab search, so rebase and run the web tests again.
+- **Price review (rule 2):** `price-review.yml` asked eBay's search pages every quarter
+  (last on 2026-10-01, next would have been 2027-01-01). That request is removed; the
+  review compares the table with the last audit by hand and asks no website.
+- **Waiting for the owner:** matching photos, alerts by engine, whether to keep reading
+  Pick Your Part, the Play removal notice of 12-17.

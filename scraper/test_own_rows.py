@@ -64,7 +64,7 @@ CARS = [
     (2016, "Land Rover", "Discovery Sport", None, "Land Rover Discovery Sport", {LAMP: "2015–2019", "Air Suspension": None}),
     (2014, "Hyundai", "Elantra GT", None, "Hyundai Elantra GT", {LAMP: "2013–2015", "Leather": "?"}),
     (2019, "Hyundai", "Elantra GT", None, "Hyundai Elantra GT", {LAMP: "2018–2020", "OEM LED": None, "Smart Cruise": None}),
-    (2010, "Hyundai", "Elantra Touring", None, "Hyundai Elantra Touring", {LAMP: "2009–2012", AC: "?", "Navigation": None}),
+    (2010, "Hyundai", "Elantra Touring", None, "Hyundai Elantra Touring", {LAMP: "2009–2012", AC: "2009–2012", "Navigation": None}),
     (2013, "Hyundai", "Elantra Coupe", None, "Hyundai Elantra Coupe", {TAIL: "2013–2014"}),
     (2012, "Honda", "Crosstour", None, "Honda Crosstour", {LAMP: "2010–2012", AC: "2010–2015", "Leather": "?"}),
     (2014, "Honda", "Accord Crosstour", None, "Honda Crosstour", {LAMP: "2013–2015"}),

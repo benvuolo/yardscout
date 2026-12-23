@@ -4719,9 +4719,95 @@ and the names of 42.3; `scraper/test_carryover_bodies.py` one car per naming rul
 - **Rows shown for sure that the base trim lacked.** The Versa S sedan had crank windows,
   the 2007-10 Elantra GLS optional A/C, and `versa` and `elantra` show both rows as
   certain. The Consumer Guide pages list equipment by trim; go through all entries.
+  Done in §43.
 - Solara (566 cars), Escort ZX2 and Outback have no tail light or mirror row, as many
   others: 117,000 cars have no headlight row, 195,000 no tail light row, 169,000 no
   mirror row.
 - 76 MINI convertibles and 42 Clubmans are listed as "Cooper". They show basics without
   years, so nothing is wrong; the names would help the search.
 - One Versa Note listed as 2020 and one 2020 Yaris hatch (Mazda's) keep the base rows.
+
+## 43. Power windows, power mirrors and A/C by trim (2026-12-23, hub)
+
+A crank-window door has no window motor. The parts table still showed "Window Regulator +
+Motor", "Power Window Master Switch", "Side Mirrors (power, pair)" and "A/C Compressor" for
+sure on most cars, base trims included. Each now follows the car's trim:
+
+- `scraper/standard_equipment.txt` says per parts list, item and model years which trims
+  always had it ("on") and which never had it and could not order it ("not on").
+- A trim that is "on", by the yard's own name for the car or by the VIN: the row is
+  confirmed. A trim that is "not on": no row. Every other car: "if equipped" with a tip
+  ("Window buttons in the driver's door, no cranks").
+- "all" = every trim had it, the row is certain. "none" = no car of those years had it.
+- `_apply_standard_equipment()` reads the file at import and stops on a line it cannot
+  read, on years named twice and on a list that has no such row. **The scan does not start
+  without this file**: commit the two together.
+
+### 43.1 Where the lines come from
+
+The equipment lists of consumerguide.com ("cg X" = https://consumerguide.com/used/X/), read
+trim by trim for the model years 2000 to 2014. Rules:
+
+- "adds to LX" carries the LX's equipment on. Power windows "(Unlimited)" or "(SR5,
+  Limited)" count for those only. An item on the page's option list is never "not on".
+- **A/C is never "not on":** dealers put it into base cars. "Base" is never an "on" word,
+  because yards and VINs use it for anything.
+- A year between two pages of the same body takes the words both share. Years of the same
+  body after the last page keep the "on" words and rule nothing out ("as 2014, same body").
+- Read by hand, where headings do not make words a VIN or a yard uses: Focus 2005-07, Soul,
+  Sephia, Spectra, Camry 2000-01, Corolla mirrors 2001-02, B-Series, Mazda3 A/C, SX4 A/C,
+  Lancer, Caravan and Voyager 2001-07, Venture, Canyon, Saturn L-Series, Golf and Jetta
+  2000-02 (one heading for both cars).
+- **2007-09 GM trucks:** the VIN decoder calls every half-ton "LS" or "SL" and every
+  three-quarter-ton "LT" or "SLE", work trucks too. Those words count from 2010 only.
+
+### 43.2 Lines without a page of their own
+
+| Cars | Line | Basis |
+|---|---|---|
+| Econoline 2000-14, Savana 2000-23 | if equipped | Work vans came with cranks; no list found. |
+| F-250 / Super Duty 2000-22 | if equipped | The XL had cranks, the Power Equipment Group was an option: [Ford-Trucks](https://www.ford-trucks.com/?p=2500), [2005 F-250 XL](https://www.autoblog.com/buy/2005-Ford-F_250-XL__4x4_SD_Crew_Cab_156_in._WB/equipment/). |
+| F-150 2015-24 | on: XLT, Lariat, King Ranch, Platinum, Limited, Raptor | XL: Group 101A an option, [2015 XL](https://www.cars.com/research/ford-f_150-2015/specs/372620), [trims](https://www.buildpriceoption.com/2015-ford-f-150-trim-levels/). |
+| Silverado and Sierra 2014-22, HD 2015-23 | on: every trim above the work truck | The 2014 page lists the four-door work truck. The two-door one had cranks through 2021: [The Drive, 2021](https://www.thedrive.com/news/41859/you-can-still-get-manual-crank-windows-on-the-2021-chevrolet-silverado-lineup), [2022](https://www.thedrive.com/news/43347/2022-chevy-silverado-1500-finally-ditches-manual-crank-windows-locks). |
+| Silverado HD and Sierra HD 2001-14, 2007 Classics, Ram 1500 Classic | as the half-ton of the same body | Same cab. HD 2007-09 and 1999-2000: if equipped. |
+| Spark 2016-22 | on: 1LT, 2LT, Activ; not on: LS | Edmunds trims [2017](https://www.edmunds.com/chevrolet/spark/2017/trims), [2021](https://www.edmunds.com/chevrolet/spark/2021/trims). |
+| Renegade mirrors 2015-22 | on: Latitude, Limited | Sport only with the Power & Air Group: Edmunds [2017](https://www.edmunds.com/jeep/renegade/2017/trims), [2019](https://edmunds.com/jeep/renegade/2019/trims). |
+| Wrangler 1987-2006 | none | Power windows were a new option for 2007 ([2007-14](https://consumerguide.com/used/2007-14-jeep-wrangler/)). |
+| Civic A/C 2012 | on: LX, EX, EX-L, Si, Hybrid, HF | A/C on two of the sedan's three trims: [Honda](https://hondanews.com/en-US/releases/release-7173188f2d454403afef996afa921a2d-2012-honda-civic-sedan-specifications-and-features). |
+| Transit Connect mirrors | on: XLT, Titanium | As the 2010-13 van. |
+| Wrangler 2018-24, Ram 2019-24, Rio, Versa and Accent mirrors after 2018, Classic 2004-05 | if equipped | No list read. |
+
+### 43.3 Before 2000
+
+The lists read start with 2000. Older cars get the three rows "if equipped", except the
+cars of `_EQUIPPED_BEFORE_2000`:
+
+- luxury makes, whose 2000 list has it on every trim (Lexus, Lincoln, Cadillac, BMW ...);
+- models whose first list of the same body has it on every trim, from that body's first
+  year (Expedition 1997, Odyssey 1999, CR-V 1997, Camry Solara 1999, Passat 1998 ...);
+- said on the pages: Regal 1994 windows, Century and LeSabre A/C, Durango windows from 1999,
+  Quest 1999, Avalon 1995-99, Volvo S80 1999, Cougar from 1999.
+
+### 43.4 Before and after
+
+All 328,461 cars of the 20:59 UTC scan, §42 (3733ba41b) against this:
+
+| | Cars |
+|---|---|
+| renamed, lost their list, or another row changed | 0 |
+| a part is now "if equipped" | 63,904 |
+| a part is now confirmed by the VIN or the listing | 17,194 |
+| lost a row their trim never had (Wrangler to 2006, Civic DX, Cobalt LS, Jetta GL ...) | 1,064 |
+| windows / A/C now certain, the list has it on every trim | 4,221 / 4,161 |
+| best confirmed part worth less / more | 0 / 0 |
+
+`scraper/test_standard_equipment.py` holds the reader's rules, 40 sample cars, and that no
+other list calls the rows certain before 2000.
+
+### 43.5 Open
+
+- Certain although no list by trim was read: Chrysler 200, Trax, Mirage and Fit 2015+ (the
+  text of their 2014-15 pages has the items on the base car); Rogue 2014+, Malibu and Cruze
+  2016+, Sonata and Elantra after the last page (nothing read says otherwise).
+- The same lists name leather, sunroof, alloys and navigation by trim. Those rows are
+  "if equipped" on every car today; the trim could confirm them.

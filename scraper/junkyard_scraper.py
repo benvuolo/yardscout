@@ -3871,7 +3871,7 @@ UNOBTANIUM_DB.update({
             {"name": "OEM LED Headlights", "rarity": "Epic", "low": 250, "high": 600, "cost": 55, "yr_min": 2015, "option": True},
             {"name": "Wood Trim Set (unbroken)", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 15},
             {"name": "AMG Trim + Badging", "rarity": "Rare", "low": 80, "high": 240, "cost": 20, "trim": ["AMG"]},
-            {"name": "Side Mirrors (power fold, pair)", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20},
+            {"name": "Side Mirrors (power, pair)", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20},
         ],
     },
     "e-class": {
@@ -17674,9 +17674,148 @@ def _apply_some_cars_rows() -> None:
 
 
 _apply_some_cars_rows()
+
+
+# ---------------------------------------------------------------------------
+# §43: power windows, power mirrors and A/C were not on every car. The base
+# trim often had cranks, manual mirrors or only a heater, and a crank door has
+# no window motor to pull. standard_equipment.txt says, per parts list and
+# model years, which trims came with them (consumerguide.com's equipment
+# lists). "all": the row is certain. Else the car's trim decides, by the
+# yard's own name for it or by its VIN (as _came_on), and a car whose trim
+# nobody names gets the row "if equipped". "none": no car of those years had
+# it, the row goes. A year the file does not name:
+#   from 2000 on   the row stays as it was;
+#   before 2000    there is no list to go by: "if equipped", except on the
+#                  cars of _EQUIPPED_BEFORE_2000.
+# ---------------------------------------------------------------------------
+STANDARD_EQUIPMENT_FILE = SCRIPT_DIR / "standard_equipment.txt"
+_EQUIPMENT_ITEM = {
+    "Window Regulator + Motor (front)": "windows",
+    "Power Window Master Switch": "windows",
+    "Window Master Switch": "windows",
+    "Side Mirrors (power, pair)": "mirrors",
+    "A/C Compressor (clutch spins free)": "a/c",
+    "A/C Compressor (clutch spins free, match part #)": "a/c",
+}
+_STD = {"standard": "§43"}
+_NOBODY = {"nobody": True}      # never on a row: that year has no such row
+# Cars that had it on every US trim before the lists begin: luxury makes, and
+# models whose 2000 list shows it on every trim they were always sold in.
+# {item: {parts list: first model year}}; basis in PARTS_GAPS §43.3.
+_EQUIPPED_BEFORE_2000: dict[str, dict[str, int]] = {
+    "windows": {
+        **{d: 0 for d in (
+            "Acura CL", "Acura Legend", "Acura RL", "Acura TL", "Audi A4 / Allroad", "BMW 3 Series", "BMW 5 Series",
+            "BMW Z3", "Buick LeSabre", "Buick Park Avenue", "Cadillac DeVille / DTS", "Cadillac Eldorado",
+            "Cadillac Escalade", "Cadillac STS", "Chevy Corvette", "Chrysler 300M", "Chrysler Concorde",
+            "Ford Crown Victoria", "Honda Prelude", "Infiniti I30", "Infiniti QX4 (Pathfinder twin)", "Jaguar XJ",
+            "Land Rover Discovery", "Lexus ES", "Lexus GS300 / GS400 / GS430", "Lexus LS400 / LS430", "Lexus RX",
+            "Lexus SC300 / SC400", "Lincoln Continental", "Lincoln Navigator", "Lincoln Town Car (Panther)",
+            "Mercedes-Benz C-Class", "Mercedes-Benz CLK-Class", "Mercedes-Benz E-Class",
+            "Mercedes-Benz M-Class (ML)", "Mercedes-Benz S-Class", "Mercury Grand Marquis (Panther)",
+            "Nissan 300ZX (Z31/Z32)", "Nissan Maxima", "Oldsmobile Bravada", "Oldsmobile Intrigue",
+            "Pontiac Bonneville", "Range Rover", "Saab 9-3", "Toyota Avalon", "Volvo 850 (brick era)", "Volvo C70",
+            "Volvo S80", "Volvo V70")},
+        "Buick Century": 1997, "Buick Regal": 1994, "Dodge Durango": 1999, "Ford Expedition": 1997,
+        "Honda CR-V": 1997, "Honda Odyssey": 1999, "Jeep Grand Cherokee (ZJ/WJ)": 1999, "Nissan Quest": 1999,
+        "Pontiac Grand Prix": 1997, "Toyota Camry Solara": 1999, "Volkswagen Passat": 1998,
+        "Mercury Mountaineer (Explorer twin)": 1997, "Mercury Cougar": 1999},
+    "mirrors": {d: 0 for d in (
+        "Acura CL", "Buick Park Avenue", "Cadillac Eldorado", "Chrysler 300M", "Chrysler Concorde", "Infiniti I30",
+        "Jaguar XJ", "Lincoln Continental", "Mercedes-Benz CLK-Class", "Oldsmobile Bravada", "Oldsmobile Intrigue",
+        "Volvo C70", "Volvo V70")},
+    "a/c": {
+        **{d: 0 for d in ("Buick Century", "Buick LeSabre", "Buick Park Avenue", "Buick Regal", "Lexus ES")},
+        "Chevrolet Malibu": 1997, "Volkswagen Passat": 1998},
+}
+
+
+def _read_standard_equipment(text: str) -> dict[tuple[str, str], list[tuple[int, int, dict]]]:
+    """{(parts list, item): [(first year, last year, gate)]} of "parts list |
+    items | years | on | not on | basis" lines; "#" lines are comments, "-" is
+    an empty cell. Raises on a line it cannot read and on years named twice."""
+    table: dict[tuple[str, str], list[tuple[int, int, dict]]] = {}
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        cells = [c.strip() for c in line.split(" | ")]
+        years = re.fullmatch(r"(\d{4})(?:-(\d{4}))?", cells[2]) if len(cells) == 6 else None
+        items = cells[1].split(", ") if years else []
+        if not items or not all(cells) or set(items) - set(_EQUIPMENT_ITEM.values()):
+            raise ValueError(f"standard_equipment.txt line {n}: want 'parts list | items | "
+                             f"years | on | not on | basis': {line!r}")
+        first, last = int(years[1]), int(years[2] or years[1])
+        on, off = (tuple(w.strip() for w in c.split(",")) if c != "-" else () for c in cells[3:5])
+        whole = {("all",): _STD, ("none",): _NOBODY}.get(on)
+        if not all((*on, *off)) or set(on) & set(off) or (off and whole) or first > last:
+            raise ValueError(f"standard_equipment.txt line {n}: {line!r}")
+        gate = whole or (_came_on(*on, not_on=off) if on or off else _OPT)
+        for item in items:
+            lines = table.setdefault((cells[0], item), [])
+            if any(a <= last and b >= first for a, b, _ in lines):
+                raise ValueError(f"standard_equipment.txt line {n}: years named twice: {line!r}")
+            lines.append((first, last, gate))
+    return table
+
+
+def _apply_standard_equipment() -> None:
+    """Put the gates of standard_equipment.txt on the window, mirror and A/C
+    rows. A line for a parts list without such a row fails loud."""
+    table = _read_standard_equipment(STANDARD_EQUIPMENT_FILE.read_text(encoding="utf-8"))
+    left = set(table)
+    seen: set[int] = set()
+    for info in UNOBTANIUM_DB.values():
+        if id(info) in seen:
+            continue
+        seen.add(id(info))
+        lo, hi = info["year_range"]
+        display = info.get("display")
+        kept = []
+        for p in info["top_parts"]:
+            item = _EQUIPMENT_ITEM.get(p["name"])
+            if item is None or any(k in p for k in ("some", "equip", "trim")):
+                kept.append(p)
+                continue
+            lines = table.get((display, item), ())
+            left.discard((display, item))
+            as_is = _OPT if p.get("option") else {}
+            since = _EQUIPPED_BEFORE_2000[item].get(display, 2000)
+            runs: list[list] = []    # [first year, last year, gate]
+            for y in range(max(lo, p.get("yr_min", lo)), min(hi, p.get("yr_max", hi)) + 1):
+                gate = next((g for a, b, g in lines if a <= y <= b), None)
+                if gate is None:
+                    gate = _OPT if y < since else as_is
+                if runs and runs[-1][2] == gate:
+                    runs[-1][1] = y
+                else:
+                    runs.append([y, y, gate])
+            if [r[2] for r in runs] in ([], [as_is]):
+                kept.append(p)
+                continue
+            q = {k: v for k, v in p.items() if k != "option"}   # two generations can share one row object
+            if len(runs) == 1 and runs[0][2] is not _NOBODY:
+                q.update(runs[0][2])
+            else:
+                q["some"] = [tuple(r) for r in runs if r[2] is not _NOBODY]
+            if q.get("some") == []:
+                continue
+            if _is_gap_row(p):
+                _GAP_BLOCK_IDS[id(q)] = q
+            kept.append(q)
+        info["top_parts"] = kept
+    if left:
+        raise ValueError(f"standard_equipment.txt: no such row {sorted(left)}")
+    names = {info.get("display") for info in UNOBTANIUM_DB.values()}
+    if gone := sorted({d for ds in _EQUIPPED_BEFORE_2000.values() for d in ds} - names):
+        raise ValueError(f"_EQUIPPED_BEFORE_2000: no such parts list {gone}")
+
+
+_apply_standard_equipment()
 _gate_problems = lint_gate_tokens()
 if _gate_problems:
-    raise ValueError("_SOME_CARS_ROWS gate-token lint failed:\n  " + "\n  ".join(_gate_problems))
+    raise ValueError("_SOME_CARS_ROWS / standard_equipment.txt gate-token lint failed:\n  "
+                     + "\n  ".join(_gate_problems))
 
 
 def _row_for(p: dict, year: int, model_lower: str) -> dict | None:
@@ -17844,6 +17983,8 @@ VERIFY_HINTS = [
     ("alloy wheels", "Metal spokes, no plastic wheel cover."),
     ("window regulator", "Window buttons in the driver's door, no cranks."),
     ("power window", "Window buttons in the driver's door, no cranks."),
+    ("window master switch", "Window buttons in the driver's door, no cranks."),
+    ("side mirrors (power", "A mirror knob or buttons near the driver's door handle. No small lever inside at the mirror."),
     ("a/c compressor", "An A/C button on the dash."),
     ("xenon", "A round lens in the lamp and a ballast box on it. The bulb is marked D1S, D2S or D3S."),
     ("hid head", "A round lens in the lamp and a ballast box on it. The bulb is marked D1S, D2S or D3S."),

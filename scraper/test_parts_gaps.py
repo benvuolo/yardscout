@@ -62,8 +62,11 @@ check("no decode: unconfirmed coupe lamps add $0 to the ranking value",
 # 2. Altima rows by year
 p08 = parts(2008, "Nissan", "Altima", SEDAN)
 for n in ("Electronic Steering Column Lock (ESCL)", "Fuel Pump Module (in-tank, test before listing)",
-          "Electronic Throttle Body (match part #)", "A/C Compressor (clutch spins free)", "Radiator Fan Assembly (dual fan)"):
+          "Electronic Throttle Body (match part #)", "Radiator Fan Assembly (dual fan)"):
     check(f"2008: {n}", n in p08 and p08[n].get("trim_status") is None, str(p08.get(n)))
+check("2008: A/C 'if equipped' (the 2.5 went without it, §43), certain in 2010",
+      p08["A/C Compressor (clutch spins free)"].get("trim_status") == "unconfirmed"
+      and parts(2010, "Nissan", "Altima", SEDAN)["A/C Compressor (clutch spins free)"].get("trim_status") is None)
 check("2008: ESCL fits the whole L32", p08["Electronic Steering Column Lock (ESCL)"]["fits"] == "2007–2012", p08["Electronic Steering Column Lock (ESCL)"]["fits"])
 check("2008: Bose (option) still unconfirmed", p08.get("Bose Amp + Speakers", {}).get("trim_status") == "unconfirmed")
 check("2008: no facelift or LED headlight rows", not any("LED" in n or "HID" in n for n in p08), str([n for n in p08 if "LED" in n or "HID" in n]))
@@ -356,9 +359,10 @@ check("§18 Regal: AWD unit 2014-17 only (AWD decode confirms 2015; no row 2012)
       and "AWD Rear Differential / Transfer Unit" not in names(2012, "Buick", "Regal", AWD))
 
 h06, h12 = parts(2006, "Hyundai", "Tucson", AWD), parts(2012, "Hyundai", "Tucson", FWD)
-check("§18 Tucson: pump/fan per generation; A/C plain 2006, 'if equipped' 2012; AWD decode confirms coupling", MECH3 <= set(h06) and MECH3 <= set(h12)
+check("§18 Tucson: pump/fan per generation; A/C plain 2006 and 2012 (§43), 'if equipped' 2017; AWD decode confirms coupling", MECH3 <= set(h06) and MECH3 <= set(h12)
       and h06["Fuel Pump Module (in-tank, test before listing)"]["fits"] == "2005–2009" and h12["Radiator Fan Assembly"]["fits"] == "2010–2015"
-      and h06["A/C Compressor (clutch spins free)"].get("trim_status") is None and h12["A/C Compressor (clutch spins free)"]["trim_status"] == "unconfirmed"
+      and h06["A/C Compressor (clutch spins free)"].get("trim_status") is None and h12["A/C Compressor (clutch spins free)"].get("trim_status") is None
+      and parts(2017, "Hyundai", "Tucson", FWD)["A/C Compressor (clutch spins free)"].get("trim_status") == "unconfirmed"
       and h06["AWD Rear Differential / Coupling"]["trim_status"] == "vin" and "AWD Rear Differential / Coupling" not in h12)
 
 s07, s13 = parts(2007, "Kia", "Sportage", AWD), parts(2013, "Kia", "Sportage", FWD)
@@ -410,10 +414,11 @@ check("§19 Grand Am: mech per generation; A/C plain 1997/2003, 'if equipped' 19
       and "GT Tail Lights (pair, uncracked)" not in a97)
 
 r05, r08 = parts(2005, "Kia", "Sorento", FWD), parts(2008, "Kia", "Sorento", FWD)
-check("§19 Sorento: mech 2003-09; tails cut at the 2007 facelift; A/C plain 2005, 'if equipped' 2008",
+check("§19 Sorento: mech 2003-09; tails cut at the 2007 facelift; A/C plain 2005 and 2008 (§43), 'if equipped' 2007 (an option on the Base)",
       MECH3 <= set(r05) and MECH3 <= set(r08) and r05["Fuel Pump Module (in-tank, test before listing)"]["fits"] == "2003–2005"
       and r05["Tail Lights (pair, uncracked)"]["fits"] == "2003–2006" and r08["Tail Lights (pair, uncracked)"]["fits"] == "2007–2009"
-      and r05["A/C Compressor (clutch spins free)"].get("trim_status") is None and r08["A/C Compressor (clutch spins free)"]["trim_status"] == "unconfirmed")
+      and r05["A/C Compressor (clutch spins free)"].get("trim_status") is None and r08["A/C Compressor (clutch spins free)"].get("trim_status") is None
+      and parts(2007, "Kia", "Sorento", FWD)["A/C Compressor (clutch spins free)"].get("trim_status") == "unconfirmed")
 
 q03, q06 = parts(2003, "Hyundai", "Santa Fe", AWD), parts(2006, "Hyundai", "Santa Fe", FWD)
 check("§19 Santa Fe: mech 2001-06; tails cut at the 2005 facelift; AWD coupling gated; no sunroof row 2001",
@@ -473,10 +478,11 @@ check("§20 Uplander: mech 2005-09; AWD unit 2005-06 only; sliding-door motor 'i
       and u08["Power Sliding Door Motor"]["trim_status"] == "unconfirmed")
 
 d07, d13 = parts(2007, "Mazda", "Mazda5", FWD), parts(2013, "Mazda", "Mazda5", FWD)
-check("§20 Mazda5: rows per generation (new 2012 break); A/C plain gen 1, 'if equipped' gen 2; tails cut at the 2008 facelift",
+check("§20 Mazda5: rows per generation (new 2012 break); A/C plain in both (gen 2: §43), 'if equipped' 2015; tails cut at the 2008 facelift",
       MECH3 <= set(d07) and MECH3 <= set(d13) and d07["Fuel Pump Module (in-tank, test before listing)"]["fits"] == "2006–2010"
       and d13["Radiator Fan Assembly"]["fits"] == "2012–2015" and d07["A/C Compressor (clutch spins free)"].get("trim_status") is None
-      and d13["A/C Compressor (clutch spins free)"]["trim_status"] == "unconfirmed" and "Sunroof Glass + Motor" not in d13
+      and d13["A/C Compressor (clutch spins free)"].get("trim_status") is None and "Sunroof Glass + Motor" not in d13
+      and parts(2015, "Mazda", "Mazda5", FWD)["A/C Compressor (clutch spins free)"].get("trim_status") == "unconfirmed"
       and d07["Tail Lights (pair, uncracked)"]["fits"] == "2006–2007")
 
 e98, e04 = parts(1998, "Lexus", "ES 300", FWD), parts(2004, "Lexus", "ES 330", FWD)
@@ -1067,17 +1073,19 @@ check("§30 lamp windows cut: CR-V 2003 / 2006, 300 2013 / 2016, C-Class 2017 / 
 # §31 (PARTS_GAPS §31): Torrent, MKS, Alero, Lincoln LS, S80 rows, each
 # window a catalog number's years; A/C "if equipped" (standard not sourced).
 _ACN, _ACP, _PN = "A/C Compressor (clutch spins free)", "A/C Compressor (clutch spins free, match part #)", "Fuel Pump Module (in-tank, match part #)"
-check("§31 Torrent: A/C 'if equipped' 2006-09; pump 'match part #' 2006 only; no fan row",
-      parts(2008, "Pontiac", "Torrent", AWD)[_ACN]["fits"] == "2006–2009" and parts(2008, "Pontiac", "Torrent", AWD)[_ACN]["trim_status"] == "unconfirmed"
+check("§31 Torrent: A/C 2006-09 on every trim (§43); pump 'match part #' 2006 only; no fan row",
+      parts(2008, "Pontiac", "Torrent", AWD)[_ACN]["fits"] == "2006–2009" and parts(2008, "Pontiac", "Torrent", AWD)[_ACN].get("trim_status") is None
       and parts(2006, "Pontiac", "Torrent", AWD)[_PN]["fits"] == "2006–2006" and _PN not in names(2007, "Pontiac", "Torrent", AWD)
       and "Radiator Fan Assembly" not in names(2007, "Pontiac", "Torrent", AWD))
-check("§31 MKS: A/C 2009-12 / 2013-16 'if equipped'; pump 2009 / 2010-12 / 2013-16 'match part #'; lamps cut at 2013",
+check("§31 MKS: A/C 2009-12 / 2013-16, certain through 2014 (§43), then 'if equipped'; pump 2009 / 2010-12 / 2013-16 'match part #'; lamps cut at 2013",
       [parts(y, "Lincoln", "MKS", FWD)[_PN]["fits"] for y in (2009, 2011, 2015)] == ["2009–2009", "2010–2012", "2013–2016"]
-      and parts(2014, "Lincoln", "MKS", FWD)[_ACN]["fits"] == "2013–2016" and parts(2014, "Lincoln", "MKS", FWD)[_ACN]["trim_status"] == "unconfirmed"
+      and parts(2014, "Lincoln", "MKS", FWD)[_ACN]["fits"] == "2013–2016" and parts(2014, "Lincoln", "MKS", FWD)[_ACN].get("trim_status") is None
+      and parts(2016, "Lincoln", "MKS", FWD)[_ACN].get("trim_status") == "unconfirmed"
       and parts(2011, "Lincoln", "MKS", FWD)["Headlights (clear, non-hazed)"]["fits"] == "2009–2012")
-check("§31 Alero: pump 1999 / 2000-04 (GM 19179627 / 88967294); A/C 'match part #' 1999-2004 'if equipped'",
+check("§31 Alero: pump 1999 / 2000-04 (GM 19179627 / 88967294); A/C 'match part #' 1999-2004, 'if equipped' 1999, on every trim from 2000 (§43)",
       parts(1999, "Oldsmobile", "Alero", FWD)[_PUMP]["fits"] == "1999–1999" and parts(2003, "Oldsmobile", "Alero", FWD)[_PUMP]["fits"] == "2000–2004"
-      and parts(2003, "Oldsmobile", "Alero", FWD)[_ACP]["trim_status"] == "unconfirmed")
+      and parts(1999, "Oldsmobile", "Alero", FWD)[_ACP].get("trim_status") == "unconfirmed"
+      and parts(2003, "Oldsmobile", "Alero", FWD)[_ACP].get("trim_status") is None)
 check("§31 Lincoln LS: A/C 'match part #' 2000-05, plain-name 2006, both 'if equipped'; pump 2003-05 only; lamps cut at 2003 and 2006",
       parts(2001, "Lincoln", "LS", FWD)[_ACP]["fits"] == "2000–2005" and parts(2006, "Lincoln", "LS", FWD)[_ACN]["fits"] == "2006–2006"
       and _PUMP not in names(2001, "Lincoln", "LS", FWD) and parts(2004, "Lincoln", "LS", FWD)[_PUMP]["fits"] == "2003–2005"

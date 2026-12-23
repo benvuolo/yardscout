@@ -901,10 +901,38 @@ Takes effect with the first scan started after the push. Basis, sources and numb
   by VIN. A naming rule needs a car in `scraper/test_carryover_bodies.py`.
 - **Next, by value:**
   - Rows shown for sure that the base trim lacked: power windows, power mirrors, A/C
-    (§42.6). Read the equipment lists for every entry, then "if equipped" where the base
-    trim lacked the part.
+    (§42.6). Done, see the next entry.
   - Headlight, tail light and mirror rows for the entries without one (117,000, 195,000
     and 169,000 cars).
   - Names on one line of `model_generations.txt` are one car (F-250 = F-250 Super Duty,
     Legacy Outback = Outback): publish the groups, so the Parts tab counts them as donors.
   - Altima coupes show the sedan's lamps next to the coupe's.
+
+## 2026-12-23 23:40 UTC (hub) Power windows, power mirrors and A/C by trim (§43)
+
+Takes effect with the first scan started after the push. Basis, sources and numbers:
+`PARTS_GAPS_2026-11.md` §43.
+
+- `scraper/standard_equipment.txt` (669 lines, 383 parts lists) says which trims came with
+  them. **The scraper reads it at import: never push `junkyard_scraper.py` without it.**
+- A year the file does not name keeps the row as the parts table has it. When a page for
+  newer years turns up, add a line and a car to `scraper/test_standard_equipment.py`.
+- 63,904 cars now say "if equipped", 17,194 are confirmed by VIN or listing, 1,064 lose a
+  row their trim never had. No car ranks lower.
+- After a change here run all of `scraper/test_*.py` (65 files).
+
+## 2026-12-23 23:40 UTC (hub) Parts tab: a donor's own row decides
+
+Live on the website since 23:32 UTC (fe53fa757, `jh-v256`); the apps get it with the next
+store version.
+
+- A donor whose own row covers its year but not yours (the other side of a facelift, a new
+  dash) is left out of "Likely", and the list says how many cars were left out and why.
+  2011 Altima headlights near Denver: 31 donors, 32 left out.
+- **Next, by value:**
+  - Headlight, tail light and mirror rows for the entries without one (117,000, 195,000 and
+    169,000 cars), with the facelift years from the same pages.
+  - Names on one line of `model_generations.txt` are one car: publish the groups.
+  - Altima coupes show the sedan's lamps next to the coupe's.
+  - "Geo Metro" has the rows "1.0L 3-Cylinder Engine Parts" and "XFi-Specific Parts": check
+    them against rule 4.
