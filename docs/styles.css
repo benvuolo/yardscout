@@ -3260,9 +3260,10 @@ button.sample-pitch { display: block; width: 100%; margin: var(--s2) 0 var(--s3)
 }
 /* A donor card in the Parts tab is as wide as the page: there the photo sits
    beside the words (until 2026-12-23 it filled the page, 830px high). No
-   photo: the paint band stays on top, over the full width. */
+   photo: the paint band stays on top, over the full width. The photo's width
+   is in px: in rem it grew with the text and left the words no room. */
 @media (min-width: 700px) {
-  .pf-row-card { display: grid; grid-template-columns: clamp(16rem, 30%, 24rem) minmax(0, 1fr); grid-template-rows: repeat(5, auto) 1fr; column-gap: var(--s5); }
+  .pf-row-card { display: grid; grid-template-columns: clamp(240px, 30%, 384px) minmax(0, 1fr); grid-template-rows: repeat(5, auto) 1fr; column-gap: var(--s5); }
   .pf-row-card > * { grid-column: 2; }
   .pf-row-card > .card-photo { grid-column: 1; grid-row: 1 / 7; align-self: start; margin: 0; width: 100%; border-radius: var(--r-sm); }
   .pf-row-card > .photo-band { grid-column: 1 / -1; grid-row: auto; margin: calc(-1 * var(--s4)) calc(-1 * var(--s4)) var(--s3); width: auto; border-radius: var(--r) var(--r) 0 0; }
