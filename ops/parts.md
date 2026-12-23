@@ -747,6 +747,11 @@ with a stated basis: the row fits the twin Jimmy too, or neither compact.
 
 ## 2026-12-22 23:30 UTC (hub) Bench seats: named on trucks and vans that may not have one
 
+**Done 2026-12-23 00:35 UTC** (PARTS_GAPS §34, in force from the first scan after the push).
+Also corrected: "Extended Cab Jump Seats" on S-10s without that cab, and the
+Stow-N-Go rows on Caravan cargo vans. **Next for this workstream:** the third-row
+seat rows (§34.5), confirmed on 26,394 cars although some models had it as an option.
+
 Owner's question: can we tell whether a truck (a Tundra) has a bench seat?
 
 - **Not from the VIN.** NHTSA's decoder gives a seat count for 1 of 150 Tundras,

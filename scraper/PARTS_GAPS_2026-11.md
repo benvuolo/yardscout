@@ -3910,3 +3910,89 @@ mopar-pentastar beside the Grand Caravan needs its own stated basis.
 - 1500 and generic spellings keep their families;
 - the Magnum vans are likely, not verified;
 - no "Ram*" is left outside Magnum's apps.
+
+## 34. Seat rows: benches, crew cabs, extended cabs (2026-12-23, hub; owner's question about bench seats)
+
+Owner, 2026-12-22: "is there a way to tell if a truck (I.e. tundra) has a
+bench seat?" Looking for the answer showed rows that name a seat on trucks
+and vans that may not have it. None of them said "if equipped" (rule 3).
+
+### 34.1 Pickups' front bench: `option`
+
+"Bench Seat ..." on F-150 1980–96, C/K, C1500, K1500, Toyota Pickup, T100 and
+Nissan Pickup (8 rows). Neither the VIN nor the trim tells the seat: NHTSA
+gives a seat count for 2 of 50 F-150s, none of 50 Silverados, 1 of 150
+Tundras. No source read says the bench was the only seat of any of these
+trucks, so the rows are flagged, as in §32. That is the default, not a finding
+that a truck lacks it.
+
+### 34.2 Vans' rear benches: new gate `rear_rows`
+
+"Bench Seats (rear rows)" (Econoline, Express, Ford Transit) and "Rear Bench
+Seats" (Astro). The first three VIN characters are the maker's own vehicle
+type:
+
+| WMI | Type | The row |
+|---|---|---|
+| 1FM, 1FB, 1GN, 1GA, 1GK, 1GJ | MPV or bus: passenger van | VIN-confirmed |
+| 1FT, 1GC, 1GT | truck: cargo van | dropped |
+| 1FD, 1GB, 1GD | incomplete: cutaway, or a van sold to a converter | dropped on a cutaway or chassis (NHTSA body "Incomplete ..."), else "if equipped" |
+
+NHTSA's body class agrees in the decodes we hold: of 4,269 Ford E-series VINs
+every 1FM/1FB is "Van" and every 1FT "Cargo Van"; the same for 154 Transits.
+Without a VIN the name can say it ("Econoline Wagon", "Cargo"); else "if
+equipped".
+
+The two Stow-N-Go rows of the Grand Caravan carry the softer form
+("not cargo"): dropped only on a known cargo van, the C/V, which has no rear
+seats (the gap named in §23.6 and its follow-up).
+
+### 34.3 Rows for one cab: new gate `cab`
+
+"Crew Cab Rear Bench" (F-250) and "Extended Cab Jump Seats" (S-10). The VIN
+gives the cab: Ford F-series 5th character W crew, X SuperCab, F regular; S-10
+and Sonoma 7th character 3 crew, 9 extended, 4 regular. Checked on 2026-12-23
+against NHTSA for every one of these trucks on the lots with a full VIN:
+
+| Trucks | VIN says | NHTSA |
+|---|---|---|
+| 1,217 F-250 | W 306 | crew 306 |
+| | X 535 | extended 533, crew 1 (a 1991 F-150's VIN), none 1 |
+| | F 376 | regular 375, none 1 (a chassis cab) |
+| 954 S-10 | 9 471 | extended 468, none 3 |
+| | 4 450 | no cab type; two doors on all but 2 it cannot decode |
+| | 3 33 | four doors on all 33 |
+
+So one F-250 in four had the crew cab bench, and half of the S-10s the jump
+seats.
+
+### 34.4 Result
+
+Measured on the 12-22 22:37Z data (328,091 cars; every car these entries can
+reach, 32,190, and 1 in 60 of the rest), origin/main before and after,
+through `match_vehicle`:
+
+| Row | Cars | Confirmed now | "If equipped" | Gone |
+|---|---|---|---|---|
+| Pickups' front bench (5 names) | 2,809 | 0 | 2,809 | 0 |
+| Bench Seats (rear rows) | 3,522 | 539 | 733 | 2,250 |
+| Rear Bench Seats (Astro) | 517 | 242 | 122 | 153 |
+| Crew Cab Rear Bench | 1,509 | 306 | 290 | 913 |
+| Extended Cab Jump Seats | 1,217 | 472 | 282 | 463 |
+| Stow-N-Go 2nd and 3rd row | 34 | – | – | 34 |
+
+9,608 cars change, all only in these rows. Ranking values: 2,714 go down
+(total $2.28M → $2.22M), none goes up, none falls to $0, and every car keeps
+other rows. No sampled car outside these entries changed.
+
+### 34.5 Seen, not changed: third-row seats
+
+"3rd Row Seat" and "3rd Row Seat (complete)" ship as confirmed on 26,394
+cars, and on some of these models the third row was an option (Ford Explorer
+3,431 cars, Dodge Journey 2,094, Tahoe, Durango). They were outside §32's
+categories. Next: per model and year, a source that says it is standard, or
+`option`.
+
+**Tests.** `test_parts_gaps.py` §34: 43 sample trucks and vans; a guard that
+fails when a bench, jump seat or one-cab row has none of `option`, `cab`,
+`rear_rows`; the "spot it" notes.

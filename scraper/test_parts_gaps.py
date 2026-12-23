@@ -1254,5 +1254,81 @@ _gc = [_ts(2003, "Jeep", "Grand Cherokee", "Transfer Case Shift Motor", d) for d
 check("§32.5 Grand Cherokee transfer-case motor: 4WD decode confirms, 2WD drops, none = 'if equipped'",
       _gc == ["vin", "missing", "unconfirmed"], str(_gc))
 
+# §34 (rule 3): seat rows. A pickup's bench is one of two seats it was sold
+# with: "if equipped". Rows for one cab follow the VIN (F-series 5th letter,
+# S-10 7th digit). Rear benches: not in a cargo van or a cutaway.
+def _seat(year, make, model, name, vin="", decode=None):
+    """'' = confirmed for every such car, 'vin' / 'listing' / 'unconfirmed', 'missing'."""
+    return next((q.get("trim_status", "") for m in js.match_vehicle(year, make, model, vin_decode=decode, vin=vin)
+                 for q in m["top_parts"] if q["name"] == name), "missing")
+
+
+def _v(head):  # a full-length VIN with these first letters
+    return (head + "0" * 17)[:17]
+
+
+_van = lambda body: {"trim": "", "series": "", "trimQuality": "empty", "bodyClass": body, "driveType": ""}  # noqa: E731
+_BENCH, _JUMP, _ROWS, _AROWS = "Crew Cab Rear Bench", "Extended Cab Jump Seats", "Bench Seats (rear rows)", "Rear Bench Seats"
+_seatcases = [
+    # §34.1 pickups: no VIN, trim or name tells the seat
+    (1994, "Ford", "F-150", "Bench Seat (uncracked)", _v("1FTEF15N0RL"), None, "unconfirmed"),
+    (1990, "Toyota", "Pickup", "Bench Seat (uncracked)", "", None, "unconfirmed"),
+    (1996, "Toyota", "T100", "Bench Seat", "", None, "unconfirmed"),
+    (1993, "Nissan", "Pickup", "Bench Seat", "", None, "unconfirmed"),
+    (1995, "Chevrolet", "C/K 1500", "Bench Seat (60/40, uncracked)", "", None, "unconfirmed"),
+    (1995, "Chevrolet", "K1500", "Bench Seat (60/40)", "", None, "unconfirmed"),
+    (1995, "Chevrolet", "C1500", "Bench Seat (60/40)", "", None, "unconfirmed"),
+    # §34.2 vans: maker's vehicle type in the VIN
+    (2004, "Ford", "E-350", _ROWS, _v("1FBSS31L04H"), _van("Van"), "vin"),
+    (2004, "Ford", "E-150", _ROWS, _v("1FMRE11W04H"), None, "vin"),
+    (2004, "Ford", "E-250", _ROWS, _v("1FTNE24W04H"), _van("Cargo Van"), "missing"),
+    (2004, "Ford", "E-250", _ROWS, _v("1FTNE24W04H"), None, "missing"),
+    (2004, "Ford", "E-350", _ROWS, _v("1FDWE35L04H"), _van("Incomplete - Cutaway"), "missing"),
+    (1998, "Ford", "E-150", _ROWS, _v("1FDRE14L0WH"), _van("Cargo Van"), "unconfirmed"),      # sold to a converter
+    (2004, "Ford", "Econoline", _ROWS, "", None, "unconfirmed"),
+    (2004, "Ford", "Econoline Wagon", _ROWS, "", None, "listing"),
+    (2010, "Chevrolet", "Express 2500", _ROWS, _v("1GAZGXBG0A1"), None, "vin"),
+    (2010, "Chevrolet", "Express 2500", _ROWS, _v("1GCZGGBA0A1"), None, "missing"),
+    (2001, "Chevrolet", "Express 1500", _ROWS, _v("1GBFG15R011"), _van("Van"), "unconfirmed"),  # conversion van
+    (2017, "Chevrolet", "City Express", _ROWS, _v("3N63M0YN0HK"), _van("Cargo Van"), "missing"),
+    (2017, "Ford", "Transit", _ROWS, _v("1FBZX2YM0HK"), None, "vin"),
+    (2017, "Ford", "Transit", _ROWS, _v("1FTYR1ZM0HK"), None, "missing"),
+    (2001, "Chevrolet", "Astro", _AROWS, _v("1GNDM19W01B"), _van("Minivan"), "vin"),
+    (2001, "Chevrolet", "Astro", _AROWS, _v("1GCDM19W01B"), _van("Minivan"), "missing"),
+    (2001, "Chevrolet", "Astro", _AROWS, "", None, "unconfirmed"),
+    (2001, "Chevrolet", "Astro Cargo", _AROWS, "", None, "missing"),
+    # the Grand Caravan C/V; every other Caravan keeps its seat rows
+    (2010, "Dodge", "Grand Caravan", "Stow-N-Go 3rd Row Seat", _v("2D4RN1AG0AR"), _van("Cargo Van"), "missing"),
+    (2010, "Dodge", "Grand Caravan C/V", "Stow-N-Go 2nd Row Seat (each)", "", None, "missing"),
+    (2010, "Dodge", "Grand Caravan", "Stow-N-Go 3rd Row Seat", _v("2D4RN5D10AR"), _van("Minivan"), ""),
+    (2010, "Dodge", "Grand Caravan", "Stow-N-Go 2nd Row Seat (each)", "", None, ""),
+    # §34.3 cabs
+    (2003, "Ford", "F-250 Super Duty", _BENCH, _v("1FTNW21P03E"), None, "vin"),
+    (2003, "Ford", "F-250 Super Duty", _BENCH, _v("1FTNX21P03E"), None, "missing"),
+    (2013, "Ford", "F-250", _BENCH, _v("1FTBF2B60DE"), None, "missing"),
+    (1997, "Ford", "F-250", _BENCH, _v("3FEHF25H0VM"), None, "missing"),
+    (1980, "Ford", "F-250", _BENCH, "F26GPGJ4000", None, "unconfirmed"),
+    (2003, "Ford", "F-250", _BENCH, "", None, "unconfirmed"),
+    (2003, "Ford", "F-250 Crew Cab", _BENCH, "", None, "listing"),
+    (2003, "Ford", "F-250 Super duty EXT Cab", _BENCH, "", None, "missing"),
+    (1998, "Chevrolet", "S-10", _JUMP, _v("1GCCS19X0W8"), None, "vin"),
+    (1998, "Chevrolet", "S-10", _JUMP, _v("1GCCS14X0W8"), None, "missing"),
+    (2003, "Chevrolet", "S-10", _JUMP, _v("1GCDT13X03K"), None, "missing"),
+    (2001, "Chevrolet", "S-10", _JUMP, _v("1GCEC14V01Z"), None, "unconfirmed"),                 # a Silverado's VIN
+    (1998, "Chevrolet", "S-10", _JUMP, "", None, "unconfirmed"),
+    (1996, "Chevrolet", "S10 EXT Cab", _JUMP, "", None, "listing"),
+]
+_seatbad = [(y, mk, mo, n, vin[:8], _seat(y, mk, mo, n, vin, d), exp) for y, mk, mo, n, vin, d, exp in _seatcases
+            if _seat(y, mk, mo, n, vin, d) != exp]
+check(f"§34 seat rows on {len(_seatcases)} sample trucks and vans", not _seatbad, str(_seatbad))
+_seatrows = [(k, p["name"]) for k, e in js.UNOBTANIUM_DB.items() for p in e["top_parts"]
+             if re.search(r"\bbench\b|jump seats|\b(?:crew|extended|super|quad|double|king|access|mega) ?cab\b", p["name"].lower())
+             and not (p.get("option") or p.get("cab") or p.get("rear_rows")) and p["name"] != "Jump Seats (pair)"]
+check("§34 guard: every bench, jump seat or one-cab row says how it is known", not _seatrows, str(_seatrows))
+_hinted = [n for n in ("Bench Seat", "Bench Seat (60/40)", _ROWS, _AROWS, _BENCH, _JUMP) if not js._verify_hint(n)]
+check("§34 each has a 'spot it' note for when it is unknown", not _hinted and "Extended cab" not in js._verify_hint("Jump Seats (pair)"), str(_hinted))
+_f250 = [max(m["max_value"] for m in js.match_vehicle(2003, "Ford", "F-250", vin=_v(h))) for h in ("1FTNW20P03E", "1FTNF20P03E")]
+check("§34 a regular cab F-250 keeps its other rows", _f250[1] > 0, str(_f250))
+
 print("\n" + ("ALL PASS" if not failures else f"{len(failures)} FAILURES: {failures}"))
 sys.exit(1 if failures else 0)

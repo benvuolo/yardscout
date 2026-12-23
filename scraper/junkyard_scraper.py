@@ -1089,8 +1089,9 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "Power Sliding Door Motor", "rarity": "Rare", "low": 65, "high": 80, "cost": 47},
             {"name": "Power Sliding Door Control Module", "rarity": "Rare", "low": 100, "high": 165, "cost": 29},
-            {"name": "Stow-N-Go 2nd Row Seat (each)", "rarity": "Rare", "low": 200, "high": 450, "cost": 55, "yr_min": 2005},
-            {"name": "Stow-N-Go 3rd Row Seat", "rarity": "Rare", "low": 100, "high": 250, "cost": 34, "yr_min": 2005},
+            # The C/V cargo van has no rear seats (§23.6, §34.2).
+            {"name": "Stow-N-Go 2nd Row Seat (each)", "rarity": "Rare", "low": 200, "high": 450, "cost": 55, "yr_min": 2005, "rear_rows": "not cargo"},
+            {"name": "Stow-N-Go 3rd Row Seat", "rarity": "Rare", "low": 100, "high": 250, "cost": 34, "yr_min": 2005, "rear_rows": "not cargo"},
             {"name": "Rear Entertainment Screen + DVD", "rarity": "Rare", "low": 75, "high": 200, "cost": 60, "yr_min": 2008, "option": True},
             {"name": "Power Sliding Door Cable/Track", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 29},
             {"name": "Uconnect Touchscreen Head Unit", "rarity": "Uncommon", "low": 75, "high": 175, "cost": 45, "yr_min": 2011, "option": True},
@@ -2162,7 +2163,7 @@ UNOBTANIUM_DB = {
             {"name": "Tailgate (straight, w/ TOYOTA stamp)", "rarity": "Legendary", "low": 150, "high": 450, "cost": 30},
             {"name": "22RE EFI Intake/Throttle Body", "rarity": "Epic", "low": 100, "high": 250, "cost": 20},
             {"name": "Front Grille + Corner Lights (chrome)", "rarity": "Epic", "low": 100, "high": 300, "cost": 20},
-            {"name": "Bench Seat (uncracked)", "rarity": "Rare", "low": 100, "high": 300, "cost": 25},
+            {"name": "Bench Seat (uncracked)", "rarity": "Rare", "low": 100, "high": 300, "cost": 25, "option": True},  # buckets were sold too: §34.1
             {"name": "Rear Steel Bumper (straight)", "rarity": "Rare", "low": 60, "high": 150, "cost": 15},
             {"name": "Gauge Cluster w/ Tach", "rarity": "Epic", "low": 100, "high": 250, "cost": 10},
             {"name": "Sliding Rear Window", "rarity": "Rare", "low": 60, "high": 150, "cost": 10},
@@ -2183,7 +2184,7 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "Tailgate (straight)", "rarity": "Epic", "low": 150, "high": 350, "cost": 30},
             {"name": "3RZ Intake/EFI Components", "rarity": "Epic", "low": 80, "high": 200, "cost": 15},
-            {"name": "Bench Seat", "rarity": "Rare", "low": 80, "high": 250, "cost": 25},
+            {"name": "Bench Seat", "rarity": "Rare", "low": 80, "high": 250, "cost": 25, "option": True},  # §34.1
             {"name": "Headlights + Corner Lights (clear)", "rarity": "Rare", "low": 60, "high": 150, "cost": 15},
         ],
     },
@@ -2426,7 +2427,7 @@ UNOBTANIUM_DB = {
             {"name": "Tailgate (straight)", "rarity": "Epic", "low": 100, "high": 300, "cost": 30},
             {"name": "KA24E Intake/EFI Parts", "rarity": "Rare", "low": 60, "high": 175, "cost": 15},
             {"name": "Front Grille + Headlight Bezels", "rarity": "Rare", "low": 60, "high": 150, "cost": 10},
-            {"name": "Bench Seat", "rarity": "Rare", "low": 60, "high": 200, "cost": 25},
+            {"name": "Bench Seat", "rarity": "Rare", "low": 60, "high": 200, "cost": 25, "option": True},  # §34.1
             {"name": "4x4 Transfer Case Shifter / Hubs", "rarity": "Rare", "low": 60, "high": 175, "cost": 15},
         ],
     },
@@ -2573,7 +2574,7 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "Tailgate (straight)", "rarity": "Epic", "low": 100, "high": 300, "cost": 30},
             {"name": "Front Grille + Bezels (chrome)", "rarity": "Rare", "low": 80, "high": 250, "cost": 15},
-            {"name": "Bench Seat (60/40, uncracked)", "rarity": "Rare", "low": 100, "high": 300, "cost": 25},
+            {"name": "Bench Seat (60/40, uncracked)", "rarity": "Rare", "low": 100, "high": 300, "cost": 25, "option": True},  # §34.1
             {"name": "Tow Mirrors (pair)", "rarity": "Rare", "low": 60, "high": 150, "cost": 15, "option": True},
             {"name": "Interior Trim / Dash Pieces (clean)", "rarity": "Rare", "low": 50, "high": 175, "cost": 10},
         ],
@@ -2584,7 +2585,7 @@ UNOBTANIUM_DB = {
         "year_range": (1988, 1999),
         "top_parts": [
             {"name": "Tailgate (straight)", "rarity": "Epic", "low": 100, "high": 300, "cost": 30},
-            {"name": "Bench Seat (60/40)", "rarity": "Rare", "low": 100, "high": 300, "cost": 25},
+            {"name": "Bench Seat (60/40)", "rarity": "Rare", "low": 100, "high": 300, "cost": 25, "option": True},  # §34.1
             {"name": "Front Grille + Bezels", "rarity": "Rare", "low": 80, "high": 250, "cost": 15},
         ],
     },
@@ -2594,7 +2595,7 @@ UNOBTANIUM_DB = {
         "year_range": (1988, 1999),
         "top_parts": [
             {"name": "Tailgate (straight)", "rarity": "Epic", "low": 100, "high": 300, "cost": 30},
-            {"name": "Bench Seat (60/40)", "rarity": "Rare", "low": 100, "high": 300, "cost": 25},
+            {"name": "Bench Seat (60/40)", "rarity": "Rare", "low": 100, "high": 300, "cost": 25, "option": True},  # §34.1
         ],
     },
     "s10": {
@@ -2603,7 +2604,7 @@ UNOBTANIUM_DB = {
         "year_range": (1982, 2004),
         "top_parts": [
             {"name": "Tailgate (straight)", "rarity": "Rare", "low": 80, "high": 200, "cost": 25},
-            {"name": "Extended Cab Jump Seats", "rarity": "Rare", "low": 50, "high": 150, "cost": 15},
+            {"name": "Extended Cab Jump Seats", "rarity": "Rare", "low": 50, "high": 150, "cost": 15, "cab": ["extended"]},  # §34.3
             {"name": "ZR2 Suspension/Body Parts", "rarity": "Epic", "low": 100, "high": 300, "cost": 30, "trim": ["ZR2"]},
             {"name": "Front Clip Pieces (V8-swap crowd)", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 20},
         ],
@@ -2636,7 +2637,7 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "AWD Transfer Case (van-life gold)", "rarity": "Epic", "low": 150, "high": 400, "cost": 50},
             {"name": "Dutch Door Glass + Hardware", "rarity": "Rare", "low": 80, "high": 250, "cost": 20},
-            {"name": "Rear Bench Seats", "rarity": "Rare", "low": 60, "high": 200, "cost": 25},
+            {"name": "Rear Bench Seats", "rarity": "Rare", "low": 60, "high": 200, "cost": 25, "rear_rows": "passenger van"},  # §34.2
             {"name": "Roof Rack", "rarity": "Uncommon", "low": 40, "high": 120, "cost": 15},
         ],
     },
@@ -2731,7 +2732,7 @@ UNOBTANIUM_DB = {
             {"name": "7.3L Powerstroke Parts (turbo, HPOP — verify engine)", "rarity": "Legendary", "low": 250, "high": 700, "cost": 50, "yr_min": 1994, "yr_max": 2003},
             {"name": "Power Fold Tow Mirrors (pair)", "rarity": "Rare", "low": 300, "high": 420, "cost": 30, "yr_min": 2008, "option": True},  # new Super Duty pairs $415-515 (AmericanTrucks/BoostAuto) — 80% ceiling (2026-09)
             {"name": "Tailgate (w/ step)", "rarity": "Rare", "low": 150, "high": 400, "cost": 40, "yr_min": 2008},
-            {"name": "Crew Cab Rear Bench", "rarity": "Uncommon", "low": 80, "high": 225, "cost": 25},
+            {"name": "Crew Cab Rear Bench", "rarity": "Uncommon", "low": 80, "high": 225, "cost": 25, "cab": ["crew"]},  # §34.3
         ],
     },
     "f-350": {
@@ -3179,7 +3180,7 @@ UNOBTANIUM_DB = {
         "year_range": (1992, 2014),
         "top_parts": [
             {"name": "Tow Mirrors (pair)", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 20, "option": True},
-            {"name": "Bench Seats (rear rows)", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 25},
+            {"name": "Bench Seats (rear rows)", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 25, "rear_rows": "passenger van"},  # §34.2
             {"name": "7.3L Powerstroke Parts (verify engine)", "rarity": "Epic", "low": 200, "high": 600, "cost": 50, "yr_max": 2003},
         ],
     },
@@ -3253,7 +3254,7 @@ _extend_entry("f-150", year_range=(1980, 2024), parts=[
     # OBS (1980-1996) — rust-free body parts are the market
     {"name": "OBS Grille + Headlight Bezels", "rarity": "Epic", "low": 80, "high": 250, "cost": 20, "yr_max": 1996},
     {"name": "Tailgate (straight, rust-free)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30, "yr_max": 1996},
-    {"name": "Bench Seat (uncracked)", "rarity": "Uncommon", "low": 60, "high": 200, "cost": 30, "yr_max": 1996},
+    {"name": "Bench Seat (uncracked)", "rarity": "Uncommon", "low": 60, "high": 200, "cost": 30, "yr_max": 1996, "option": True},  # §34.1
 ])
 _extend_entry("accord", year_range=(1990, 2024), parts=[
     {"name": "Manual Shifter Assembly + Knob", "rarity": "Rare", "low": 40, "high": 130, "cost": 12, "manual": True},
@@ -3543,7 +3544,7 @@ UNOBTANIUM_DB.update({
         "top_parts": [
             {"name": "Tow Mirrors (pair)", "rarity": "Uncommon", "low": 50, "high": 140, "cost": 20, "option": True},
             {"name": "Rear Barn Door Glass (pair)", "rarity": "Uncommon", "low": 50, "high": 130, "cost": 20},
-            {"name": "Bench Seats (rear rows)", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 25},
+            {"name": "Bench Seats (rear rows)", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 25, "rear_rows": "passenger van"},  # §34.2
         ],
     },
     "monte carlo": {
@@ -4378,7 +4379,7 @@ _split_generations("f-150", display="Ford F-150", make="Ford",
     {"label": "OBS", "years": (1980, 1996), "parts": [
         {"name": "OBS Grille + Headlight Bezels", "rarity": "Epic", "low": 80, "high": 250, "cost": 20},
         {"name": "Tailgate (straight, rust-free)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30},
-        {"name": "Bench Seat (uncracked)", "rarity": "Uncommon", "low": 60, "high": 200, "cost": 30},
+        {"name": "Bench Seat (uncracked)", "rarity": "Uncommon", "low": 60, "high": 200, "cost": 30, "option": True},  # §34.1
     ]},
     {"label": "10th gen", "years": (1997, 2003), "parts": [
         {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 20},
@@ -5223,7 +5224,7 @@ UNOBTANIUM_DB.update({
         "match": ["transit"], "year_range": (2015, 2024),
         "top_parts": [
             {"name": "Tow Mirrors (pair)", "rarity": "Uncommon", "low": 60, "high": 160, "cost": 25, "option": True},
-            {"name": "Bench Seats (rear rows)", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 25},
+            {"name": "Bench Seats (rear rows)", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 25, "rear_rows": "passenger van"},  # §34.2
             {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
         ],
     },
@@ -7356,7 +7357,7 @@ def _merge_parts_overlay() -> None:
     except Exception as exc:  # pragma: no cover
         print(f"[overlay] parts_overlay.json unreadable, skipping: {exc}")
         return
-    allowed = ("name", "rarity", "low", "high", "cost", "yr_min", "yr_max", "trim", "option", "body")
+    allowed = ("name", "rarity", "low", "high", "cost", "yr_min", "yr_max", "trim", "option", "body", "cab", "rear_rows")
     for ent in data.get("entries", []):
         make = (ent.get("make") or "").strip()
         terms = [str(t).lower().strip() for t in (ent.get("match") or []) if str(t).strip()]
@@ -8279,7 +8280,7 @@ def _apply_platform_families() -> list[str]:
                 continue
             canonical = rows[canonical_key]
             if copy_to and not grp.get("copy_gates") and not grp.get("strip_gates") and (
-                    canonical.get("trim") or canonical.get("drive")):
+                    canonical.get("trim") or canonical.get("drive") or canonical.get("cab")):
                 problems.append(
                     f"{fam_id}: refusing to copy trim/drive-gated "
                     f"{grp['part']!r} (set copy_gates if intended)")
@@ -16644,6 +16645,65 @@ def _gm_chassis(vin: str) -> str:
     return _GM_CHASSIS.get(v[4], "")
 
 
+# Rows for one cab ("cab") and for rear rows of seats in a van ("rear_rows"),
+# PARTS_GAPS §34. The cab type is not in the decode cache; the VIN says it.
+# Checked 2026-12-23 against NHTSA (BodyCabType, Doors) for every F-250 and
+# S-10 on the lots with a full VIN: 1,214 of 1,215 and 951 of 951 agree.
+_FORD_CAB = {"W": "crew", "X": "extended", "F": "regular"}      # F-series, 5th character
+_S10_CAB = {"3": "crew", "9": "extended", "4": "regular"}       # S-10 / Sonoma, 7th character
+_CAB_NAME = (("crew", re.compile(r"(?<![a-z])(?:crew[\s-]?cab|super[\s-]?crew)(?![a-z])")),
+             ("extended", re.compile(r"(?<![a-z])(?:ext(?:ended|\.)?[\s-]?cab|super[\s-]?cab)(?![a-z])")),
+             ("regular", re.compile(r"(?<![a-z])reg(?:ular|\.)?[\s-]?cab(?![a-z])")))
+
+
+def _pickup_cab(vin: str, model_lower: str = "") -> tuple[str, str]:
+    """('crew' | 'extended' | 'regular', 'vin' | 'listing') for a Ford F-series
+    or GM S-10 / Sonoma pickup; ('', '') when neither VIN nor name says."""
+    v = (vin or "").strip().upper()
+    cab = ""
+    if len(v) == 17 and v[0] in "123":
+        if v[1:3] in ("FT", "FD", "FE"):
+            cab = _FORD_CAB.get(v[4], "")
+        elif v[1] == "G" and v[4] in "ST":
+            cab = _S10_CAB.get(v[6], "")
+    if cab:
+        return cab, "vin"
+    for name, rx in _CAB_NAME:
+        if rx.search(model_lower):
+            return name, "listing"
+    return "", ""
+
+
+# The first three characters are the maker's own vehicle type: a passenger van
+# is certified as an MPV or a bus, a cargo van as a truck, a cutaway or a van
+# sold to a converter as incomplete. In the 7,700 decodes we hold of E-series,
+# Transit, Express and Savana vans NHTSA's body class says the same: "Van" for
+# 1FM/1FB/1GN/1GA/1GK/1GJ, "Cargo Van" for 1FT and nearly all 1GC/1GT.
+_VAN_PASSENGER_WMI = frozenset(("1FM", "1FB", "1GN", "1GA", "1GK", "1GJ"))
+_VAN_CARGO_WMI = frozenset(("1FT", "1GC", "1GT"))
+_CARGO_NAME_RE = re.compile(r"(?<![a-z0-9])(?:cargo|c/v|cutaway)(?![a-z0-9])")
+_PASSENGER_NAME_RE = re.compile(r"(?<![a-z0-9])(?:wagon|passenger)(?![a-z0-9])")
+
+
+def _van_rear_rows(vin: str, vin_decode: dict | None, model_lower: str = "") -> tuple[str, str]:
+    """Factory rear seats in this van? ('yes' | 'no', 'vin' | 'listing');
+    ('', '') when nothing tells (no VIN, or a van sold to a converter)."""
+    v = (vin or "").strip().upper()
+    wmi = v[:3] if len(v) == 17 else ""
+    body = ((vin_decode or {}).get("bodyClass") or "").strip().lower()
+    if wmi in _VAN_PASSENGER_WMI:
+        return "yes", "vin"
+    if wmi in _VAN_CARGO_WMI or body.startswith("incomplete"):
+        return "no", "vin"
+    if body == "cargo van" and wmi[1:] not in ("FD", "GB", "GD"):
+        return "no", "vin"
+    if _CARGO_NAME_RE.search(model_lower):
+        return "no", "listing"
+    if _PASSENGER_NAME_RE.search(model_lower):
+        return "yes", "listing"
+    return "", ""
+
+
 # Generic tokens that would false-hint an option part from a listing title
 # (e.g. "manual" in "F-150 5-speed manual" must not confirm manual tow mirrors).
 _OPTION_HINT_STOPWORDS = {
@@ -16674,6 +16734,10 @@ VERIFY_HINTS = [
     ("scoop", "Visible from the front of the car — factory scoops are molded into the hood panel."),
     ("3rd row", "Look through the rear glass for the extra seat row or its floor anchor points if folded/removed."),
     ("third row", "Look through the rear glass for the extra seat row or its floor anchor points if folded/removed."),
+    ("bench seat", "Look through the door glass: one seat across the whole cab, not two buckets or captain's chairs."),
+    ("bench seats", "Look through the side or rear glass: rows of seats behind the front pair. Cargo vans have none."),
+    ("extended cab jump seats", "Extended cab only: two small fold-down seats behind the front seats."),
+    ("crew cab", "Four full-size doors; the rear seat runs across the whole cab."),
     ("sunroof", "Visible glass panel in the roof — check the headliner switch too."),
     ("rear entertainment", "Screen folded into the headliner or seatbacks; look for headphone jacks in the rear trim."),
     ("subwoofer", "Check the trunk sidewall, under-floor well, or under a front seat for the sub enclosure and amp."),
@@ -16852,6 +16916,9 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
     1983+ GM compact (`vin` chassis letter S/T; with no GM VIN, a name that
     says S10/S15) and ship "if equipped" when neither tells (§23.9).
 
+    Rows with "cab" (["crew"], ["extended"]) and "rear_rows" (seats behind the
+    front row of a van) follow the VIN: _pickup_cab, _van_rear_rows (§34).
+
     Parts flagged "option": True are factory options whose presence no VIN
     decode or trim can confirm — they land "unconfirmed" even when the trim
     is known, unless the yard listing itself names the part (rare).
@@ -16985,6 +17052,21 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
                     continue
                 else:
                     trim_status = trim_status or "unconfirmed"
+            if "cab" in p:
+                # A row for one cab (crew cab bench, extended cab jump seats).
+                cab, cab_src = _pickup_cab(vin, model_lower)
+                if cab and cab not in p["cab"]:
+                    continue
+                trim_status = cab_src if cab else (trim_status or "unconfirmed")
+            if "rear_rows" in p:
+                # Rear seats: not in a cargo van or a cutaway. "passenger van"
+                # (full-size vans, mostly cargo) needs proof; "not cargo"
+                # (minivans, few of them cargo) is dropped only when known.
+                rows_in, rows_src = _van_rear_rows(vin, vin_decode, model_lower)
+                if rows_in == "no":
+                    continue
+                if p["rear_rows"] == "passenger van":
+                    trim_status = rows_src if rows_in else (trim_status or "unconfirmed")
             if p.get("option"):
                 # Factory-option gate: an option package (or accessory) whose
                 # presence can't be determined from year/model/trim — and vPIC
