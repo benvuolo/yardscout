@@ -3987,12 +3987,118 @@ other rows. No sampled car outside these entries changed.
 
 ### 34.5 Seen, not changed: third-row seats
 
-"3rd Row Seat" and "3rd Row Seat (complete)" ship as confirmed on 26,394
-cars, and on some of these models the third row was an option (Ford Explorer
-3,431 cars, Dodge Journey 2,094, Tahoe, Durango). They were outside §32's
-categories. Next: per model and year, a source that says it is standard, or
-`option`.
+"3rd Row Seat" and "3rd Row Seat (complete)" shipped as confirmed on 26,394
+cars, and on some of these models the third row was an option. Done in §35.
 
 **Tests.** `test_parts_gaps.py` §34: 43 sample trucks and vans; a guard that
 fails when a bench, jump seat or one-cab row has none of `option`, `cab`,
 `rear_rows`; the "spot it" notes.
+
+## 35. Third-row seats and Stow 'n Go (2026-12-23, hub; follow-up to §34.5)
+
+29,847 cars had a "3rd Row Seat" or "Stow-N-Go" third-row line as confirmed,
+and 5,804 the second-row Stow 'n Go seat. For each model the
+standard-equipment lists of the base trim were read, year by year
+(consumerguide.com/used/..., "CG" below), then Wikipedia where CG has no list.
+
+### 35.1 Standard in every list read: unchanged
+
+| Model | Base list names the third row |
+|---|---|
+| Explorer | 2011-14 |
+| Expedition | 2000-06 (a 2000 XLT could drop it for a credit), 2013-14 |
+| Suburban | 2002-14 |
+| Tahoe, Yukon | 2009-14 |
+| Escalade, ESV | 2002-14 |
+| Acadia | 2007-14 |
+| Commander | 2006, 2007, 2010 |
+| Sequoia | 2001-13 |
+| Armada, QX56 | 2004-14, 2004-13 |
+| Excursion | 2000-05 |
+| Sienna | 2000-10 |
+| Pilot | 2003-13 |
+| MDX | 2001-13 |
+| Sedona | 2002-12 |
+| Navigator | 2003-13 |
+| CX-9 | 2007-13 (the 2009 list is silent) |
+| Quest | 2011-14 |
+| Enclave | 2008-14 |
+| Grand Caravan | 2008-13, "3rd-row stowable" |
+| XC90 | 2010-14 |
+
+By Wikipedia: Tahoe 2015 on ("standard third-row seats"), Traverse (7 or 8
+seats), Flex (6 or 7), Quest and Villager before 2011 (7). No list was read for
+Sienna 1998-99, Navigator 1998-2002 and most model years after 2014; those
+rows stay as they were.
+
+### 35.2 New rule `_third_row`
+
+| Model and years | What the sources say | The row |
+|---|---|---|
+| Suburban 1992-99 | "optional third seat" | if equipped |
+| Suburban 2000-01 | with the LS and LT groups only | if equipped, unless the listing says LS or LT |
+| Tahoe 1995-99, Yukon to 1999, Escalade 1999-2000 | not offered (Wikipedia, "Five-door body (1995-2000)": "not offered with a third-row seat") | dropped |
+| the same body in 2000 | the new body came with 4.8, 5.3 and 6.0 engines, the old one kept the 5.7; the 2000 Denali is the old body | dropped when VIN character 8 is R (5.7: 64 of 64 trucks with a decoded engine), or a 2000 Denali without a VIN |
+| Tahoe 2000-06, Yukon 2000-06 | option | if equipped |
+| Yukon XL 2000-05, Denali 2001-06 | "standard in XLs and Denalis" | confirmed by name, or VIN character 7 = 6 (XL) and 6 = 6 (Denali: all 26 trucks the yards call Denali) |
+| Yukon XL 2006 | SLE and up; the SL list is silent | if equipped, Denali confirmed |
+| Tahoe 2007-08 | standard on LTZ (and the 2008 Hybrid) | confirmed for those, else if equipped |
+| Yukon 2007-08 | standard on XL, Denali, 2008 Hybrid | the same |
+| Tahoe police 2009 on | no source read | if equipped |
+| Escalade EXT | five seats, a pickup | dropped |
+| Expedition 1997-99 | option | if equipped |
+| Expedition 2007-10 | standard except on the regular-length XLT | confirmed on EL / MAX (VIN character 5 = K), Eddie Bauer, Limited, King Ranch |
+| Expedition 2011-12 | standard except on the regular-length XL | confirmed on XLT, Limited, King Ranch, EL |
+| Explorer police | "A third-row seating option was not available" (Wikipedia, Police Interceptor Utility) | dropped |
+| Commander 2008-09 | "previously standard third row was now optional" on the Sport | confirmed on Limited and Overland |
+| XC90 2003-09 | "Standard with the V8 ... otherwise part of a Versatility option package" | by VIN characters 4-5: seven seats CZ, CY, CT, 95, 98, 85, A2 (240 of 240 with an NHTSA seat count), five seats CN, CM, CR (31 of 31); else if equipped |
+| Acadia 2017 on | sold with five seats too | if equipped; "Acadia Limited" 2017 is the old body: confirmed |
+
+### 35.3 New rule `_stow_n_go`
+
+| Vans | What the sources say | The two rows |
+|---|---|---|
+| 2005-07, short body | "Exclusive to extendeds" (CG, Town & Country) | dropped |
+| 2005-07 Town & Country, long | standard | confirmed |
+| 2005-07 Grand Caravan SXT | standard | confirmed |
+| 2005-07 Grand Caravan SE | an option; for 2006 the third row is in the standard list | if equipped; third row 2006 confirmed |
+| 2008 | SE and LX: bench in the second row; SXT, Touring, Limited: Stow 'n Go | second row by trim |
+| 2009-12 | standard (Town & Country 2009 on) | unchanged |
+| 2013 Grand Caravan | SE: bench; SXT, Crew, R/T: Stow 'n Go | second row by trim |
+
+The body length is VIN character 7: 4 long, 5 short, 1 and 3 cargo (Wikibooks,
+"Vehicle Identification Numbers/Chrysler"; the Caravans' names and NHTSA's trims
+agree). Character 6 is 4 on an SXT, 2 on an SE. For 2014-20 no equipment list
+was read: the 2013 split by trim is carried on (Wikipedia, 2020: the SE Plus
+"receives standard" second-row Stow 'n Go, so the SE still had none).
+
+### 35.4 Result
+
+Measured on the 12-22 22:37Z data (every car these entries can reach, 26,906,
+and 1 in 90 of the rest), before and after, through `match_vehicle`:
+
+| Row | Cars | Unchanged | Confirmed by VIN or name | "If equipped" | Gone |
+|---|---|---|---|---|---|
+| 3rd Row Seat (both names) | 26,394 | 19,930 | 1,667 | 4,386 | 411 |
+| Stow-N-Go 2nd Row Seat | 5,804 | 2,448 | 1,532 | 1,560 | 264 |
+| Stow-N-Go 3rd Row Seat | 3,453 | 2,545 | 396 | 347 | 165 |
+
+9,820 cars change, only in these rows; no sampled car outside these models
+changes. Ranking: 6,621 go down, none up, every car keeps other rows.
+160 are left with no confirmed part, only "if equipped" ones: 115 Escalades
+(1999-2001 and EXT) and 45 Commander Sports of 2008-09.
+
+### 35.5 Seen, not changed
+
+- The Escalade entry has only options besides this row (headlights, power
+  running boards, Bose) until the ABS module of 2013. A gap for the parts
+  workstream.
+- Two rows are flagged `option` although some of the cars had the seat as
+  standard (Pacifica minivan 2017 on, Durango in some years). They claim too
+  little, not too much.
+- Audi Q7 "Third Row / Power Seat Motors" (16 cars): the name covers the front
+  seats too; left.
+
+**Tests.** `test_parts_gaps.py` §35: 75 sample cars; a guard that fails when a
+new third-row or Stow 'n Go row is neither an option nor in the list with a
+basis; the "spot it" notes.

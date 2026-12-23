@@ -5935,3 +5935,21 @@ it with the next release.
 - Offered to the owner: in the Parts tab, show the photo that shows the part (seats
   and dash: interior; engine-bay parts: open hood; tailgate: rear). Works for the
   68,845 Pick Your Part cars with ten photos, at no extra photo per card.
+
+## 2026-12-23 01:10 UTC (hub) Seat rows corrected; matching photos built, waiting for the owner's look
+
+- **Matching photos on the Parts tab:** the owner said yes to building it
+  ("Sure"). Built on `hub/parts-photo-1223` (on top of `hub/engine-filter-1222`,
+  cache jh-v254). Pictures sent to the owner about 00:40 UTC. **Not live: it goes
+  to main only after the owner has seen them and said yes.** The full test set
+  ran on it; it found one layout fault on wide cards with 200% text (fixed), the
+  other failures were the tests' own (below).
+- **Bench seats (§34), pushed 00:33 UTC:** pickups "if equipped", cargo vans
+  none, crew cab bench only on crew cabs, jump seats only on extended cabs.
+- **Third-row seats and Stow 'n Go (§35), pushed with this note:** `ops/parts.md`.
+  Both act from the first scan started after the push.
+- **Tests that depended on the date or on timing**, fixed on main:
+  `ui_no_truncation` and `cars_feed_e2e` looked for "3 days ago", which does not
+  exist when the two newest set-out days sort as one group; `photo_swipe_e2e` now
+  waits until the photos rest (6 of 6 when run six at a time).
+- Engine search: launch check set for 02:45 UTC, after tonight's scan.

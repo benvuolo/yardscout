@@ -16704,6 +16704,125 @@ def _van_rear_rows(vin: str, vin_decode: dict | None, model_lower: str = "") -> 
     return "", ""
 
 
+# Third-row seats and Stow 'n Go (PARTS_GAPS §35). Most of these rows name a
+# seat every car of the model had, and stay as they are. The two functions
+# below know the models and years where it was an option, was never offered, or
+# came with one body or trim. Answers: "" standard, "yes" this car has it (and
+# how we know), "ask" it was an option ("if equipped"), "no" not in this car.
+_THIRD_ROW_ROWS = frozenset(("3rd Row Seat", "3rd Row Seat (complete)"))
+_STOW_ROWS = frozenset(("Stow-N-Go 2nd Row Seat (each)", "Stow-N-Go 3rd Row Seat"))
+# Volvo XC90 2003-09, VIN characters 4-5. NHTSA gives the seat count for these
+# VINs: 7 on 240 of 240 and 5 on 31 of 31 cars on the lots (2026-12-23).
+_XC90_SEATS = {**dict.fromkeys(("CZ", "CY", "CT", "95", "98", "85", "A2"), 7),
+               **dict.fromkeys(("CN", "CM", "CR"), 5)}
+
+
+def _trim_says(words, model_lower: str, vin_decode: dict | None) -> str:
+    """'listing' when the yard's own name has one of these words, 'vin' when
+    the decode names one of them on its own (_vin_trim_gate), else ''."""
+    if _gate_hit(words, model_lower):
+        return "listing"
+    d = vin_decode or {}
+    trim = (d.get("trim") or "") if d.get("trimQuality") == "usable" else ""
+    return "vin" if _vin_trim_gate(words, trim, d.get("series") or "") else ""
+
+
+def _third_row(year: int, make_lower: str, model_lower: str, vin: str = "",
+               vin_decode: dict | None = None) -> tuple[str, str]:
+    """Did this car leave the factory with a third row? See above."""
+    v = (vin or "").strip().upper()
+    v = v if len(v) == 17 else ""
+    d = vin_decode or {}
+
+    def says(*words):
+        return _trim_says(words, model_lower, d)
+
+    def yes_or_ask(sure):
+        return ("yes", sure) if sure else ("ask", "")
+
+    if make_lower == "ford":
+        if "expedition" in model_lower:
+            if year <= 1999:
+                return "ask", ""
+            if 2007 <= year <= 2012:
+                # Standard on the long body (EL / MAX, 5th character K) and on
+                # every trim above the base one: XLT to 2010, then XL.
+                long_body = says("el", "max") or ("vin" if v[:3] == "1FM" and v[4] == "K" else "")
+                return yes_or_ask(long_body or (says("eddie bauer", "limited", "king ranch") if year <= 2010
+                                                else says("xlt", "limited", "king ranch")))
+        elif "explorer" in model_lower and year >= 2013 and says("police", "interceptor"):
+            return "no", "vin"
+    elif make_lower in ("chevrolet", "gmc", "cadillac"):
+        # A 2000 with the 5.7 is the 1995-99 body, sold for one more year.
+        old_body = year <= 1999 or (year == 2000 and v[7:8] == "R")
+        if "suburban" in model_lower:
+            if year <= 1999:
+                return "ask", ""
+            if year <= 2001:            # came with the LS and LT groups
+                return yes_or_ask("listing" if _gate_hit(("ls", "lt"), model_lower) else "")
+        elif "tahoe" in model_lower:
+            if old_body:
+                return "no", "vin"
+            if year <= 2006:
+                return "ask", ""
+            if year <= 2008:
+                return yes_or_ask(says("ltz", "hybrid"))
+            if says("police", "special services vehicle", "ppv", "ssv"):
+                return "ask", ""
+        elif "yukon" in model_lower:
+            denali = says("denali") or ("vin" if 2001 <= year <= 2008 and v[5:6] == "6" else "")
+            if old_body or (year == 2000 and denali and not v):   # the 2000 Denali kept the old body
+                return "no", "vin"
+            if year <= 2000 and denali:
+                return "ask", ""
+            if year <= 2008:
+                long_body = says("xl") or ("vin" if v[6:7] == "6" or "xl" in (d.get("model") or "").lower().split() else "")
+                if year == 2006:        # the base SL's list does not name it
+                    long_body = ""
+                return yes_or_ask(denali or long_body or (says("hybrid") if year == 2008 else ""))
+        elif "escalade" in model_lower:
+            body = (d.get("bodyClass") or "").lower()
+            if old_body or year <= 2001 or says("ext") or "pickup" in body or "truck" in body:
+                return "no", "vin"
+        elif "acadia" in model_lower and year >= 2017:
+            # "Acadia Limited" is the 2007-16 car, sold for one more year.
+            return yes_or_ask(says("limited") if year == 2017 else "")
+    elif make_lower == "jeep" and "commander" in model_lower and year in (2008, 2009):
+        return yes_or_ask(says("limited", "overland"))
+    elif make_lower == "volvo" and "xc90" in model_lower and year <= 2009:
+        seats = _XC90_SEATS.get(v[3:5]) if v[:2] == "YV" else None
+        if seats:
+            return ("yes" if seats == 7 else "no"), "vin"
+        return yes_or_ask(says("v8"))
+    return "", ""
+
+
+def _stow_n_go(row: str, year: int, make_lower: str, model_lower: str, vin: str = "",
+               vin_decode: dict | None = None) -> tuple[str, str]:
+    """Do this minivan's seats fold into the floor? See above. 2005-07 only the
+    long body could have them: VIN character 7 is 4 (long), 5 (short), 1 or 3
+    (cargo); character 6 is 4 on a Grand Caravan SXT, 2 on an SE."""
+    second = row.startswith("Stow-N-Go 2nd")
+    dodge = make_lower == "dodge"
+    if year <= 2007:
+        v = (vin or "").strip().upper()
+        if len(v) == 17 and v[0] in "12" and v[1] in "ACD" and v[3] == "G":
+            if v[6] in "513":
+                return "no", "vin"
+            if v[6] == "4" and (not dodge or v[5] == "4" or (year == 2006 and not second)):
+                return "yes", "vin"
+        return "ask", ""
+    if not second:
+        return "", ""
+    if dodge and (year == 2008 or year >= 2013):
+        sure = _trim_says(("sxt",) if year == 2008 else ("sxt", "crew", "r/t", "gt", "se plus"), model_lower, vin_decode)
+    elif not dodge and year == 2008:
+        sure = _trim_says(("touring", "touring/signature", "limited"), model_lower, vin_decode)
+    else:
+        return "", ""
+    return ("yes", sure) if sure else ("ask", "")
+
+
 # Generic tokens that would false-hint an option part from a listing title
 # (e.g. "manual" in "F-150 5-speed manual" must not confirm manual tow mirrors).
 _OPTION_HINT_STOPWORDS = {
@@ -16734,6 +16853,7 @@ VERIFY_HINTS = [
     ("scoop", "Visible from the front of the car — factory scoops are molded into the hood panel."),
     ("3rd row", "Look through the rear glass for the extra seat row or its floor anchor points if folded/removed."),
     ("third row", "Look through the rear glass for the extra seat row or its floor anchor points if folded/removed."),
+    ("stow-n-go", "The seat folds into a covered bin in the floor. A one-piece bench, or a seat that lifts out, is the other kind."),
     ("bench seat", "Look through the door glass: one seat across the whole cab, not two buckets or captain's chairs."),
     ("bench seats", "Look through the side or rear glass: rows of seats behind the front pair. Cargo vans have none."),
     ("extended cab jump seats", "Extended cab only: two small fold-down seats behind the front seats."),
@@ -16918,6 +17038,8 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
 
     Rows with "cab" (["crew"], ["extended"]) and "rear_rows" (seats behind the
     front row of a van) follow the VIN: _pickup_cab, _van_rear_rows (§34).
+    Third-row and Stow 'n Go rows follow the model's year, body and trim:
+    _third_row, _stow_n_go (§35).
 
     Parts flagged "option": True are factory options whose presence no VIN
     decode or trim can confirm — they land "unconfirmed" even when the trim
@@ -17067,6 +17189,15 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
                     continue
                 if p["rear_rows"] == "passenger van":
                     trim_status = rows_src if rows_in else (trim_status or "unconfirmed")
+            if p["name"] in _THIRD_ROW_ROWS or p["name"] in _STOW_ROWS:
+                # Not every car of these models had the seat (§35).
+                has_it, seat_src = (
+                    _third_row(year, make_lower, model_lower, vin, vin_decode) if p["name"] in _THIRD_ROW_ROWS
+                    else _stow_n_go(p["name"], year, make_lower, model_lower, vin, vin_decode))
+                if has_it == "no":
+                    continue
+                if has_it:
+                    trim_status = seat_src if has_it == "yes" else "unconfirmed"
             if p.get("option"):
                 # Factory-option gate: an option package (or accessory) whose
                 # presence can't be determined from year/model/trim — and vPIC

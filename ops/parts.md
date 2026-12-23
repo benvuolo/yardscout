@@ -781,3 +781,16 @@ Owner's question: can we tell whether a truck (a Tundra) has a bench seat?
   extended, 17 regular). Show it on crew cabs only. The cab type is not in the
   cache; the 5th VIN character may give it (W crew, X SuperCab, F regular):
   check that against NHTSA before using it.
+
+## 2026-12-23 01:10 UTC (hub) Third-row seats and Stow 'n Go follow the car (§35)
+
+Follow-up to the bench seats (§34.5). Two functions in
+`scraper/junkyard_scraper.py`, `_third_row` and `_stow_n_go`, decide for every
+"3rd Row Seat" and "Stow-N-Go" row: unchanged where every base list has it,
+confirmed by VIN or name, "if equipped" where it was an option, dropped where it
+was never fitted. Basis per model and year: `PARTS_GAPS_2026-11.md` §35.
+9,820 cars change; takes effect with the first scan started after the push.
+
+- A new entry with a third-row row needs its basis in §35 and its key in the
+  test's list, or `option`; the guard in `test_parts_gaps.py` fails otherwise.
+- Gap: the Escalade entry has only option rows besides the third row until 2013.

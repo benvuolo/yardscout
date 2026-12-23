@@ -1330,5 +1330,115 @@ check("§34 each has a 'spot it' note for when it is unknown", not _hinted and "
 _f250 = [max(m["max_value"] for m in js.match_vehicle(2003, "Ford", "F-250", vin=_v(h))) for h in ("1FTNW20P03E", "1FTNF20P03E")]
 check("§34 a regular cab F-250 keeps its other rows", _f250[1] > 0, str(_f250))
 
+# §35 (rule 3): third-row seats and Stow 'n Go. Certain where every car of that
+# year had it, by VIN / name where the body or trim tells, "if equipped" where
+# it was an option, gone where it was never fitted.
+def _dec(trim="", series="", body="", model=""):
+    return {"trim": trim, "series": series, "trimQuality": "usable" if trim else "empty",
+            "bodyClass": body, "driveType": "", "model": model}
+
+
+_R3, _R3C, _SG2, _SG3 = "3rd Row Seat", "3rd Row Seat (complete)", "Stow-N-Go 2nd Row Seat (each)", "Stow-N-Go 3rd Row Seat"
+_thirdcases = [
+    (2000, "Chevrolet", "Tahoe", _R3, _v("1GNEK13R0YJ"), None, "missing"),          # 5.7: the 1995-99 body
+    (2000, "Chevrolet", "Tahoe", _R3, _v("1GNEK13T0YJ"), None, "unconfirmed"),
+    (2004, "Chevrolet", "Tahoe", _R3, "", None, "unconfirmed"),
+    (2007, "Chevrolet", "Tahoe", _R3, "", _dec("LS", "1/2 Ton"), "unconfirmed"),
+    (2007, "Chevrolet", "Tahoe LTZ", _R3, "", None, "listing"),
+    (2008, "Chevrolet", "Tahoe", _R3, "", _dec("Hybrid"), "vin"),
+    (2010, "Chevrolet", "Tahoe", _R3, "", None, ""),
+    (2010, "Chevrolet", "Tahoe", _R3, "", _dec("Police Vehicle", "1/2 Ton"), "unconfirmed"),
+    (2018, "Chevrolet", "Tahoe", _R3, "", None, ""),
+    (1997, "GMC", "Yukon", _R3C, "", None, "missing"),
+    (2000, "GMC", "Yukon Denali", _R3C, "", None, "missing"),                       # old body too
+    (2000, "GMC", "Yukon", _R3C, _v("1GKEK13T0YJ"), None, "unconfirmed"),
+    (2003, "GMC", "Yukon", _R3C, _v("1GKEK13Z03R"), None, "unconfirmed"),
+    (2003, "GMC", "Yukon", _R3C, _v("1GKEK63U03R"), None, "vin"),                    # Denali
+    (2003, "GMC", "Yukon", _R3C, _v("3GKFK16Z03G"), None, "vin"),                    # XL
+    (2003, "GMC", "Yukon XL 1500", _R3C, "", None, "listing"),
+    (2006, "GMC", "Yukon XL", _R3C, "", None, "unconfirmed"),
+    (2006, "GMC", "Yukon XL Denali", _R3C, "", None, "listing"),
+    (2008, "GMC", "Yukon Hybrid", _R3C, "", None, "listing"),
+    (2012, "GMC", "Yukon", _R3C, "", None, ""),
+    (1997, "Chevrolet", "Suburban 1500", _R3, "", None, "unconfirmed"),
+    (1997, "GMC", "Suburban", _R3, "", None, "unconfirmed"),
+    (2001, "Chevrolet", "Suburban 1500", _R3, "", None, "unconfirmed"),
+    (2001, "Chevrolet", "Suburban 1500 LT", _R3, "", None, "listing"),
+    (2005, "Chevrolet", "Suburban 1500", _R3, "", None, ""),
+    (2000, "Cadillac", "Escalade", _R3, "", None, "missing"),
+    (2004, "Cadillac", "Escalade", _R3, "", None, ""),
+    (2004, "Cadillac", "Escalade ESV", _R3, "", _dec("ESV", "1500 (1/2 ton)"), ""),
+    (2004, "Cadillac", "Escalade EXT", _R3, "", None, "missing"),
+    (2004, "Cadillac", "Escalade", _R3, "", _dec("EXT - Sport Utility Truck", "", "Pickup"), "missing"),
+    (1998, "Ford", "Expedition", _R3, "", None, "unconfirmed"),
+    (2003, "Ford", "Expedition", _R3, "", None, ""),
+    (2008, "Ford", "Expedition", _R3, _v("1FMFU15508L"), _dec("XLT"), "unconfirmed"),
+    (2008, "Ford", "Expedition", _R3, "", _dec("XLT/ KING RANCH"), "unconfirmed"),
+    (2008, "Ford", "Expedition", _R3, "", _dec("Limited"), "vin"),
+    (2008, "Ford", "Expedition", _R3, _v("1FMFK15508L"), None, "vin"),               # EL
+    (2008, "Ford", "Expedition EL", _R3, "", None, "listing"),
+    (2011, "Ford", "Expedition", _R3, "", _dec("XLT/ KING RANCH"), "vin"),
+    (2012, "Ford", "Expedition", _R3, "", None, "unconfirmed"),
+    (2015, "Ford", "Expedition", _R3, "", None, ""),
+    (2014, "Ford", "Explorer", _R3, _v("1FM5K8AR0EG"), _dec("Police"), "missing"),
+    (2014, "Ford", "Explorer", _R3, "", _dec("XLT"), ""),
+    (2007, "Jeep", "Commander", _R3, "", None, ""),
+    (2008, "Jeep", "Commander", _R3, "", _dec("Sport/Rocky Mountain Edition", "XK"), "unconfirmed"),
+    (2008, "Jeep", "Commander", _R3, "", _dec("Limited", "XK"), "vin"),
+    (2010, "Jeep", "Commander", _R3, "", None, ""),
+    (2005, "Volvo", "XC90", _R3, _v("YV1CZ852051"), None, "vin"),
+    (2005, "Volvo", "XC90", _R3, _v("YV1CN592051"), None, "missing"),
+    (2005, "Volvo", "XC90", _R3, "", None, "unconfirmed"),
+    (2012, "Volvo", "XC90", _R3, "", None, ""),
+    (2012, "GMC", "Acadia", _R3, "", None, ""),
+    (2017, "GMC", "Acadia Limited", _R3, "", None, "listing"),
+    (2018, "GMC", "Acadia", _R3, "", None, "unconfirmed"),
+    # Stow 'n Go: the long 2005-07 minivans (VIN character 7 = 4), then by trim
+    (2005, "Dodge", "Grand Caravan", _SG2, _v("2D4GP44L05R"), None, "vin"),
+    (2005, "Dodge", "Caravan", _SG3, _v("2D4GP44L05R"), None, "vin"),                 # a Grand by its VIN
+    (2005, "Dodge", "Grand Caravan", _SG3, _v("1D4GP24R05B"), None, "unconfirmed"),   # Grand SE: an option
+    (2006, "Dodge", "Grand Caravan", _SG3, _v("1D4GP24R06B"), None, "vin"),           # standard for 2006
+    (2006, "Dodge", "Grand Caravan", _SG2, _v("1D4GP24R06B"), None, "unconfirmed"),
+    (2005, "Dodge", "Caravan", _SG2, _v("1D4GP45R05B"), None, "missing"),             # short body
+    (2005, "Dodge", "Caravan", _SG3, _v("1D4GP45R05B"), None, "missing"),
+    (2006, "Dodge", "Caravan", _SG3, _v("1D4GP23R06B"), None, "missing"),             # cargo
+    (2005, "Dodge", "Grand Caravan", _SG2, "", None, "unconfirmed"),
+    (2008, "Dodge", "Grand Caravan", _SG2, "", _dec("SE"), "unconfirmed"),
+    (2008, "Dodge", "Grand Caravan", _SG2, "", _dec("SXT"), "vin"),
+    (2008, "Dodge", "Grand Caravan", _SG3, "", _dec("SE"), ""),
+    (2010, "Dodge", "Grand Caravan", _SG2, "", _dec("SE"), ""),
+    (2014, "Dodge", "Grand Caravan", _SG2, "", _dec("SE"), "unconfirmed"),
+    (2014, "Dodge", "Grand Caravan", _SG2, "", _dec("R/T"), "vin"),
+    (2018, "Dodge", "Grand Caravan", _SG2, "", _dec("GT (US), GT FWD (Can)"), "vin"),
+    (2006, "Chrysler", "Town & Country", _SG2, _v("2A4GP54L06R"), None, "vin"),
+    (2006, "Chrysler", "Town & Country", _SG2, _v("1A4GP45R06B"), None, "missing"),   # short body
+    (2006, "Chrysler", "Town & Country", _SG2, "", None, "unconfirmed"),
+    (2008, "Chrysler", "Town & Country", _SG2, "", _dec("LX"), "unconfirmed"),
+    (2008, "Chrysler", "Town & Country", _SG2, "", _dec("Touring/Signature"), "vin"),
+    (2012, "Chrysler", "Town & Country", _SG2, "", None, ""),
+]
+_thirdbad = [(y, mk, mo, n, vin[:8], _seat(y, mk, mo, n, vin, d), exp) for y, mk, mo, n, vin, d, exp in _thirdcases
+             if _seat(y, mk, mo, n, vin, d) != exp]
+check(f"§35 third-row and Stow 'n Go rows on {len(_thirdcases)} sample cars", not _thirdbad, str(_thirdbad))
+# Entries whose third row has a written basis in §35 (standard, or by the rule).
+_THIRD_BASIS = {"sequoia", "sienna", "pilot", "suburban", "grand caravan", "expedition", "town & country", "yukon",
+                "excursion", "armada", "quest", "traverse", "acadia", "enclave", "escalade", "navigator", "sedona",
+                "cx-9", "xc90", "mdx", "commander", "explorer 2011-2019", "explorer 2020-2024", "tahoe 1995-2006",
+                "tahoe 2007-2014", "tahoe 2015-2024", "flex", "qx56"}
+_seen35, _nobasis = set(), []
+for _k, _e in js.UNOBTANIUM_DB.items():
+    if id(_e) in _seen35:
+        continue
+    _seen35.add(id(_e))
+    for _p in _e["top_parts"]:
+        if re.search(r"(?:3rd|third|2nd|second)[ -]row seat|stow", _p["name"].lower()) and not _p.get("option"):
+            if _k not in _THIRD_BASIS or _p["name"] not in js._THIRD_ROW_ROWS | js._STOW_ROWS:
+                _nobasis.append((_k, _p["name"]))
+check("§35 guard: every third-row or Stow 'n Go row is an option or has its basis written down", not _nobasis, str(_nobasis))
+check("§35 the 'spot it' notes", "folds into" in js._verify_hint(_SG2) and "folds into" in js._verify_hint(_SG3)
+      and "rear glass" in js._verify_hint(_R3), "")
+_tah = max(m["max_value"] for m in js.match_vehicle(2004, "Chevrolet", "Tahoe"))
+check("§35 a Tahoe without the seat still ranks on its other parts", _tah > 0, str(_tah))
+
 print("\n" + ("ALL PASS" if not failures else f"{len(failures)} FAILURES: {failures}"))
 sys.exit(1 if failures else 0)
