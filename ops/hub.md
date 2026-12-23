@@ -5996,10 +5996,24 @@ it with the next release.
   the owner: ask for alerts and a first watch right after a purchase; a note to a
   Pro phone whose watches found nothing in 30 days ("widen the years or the
   distance?"), which today only free phones get once.
-- **Android**: the burst of 12-22 is written up in `ops/release.md`; settle it
-  before the rollout to everyone.
+- **Android**: the burst of 12-22 is settled in `ops/release.md`; the check
+  before the rollout to everyone is 12-23 17:10 UTC.
 - **Parts**: §36 and §37 checked in the first scan that has them (`ops/parts.md`).
 - Next without asking: generation years for the Parts tab (`ops/parts.md`).
   Waiting for a yes: matching photos (`hub/parts-photo-1223`), alerts by engine
   (`hub/engine-alerts-1223`, also needs the check that the scan and the app read
   engines the same way).
+
+### 2026-12-23 07:25 UTC (hub) Parts: body years (§38) and carry-over bodies (§39) wait on a branch
+
+- Branch `hub/generation-years-1223`, **not merged, not live**. Body years for the
+  Parts tab: cars without any 49,477 -> 1,639 (97%). Carry-over bodies (Rogue
+  Select, Malibu Classic, 2007 Silverado Classic ...): 1,038 cars get the right name
+  from their VIN and 3,047 the right body's parts; no car loses its list (all
+  329,506 cars compared, old code against new).
+- 59 of 61 scraper tests pass. The other two each hold one check that this change
+  outdates on purpose: `test_interchange.py` (Yaris 2018 is now 2013-18, because
+  2012 sold two bodies) and `test_parts_gaps.py` (§25: the Tacoma has a row of its
+  own now, the Cherokee one more). Updating them, and adding the new checks, was
+  blocked in this session; that is the owner's to allow.
+- Merge only after both files are updated and every scraper test passes.
