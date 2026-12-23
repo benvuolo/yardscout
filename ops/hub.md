@@ -1,10 +1,10 @@
-# Ops hub — status (this top part rewritten 2026-12-22 22:50 UTC)
+# Ops hub — status (this top part rewritten 2026-12-23 03:30 UTC)
 
 This workstream stays in the long-running session because the scheduled
 watches are bound to it. The log below is oldest first; the newest entries are
 at the end of the file.
 
-## Live state (2026-12-22)
+## Live state (2026-12-23)
 
 - **iPhone**: 1.13.7 is on sale (since 12-19); 1.13.8 (51) waits for Apple's
   review and releases itself on approval. Check: `asc-status.yml`;
@@ -13,22 +13,22 @@ at the end of the file.
   Check: `play-status.yml`; the rest with `play-rollout.yml` (RELEASING.md).
 - **Web**: a push to `main` deploys `docs/` to GitHub Pages; a push that touches
   `backend/` deploys the Workers. The service worker's cache name
-  (`docs/sw.js`) says which web version is out. What was pushed after 1.13.8 was
-  built (12-22, `jh-v248`) is not in the apps yet: that takes a new "ship".
+  (`docs/sw.js`) says which web version is out: `jh-v253` since 02:55 UTC on
+  12-23. What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
+  apps yet: that takes a new "ship".
 - **Scan**: `scan.yml` runs from GitHub's own timer (`0 */4`, often late or
   skipped) or from `scan-watchdog.yml`, once the last good scan started 3 h 45
-  or more ago. About 85 to 90 minutes. Published at 22:37 UTC on 12-22:
-  328,091 cars at 302 yards.
+  or more ago. About 85 to 90 minutes. Published at 02:49 UTC on 12-23:
+  329,591 cars at 302 yards.
 - **Cloudflare free plan**: 100,000 Workers requests a day; the owner cannot pay
   for more (2026-11-14 entry). Check: `cf-usage.yml`.
 - **Daily ops email** 13:07 UTC (`backend/src/ops_monitor.js`); paid
   subscribers in both stores: `store-subscribers.yml`, 12:41 UTC.
 
-## Scheduled tasks bound to this session (2026-12-22)
+## Scheduled tasks bound to this session (2026-12-23)
 
-- `trig_014NCU2DnK97pYgLCfJSGtSJ` 12-23 02:45 UTC: put the engine search live
-  after the scan with the engine corrections (owner's yes, 12-22 23:20 UTC), then
-  the bench-seat rows (`ops/parts.md`, 12-22 23:30 UTC).
+- `trig_01QKMSJSMAEFCGgCvRPQAZo1` 12-23 06:45 UTC: check the first scan with the
+  parts changes of §36 and §37.
 - `trig_012eNUjsFaBccJkxqr4QrHsu` 12-23 17:10 UTC: 1.13.8, Android to everyone,
   Apple's review.
 - `trig_01LPU9du3byrcW9bM2x5UG4Y` 12-24 18:10 UTC: free-alert forecast line and
@@ -5953,3 +5953,24 @@ it with the next release.
   exist when the two newest set-out days sort as one group; `photo_swipe_e2e` now
   waits until the photos rest (6 of 6 when run six at a time).
 - Engine search: launch check set for 02:45 UTC, after tonight's scan.
+
+## 2026-12-23 03:30 UTC (hub) Engine search live; parts of one engine; the basics on every car
+
+- **Engine search is live on the web** since 02:55 UTC (`jh-v253`, 7e2b601f9 and
+  293d303c6; owner: "Great do that"). Before the push the unit tests and the
+  engine, car search and feed browser tests passed on that commit; after it the
+  live site answered "tacoma v6", "5.3 silverado" and "tacoma 2.7" correctly. The
+  scan published at 02:49 UTC is the first with the corrected engines
+  (`ops/data.md`, 12-22 21:27 UTC) and with the seat rows of §34 and §35.
+- **Parts of one engine (§36, d89665eb2)** and **the basics on every car (§37,
+  30a85edd2)** are on main and act from the first scan started after 03:24 UTC.
+  Both in `ops/parts.md`.
+- **Waiting for the owner's yes, both rebased on 30a85edd2 and pushed:**
+  - `hub/parts-photo-1223` (992f48109, `jh-v254`): matching photos on the Parts
+    tab. Asked at 01:15 and 01:34 UTC. All 48 tests passed on the same app code.
+  - `hub/engine-alerts-1223` (f639c893b, `jh-v255`, on top of it): Pro watches for
+    one engine. Pictures sent 03:25 UTC. When it goes live: merge, then the
+    Worker deploy runs migration 0020, then the next scan writes the engine list.
+    **Not run:** `scraper/test_engine_text.py` (written, not in the branch), which
+    compares how the scan and the app read an engine text; the session was refused
+    that command. It has to pass before the branch goes live.

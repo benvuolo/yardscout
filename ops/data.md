@@ -1805,3 +1805,7 @@ session (session_016ZzJfMQ5xhJ5yPdSMHCx56) as one change on its own branch.
   VIN patterns. All 60 scraper tests pass.
 - Not in the scan of 22:37 UTC (it started before the commit): 2007 Sentras
   still read "3.5L 6-cyl" there. The scan after it is the first with these rows.
+- **Checked in the scan published 02:49 UTC on 12-23:** 184 Sentras of 2007 say
+  2.0L (6 still "3.5L 6cyl", the yards' own words), 108 Odysseys of 2000 3.5L
+  6-cyl, 385 four-cylinder Camrys of 2002 2.4L, 195 Sonatas of 2014 2.4L. Engine
+  known on 84.2% of cars.
