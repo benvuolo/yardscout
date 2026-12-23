@@ -4355,3 +4355,140 @@ which §36 would have taken from 15 cars, stay as labels (`NOTABLE_TRIM_LABELS`)
 
 **Tests.** `scraper/test_basics.py`; the §15, §25, §27 and §29 checks in
 `test_parts_gaps.py` now look at rows that name years.
+
+## 38. Body years for the other model names (2026-12-23, hub)
+
+The Parts tab offers a donor of the same name when both model years sit in one
+body window (`MODEL_GENERATIONS`). 1,841 names had no window at all: 49,477 of the
+329,492 listed cars with a model year.
+
+### 38.1 How it reads
+
+- `scraper/model_generations.txt`, one line per car: make, names joined by ";",
+  windows, basis. 952 names; with `MODEL_GENERATIONS` 1,212 rows. 72 older rows
+  were corrected on the way.
+- Names on one line are the same car under another spelling or badge.
+- The import stops on a line without a basis or with a window that is no span.
+  The lint refuses one name in both places, and two spellings that the app
+  squashes to one with different years.
+- `interchange.json` grows from 738 to 785 KB (limit 1,300).
+
+### 38.2 A year with two bodies has no window
+
+When 10% or more of the cars whose VIN tells carry the other body, the year is left
+out: 1,587 cars, 217 names. The largest: Versa 2012 (363), F-250 1997 and 1999
+(137), Jetta 1999 and 2005 (128), Tahoe 2000 (107), Optima 2006 (60), 328i 2012 (54),
+Yukon 2000 (50), Compass 2017 (43). The tab says "check" for these. Counted on the
+VINs of the listed cars and 656,000 decodes. Most Ford VINs do not show the body;
+those rows rest on the model history alone.
+
+### 38.3 Result
+
+| | Before | After |
+|---|---|---|
+| Cars without any window | 49,477 (1,841 names) | 1,639 (894 names) |
+| Year outside every window | 1,221 | 1,587 |
+
+Left without: Mercedes 300 (59 cars, many bodies under one name), LeBaron (46), and
+names with a handful of cars each.
+
+## 39. Two bodies under one name in one model year (2026-12-23, hub)
+
+Parts go by model year, so a car whose maker sold the old body on beside the new one
+got the new body's rows: a 2014 Rogue Select the 2014 Rogue's headlights. The VIN
+names the body. `_CARRYOVER_RULES` in `junkyard_scraper.py` holds one rule per body;
+`_carryover_body` applies it in the scan, in `rebuild_from_cache.py` and in
+`dry_run_match.py`.
+
+- A VIN counts only when its tenth character fits the model year.
+- The name changes only to one that contains the yard's ("Rogue" -> "Rogue Select"),
+  so saved watches keep their cars (rule 6). One exception, by VIN only: a new-body
+  2007 truck that a yard calls "Classic" (6 cars) is named Silverado 1500 / Sierra
+  1500, which a watch on "Classic" then no longer finds.
+- A car listed under its own name ("Cruze Limited") needs no VIN.
+
+### 39.1 The rules
+
+Cars = renamed, or given other rows under the same name, in the 05:08 UTC scan.
+Positions count from the VIN's first character. Every pattern was run against the
+listed cars and 656,000 decodes and hit no other body of that model.
+
+| Listed as | Years | VIN | Body | Cars |
+|---|---|---|---|---|
+| Rogue | 2014-15 | 5-6 `S5` | Rogue Select | 34 |
+| Versa | 2012 | 5-6 `C1` | hatch (the sedan was new) | 133 |
+| Altima | 2013 | 4-6 `AL2`, `BL2` | coupe | 23 |
+| G35 | 2007 | 5-6 `V5` | coupe | 10 |
+| Yaris | 2012 | 4-5 `BT` | sedan (the hatch was new) | 13 |
+| Impreza | 2012-14 | `JF1GR`/`JF1GV`, 6 `7` / `8` | WRX / STI | 10 |
+| Cruze | 2016 | 4 `P` | Cruze Limited | 41 |
+| Malibu | 2016 | 4 `1` | Malibu Limited | 12 |
+| Malibu | 2004-05, 2008 | 4 `N`; 4-5 `ZS`, `ZT` | Malibu Classic | 51 |
+| Classic | 2004-05 | none needed | Malibu Classic | 101 |
+| Impala | 2014-16 | 4 `W` | Impala Limited | 42 |
+| Aveo | 2004-11 | `KL1T`, 6 `6` | hatch, Aveo5 | 148 |
+| Tahoe, Yukon | 2000 | 8 `R` | 1995-99 body (Denali: `1GKEK63R`) | 24, 20 |
+| Acadia | 2017 | 4-5 `KR`, `KV` | Acadia Limited | 4 |
+| Silverado / Sierra 1500 | 2007 | 8 `VZTBN`, or V6 (39.2) | Classic | 36 / 23 |
+| Silverado / Sierra 2500, 3500 | 2007 | 8 `UGD` | Classic | 7 |
+| CTS | 2014-15 | 4 `D` | coupe and wagon | 5 |
+| F-150 | 2004 | 6 `0`/`1`, 7 `7`/`8` | F-150 Heritage | 12 |
+| Explorer | 2001-03 | 5 `U`, 6 `6`/`7`, 7 `0` | Explorer Sport | 57 |
+| Explorer | 2001-05 | 5 `U`, 6 `6`/`7`, 7 `7` | Explorer Sport Trac | 36 |
+| Ram 1500, Dodge 1500 | 2019-24 | 5 `R`, 6 `6`/`7` | 1500 Classic | 8 |
+| Compass | 2017 | `1C4` | 2007-16 body | 27 |
+| Montana | 2005 | 8 `L` | Montana SV6 | 16 |
+| Sonata / Optima | 2011-15 / 16 | `KMHEC4A4` / `KNAGM4AD`, `KNAGN4AD` | Hybrid (vPIC: "Strong HEV") | 111 / 115 |
+| Tiguan | 2018 | `WVG` | Tiguan Limited | 1 |
+| Golf; Golf, GTI, Jetta | 2006; 1999 | 7-8 `1J`; `1H` | Mk4; Mk3 | 3; 3 |
+| A4 | 2009 | 7-8 `8H` | Cabriolet | 13 |
+| BMW 3 Series | 2012-13; 1999 | `WBAD`, `WBAK`; `WBAB` + `FGJK` | coupe, convertible | 24; 9 |
+| C-Class / E-Class / CLK | 2015 / 2003 / 2003 | 4-5 `GJ` / `JH` / `LK` | coupe / wagon / Cabriolet | 3 / 1 / 11 |
+| Discovery, 9-3 | 1999, 2003 | `SALJ`, 4 `D` | Series I, convertible | 3, 5 |
+| S40 | 2004 | 4-5 `VS` / `MS` | old / new | 8 / 9 |
+| Jetta | 2005 | 7-8 `1K` | new body | 60 |
+| Optima, Spectra | 2006, 2004 | `KNAGE`, `KNAFE` | new body | 29, 19 |
+| F-250 | 1997; 1999 | 6-7 `25`, `26`; `20`, `21` | heavy duty; Super Duty | 19; 47 |
+| F-250 | 1997-99 | 6-7 `27`, `28` (every 1998) | light duty, the F-150 body | 60 |
+| Elantra | 2009-12; 2013-17; 2013-14 | `KMHDB8`/`C8`; `D25`/`D35`; `DH6` | Touring; GT; Coupe | 41; 19; 7 |
+| Genesis | 2010-16 | `KMHHT6`, `KMHHU6` | Genesis Coupe | 26 |
+
+### 39.2 2007 trucks with the 4.3 V6
+
+The engine letter tells the two 2007 bodies apart, except X, which both had. The
+serial number does it: Classics run from 100001, the new body from 500001. In the
+decodes 224 of 225 trucks with an old-body engine are below 500000 and all 534 with a
+new-body engine are above. That splits the 133 V6 trucks 100 to 33. Pick Your Part
+calls every V6 Silverado of 2007 a Classic; five of its new-body trucks had the old
+body's rows.
+
+### 39.3 Rows of their own
+
+- **F-250 light duty 1997-99:** the F-150's 1997-2003 rows, cut to 1997-99. Headlight
+  listings pair the two and leave the Super Duty out
+  ([American Trucks](https://www.americantrucks.com/f150-g2-crystal-headlights-111460.html),
+  [eBay](https://www.ebay.com/b/Speed-Daddy-Headlight-Assemblies-for-1997-Ford-F-250/33710/bn_7090300582)).
+  No Ford source found.
+- **Explorer Sport 2001-03** and **Sport Trac 2001-05 / 2007-10:** lamps, mirrors and
+  the basics only. The Sport's headlight (FO2503170) is sold with the Sport Trac's, not
+  with the 2002+ Explorer's
+  ([Sport](https://by.ebay.com/b/Headlight-Assemblies-for-2001-Ford-Explorer-Sport/33710/bn_7064711933),
+  [Sport Trac](https://bo.ebay.com/b/Headlights-for-Ford-Explorer-Sport-Trac/33710/bn_1380548)).
+- **Montana** ends at 2005; the SV6 body 2005-09 has its own rows.
+- **Mercedes CLK** rows are cut at 2003 (`GENERATION_BREAKS`).
+
+### 39.4 Before and after
+
+All 329,506 cars of the 05:08 UTC scan, old code (8e8ca18fc) against new: 1,038 cars
+renamed, 3,047 with other rows, all of them on models named above. No car lost its
+list, none matches two entries. The best confirmed part is worth more on 147, less on
+114, the same on 2,786.
+
+### 39.5 Open
+
+- **Tests.** `test_pnp_model_names.py` covers a 2007 Sierra of each body. Not done:
+  `test_interchange.py` (Yaris 2018) and `test_parts_gaps.py` (§25 windows) each hold
+  one check that §38 outdates, and the checks for §38 and for each rule here are not
+  written into the test files. Do not merge before that.
+- The app does not know the body of a car that keeps the plain name (Versa hatch,
+  Tahoe 2000), so those years have no window (38.2).

@@ -846,3 +846,28 @@ Takes effect with the first scan started after the push. Basis and numbers:
   note here said 1,907 and 51,151) (S-10 1,119, E-250 688, F-250 Super Duty 604, Express
   2500 525, ...). For those it can offer same-model donors only where a row names
   years.
+
+## 2026-12-23 07:40 UTC (hub) Body years (§38) and carry-over bodies (§39): branch `hub/generation-years-1223`, not merged
+
+Basis, rules and numbers: `PARTS_GAPS_2026-11.md` §38 and §39.
+
+- Cars without body years 49,477 -> 1,639. 1,038 cars get the right name from their
+  VIN, 3,047 the right body's parts.
+- **Before merging:** update the one outdated check in `test_interchange.py` (Yaris
+  2018 is 2013-18) and in `test_parts_gaps.py` (§25), add checks for §38 and for each
+  §39 rule, run every scraper test. The other 59 test files pass.
+- Merge §38 and §39 together: the windows rely on the names. The first scan after it
+  renames about 1,000 cars; the daily mail marks those as ours.
+- A new body under an old name is one line in `_CARRYOVER_RULES`; a new model name one
+  line in `model_generations.txt`, with its basis.
+- **Next, by value:**
+  - §40 Rows that span two bodies: audit every row against the body years (F-250
+    cluster and climate rows "1980-1998" cross 1987 and 1992).
+  - §41 Names that take another model's rows, about 2,600 cars: Versa Note 310,
+    Outlander Sport 205, Range Rover Sport 199, Santa Fe Sport 156, Montero Sport 147,
+    Elantra GT, Elantra Touring, Taurus X 98, Malibu Maxx 82, Prius C 77. Give each its
+    own entry (`_own_body_entries`).
+  - §42 Names on one line of `model_generations.txt` are one car (F-250 = F-250 Super
+    Duty): publish the groups, so the Parts tab counts them as donors.
+  - Versa 2007-11 has a row "CVT Transmission": against rule 4, remove or explain.
+  - Altima coupes show the sedan's lamps next to the coupe's.
