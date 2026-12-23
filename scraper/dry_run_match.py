@@ -54,7 +54,8 @@ def run(vehicles: list[dict]) -> dict:
     per_entry: Counter = Counter()
     multi: Counter = Counter()
     for v in vehicles:
-        m = js.match_vehicle(v["year"], v["make"], v["model"], vin_decode=v["vpic"],
+        _, model, year = js._carryover_body(v["make"], v["model"], v["year"], v["vin"])
+        m = js.match_vehicle(year, v["make"], model, vin_decode=v["vpic"],
                              vin=v["vin"], engine=v["engine"])
         if m:
             matched += 1

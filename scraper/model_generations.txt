@@ -1,0 +1,736 @@
+# Factory generation windows (US model years), one line per car:
+#
+#     make | names | windows | basis
+#
+# Read by junkyard_scraper.py into MODEL_GENERATIONS (PARTS_GAPS_2026-11.md
+# §38). The app's Parts tab offers a donor of the same name only when both
+# model years sit in ONE window, so a window that is too wide sends someone to
+# the wrong car. Rules:
+#  - names separated by ";" are the same car under another spelling or badge;
+#  - a year that holds two bodies gets no window: when 10% or more of the cars
+#    whose VIN tells carry the other body (checked 2026-12-23 against the VINs
+#    of 329,000 listed cars and 656,000 decodes). Most Ford VINs do not show the
+#    body; those rows rest on the model history alone;
+#  - every line has a basis (rule 3): the platform code, the car it shares its
+#    body with, or the PARTS_GAPS section that researched the break. What stayed
+#    unclear is not in here.
+# A name must not be here and in MODEL_GENERATIONS too (the lint says so).
+
+# --- Ford ---
+Ford | E-250; Econoline Wagon; Club Wagon; Econoline Cargo Van; Van E150 | 1975-1991 1992-1996 1997-2007 2008-2014 | Econoline, as E-150
+Ford | E-350 Super Duty; E-450; E-450 Super Duty | 1975-1991 1992-1996 1997-2007 2008-2024 | Econoline, as E-350
+Ford | F-250 Super Duty; F-350 Super Duty; F-450 Super Duty; F-550; F-550 Super Duty | 1999-2007 2008-2010 2011-2016 2017-2022 | Super Duty, as F-250/F-350 from 1999
+Ford | F-450 | 1987-1991 1992-1997 1999-2007 2008-2010 2011-2016 2017-2022 | as F-350
+Ford | F-350 Crew Cab | 1973-1979 1980-1986 1987-1991 1992-1997 1999-2007 2008-2010 2011-2016 2017-2022 | as F-350
+Ford | F-250 Hd | 1992-1997 | the 1997 heavy-duty F-250 kept the 1992-96 F-Series body
+Ford | F-100 | 1961-1966 1967-1972 1973-1979 1980-1983 | F-Series bodies, name dropped after 1983
+Ford | Pickup F150 Series; F-150 EXT Cab | 1975-1979 1980-1986 1987-1991 1992-1996 1997-2003 2004-2008 2009-2014 2015-2020 2021-2025 | as F-150
+Ford | Windstar | 1995-1998 1999-2003 | WIN88, WIN126 (§20.7)
+Ford | Freestar | 2004-2007 | V229, one generation
+Ford | Aerostar | 1986-1997 | VN1, one body
+Ford | Transit Connect | 2010-2013 2014-2023 | V227, V408
+Ford | Transit; Transit Van; Transit Wagon; Transit-150; Transit-250; Transit-350 | 2015-2025 | V363
+Ford | Escort | 1981-1990 1991-1996 1997-2003 | Erika, CT120 (§22.8)
+Ford | Escort ZX2; ZX2 | 1998-2003 | CT120 coupe, one body
+Ford | Excursion | 2000-2005 | U137, one generation
+Ford | Taurus X | 2008-2009 | D219 wagon (Freestyle until 2007)
+Ford | Expedition EL; Expedition MAX | 2007-2017 2018-2024 | U354, U553, as Expedition
+Ford | Ecosport | 2018-2022 | B515, US sales from 2018
+Ford | Explorer Sport | 1991-1994 1995-2000 2001-2003 2013-2019 | UN46, UN105, UP207, then the U502 "Sport" trim
+Ford | C-Max; C-Max Hybrid; C-Max Energi | 2013-2018 | C344, one US generation
+Ford | Bronco | 1966-1977 1978-1979 1980-1986 1987-1991 1992-1996 2021-2025 | U13x, U150, then the F-Series fronts, U725
+Ford | Bronco II | 1984-1990 | UN46-based, one body
+Ford | Bronco Sport | 2021-2025 | CX430
+Ford | Contour | 1995-2000 | CDW27, one body
+Ford | Police Interceptor Utility | 2013-2019 2020-2025 | U502, U625, as Explorer
+Ford | Police Interceptor Sedan | 2013-2019 | D258 Taurus body
+Ford | Probe | 1989-1992 1993-1997 | ST16 (GD), ST44 (GE)
+Ford | LTD Crown Victoria | 1979-1991 | first Panther body
+Ford | Festiva | 1988-1993 | one US generation
+Ford | Aspire | 1994-1997 | one US generation
+Ford | Tempo | 1984-1987 1988-1994 | sedan body new for 1988
+Ford | Pinto | 1971-1980 | one body
+Ford | Fusion Energi | 2013-2020 | CD391, as Fusion
+Ford | 500 | 2005-2007 | the Five Hundred
+Ford | Ranchero | 1968-1969 1970-1971 1972-1976 1977-1979 | Torino / LTD II bodies
+Ford | Courier | 1972-1976 1977-1982 | Mazda B-Series bodies
+Ford | Fairmont | 1978-1983 | first Fox sedan
+Ford | Maverick | 1970-1977 2022-2025 | compact car, then P758 truck
+Ford | Focus SVT | 2002-2004 | C170 Focus body
+Ford | Focus Rs | 2016-2018 | C346 Focus body
+# --- Mercury ---
+Mercury | Mountaineer | 1997-2001 2002-2005 2006-2010 | UN105, U152, U251, as Explorer
+Mercury | Sable | 1986-1991 1992-1995 1996-1999 2000-2005 2008-2009 | as Taurus
+Mercury | Mariner; Mariner Hybrid | 2005-2007 2008-2011 | as Escape (§21.1)
+Mercury | Milan; Milan Hybrid | 2006-2011 | CD338, as Fusion
+Mercury | Cougar | 1967-1968 1969-1970 1971-1973 1974-1976 1977-1979 1980-1982 1983-1988 1989-1997 1999-2002 | Mustang / Montego / Thunderbird bodies, then CDW27
+Mercury | Montego | 2005-2007 | D258 Five Hundred body
+Mercury | Villager | 1993-1998 1999-2002 | as Quest
+Mercury | Monterey | 2004-2007 | Freestar body
+Mercury | Mystique | 1995-2000 | Contour body
+Mercury | Marquis | 1992-1997 1998-2011 | from 1992 only the Grand Marquis wore the name
+Mercury | Tracer | 1988-1989 1991-1996 1997-1999 | Mazda 323 body, then as Escort
+Mercury | Capri | 1979-1986 1991-1994 | Fox body, then the Australian convertible
+Mercury | Topaz | 1984-1987 1988-1994 | as Tempo
+# --- Lincoln ---
+Lincoln | MKX | 2007-2015 2016-2018 | U388, U540 (§19.5)
+Lincoln | MKS | 2009-2016 | D385, one generation
+Lincoln | MKT | 2010-2019 | D472, one generation
+Lincoln | MKC | 2015-2019 | C489, one generation
+Lincoln | Corsair | 2020-2025 | CX483
+Lincoln | LS | 2000-2006 | DEW98, one generation
+Lincoln | Aviator | 2003-2005 2020-2025 | U152-based, U611
+Lincoln | Zephyr | 2006-2006 | MKZ body, name only for 2006
+Lincoln | MKZ Hybrid | 2007-2012 2013-2020 | as MKZ
+Lincoln | Mark LT; LT | 2006-2008 | P221 F-150 body
+Lincoln | Navigator L | 2007-2017 2018-2024 | as Navigator
+Lincoln | Mark VII | 1984-1992 | Fox body, one generation
+Lincoln | Mark VIII | 1993-1998 | FN10, one generation
+Lincoln | Mark | 1984-1992 1993-1998 | the only Mark of those years: VII, VIII
+# --- Chevrolet vans and trucks ---
+Chevrolet | Express 1500; Express 2500; Express 3500; G1500; G2500; G3500 | 1996-2002 2003-2024 | GMT600, GMT610, as Express
+GMC | Savana; Savana 1500; Savana 2500; Savana 3500 | 1996-2002 2003-2024 | GMT600, GMT610, as Express
+Chevrolet | C1500; K1500 | 1973-1987 1988-1999 | C/K: square body, GMT400; every 1999 VIN is still the GMT400
+Chevrolet | 1500 Pickup; Pickup 1500 Series | 1973-1987 1988-1998 | C/K: square body, GMT400
+GMC | C1500; K1500; 1500 Pickup; C/K 1500 | 1973-1987 1988-1998 | C/K: square body, GMT400
+Chevrolet | C2500; C/K 2500; C3500; K3500; C/K 3500; 2500; 3500 Pickup | 1973-1987 1988-2000 | C/K: square body, GMT400 (heavy trucks to 2000)
+GMC | C2500; K2500; C/K 2500; C3500; K3500; C/K 3500; 3500 Pickup | 1973-1987 1988-2000 | C/K: square body, GMT400 (heavy trucks to 2000)
+Chevrolet | Gmt-400 | 1988-2000 | named for its body
+GMC | Gmt-400 | 1988-2000 | named for its body
+Chevrolet | C10; C/K 10; K10; C20; K20; C30; C/K Pickup; 10 Pickup; 20 Pickup | 1961-1966 1967-1972 1973-1987 | C/K truck bodies
+Chevrolet | Silverado 2500; Silverado 2500HD | 1988-1998 1999-2000 2001-2006 2007-2014 2015-2019 2020-2025 | GMT400, GMT800, K2XX HD, T1XX HD (HD breaks as in GENERATION_BREAKS)
+GMC | Sierra 2500; Sierra 2500HD | 1988-1998 1999-2000 2001-2006 2007-2014 2015-2019 2020-2025 | as Silverado 2500
+Chevrolet | Silverado 3500; Silverado 3500HD | 1988-2000 2001-2006 2007-2014 2015-2019 2020-2025 | GMT400 to 2000, then as Silverado 2500HD
+GMC | Sierra 3500; Sierra 3500HD | 1988-2000 2001-2006 2007-2014 2015-2019 2020-2025 | as Silverado 3500
+Chevrolet | Silverado 1500 Classic; Silverado 2500HD Classic; Silverado 3500 Classic; Silverado 1500HD | 2001-2007 | GMT800; "Classic" is the 2007 carry-over
+Chevrolet | Silverado Classic | 1999-2000 2001-2007 | GMT400 carry-over, GMT800 carry-over
+GMC | Sierra Classic | 1999-2000 2001-2007 | GMT400 carry-over, GMT800 carry-over
+GMC | Sierra 1500 Classic; Sierra 2500HD Classic; Sierra 3500 Classic | 2007-2007 | GMT800 carry-over
+Chevrolet | 1500 Silverado Pickup; 1500 Ext Cab | 1988-1998 1999-2006 2007-2013 2014-2018 2019-2025 | as Silverado 1500, GMT400 before
+Chevrolet | 2500 Silverado Pickup | 1988-1998 1999-2000 2001-2006 2007-2014 2015-2019 2020-2025 | as Silverado 2500
+GMC | Sierra Denali 1500 | 1999-2006 2007-2013 2014-2018 2019-2025 | as Sierra 1500
+Chevrolet | Avalanche 1500; Avalanche 2500 | 2002-2006 2007-2013 | as Avalanche
+Chevrolet | Suburban 2500; K1500 Suburban; C1500 Suburban | 1973-1991 1992-1999 2000-2006 2007-2014 2015-2020 | as Suburban
+GMC | Suburban 1500; Suburban 2500; K1500 Suburban; C1500 Suburban; K2500 Suburban | 1973-1991 1992-1999 | as Suburban; Yukon XL from 2000
+GMC | Yukon XL 1500; Yukon XL 2500 | 2000-2006 2007-2014 2015-2020 2021-2025 | as Yukon XL
+GMC | Yukon Denali | 1999-2000 2001-2006 2007-2014 2015-2020 2021-2025 | GMT400 with its own front, then as Yukon
+GMC | Canyon | 2004-2012 2015-2022 2023-2025 | as Colorado
+GMC | Safari | 1985-1994 1995-2005 | as Astro
+Chevrolet | S10/S15/Sonoma; Sonoma | 1982-1993 1994-2004 | as S10
+GMC | Sonoma; S-15; S10/S15/Sonoma | 1982-1993 1994-2004 | as S10
+Chevrolet | Blazer S10/Jimmy S15; Blazer S10; S-10 Blazer | 1983-1994 1995-2005 | S/T sport utility bodies
+GMC | S-15 Jimmy; Blazer S10/Jimmy S15 | 1983-1994 1995-2005 | S/T sport utility bodies
+GMC | Jimmy | 1992-1994 1995-2005 | S/T body; before 1992 the name was also the full-size truck
+GMC | Jimmy Or Envoy | 1995-2001 | S/T body
+GMC | Envoy Xuv | 2004-2005 | GMT370, name only two years
+GMC | Envoy Xl (Long W.B.) | 2002-2006 | GMT370, as Envoy XL
+GMC | Acadia Limited | 2017-2017 | the 2007-16 body, name only for 2017
+Chevrolet | G20; G30; G10; G-Series; Chevy Van; Van; Sportvan; G30 Sportvan; G20 Sportvan; 20 Van; 30 Van | 1971-1977 1978-1995 | third G-Series van body, front and dash new for 1978; 1996 also holds Express VINs
+GMC | Vandura; G2500 Vandura; G2500; G3500; Rally; Rally Wagon | 1971-1977 1978-1995 | as Chevy Van; 1996 also holds Savana VINs
+Chevrolet | El Camino | 1964-1967 1968-1972 1973-1977 1978-1987 | Chevelle / Malibu bodies
+Chevrolet | City Express | 2015-2018 | the Nissan NV200 body
+# --- Chevrolet cars and crossovers ---
+Chevrolet | Uplander | 2005-2009 | GMT201, one generation
+Chevrolet | Captiva Sport; Captiva | 2012-2015 | the Saturn Vue body
+Chevrolet | Trax | 2013-2022 2024-2025 | Gamma II, 9BYB
+Chevrolet | Venture | 1997-2005 | GMT200, one generation
+Chevrolet | Lumina | 1990-1994 1995-2001 | W-body gen 1, gen 1.5
+Chevrolet | Lumina APV | 1990-1996 | U-body minivan
+Chevrolet | Malibu Limited | 2016-2016 | the 2013-15 body, name only for 2016
+Chevrolet | Malibu Hybrid | 2008-2012 2013-2015 2016-2024 | as Malibu
+Chevrolet | Malibu Maxx | 2004-2007 | Epsilon hatchback
+Chevrolet | Classic | 2004-2005 | the 1997-2003 Malibu body
+Chevrolet | Malibu Classic | 2004-2005 2008-2008 | the 1997-2003 body for 2004-05, the 2004-07 body for 2008
+Chevrolet | Tracker | 1989-1998 1999-2004 | Suzuki Sidekick, Vitara bodies
+Geo | Tracker | 1989-1998 | Suzuki Sidekick body
+Chevrolet | Caprice; Caprice Classic | 1965-1970 1971-1976 1977-1990 1991-1996 2011-2017 | B-body generations, then the Holden WM/WN police car
+Chevrolet | Aveo5 | 2004-2008 2009-2011 | T200 hatch, T255 hatch (§16.6)
+Chevrolet | Prizm | 1990-1992 1993-1997 1998-2002 | Corolla E90, E100, E110
+Geo | Prizm | 1990-1992 1993-1997 | Corolla E90, E100
+Chevrolet | Metro | 1989-1994 1995-2001 | M-body gen 2, gen 3
+Geo | Metro | 1989-1994 1995-2001 | M-body gen 2, gen 3
+Geo | Storm | 1990-1993 | one generation
+Chevrolet | Corvette | 1968-1982 1984-1996 1997-2004 2005-2013 2014-2019 2020-2025 | C3 to C8
+Chevrolet | Corsica; Beretta | 1987-1996 | L-body, one generation
+Chevrolet | Nova | 1968-1974 1975-1979 1985-1988 | X-body gen 3, gen 4, then NUMMI
+Chevrolet | Celebrity | 1982-1990 | A-body, one generation
+Chevrolet | Corvair | 1961-1964 1965-1969 | two bodies
+Chevrolet | Chevette | 1976-1987 | T-body, one generation
+Chevrolet | Spark EV | 2014-2016 | M300
+Chevrolet | Orlando | 2012-2014 | one generation (Canada)
+Chevrolet | Sprint | 1985-1988 | M-body gen 1
+Chevrolet | Chevelle | 1964-1967 1968-1972 1973-1977 | A-body generations
+Chevrolet | BOLT; Bolt EV | 2017-2021 2022-2023 | BEV2, restyled outside and in for 2022
+Chevrolet | Epica | 2004-2006 | V200 (Canada)
+Chevrolet | Vega | 1971-1977 | H-body
+Chevrolet | Monza | 1975-1980 | H-body
+Chevrolet | Citation | 1980-1985 | X-body
+# --- Buick ---
+Buick | Rendezvous | 2002-2007 | GMT257, one generation
+Buick | Encore | 2013-2022 | Gamma II, one generation
+Buick | Encore GX | 2020-2025 | 9BYC
+Buick | Park Avenue | 1985-1990 1991-1996 1997-2005 | C-body gen 1 to 3 (§22.4)
+Buick | Rainier | 2004-2007 | GMT360, one generation
+Buick | Riviera | 1963-1965 1966-1970 1971-1973 1979-1985 1986-1993 1995-1999 | E-body generations, then G-body
+Buick | Terraza | 2005-2007 | GMT201, one generation
+Buick | Roadmaster | 1991-1996 | B-body
+Buick | Envision | 2016-2020 2021-2025 | D2XX, E2XX
+Buick | Skylark | 1980-1985 1986-1991 1992-1998 | X-body, N-body gen 1, gen 2
+Buick | Electra | 1971-1976 1977-1984 1985-1990 | C-body generations
+Buick | Allure | 2005-2009 2010-2016 | LaCrosse in Canada
+Buick | Reatta | 1988-1991 | one generation
+Buick | Cascada | 2016-2019 | one US generation
+# --- Pontiac ---
+Pontiac | Sunfire | 1995-2005 | J-body gen 3, as Cavalier
+Pontiac | Torrent | 2006-2009 | GMT191, one generation
+Pontiac | Bonneville | 1987-1991 1992-1999 2000-2005 | H-body gen 1 to 3
+Pontiac | Montana | 1999-2005 2006-2009 | GMT200; from 2006 only the SV6 (GMT201); 2005 SV6s are named by VIN (§39)
+Pontiac | Montana SV6 | 2005-2009 | GMT201
+Pontiac | Montana Van | 1997-2005 | GMT200
+Pontiac | Trans Sport | 1990-1996 1997-1998 | U-body gen 1, gen 2
+Pontiac | Firebird | 1967-1969 1970-1981 1982-1992 1993-2002 | F-body gen 1 to 4
+Pontiac | G5 | 2007-2010 | Delta, as Cobalt
+Pontiac | Pursuit | 2005-2006 | Delta, as Cobalt (Canada)
+Pontiac | Aztek | 2001-2005 | GMT250, one generation
+Pontiac | Fiero | 1984-1988 | P-body, one generation
+Pontiac | G8 | 2008-2009 | Holden VE, one generation
+Pontiac | Solstice | 2006-2010 | Kappa, one generation
+Pontiac | G3 | 2009-2009 | the 2009 Aveo5
+Pontiac | Wave | 2005-2006 2007-2008 2009-2010 | the Aveo in Canada
+Pontiac | Sunbird | 1988-1994 | J-body gen 2, as Cavalier
+Pontiac | Parisienne | 1983-1986 | B-body
+Pontiac | 6000 | 1982-1991 | A-body, one generation
+# --- Oldsmobile ---
+Oldsmobile | Alero | 1999-2004 | N-body, one generation
+Oldsmobile | Bravada | 1991-1994 1996-2001 2002-2004 | S/T body, S/T body, GMT360
+Oldsmobile | Intrigue | 1998-2002 | W-body, one generation
+Oldsmobile | Cutlass Ciera | 1982-1996 | A-body, one generation
+Oldsmobile | Eighty-Eight; 88; Delta 88 | 1965-1970 1971-1976 1977-1985 1986-1991 1992-1999 | B-body generations, then H-body
+Oldsmobile | Cutlass | 1997-1999 | the Malibu's P90 body
+Oldsmobile | Cutlass Supreme | 1968-1972 1973-1977 1978-1987 1989-1997 | A/G-body, then W-body; 1988 holds both
+Oldsmobile | Aurora | 1995-1999 2001-2003 | G-body gen 1, gen 2
+Oldsmobile | Silhouette | 1990-1996 1997-2004 | U-body gen 1, gen 2
+Oldsmobile | Ninety-Eight; 98 | 1971-1976 1977-1984 1985-1990 1991-1996 | C-body generations
+Oldsmobile | Toronado | 1966-1970 1971-1978 1979-1985 1986-1992 | E-body generations
+Oldsmobile | Achieva | 1992-1998 | N-body, one generation
+Oldsmobile | Custom Cruiser | 1977-1990 1991-1992 | B-body wagons
+Oldsmobile | Firenza | 1982-1988 | J-body
+Oldsmobile | Cutlass Calais | 1985-1991 | N-body
+Oldsmobile | LSS | 1992-1999 | the 1992-99 Eighty-Eight body
+# --- Cadillac ---
+Cadillac | DTS | 2000-2005 2006-2011 | DeVille DTS, then DTS
+Cadillac | STS | 1998-2004 2005-2011 | Seville STS, then STS (as in GENERATION_BREAKS)
+Cadillac | Seville | 1976-1979 1980-1985 1986-1991 1992-1997 1998-2004 | K-body generations
+Cadillac | Eldorado | 1971-1978 1979-1985 1986-1991 1992-2002 | E-body generations
+Cadillac | Escalade ESV | 2003-2006 2007-2014 2015-2020 2021-2025 | as Escalade
+Cadillac | Escalade EXT | 2002-2006 2007-2013 | as Escalade, Avalanche bed
+Cadillac | XTS | 2013-2019 | Epsilon II, one generation
+Cadillac | Fleetwood | 1977-1984 1987-1992 1993-1996 | D-body, front-drive C-body, D-body; 1985-86 VINs show both
+Cadillac | Brougham | 1987-1992 | the 1977 D-body
+Cadillac | Fleetwood Brougham | 1977-1986 | D-body
+Cadillac | XT5 | 2017-2025 | C1XX
+Cadillac | Catera | 1997-2001 | Opel Omega B
+Cadillac | Allante | 1987-1993 | V-body, one generation
+# --- Saturn ---
+Saturn | Aura | 2007-2010 | Epsilon, one generation
+Saturn | Outlook | 2007-2010 | Lambda, one generation
+Saturn | SL1; SL | 1991-1995 1996-1999 2000-2002 | S-Series sedan (§26.2)
+Saturn | SC1; SC2; SC | 1991-1996 1997-2000 2001-2002 | S-Series coupe (§26.2)
+Saturn | SW1; SW2; Sw | 1993-1995 1996-1999 2000-2001 | S-Series wagon (§26.2)
+Saturn | S-Series | 1991-1995 1996-1996 1997-1999 2000-2000 2001-2002 | body unknown: every sedan and coupe break (§26.2)
+Saturn | Astra | 2008-2009 | Astra H, one US generation
+Saturn | L200; L300; L100; LS; LS1; LS2; LW1; LW2; LW200; LW300; L-Series | 2000-2005 | GM2900, one generation
+Saturn | Relay | 2005-2007 | GMT201, one generation
+Saturn | Sky | 2007-2010 | Kappa, one generation
+# --- Hummer, Saab (GM) ---
+Hummer | H2 | 2003-2009 | GMT820
+Hummer | H3 | 2006-2010 | GMT345
+# --- Dodge, Ram, Chrysler, Plymouth, Jeep, Eagle ---
+Dodge | Neon | 1995-1999 2000-2005 | PL gen 1, gen 2
+Plymouth | Neon | 1995-1999 2000-2001 | PL gen 1, gen 2
+Chrysler | Neon | 1995-1999 2000-2005 | PL gen 1, gen 2 (Canada)
+Dodge | Ram 2500; Ram 3500; D2500; 2500 Pickup; 3500 Pickup | 1994-2002 2003-2009 2010-2018 2019-2025 | BR/BE, DR, DJ/D2, DJ (as in GENERATION_BREAKS)
+Ram | 2500; 3500 | 2010-2018 2019-2025 | as Dodge Ram 2500
+Dodge | Ram 1500 Classic | 2019-2024 | the 2009-18 body
+Dodge | 1500 Pickup; D1500; Ram Pickup 1500 Series; Ram 1500 EXT Cab; Ram 1500 St; Ram 1500 Crew Cab | 1994-2001 2002-2008 2009-2018 2019-2025 | as Ram 1500
+Ram | 1500 Classic | 2019-2024 | the 2009-18 body
+Dodge | D150; W150; Ram 150; 150 Pickup; D250 Pickup; D350; W350; D100; W100; 100 Pickup; D-Series; W-Series | 1972-1980 1981-1993 | D/W truck bodies
+Dodge | Ram Van; Ram Wagon; Ram Van 1500; Ram Van 2500; Ram Van 3500; B150; B250; B350; B1500; B2500; B3500; 2500 Van; 3500 Van; Van 3500 | 1971-1978 1979-1993 1994-1997 1998-2003 | B-van: noses of 1979 and 1994, new dash and engine bay 1998
+Dodge | Ramcharger | 1974-1980 1981-1993 | as D-Series
+Dodge | Ram 50; D50 | 1979-1986 1987-1993 | Mitsubishi L200 gen 1, gen 2
+Dodge | Magnum | 2005-2008 | LX, one generation
+Dodge | Challenger | 2008-2014 2015-2023 | LC, LA (as in GENERATION_BREAKS)
+Dodge | Intrepid | 1993-1997 1998-2004 | LH gen 1, gen 2
+Chrysler | Intrepid | 1993-1997 1998-2004 | LH gen 1, gen 2 (Canada)
+Chrysler | Concorde | 1993-1997 1998-2004 | LH gen 1, gen 2
+Chrysler | LHS | 1994-1997 1999-2001 | LH gen 1, gen 2
+Chrysler | New Yorker | 1989-1993 1994-1996 | C-body, LH gen 1
+Eagle | Vision | 1993-1997 | LH gen 1
+Dodge | Sprinter; Sprinter 2500; Sprinter 3500 | 2002-2006 2007-2009 | T1N, NCV3
+Freightliner | Sprinter 2500 | 2002-2006 2007-2018 2019-2025 | T1N, NCV3, VS30
+Dodge | Stealth | 1991-1993 1994-1996 | Z16A, restyled for 1994
+Dodge | Dynasty | 1988-1993 | C-body, one generation
+Dodge | Spirit | 1989-1995 | AA-body, one generation
+Plymouth | Acclaim | 1989-1995 | AA-body, one generation
+Dodge | Shadow | 1987-1994 | P-body, one generation
+Plymouth | Sundance | 1987-1994 | P-body, one generation
+Dodge | Daytona | 1984-1993 | G-body, one generation
+Dodge | Rampage | 1982-1984 | L-body pickup
+Dodge | Omni | 1978-1990 | L-body, one generation
+Dodge | Colt | 1985-1988 1989-1992 1993-1994 | Mitsubishi Mirage bodies
+Dodge | Raider | 1987-1989 | Mitsubishi Montero gen 1
+Dodge | Ram C/V | 2012-2015 | the 2008-20 Grand Caravan body
+Ram | C/V | 2012-2015 | the 2008-20 Grand Caravan body
+Dodge | Ram Promaster City | 2015-2022 | Fiat Doblo 263
+Ram | ProMaster City | 2015-2022 | Fiat Doblo 263
+Ram | ProMaster; ProMaster 1500; ProMaster 2500; ProMaster 3500 | 2014-2025 | Fiat Ducato 290
+Ram | Dakota | 2005-2011 | as Dodge Dakota
+Chrysler | Aspen | 2007-2009 | HG, one generation
+Chrysler | Voyager; Grand Voyager | 1996-2000 2001-2007 2020-2025 | NS, RS, then the Pacifica body
+Plymouth | Voyager; Grand Voyager | 1984-1990 1991-1995 1996-2000 | S, AS, NS, as Caravan
+Chrysler | Crossfire | 2004-2008 | ZH, one generation
+Chrysler | Cirrus | 1995-2000 | JA
+Plymouth | Breeze | 1996-2000 | JA
+Chrysler | 300S | 2005-2010 2011-2023 | as 300
+Chrysler | Fifth Avenue | 1982-1989 1990-1993 | M-body, then C-body
+Jeep | Wrangler | 1987-1995 1997-2006 2007-2017 2019-2025 | YJ, TJ, JK, JL; 2018 holds both JK and JL
+Jeep | Wrangler Unlimited | 2004-2006 2007-2017 2019-2025 | LJ, JK, JL
+Jeep | CJ7 | 1976-1986 | one body
+Jeep | Comanche | 1986-1992 | MJ, one generation
+Jeep | Grand Wagoneer | 1984-1991 2022-2025 | SJ, WS
+Jeep | Nitro | 2007-2012 | the Dodge Nitro, listed under Jeep
+Eagle | Talon | 1990-1994 1995-1998 | D30, D31A, as Eclipse
+Plymouth | Laser | 1990-1994 | D30, as Eclipse
+
+# --- Toyota, Lexus, Scion ---
+Toyota | Tacoma | 1995-2004 2005-2015 2016-2023 2024-2025 | N140/N150, N220, N300, N400 (as the split entries, §25)
+Toyota | Celica | 1978-1981 1982-1985 1986-1989 1990-1993 1994-1999 2000-2005 | A40, A60, T160, T180, T200, T230
+Toyota | Pickup | 1979-1983 1984-1988 1989-1995 | N30/N40, N50/N60, N80 to N110
+Toyota | Prius C | 2012-2019 | NHP10, one generation
+Toyota | Prius V | 2012-2017 | ZVW40, one generation
+Toyota | Prius Plug-In | 2012-2015 | ZVW35
+Toyota | Tercel | 1980-1982 1983-1986 1987-1990 1991-1994 1995-1999 | L10, L20, L30, L40, L50
+Toyota | Venza | 2009-2015 2021-2024 | AV10, XU80
+Toyota | T100 | 1993-1998 | one generation
+Toyota | Previa | 1991-1997 | XR10, one US generation
+Toyota | Highlander Hybrid | 2006-2007 2008-2013 2014-2019 2020-2025 | as Highlander
+Toyota | Paseo | 1992-1995 1996-1997 | L44, L54
+Toyota | FJ Cruiser | 2007-2014 | XJ10, one generation
+Toyota | C-HR | 2018-2022 | AX10
+Toyota | Yaris iA | 2017-2018 | the Mazda2-based sedan
+Scion | iA | 2016-2016 | the Mazda2-based sedan
+Toyota | Corolla iM | 2017-2018 | E180 hatch
+Scion | iQ | 2012-2015 | AJ10
+Scion | FR-S | 2013-2016 | ZN6
+Toyota | 86 | 2017-2020 | ZN6
+Toyota | Land Cruiser | 1984-1990 1991-1997 1998-2007 2008-2021 | J60, J80, J100, J200
+Toyota | Van | 1984-1989 | R20/R30
+Toyota | Supra | 1982-1985 1987-1992 1993-1998 | A60, A70, A80; 1986 holds both A60 and A70
+Toyota | MR2 | 1985-1989 1991-1995 2000-2005 | W10, W20, W30
+Toyota | Cressida | 1981-1984 1985-1988 1989-1992 | X60, X70, X80
+Toyota | Mirai | 2016-2020 2021-2025 | JPD10, JPD20
+Toyota | Avalon Xl | 1995-1999 2000-2004 2005-2012 2013-2018 2019-2022 | as Avalon
+Lexus | IS 250 | 2006-2013 2014-2015 | XE20, XE30
+Lexus | IS 350 | 2006-2013 2014-2020 2021-2025 | XE20, XE30, XE30 with new panels
+Lexus | IS 300 | 2001-2005 2016-2020 2021-2025 | XE10, XE30, XE30 with new panels
+Lexus | IS | 2001-2005 2006-2013 2014-2020 2021-2025 | XE10, XE20, XE30, XE30 with new panels
+Lexus | Is-F | 2008-2014 | XE20
+Lexus | RX 300 | 1999-2003 | XU10
+Lexus | ES 250 | 1990-1991 | V20
+Lexus | RX 330 | 2004-2006 | XU30
+Lexus | RX 400h | 2006-2008 | XU30
+Lexus | RX 350 | 2007-2009 2010-2015 2016-2022 2023-2025 | XU30, AL10, AL20, AL30
+Lexus | RX 450h | 2010-2015 2016-2022 | AL10, AL20
+Lexus | RX | 1999-2003 2004-2009 2010-2015 2016-2022 2023-2025 | XU10, XU30, AL10, AL20, AL30
+Lexus | ES 330 | 2004-2006 | XV30
+Lexus | ES 350 | 2007-2012 2013-2018 2019-2025 | XV40, XV60, XZ10
+Lexus | ES 300h | 2013-2018 2019-2025 | XV60, XZ10
+Lexus | ES | 1990-1991 1992-1996 1997-2001 2002-2006 2007-2012 2013-2018 2019-2025 | V20 (ES 250), then XV10 to XZ10
+Lexus | GS 300 | 1993-1997 1998-2005 2006-2006 | S140, S160, S190
+Lexus | GS 350 | 2007-2011 2013-2020 | S190, L10
+Lexus | GS 400 | 1998-2000 | S160
+Lexus | GS 430 | 2001-2005 2006-2007 | S160, S190
+Lexus | GS 460 | 2008-2011 | S190
+Lexus | GS 450h | 2007-2011 2013-2018 | S190, L10
+Lexus | GS | 1993-1997 1998-2005 2006-2011 2013-2020 | S140, S160, S190, L10
+Lexus | LS 400 | 1990-1994 1995-2000 | XF10, XF20
+Lexus | LS 430 | 2001-2006 | XF30
+Lexus | LS 460 | 2007-2017 | XF40
+Lexus | LS | 1990-1994 1995-2000 2001-2006 2007-2017 2018-2025 | XF10 to XF50
+Lexus | SC 300; SC 400 | 1992-2000 | Z30
+Lexus | SC 430 | 2002-2010 | Z40
+Lexus | SC | 1992-2000 2002-2010 | Z30, Z40
+Lexus | HS 250h | 2010-2012 | ANF10
+Lexus | CT 200h | 2011-2017 | A10
+Lexus | GX 470 | 2003-2009 | J120
+Lexus | GX | 2003-2009 2010-2023 2024-2025 | J120, J150, J250
+Lexus | LX 470 | 1998-2007 | J100
+# --- Honda, Acura ---
+Honda | Element | 2003-2011 | YH, one generation
+Honda | Ridgeline | 2006-2014 2017-2025 | YK1, YK2/YK3
+Honda | Insight | 2000-2006 2010-2014 2019-2022 | ZE1, ZE2, ZE4
+Honda | Passport | 1994-1997 1998-2002 2019-2025 | Isuzu Rodeo bodies, then YF7/YF8
+Honda | Prelude | 1983-1987 1988-1991 1992-1996 1997-2001 | AB, BA3/BA4, BA8/BB, BB6
+Honda | Accord Crosstour; Crosstour | 2010-2015 | TF, one generation
+Honda | CR-Z | 2011-2016 | ZF1, one generation
+Honda | HR-V | 2016-2022 2023-2025 | RU, RZ
+Honda | Accord Hybrid | 2005-2007 2014-2017 2018-2022 2023-2025 | as Accord
+Honda | Civic Del Sol | 1993-1997 | EG/EH, one generation
+Honda | Clarity | 2017-2021 | ZC
+Honda | CRX | 1984-1987 1988-1991 | AF/EC, ED
+Honda | Civic 2Dr | 1992-1995 1996-2000 2001-2005 2006-2011 2012-2015 2016-2021 | as Civic
+Acura | RL | 1996-2004 2005-2012 | KA9, KB1/KB2
+Acura | RDX | 2007-2012 2013-2018 2019-2025 | TB1, TB3/TB4, TC1/TC2
+Acura | RSX | 2002-2006 | DC5
+Acura | Integra | 1986-1989 1990-1993 1994-2001 2023-2025 | DA1, DA9, DC/DB, DE
+Acura | CL | 1997-1999 2001-2003 | YA1, YA4
+Acura | ILX | 2013-2022 | DE, one generation
+Acura | TLX | 2015-2020 2021-2025 | UB1, UB5
+Acura | Legend | 1986-1990 1991-1995 | KA1 to KA3, KA7/KA8
+Acura | EL | 1997-2000 2001-2005 | Civic bodies (Canada)
+Acura | CSX | 2006-2011 | Civic body (Canada)
+Acura | RLX | 2014-2020 | KC1/KC2
+Acura | SLX | 1996-1999 | Isuzu Trooper body
+Acura | Vigor | 1992-1994 | CC2
+# --- Nissan, Infiniti, Datsun ---
+Nissan | Cube | 2009-2014 | Z12
+Nissan | Pickup; Truck | 1980-1985 1987-1997 | 720, D21; 1986 holds both
+Nissan | D21 | 1986-1997 | named for its body
+Nissan | 350Z | 2003-2009 | Z33
+Nissan | 370Z | 2009-2020 | Z34
+Nissan | 300ZX | 1984-1989 1990-1996 | Z31, Z32
+Nissan | 280ZX | 1979-1983 | S130
+Datsun | 280ZX | 1979-1983 | S130
+Datsun | 720 | 1980-1986 | named for its body
+Nissan | Leaf | 2011-2017 2018-2025 | ZE0, ZE1
+Nissan | Kicks | 2018-2024 | P15
+Nissan | Rogue Sport | 2017-2022 | J11
+Nissan | NV200 | 2013-2021 | M20
+Nissan | NV; NV1500; NV2500; NV2500 HD; NV3500 | 2012-2021 | F80, one generation
+Nissan | Pathfinder Armada | 2004-2015 | as Armada
+Nissan | 200SX | 1984-1988 1995-1998 | S12, B14
+Nissan | X-Trail | 2005-2006 | T30 (Canada)
+Nissan | Micra | 2015-2019 | K13 (Canada)
+Nissan | Stanza | 1987-1989 1990-1992 | T12, U12
+Nissan | Titan Xd | 2016-2024 | A61
+Nissan | Altima Hybrid | 2007-2011 | L32
+Infiniti | G37; G37 Sedan; G37 Coupe; G37X | 2008-2013 | V36
+Infiniti | G35X | 2004-2006 2007-2008 | V35, V36, as G35
+Infiniti | G25; G25 Sedan; G25X | 2011-2012 | V36
+Infiniti | Q40 | 2015-2015 | V36, name only for 2015
+Infiniti | Q60 | 2014-2015 2017-2022 | V36 coupe, V37 coupe
+Infiniti | Q50 | 2014-2024 | V37
+Infiniti | FX35; FX45; FX37; FX50; FX Series | 2003-2008 2009-2013 | S50, S51
+Infiniti | QX70 | 2014-2017 | S51
+Infiniti | QX56 | 2004-2010 2011-2013 | JA60, Z62
+Infiniti | QX80 | 2014-2024 | Z62
+Infiniti | M35 | 2006-2010 | Y50
+Infiniti | M45 | 2003-2004 2006-2010 | Y34, Y50
+Infiniti | M37; M37X; M56; M35h | 2011-2013 | Y51
+Infiniti | Q70; Q70L | 2014-2019 | Y51
+Infiniti | JX35 | 2013-2013 | L50, name only for 2013
+Infiniti | QX60 | 2014-2020 2022-2025 | L50, L51
+Infiniti | QX4 | 1997-2003 | R50
+Infiniti | EX35 | 2008-2012 | J50
+Infiniti | QX50 | 2014-2017 2019-2025 | J50, J55
+Infiniti | QX30 | 2017-2019 | H15
+Infiniti | I30 | 1996-1999 2000-2001 | A32, A33
+Infiniti | I35 | 2002-2004 | A33
+Infiniti | Q45 | 1990-1996 1997-2001 2002-2006 | G50, Y33, F50
+Infiniti | G20 | 1991-1996 1999-2002 | P10, P11
+Infiniti | J30 | 1993-1997 | Y32, one generation
+# --- Mazda ---
+Mazda | Tribute | 2001-2006 2008-2011 | as Escape; no 2007 (§21.1)
+Mazda | Protege | 1990-1994 1995-1998 1999-2003 | BG, BH, BJ
+Mazda | Protege5 | 2002-2003 | BJ
+Mazda | MPV | 1989-1998 2000-2006 | LV, LW
+Mazda | CX-5 | 2013-2016 2017-2025 | KE, KF
+Mazda | MX-5 Miata; Miata (MX-5) | 1990-1997 1999-2005 2006-2015 2016-2025 | NA, NB, NC, ND
+Mazda | 626 | 1988-1992 1993-1997 1998-2002 | GD, GE, GF
+Mazda | MX-6 | 1988-1992 1993-1997 | GD, GE
+Mazda | Mazda2 | 2011-2014 | DE
+Mazda | RX-8 | 2004-2011 | SE3P
+Mazda | RX-7 | 1979-1985 1986-1991 1993-1995 | SA/FB, FC, FD
+Mazda | B2300; B2500; B3000; B4000; Truck | 1994-1997 1998-2009 | Ford Ranger bodies, as B-Series
+Mazda | B2000; B2200 | 1986-1993 | UF
+Mazda | B2600 | 1987-1993 | UF
+Mazda | Millenia | 1995-2002 | TA, one generation
+Mazda | CX-30 | 2020-2025 | DM
+Mazda | CX-3 | 2016-2021 | DK
+Mazda | CX-50 | 2023-2025 | VA
+Mazda | Mazdaspeed3 | 2007-2009 2010-2013 | BK, BL
+Mazda | Mazdaspeed6 | 2006-2007 | GG
+Mazda | MX-3 | 1992-1995 | EC
+Mazda | 323 | 1986-1989 1990-1994 | BF, BG
+Mazda | 929 | 1988-1991 1992-1995 | HC, HD
+# --- Mitsubishi ---
+Mitsubishi | Outlander | 2003-2006 2007-2013 2014-2021 2022-2025 | CU, CW, GF/GG, GM/GN
+Mitsubishi | Outlander Sport; RVR | 2011-2024 | GA, one generation
+Mitsubishi | Endeavor | 2004-2011 | D4, one generation
+Mitsubishi | Montero Sport | 1997-2004 | K90, one US generation
+Mitsubishi | Montero | 1983-1991 1992-2000 2001-2006 | L040, V20/V40, V60/V70
+Mitsubishi | Mirage G4 | 2017-2024 | A10
+Mitsubishi | Diamante | 1992-1996 1997-2004 | F07/F10, F30/F40
+Mitsubishi | Raider | 2006-2009 | Dodge Dakota body
+Mitsubishi | Eclipse Spyder | 1995-1999 2000-2005 2006-2012 | as Eclipse
+Mitsubishi | 3000GT | 1991-1993 1994-1999 | Z16A, restyled for 1994
+Mitsubishi | Mighty Max | 1983-1986 1987-1996 | L200 gen 1, gen 2
+Mitsubishi | Lancer Sportback | 2002-2007 2008-2017 | as Lancer
+Mitsubishi | Eclipse Cross | 2018-2025 | GK
+Mitsubishi | i-MiEV | 2012-2017 | HA
+# --- Subaru ---
+Subaru | XV Crosstrek; Crosstrek | 2013-2017 2018-2023 2024-2025 | GP, GT, GU
+Subaru | Tribeca; B9 Tribeca | 2006-2007 2008-2014 | WX, front and rear new for 2008
+Subaru | Baja | 2003-2006 | BT, one generation
+Subaru | WRX | 2002-2007 2008-2014 2015-2021 2022-2025 | GD/GG, GE/GR, VA, VB
+Subaru | WRX STI | 2004-2007 2008-2014 2015-2021 | GD, GR/GV, VA
+Subaru | BRZ | 2013-2020 2022-2025 | ZC6, ZD8
+Subaru | Legacy Outback | 1995-1999 2000-2004 2005-2009 2010-2014 2015-2019 2020-2025 | as Outback
+Subaru | Impreza Outback Sport | 1993-2001 2002-2007 2008-2011 | as Impreza
+Subaru | SVX | 1992-1997 | CX, one generation
+Subaru | GL | 1985-1989 | Leone gen 3
+Subaru | Loyale | 1990-1994 | Leone gen 3
+Subaru | Ascent | 2019-2025 | WM
+# --- Suzuki, Isuzu, Daewoo ---
+Suzuki | SX4; SX4 Crossover; SX4 Sport | 2007-2013 | GY/YA, one US generation
+Suzuki | Forenza | 2004-2008 | J200 (Daewoo Lacetti)
+Suzuki | Reno | 2005-2008 | J200 hatch
+Suzuki | Kizashi | 2010-2013 | RE, one generation
+Suzuki | Aerio | 2002-2007 | ER, one generation
+Suzuki | Vitara | 1999-2004 2006-2013 | FT; 2006 and later VINs are the second Grand Vitara
+Suzuki | Esteem | 1995-2002 | EG, one generation
+Suzuki | Swift | 1989-1994 1995-2001 | M-body gen 2, gen 3
+Suzuki | Sidekick | 1989-1995 1996-1998 | ET/TA (break as in GENERATION_BREAKS)
+Suzuki | Verona | 2004-2006 | V200 (Daewoo Magnus)
+Suzuki | Equator | 2009-2012 | Nissan Frontier body
+Isuzu | Rodeo | 1991-1997 1998-2004 | UCS17, UE
+Isuzu | Rodeo Sport | 2001-2003 | UE short body
+Isuzu | Trooper; Trooper II | 1984-1991 1992-2002 | UBS5x, UBS2x
+Isuzu | Ascender | 2003-2008 | GMT360/370
+Isuzu | Hombre | 1996-2000 | Chevrolet S-10 body
+Isuzu | Pickup; Pup (Pickup) | 1981-1987 1988-1995 | KB, TF
+Isuzu | Axiom | 2002-2004 | one generation
+Isuzu | Amigo | 1989-1994 1998-2000 | MU gen 1, gen 2
+Isuzu | i-290 | 2007-2008 | Chevrolet Colorado body
+Daewoo | Leganza | 1999-2002 | V100
+Daewoo | Lanos | 1999-2002 | T100
+Daewoo | Nubira | 1999-2002 | J100/J150
+# --- Hyundai, Genesis, Kia ---
+Hyundai | Veloster | 2012-2017 2019-2021 | FS, JS
+Hyundai | Veloster N | 2019-2022 | JS
+Hyundai | Genesis | 2009-2014 2015-2016 | BH, DH
+Hyundai | Genesis Coupe | 2010-2016 | BK, one generation
+Hyundai | Tiburon | 1997-2001 2003-2008 | RD, GK
+Hyundai | Azera | 2006-2011 2012-2017 | TG, HG
+Hyundai | Elantra GT | 2001-2006 2013-2017 2018-2020 | XD hatch, GD, PD
+Hyundai | Elantra Touring | 2009-2012 | FD wagon
+Hyundai | Elantra Coupe | 2013-2014 | JK
+Hyundai | Sonata Hybrid | 2011-2015 2016-2019 2020-2025 | YF, LF, DN8
+Hyundai | Veracruz | 2007-2012 | EN, one generation
+Hyundai | Entourage | 2007-2009 | EP, one generation
+Hyundai | XG350; XG300; XG | 2001-2005 | XG, one US generation
+Hyundai | Equus | 2011-2016 | VI, one US generation
+Hyundai | Santa Fe XL | 2013-2019 | NC
+Hyundai | Ioniq; Ioniq Hybrid | 2017-2022 | AE
+Hyundai | Kona | 2018-2023 2024-2025 | OS, SX2
+Hyundai | Venue | 2020-2025 | QX
+Hyundai | Palisade | 2020-2025 | LX2
+Hyundai | Accent Htbk | 1995-1999 2000-2005 2006-2011 2012-2017 | as Accent
+Genesis | G80 | 2017-2020 2021-2025 | DH, RG3
+Genesis | G70 | 2019-2025 | IK
+Kia | Rondo | 2007-2012 2014-2017 | UN, RP (Canada)
+Kia | Amanti | 2004-2009 | GH, one generation
+Kia | Cadenza | 2014-2016 2017-2020 | VG, YG
+Kia | Forte Koup | 2010-2013 2014-2016 | TD, YD
+Kia | Forte5 | 2011-2013 2014-2018 | TD, YD
+Kia | Rio5 | 2006-2011 2012-2017 2018-2023 | JB, UB, YB, as Rio
+Kia | Borrego | 2009-2011 | HM, one generation
+Kia | Spectra5 | 2005-2009 | LD
+Kia | Sephia | 1994-1997 1998-2001 | FA, FB
+Kia | Niro | 2017-2022 2023-2025 | DE, SG2
+Kia | Optima Hybrid | 2011-2016 2017-2020 | TF, JF; the hybrid kept the old body for 2016
+Kia | K5 | 2021-2025 | DL3
+Kia | K900 | 2015-2018 2019-2020 | KH, RJ
+Kia | Stinger | 2018-2023 | CK
+Kia | Seltos | 2021-2025 | SP2
+Kia | Telluride | 2020-2025 | ON
+Kia | K4 | 2025-2025 | CL4
+
+# --- Volkswagen, Audi, Porsche ---
+Volkswagen | Tiguan | 2009-2017 2018-2024 | 5N, long-wheelbase BW2/AX1
+Volkswagen | Tiguan Limited | 2017-2018 | the 5N body
+Volkswagen | GTI | 1985-1992 1995-1998 1999-2005 2006-2009 2010-2014 2015-2021 2022-2025 | Mk2 to Mk8
+Volkswagen | City Golf | 2007-2010 | Mk4 (Canada)
+Volkswagen | Golf Sportwagen | 2015-2019 | Mk7 wagon
+Volkswagen | Jetta SportWagen | 2009-2014 | Mk5/Mk6 wagon, one body
+Volkswagen | Jetta Wagon | 2001-2005 | Mk4 wagon
+Volkswagen | Jetta GLI; Jetta TDI; Jetta Except Gli | 1980-1984 1985-1992 1993-1998 2000-2004 2006-2010 2011-2018 2019-2025 | trims, as Jetta
+Volkswagen | Jetta III | 1993-1998 | Mk3
+Volkswagen | Routan | 2009-2014 | Chrysler RT, one generation
+Volkswagen | Eos | 2007-2016 | 1F, one generation
+Volkswagen | Cabrio | 1995-1999 2000-2002 | Mk3, then with the Mk4 front
+Volkswagen | Cabriolet | 1985-1993 | Mk1
+Volkswagen | New Beetle Convertible | 2003-2010 | 1Y, one generation
+Volkswagen | Vanagon | 1980-1991 | T3
+Volkswagen | Eurovan | 1993-2003 | T4
+Volkswagen | Phaeton | 2004-2006 | 3D
+Volkswagen | Atlas | 2018-2025 | CA1
+Volkswagen | Taos | 2022-2025 | CL1
+Volkswagen | Scirocco | 1975-1981 1982-1988 | 53, 53B
+Audi | A5; A5 Quattro; S5 | 2008-2017 2018-2025 | 8T/8F, F5
+Audi | A6 Quattro | 1995-1997 1998-2004 2005-2011 2012-2018 2019-2025 | C4 to C8, as A6
+Audi | TT; TT Quattro | 2000-2006 2008-2015 2016-2023 | 8N, 8J, 8S
+Audi | S4 | 2000-2002 2004-2005 2006-2008 2010-2016 2018-2025 | B5 to B9
+Audi | A8; A8 Quattro | 1997-2003 2004-2010 2011-2018 2019-2025 | D2 to D5
+Audi | Allroad | 2001-2005 2013-2016 2017-2025 | C5, B8, B9
+Audi | A4 Allroad | 2013-2016 2017-2025 | B8, B9
+Audi | Q3 | 2015-2018 2019-2025 | 8U, F3
+Audi | A7; A7 Quattro | 2012-2018 2019-2025 | 4G8, 4K8
+Audi | A3 Quattro | 2006-2013 2015-2020 2022-2025 | 8P, 8V, 8Y, as A3
+Audi | S6 | 2007-2011 2013-2018 2020-2025 | C6, C7, C8
+Audi | A3 Sportback E-Tron | 2016-2018 | 8V
+Porsche | Boxster | 1997-2004 2005-2012 2013-2016 | 986, 987, 981
+Porsche | 924 | 1977-1988 | one body
+Porsche | 944 | 1983-1991 | one body
+Porsche | Panamera | 2010-2016 2017-2023 | 970, 971
+# --- BMW, MINI ---
+BMW | X1 | 2011-2015 2016-2022 2023-2025 | E84, F48, U11
+BMW | X2 | 2018-2023 | F39
+BMW | X4 | 2015-2018 2019-2025 | F26, G02
+BMW | X6 | 2008-2014 2015-2019 2020-2025 | E71, F16, G06
+BMW | i3 | 2014-2021 | I01
+BMW | 128i; 135i; 1 Series | 2008-2013 | E82/E88
+BMW | 228i | 2014-2016 | F22
+BMW | 318i | 1984-1991 1992-1998 | E30, E36
+BMW | 318ti | 1995-1999 | E36/5
+BMW | 318iC | 1994-1998 | E36
+BMW | 320i | 1977-1983 2012-2018 2019-2025 | E21, F30, G20
+BMW | 320i xDrive | 2013-2018 2019-2025 | F30, G20
+BMW | 325 | 1987-1991 1992-1995 2001-2005 2006-2006 | as 325i
+BMW | 328 | 1996-1998 1999-2000 2007-2011 2013-2016 | as 328i
+BMW | 323i; 323 | 1999-2000 2006-2011 | E46, E90 (Canada)
+BMW | 323ci | 2000-2000 | E46
+BMW | 323iC | 1998-1999 | E36
+BMW | 325xi | 2001-2005 2006-2006 | E46, E90
+BMW | 325is | 1987-1991 1992-1995 | E30, E36
+BMW | 325iC | 1987-1993 1994-1995 | E30, E36
+BMW | 328iC; 328is | 1996-1999 | E36
+BMW | 328xi; 328i xDrive | 2007-2011 2012-2016 | E90, F30
+BMW | 328d | 2014-2018 | F30
+BMW | 330ci | 2001-2006 | E46
+BMW | 330xi | 2001-2005 2006-2006 | E46, E90
+BMW | 335xi; 335i xDrive | 2007-2011 2012-2015 | E90, F30
+BMW | 428i; 435i | 2014-2016 | F32/F33/F36
+BMW | 430i | 2017-2020 2021-2025 | F32, G22
+BMW | 525xi; 530xi | 2006-2007 | E60
+BMW | 528xi; 528i xDrive; 535xi; 535i xDrive | 2008-2010 2011-2016 | E60, F10
+BMW | 528e | 1982-1988 | E28
+BMW | 540i | 1994-1995 1997-2003 2017-2023 | E34, E39, G30
+BMW | 545i | 2004-2005 | E60
+BMW | 550i; 550i xDrive | 2006-2009 2011-2016 | E60, F10; most 2010 VINs are the 550i GT (F07)
+BMW | 535i GT; 550i GT; 550i GT xDrive | 2010-2017 | F07
+BMW | 635CSi | 1985-1989 | E24
+BMW | 645ci | 2004-2005 | E63/E64
+BMW | 650i; 6 Series | 2004-2010 2012-2018 | E63/E64, F12/F13/F06
+BMW | 7 Series | 1978-1987 1988-1994 1995-2001 2002-2008 2009-2015 2016-2022 | E23 to G11
+BMW | 735i | 1985-1987 1988-1992 | E23, E32
+BMW | 735iL | 1988-1992 | E32
+BMW | 740i | 1993-1994 1995-2001 2011-2015 2016-2022 | E32, E38, F01, G11
+BMW | 740iL | 1993-1994 1995-2001 | E32, E38
+BMW | 740Li | 2011-2015 | F02
+BMW | 745i; 745Li | 2002-2005 | E65/E66
+BMW | 750i; 750Li; 750Lxi | 2006-2008 2009-2015 2016-2022 | E65/E66, F01/F02, G11/G12
+BMW | 750iL | 1988-1994 1995-2001 | E32, E38
+BMW | Alpina B7 | 2007-2008 2011-2015 | E65, F01
+BMW | Z3 | 1996-2002 | E36/7
+BMW | Z4 | 2003-2008 2009-2016 2019-2025 | E85/E86, E89, G29
+BMW | M3 | 1995-1999 2001-2006 2008-2013 2015-2018 | E36, E46, E90/E92, F80
+MINI | Clubman | 2008-2014 2016-2024 | R55, F54 (§37.4)
+MINI | Hardtop | 2002-2006 2007-2013 2014-2024 | as Cooper
+MINI | Convertible | 2005-2008 2009-2015 2016-2024 | R52, R57, F57
+MINI | Paceman | 2013-2016 | R61
+# --- Mercedes-Benz, Smart ---
+Mercedes-Benz | GL-Class; GL320; GL350; GL450; GL550 | 2007-2012 2013-2016 | X164, X166
+Mercedes-Benz | CLK-Class; CLK; CLK320; CLK350; CLK430; CLK500 | 1998-2002 2004-2009 | C208, C209; 2003 holds both (41 of 65 VINs are the old convertible)
+Mercedes-Benz | C250 | 2012-2015 | W204; the 2015 is the coupe
+Mercedes-Benz | C220 | 1994-2000 | W202
+Mercedes-Benz | C240; C320 | 2001-2007 | W203
+Mercedes-Benz | C280 | 1994-2000 2001-2007 | W202, W203
+Mercedes-Benz | C350 | 2001-2007 2008-2015 | W203, W204
+Mercedes-Benz | Benz C-300 | 2008-2014 2015-2021 | as C300
+Mercedes-Benz | ML320; ML500; ML430 | 1998-2005 2006-2011 | W163, W164
+Mercedes-Benz | ML | 1998-2005 2006-2011 2012-2015 | W163, W164, W166
+Mercedes-Benz | R-Class; R350; R500 | 2006-2013 | W251, one generation
+Mercedes-Benz | S550 | 2007-2013 2014-2020 | W221, W222
+Mercedes-Benz | S320; S420 | 1994-1999 | W140
+Mercedes-Benz | S430 | 2000-2006 | W220
+Mercedes-Benz | S500 | 1994-1999 2000-2006 | W140, W220
+Mercedes-Benz | S350 | 2000-2006 2007-2013 | W220, W221
+Mercedes-Benz | SLK; SLK-Class; SLK230; SLK280; SLK320; SLK350 | 1998-2004 2005-2011 2012-2016 | R170, R171, R172
+Mercedes-Benz | SL-Class; SL500; SL320 | 1972-1989 1990-2002 2003-2012 2013-2020 | R107, R129, R230, R231
+Mercedes-Benz | E500 | 2003-2009 | W211
+Mercedes-Benz | E550 | 2003-2009 2010-2016 | W211, W212
+Mercedes-Benz | E430 | 1996-2002 | W210
+Mercedes-Benz | E420 | 1994-1995 1996-2002 | W124, W210
+Mercedes-Benz | 300E | 1986-1993 | W124
+Mercedes-Benz | 300D | 1977-1985 1987-1993 | W123, W124
+Mercedes-Benz | 240D; 240 | 1977-1983 | W123
+Mercedes-Benz | 420; 420SEL; 560SEL | 1986-1991 | W126
+Mercedes-Benz | 190; 190E | 1984-1993 | W201
+Mercedes-Benz | GLK-Class; GLK; GLK350 | 2010-2015 | X204, one generation
+Mercedes-Benz | GLA-Class; GLA250 | 2015-2020 2021-2025 | X156, H247
+Mercedes-Benz | GLC-Class | 2016-2022 2023-2025 | X253, X254
+Mercedes-Benz | CLA-Class; CLA; CLA250 | 2014-2019 2020-2025 | C117, C118
+Mercedes-Benz | CLS-Class; CLS; CLS500; CLS550 | 2006-2011 2012-2018 2019-2023 | C219, C218, C257
+Mercedes-Benz | CL-Class; CL500 | 2000-2006 2007-2014 | C215, C216
+Mercedes-Benz | B200 | 2006-2011 | W245 (Canada)
+Mercedes-Benz | Metris | 2016-2023 | W447
+Mercedes-Benz | Sprinter; Sprinter 2500 | 2007-2018 2019-2025 | NCV3, VS30
+Smart | Fortwo | 2005-2006 2008-2015 2016-2019 | C450 (Canada), C451, C453
+# --- Volvo, Saab, Jaguar, Land Rover, Fiat, Alfa, Maserati ---
+Volvo | C70 | 1998-2004 2006-2013 | 872/873, M
+Volvo | C30 | 2007-2013 | P1, one generation
+Volvo | S70 | 1998-2000 | P80, one generation
+Volvo | 850 | 1993-1997 | P80, one generation
+Volvo | V50 | 2005-2011 | P1, one generation
+Volvo | V40 | 2000-2004 | one US generation
+Volvo | 40 Series | 2000-2003 2005-2011 | as S40; 2004 holds both
+Volvo | 80 Series | 1999-2006 2007-2016 | as S80
+Volvo | 60 Series | 2001-2009 | S60, the only 60 car of those years
+Volvo | 240; 244; 245 | 1975-1993 | one body
+Volvo | 740 | 1985-1992 | one generation
+Volvo | 760 | 1983-1990 | one generation
+Volvo | 940 | 1991-1995 | one generation
+Volvo | 960 | 1992-1994 1995-1997 | front end new for 1995
+Volvo | V70 XC | 1998-2000 2001-2007 | as XC70
+Volvo | V60; V60 Cross Country | 2015-2018 2019-2025 | Y20, SPA
+Volvo | S90 | 1997-1998 2017-2025 | the 960 renamed, then SPA
+Volvo | 144 | 1967-1974 | 140 Series
+Saab | 9-5 | 1999-2009 2010-2011 | YS3E, YS3G
+Saab | 9-7X | 2005-2009 | GMT360
+Saab | 9-2X | 2005-2006 | Subaru Impreza GG
+Saab | 900 | 1979-1993 1994-1998 | classic, NG
+Saab | 9000 | 1986-1998 | one body
+Jaguar | XJ8 | 1998-2003 2004-2009 | X308, X350
+Jaguar | XJ6 | 1980-1987 1988-1994 1995-1997 | Series III, XJ40, X300
+Jaguar | XJ; XJL | 2004-2009 2011-2019 | X350, X351
+Jaguar | XJR | 1995-1997 1998-2003 2004-2009 | X300, X308, X350
+Jaguar | Vanden Plas | 1988-1994 1995-1997 1998-2003 2004-2009 | XJ40, X300, X308, X350
+Jaguar | XK8 | 1997-2006 | X100
+Jaguar | XJS | 1976-1991 1992-1996 | new outer panels for 1992
+Jaguar | XE | 2017-2020 | X760
+Jaguar | F-Pace | 2017-2025 | X761
+Land Rover | LR2 | 2008-2015 | L359
+Land Rover | LR3 | 2005-2009 | L319
+Land Rover | LR4 | 2010-2016 | L319 restyled
+Land Rover | Discovery | 1994-1998 2000-2004 2017-2025 | Series I, Series II, L462; 1999 holds both (7 of 19 VINs Series I)
+Land Rover | Discovery Series II | 1999-2004 | L318
+Land Rover | Discovery Sport | 2015-2019 2020-2025 | L550, new platform for 2020
+Land Rover | Range Rover Evoque | 2012-2019 2020-2025 | L538, L551
+Land Rover | Freelander | 2002-2005 | L314
+Fiat | 500L | 2014-2020 | 330
+Fiat | 500X | 2016-2023 | 334
+Fiat | 500C | 2012-2019 | 312, as 500
+Fiat | 500E | 2013-2019 2024-2025 | 312, 332
+Alfa Romeo | Giulia | 2017-2025 | 952
+Maserati | Ghibli | 2014-2023 | M157

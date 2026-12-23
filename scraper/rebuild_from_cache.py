@@ -68,9 +68,10 @@ def main() -> None:
             # side table: [trim, trimQuality, series, driveType, mismatch]
             dec = {"trim": vp[0], "trimQuality": vp[1], "series": vp[2],
                    "driveType": vp[3]}
-        matches = js.match_vehicle(row[yi] or 0, row[mki] or "", row[mdi] or "",
-                                   vin_decode=dec,
-                                   vin=(row[vni] or "") if vni is not None else "",
+        # Two bodies under one name and year: named and matched by VIN (§39).
+        vin = (row[vni] or "") if vni is not None else ""
+        row[mdi], model, year = js._carryover_body(row[mki] or "", row[mdi] or "", row[yi], vin)
+        matches = js.match_vehicle(year, row[mki] or "", model, vin_decode=dec, vin=vin,
                                    engine=engines.get(str(row[idi]), ""))
         if not matches:
             row[psi], row[mvi] = -1, 0

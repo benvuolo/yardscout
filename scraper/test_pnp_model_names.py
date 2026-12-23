@@ -247,8 +247,11 @@ E2E = [  # (vin, PnP make, PnP model as PnP sends it, year, decode, expected mak
      "Subaru", "Legacy"),
     ("JTHBA30G455000003", "Lexus", "ES", 2005, dec("LEXUS", "ES", 2005, "330", "MCV31L"), "Lexus", "ES 330"),
     ("JHMES96645S000004", "Honda", "Civic", 2005, dec("HONDA", "Civic", 2005, "Hybrid"), "Honda", "Civic Hybrid"),
-    ("1GTEK19T07Z000005", "GMC", "NEW SIERRA", 2007, dec("GMC", "Sierra", 2007, "", "1500 (1/2 Ton)", PICKUP),
+    ("1GTEK19J07Z500005", "GMC", "NEW SIERRA", 2007, dec("GMC", "Sierra", 2007, "", "1500 (1/2 Ton)", PICKUP),
      "GMC", "Sierra 1500"),
+    # PARTS_GAPS §39: the VIN's engine says the 1999-2006 body, sold on as the Classic
+    ("1GTEK19T07Z100005", "GMC", "NEW SIERRA", 2007, dec("GMC", "Sierra", 2007, "", "1500 (1/2 Ton)", PICKUP),
+     "GMC", "Sierra 1500 Classic"),
     ("JTLKT324064000006", "Toyota", "SCION", 2006, dec("TOYOTA", "Scion xB", 2006, "", "NCP31L", SUV), "Scion", "xB"),
     ("WMWZC3C58BW000007", "MINI", "Cooper", 2011,
      dec("MINI", "Countryman", 2011, "", "Cooper", "Crossover Utility Vehicle [CUV]"), "MINI", "Countryman"),
@@ -267,7 +270,7 @@ rows = []
 js._pnp_ingest_group({"location": LOC, "vehicles": [dict(car(f"e{n}", mk, md, y), vin=v)
                                                      for n, (v, mk, md, y, _d, _wm, _w) in enumerate(E2E)]}, rows)
 check("ingest stamps the merged label on every merged row",
-      [r.get("_pnpLabel") for r in rows] == ["LEGACY", "LEGACY", "ES", "CIVIC", "NEW SIERRA", "SCION", "COOPER", "RX",
+      [r.get("_pnpLabel") for r in rows] == ["LEGACY", "LEGACY", "ES", "CIVIC", "NEW SIERRA", "NEW SIERRA", "SCION", "COOPER", "RX",
                                              "F-250", "F-350", "RAM VAN", "TRADESMAN"],
       [r.get("_pnpLabel") for r in rows])
 saved = (js._decode_vpic_unique_parallel, js.fetch_vpic_decode)

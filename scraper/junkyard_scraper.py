@@ -6072,7 +6072,7 @@ _gap_extend("malibu", parts=[
 UNOBTANIUM_DB["malibu"]["match"] = ["malibu"]
 UNOBTANIUM_DB["chevrolet classic"] = {
     "display": "Chevrolet Classic (N-body Malibu)", "make": "Chevrolet",
-    "match": ["chevrolet classic"], "year_range": (2004, 2005),
+    "match": ["chevrolet classic", "malibu classic"], "year_range": (2004, 2005),
     "top_parts": [
         *[{**p, "yr_min": 2004, "yr_max": 2005} for p in UNOBTANIUM_DB["malibu"]["top_parts"]
           if p["name"] in ("Headlights (clear, non-hazed)", "Side Mirrors (power, pair)", "Tail Lights (pair, uncracked)")
@@ -7025,6 +7025,7 @@ GENERATION_BREAKS = {
     # --- Mercedes / Volvo / other Euro ---
     "c-class": [2001, 2008, 2015, 2022],
     "e-class": [2003, 2010, 2017, 2024],
+    "mercedes clk-class": [2003],          # W208 -> W209; the 2003 W208 Cabriolet goes by VIN (§39)
     "m-class": [2006, 2012],
     "benz 300": [1986],                    # W123 -> W124
     "volvo s60": [2011, 2019],
@@ -8877,6 +8878,44 @@ _routing_entry("ram 1500 classic 2019-2024", "Ram 1500 Classic", "Ram", "4th gen
                ["ram 1500 classic", "ram classic"], (2019, 2024), _ram_cl_rows)
 
 
+def _own_body_entries(key: str, display: str, make: str, match: list[str],
+                      windows: list[tuple[int, int]], option_names: tuple = ()) -> None:
+    """One entry per body for a car that shares a word of its name with
+    another model but not its lamps (PARTS_GAPS §39, §41): headlights, mirrors,
+    tail lights and the seven basics, bounded to the body's years. Nothing is
+    said about the other model."""
+    for lo, hi in windows:
+        _routing_entry(f"{key} {lo}-{hi}", display, make, "", match, (lo, hi),
+                       [dict(r) for r in _GENERIC_LAMP_ROWS] + _evergreen_rows(option_names))
+
+
+# --- §39 (2026-12-23): bodies sold on beside their successor ----------------
+# The light-duty F-250 of 1997-99 is the 1997-2003 F-150's body (VIN series 27
+# and 28; every F-250 of 1998 is one). It took the older F-250's rows. Basis:
+# headlight listings give "1997-2003 F-150, 1997-99 F-250 Light Duty" and rule
+# the Super Duty out. Bounded to 1999, the light-duty F-250's last year.
+_routing_entry("f-250 light duty 1997-1999", "Ford F-250 Light Duty (F-150 body)", "Ford", "",
+               ["f-250 light duty"], (1997, 1999),
+               [{k: v for k, v in _p.items() if k not in ("sharedWith", "sharedYears")}
+                for _p in UNOBTANIUM_DB["f-150 1997-2003"]["top_parts"]])
+# Explorer Sport 2001-03 (two doors) and Sport Trac (pickup bed): the second
+# generation's body, sold on to 2003 and 2005 beside the 2002 Explorer whose
+# rows they took. Their headlight is not the 1995-2001 Explorer's either: Ford
+# 1L5Z-13008-AA is listed for the 2001-03 Sport, lamp listings pair it with the
+# 2001-05 Sport Trac, and tail light listings keep the Sport Trac apart. Until
+# 2000 the Explorer Sport is the two-door Explorer and keeps those rows.
+_own_body_entries("explorer sport", "Ford Explorer Sport", "Ford", ["explorer sport"], [(2001, 2003)])
+_own_body_entries("explorer sport trac", "Ford Explorer Sport Trac", "Ford",
+                  ["explorer sport trac"], [(2001, 2005), (2007, 2010)])
+# Pontiac Montana: the 1997-2005 van (GMT200) and, from 2005, the SV6 (GMT201).
+# One entry covered both. A plain "Montana" of 2006-09 is an SV6.
+_montana_rows = UNOBTANIUM_DB["montana"]["top_parts"]
+UNOBTANIUM_DB["montana"]["year_range"] = (1999, 2005)
+for _kw, _years in (("montana sv6", (2005, 2009)), ("montana", (2006, 2009))):
+    _routing_entry(f"{_kw} {_years[0]}-{_years[1]}", "Pontiac Montana SV6", "Pontiac", "",
+                   [_kw], _years, [dict(_p) for _p in _montana_rows])
+
+
 # ===========================================================================
 # TRIM PLATFORM GROUPS — performance trims share BODY parts with their
 # platform siblings even when the engine is trim-unique. An E46 M3's window
@@ -9245,34 +9284,45 @@ if _trim_problems:
 # DIFFERENT words are different keys — feed aliases like "Ram Pickup",
 # "Suburban 1500" and "Town And Country" each need their own row (same
 # windows). Keep windows identical across alias rows.
+#
+# A year that holds two bodies gets NO window (PARTS_GAPS §38: 10% or more of
+# the cars whose VIN tells are the other body, e.g. the 2012 Versa, sedan new
+# and hatch old, or the 2000 Tahoe). Old bodies sold on beside the new one are
+# named by VIN instead (_carryover_name, §39), so their years stay whole.
 MODEL_GENERATIONS: list[tuple[str, str, tuple[tuple[int, int], ...]]] = [
     # --- Japanese volume ---
     ("Nissan", "Altima", ((1993, 1997), (1998, 2001), (2002, 2006),
                           (2007, 2012), (2013, 2018), (2019, 2025))),
-    ("Honda", "Accord", ((1990, 1993), (1994, 1997), (1998, 2002),
-                         (2003, 2007), (2008, 2012), (2013, 2017),
-                         (2018, 2022), (2023, 2025))),
-    ("Toyota", "Camry", ((1992, 1996), (1997, 2001), (2002, 2006),
-                         (2007, 2011), (2012, 2017), (2018, 2024))),
+    ("Honda", "Accord", ((1982, 1985), (1986, 1989), (1990, 1993),
+                         (1994, 1997), (1998, 2002), (2003, 2007),
+                         (2008, 2012), (2013, 2017), (2018, 2022),
+                         (2023, 2025))),
+    ("Toyota", "Camry", ((1983, 1986), (1987, 1991), (1992, 1996),
+                         (1997, 2001), (2002, 2006), (2007, 2011),
+                         (2012, 2017), (2018, 2024))),
     ("Toyota", "Camry Solara", ((1999, 2003), (2004, 2008))),
     ("Toyota", "Solara", ((1999, 2003), (2004, 2008))),
-    ("Honda", "Civic", ((1992, 1995), (1996, 2000), (2001, 2005),
+    ("Honda", "Civic", ((1980, 1983), (1984, 1987), (1988, 1991),
+                        (1992, 1995), (1996, 2000), (2001, 2005),
                         (2006, 2011), (2012, 2015), (2016, 2021),
                         (2022, 2025))),
-    ("Nissan", "Sentra", ((1991, 1994), (1995, 1999), (2000, 2006),
-                          (2007, 2012), (2013, 2019), (2020, 2025))),
-    ("Toyota", "Corolla", ((1993, 1997), (1998, 2002), (2003, 2008),
+    ("Nissan", "Sentra", ((1982, 1986), (1987, 1990), (1991, 1994),
+                          (1995, 1999), (2000, 2006), (2007, 2012),
+                          (2013, 2019), (2020, 2025))),
+    ("Toyota", "Corolla", ((1980, 1983), (1984, 1987), (1988, 1992),
+                           (1993, 1997), (1998, 2002), (2003, 2008),
                            (2009, 2013), (2014, 2019), (2020, 2025))),
     ("Honda", "Odyssey", ((1995, 1998), (1999, 2004), (2005, 2010),
                           (2011, 2017), (2018, 2024))),
-    ("Nissan", "Versa", ((2007, 2012), (2013, 2019), (2020, 2025))),
+    ("Nissan", "Versa", ((2007, 2011), (2013, 2019), (2020, 2025))),
     ("Nissan", "Versa Note", ((2014, 2019),)),
     ("Nissan", "Rogue", ((2008, 2013), (2014, 2020), (2021, 2025))),
     ("Nissan", "Rogue Select", ((2008, 2015),)),
     ("Mazda", "Mazda3", ((2004, 2009), (2010, 2013), (2014, 2018),
                          (2019, 2025))),
-    ("Nissan", "Maxima", ((1989, 1994), (1995, 1999), (2000, 2003),
-                          (2004, 2008), (2009, 2014), (2016, 2023))),
+    ("Nissan", "Maxima", ((1981, 1984), (1985, 1988), (1989, 1994),
+                          (1995, 1999), (2000, 2003), (2004, 2008),
+                          (2009, 2014), (2016, 2023))),
     ("Nissan", "Pathfinder", ((1987, 1995), (1996, 2004), (2005, 2012),
                               (2013, 2020), (2022, 2025))),
     ("Honda", "Pilot", ((2003, 2008), (2009, 2015), (2016, 2022),
@@ -9314,12 +9364,12 @@ MODEL_GENERATIONS: list[tuple[str, str, tuple[tuple[int, int], ...]]] = [
     # Yaris XP90 window opens 2006 for the Canadian-market MY2006 hatch (US
     # sales began MY2007 — same body). 2019-20 is the Mazda2-based sedan/hatch,
     # its own window.
-    ("Toyota", "Yaris", ((2006, 2011), (2012, 2018), (2019, 2020))),
+    ("Toyota", "Yaris", ((2006, 2011), (2013, 2018), (2019, 2020))),
     ("Toyota", "Echo", ((2000, 2005),)),
     ("Toyota", "Matrix", ((2003, 2008), (2009, 2013))),
     ("Pontiac", "Vibe", ((2003, 2008), (2009, 2010))),
     ("Honda", "Fit", ((2007, 2008), (2009, 2013), (2015, 2020))),
-    ("Nissan", "Titan", ((2004, 2015), (2016, 2024))),
+    ("Nissan", "Titan", ((2004, 2015), (2017, 2024))),
     ("Nissan", "Armada", ((2004, 2015), (2017, 2024))),
     ("Nissan", "Quest", ((1993, 1998), (1999, 2002), (2004, 2009),
                          (2011, 2017))),
@@ -9342,14 +9392,15 @@ MODEL_GENERATIONS: list[tuple[str, str, tuple[tuple[int, int], ...]]] = [
     ("Toyota", "Scion xB", ((2004, 2006), (2008, 2015))),
     ("Toyota", "Scion xA", ((2004, 2006),)),
     ("Toyota", "Scion xD", ((2008, 2014),)),
-    ("Lexus", "ES 300", ((1992, 1996), (1997, 2001), (2002, 2003))),
+    ("Lexus", "ES 300", ((1992, 1996), (1997, 2001), (2002, 2006))),
     # --- Ford / Lincoln / Mercury ---
-    ("Ford", "F-150", ((1980, 1986), (1987, 1991), (1992, 1996),
-                       (1997, 2003), (2004, 2008), (2009, 2014),
-                       (2015, 2020), (2021, 2025))),
+    ("Ford", "F-150", ((1975, 1979), (1980, 1986), (1987, 1991),
+                       (1992, 1996), (1997, 2003), (2004, 2008),
+                       (2009, 2014), (2015, 2020), (2021, 2025))),
     ("Ford", "F-150 Heritage", ((1997, 2004),)),
-    ("Ford", "F-250", ((1973, 1979), (1980, 1986), (1987, 1991),
-                       (1992, 1997), (1999, 2007), (2008, 2010),
+    ("Ford", "F-250", ((1961, 1966), (1967, 1972), (1973, 1979),
+                       (1980, 1986), (1987, 1991), (1992, 1996),
+                       (1998, 1998), (2000, 2007), (2008, 2010),
                        (2011, 2016), (2017, 2022))),
     ("Ford", "Focus", ((2000, 2004), (2005, 2007), (2008, 2011),
                        (2012, 2018))),
@@ -9366,54 +9417,62 @@ MODEL_GENERATIONS: list[tuple[str, str, tuple[tuple[int, int], ...]]] = [
     ("Ford", "Five Hundred", ((2005, 2007),)),
     ("Ford", "Ranger", ((1983, 1992), (1993, 1997), (1998, 2011),
                         (2019, 2023))),
-    ("Ford", "Mustang", ((1979, 1993), (1994, 2004), (2005, 2014),
-                         (2015, 2023), (2024, 2025))),
+    ("Ford", "Mustang", ((1965, 1966), (1967, 1968), (1969, 1970),
+                         (1971, 1973), (1974, 1978), (1979, 1993),
+                         (1994, 1998), (1999, 2004), (2005, 2009),
+                         (2010, 2014), (2015, 2023), (2024, 2025))),
     ("Ford", "Edge", ((2007, 2014), (2015, 2024))),
     ("Ford", "Fiesta", ((2011, 2019),)),
     ("Ford", "Flex", ((2009, 2019),)),
-    ("Ford", "Econoline", ((1975, 1991), (1992, 2014))),
-    ("Ford", "Crown Victoria", ((1992, 1997), (1998, 2011))),
-    ("Mercury", "Grand Marquis", ((1992, 1997), (1998, 2011))),
-    ("Lincoln", "Town Car", ((1990, 1997), (1998, 2011))),
+    ("Ford", "Econoline", ((1975, 1991), (1992, 1996), (1997, 2007),
+                           (2008, 2014))),
+    ("Ford", "Crown Victoria", ((1979, 1991), (1992, 1997), (1998, 2011))),
+    ("Mercury", "Grand Marquis", ((1979, 1991), (1992, 1997), (1998, 2011))),
+    ("Lincoln", "Town Car", ((1981, 1989), (1990, 1997), (1998, 2002),
+                             (2003, 2011))),
     ("Lincoln", "Navigator", ((1998, 2002), (2003, 2006), (2007, 2017),
                               (2018, 2024))),
     ("Lincoln", "MKZ", ((2007, 2012), (2013, 2020))),
     # --- GM ---
-    ("Chevrolet", "Malibu", ((1997, 2003), (2004, 2007), (2008, 2012),
-                             (2013, 2015), (2016, 2024))),
-    ("Chevrolet", "Impala", ((1994, 1996), (2000, 2005), (2006, 2013),
-                             (2014, 2020))),
+    ("Chevrolet", "Malibu", ((1973, 1977), (1978, 1983), (1997, 2003),
+                             (2004, 2007), (2008, 2012), (2013, 2015),
+                             (2016, 2024))),
+    ("Chevrolet", "Impala", ((1961, 1964), (1965, 1970), (1971, 1976),
+                             (1977, 1985), (1994, 1996), (2000, 2005),
+                             (2006, 2013), (2014, 2020))),
     ("Chevrolet", "Impala Limited", ((2014, 2016),)),
     ("Chevrolet", "Cruze", ((2011, 2015), (2016, 2019))),
     ("Chevrolet", "Cruze Limited", ((2016, 2016),)),
     ("Chevrolet", "Equinox", ((2005, 2009), (2010, 2017), (2018, 2024))),
-    ("Chevrolet", "Tahoe", ((1995, 1999), (2000, 2006), (2007, 2014),
+    ("Chevrolet", "Tahoe", ((1995, 1999), (2001, 2006), (2007, 2014),
                             (2015, 2020), (2021, 2025))),
-    ("Chevrolet", "Suburban", ((1992, 1999), (2000, 2006), (2007, 2014),
-                               (2015, 2020), (2021, 2025))),
-    ("Chevrolet", "Suburban 1500", ((1992, 1999), (2000, 2006),
-                                    (2007, 2014), (2015, 2020))),
-    ("GMC", "Suburban", ((1992, 1999),)),
+    ("Chevrolet", "Suburban", ((1973, 1991), (1992, 1999), (2000, 2006),
+                               (2007, 2014), (2015, 2020), (2021, 2025))),
+    ("Chevrolet", "Suburban 1500", ((1973, 1991), (1992, 1999),
+                                    (2000, 2006), (2007, 2014),
+                                    (2015, 2020))),
+    ("GMC", "Suburban", ((1973, 1991), (1992, 1999))),
     ("Chevrolet", "Silverado 1500", ((1999, 2006), (2007, 2013),
                                      (2014, 2018), (2019, 2025))),
     ("Chevrolet", "Silverado", ((1999, 2006), (2007, 2013), (2014, 2018),
                                 (2019, 2025))),
     ("GMC", "Sierra 1500", ((1988, 1998), (1999, 2006), (2007, 2013), (2014, 2018),
                             (2019, 2025))),
-    ("GMC", "Sierra", ((1999, 2006), (2007, 2013), (2014, 2018),
-                       (2019, 2025))),
-    ("Chevrolet", "C/K 1500", ((1988, 1998),)),
+    ("GMC", "Sierra", ((1988, 1998), (1999, 2006), (2007, 2013),
+                       (2014, 2018), (2019, 2025))),
+    ("Chevrolet", "C/K 1500", ((1973, 1987), (1988, 1999))),
     ("Chevrolet", "Traverse", ((2009, 2017), (2018, 2023))),
     ("Chevrolet", "Trailblazer", ((2002, 2009), (2021, 2024))),
     ("Chevrolet", "Trailblazer Ext", ((2002, 2009),)),
     ("Chevrolet", "Cobalt", ((2005, 2010),)),
     ("Chevrolet", "Sonic", ((2012, 2020),)),
-    ("Chevrolet", "Aveo", ((2004, 2011),)),
+    ("Chevrolet", "Aveo", ((2004, 2006), (2007, 2008), (2009, 2011))),
     ("Chevrolet", "HHR", ((2006, 2011),)),
-    ("Chevrolet", "Cavalier", ((1988, 1994), (1995, 2005))),
-    ("Chevrolet", "Monte Carlo", ((1995, 1999), (2000, 2007))),
-    ("Chevrolet", "Camaro", ((1982, 1992), (1993, 2002), (2010, 2015),
-                             (2016, 2024))),
+    ("Chevrolet", "Cavalier", ((1982, 1987), (1988, 1994), (1995, 2005))),
+    ("Chevrolet", "Monte Carlo", ((1970, 1972), (1973, 1977), (1978, 1980),
+                                  (1981, 1988), (1995, 1999), (2000, 2007))),
+    ("Chevrolet", "Camaro", ((1967, 1969), (1970, 1981), (1982, 1992),
+                             (1993, 2002), (2010, 2015), (2016, 2024))),
     ("Chevrolet", "S10 Pickup", ((1982, 1993), (1994, 2004))),
     ("Chevrolet", "Blazer", ((1983, 1994), (1995, 2005), (2019, 2024))),
     ("Chevrolet", "Astro", ((1985, 1994), (1995, 2005))),
@@ -9421,43 +9480,52 @@ MODEL_GENERATIONS: list[tuple[str, str, tuple[tuple[int, int], ...]]] = [
     ("Chevrolet", "Express", ((1996, 2002), (2003, 2024))),
     ("Chevrolet", "Colorado", ((2004, 2012), (2015, 2022), (2023, 2025))),
     ("GMC", "Acadia", ((2007, 2016), (2017, 2023))),
-    ("GMC", "Yukon", ((1995, 1999), (2000, 2006), (2007, 2014),
-                      (2015, 2020), (2021, 2025))),
+    ("GMC", "Yukon", ((1992, 1994), (1995, 1999), (2001, 2006),
+                      (2007, 2014), (2015, 2020), (2021, 2025))),
     ("GMC", "Yukon XL", ((2000, 2006), (2007, 2014), (2015, 2020),
                          (2021, 2025))),
     ("GMC", "Terrain", ((2010, 2017), (2018, 2024))),
-    ("GMC", "Envoy", ((2002, 2009),)),
+    ("GMC", "Envoy", ((1998, 2000), (2002, 2009))),
     ("GMC", "Envoy Xl", ((2002, 2006),)),
     ("Buick", "Enclave", ((2008, 2017), (2018, 2023))),
-    ("Buick", "Lesabre", ((1992, 1999), (2000, 2005))),
+    ("Buick", "Lesabre", ((1971, 1976), (1977, 1985), (1986, 1991),
+                          (1992, 1999), (2000, 2005))),
     ("Buick", "Lacrosse", ((2005, 2009), (2010, 2016), (2017, 2019))),
-    ("Buick", "Century", ((1997, 2005),)),
-    ("Buick", "Regal", ((1988, 1996), (1997, 2004), (2011, 2017),
-                        (2018, 2020))),
+    ("Buick", "Century", ((1978, 1981), (1982, 1996), (1997, 2005))),
+    ("Buick", "Regal", ((1973, 1977), (1978, 1987), (1988, 1996),
+                        (1997, 2004), (2011, 2017), (2018, 2020))),
     ("Buick", "Lucerne", ((2006, 2011),)),
     ("Buick", "Verano", ((2012, 2017),)),
     ("Pontiac", "G6", ((2005, 2010),)),
-    ("Pontiac", "Grand Prix", ((1988, 1996), (1997, 2003), (2004, 2008))),
-    ("Pontiac", "Grand Am", ((1992, 1998), (1999, 2005))),
-    ("Cadillac", "CTS", ((2003, 2007), (2008, 2013), (2014, 2019))),
+    ("Pontiac", "Grand Prix", ((1973, 1977), (1978, 1987), (1988, 1996),
+                               (1997, 2003), (2004, 2008))),
+    ("Pontiac", "Grand Am", ((1985, 1991), (1992, 1998), (1999, 2005))),
+    ("Cadillac", "CTS", ((2003, 2007), (2008, 2013), (2015, 2019))),
     ("Cadillac", "SRX", ((2004, 2009), (2010, 2016))),
-    ("Cadillac", "Deville", ((1994, 1999), (2000, 2005))),
+    ("Cadillac", "Deville", ((1977, 1984), (1985, 1988), (1989, 1993),
+                             (1994, 1999), (2000, 2005))),
     ("Cadillac", "Escalade", ((1999, 2000), (2002, 2006), (2007, 2014),
                               (2015, 2020), (2021, 2025))),
     ("Saturn", "VUE", ((2002, 2007), (2008, 2010))),
     ("Saturn", "ION", ((2003, 2007),)),
     # --- Mopar ---
-    ("Dodge", "Grand Caravan", ((1996, 2000), (2001, 2007), (2008, 2020))),
-    ("Dodge", "Caravan", ((1996, 2000), (2001, 2007), (2008, 2020))),
-    ("Chrysler", "Town & Country", ((1996, 2000), (2001, 2007),
+    ("Dodge", "Grand Caravan", ((1984, 1990), (1991, 1995), (1996, 2000),
+                                (2001, 2007), (2008, 2020))),
+    ("Dodge", "Caravan", ((1984, 1990), (1991, 1995), (1996, 2000),
+                          (2001, 2007), (2008, 2020))),
+    ("Chrysler", "Town & Country", ((1990, 1990), (1991, 1995),
+                                    (1996, 2000), (2001, 2007),
                                     (2008, 2016))),
-    ("Chrysler", "Town And Country", ((1996, 2000), (2001, 2007),
+    ("Chrysler", "Town And Country", ((1990, 1990), (1991, 1995),
+                                      (1996, 2000), (2001, 2007),
                                       (2008, 2016))),
-    ("Chrysler", "Town &amp; Country", ((1996, 2000), (2001, 2007),
+    ("Chrysler", "Town &amp; Country", ((1990, 1990), (1991, 1995),
+                                        (1996, 2000), (2001, 2007),
                                         (2008, 2016))),
-    ("Dodge", "Ram 1500", ((1994, 2001), (2002, 2008), (2009, 2018),
-                           (2019, 2025))),
-    ("Dodge", "Ram Pickup", ((1994, 2001), (2002, 2008), (2009, 2018))),
+    ("Dodge", "Ram 1500", ((1981, 1993), (1994, 2001), (2002, 2008),
+                           (2009, 2018), (2019, 2025))),
+    ("Dodge", "Ram Pickup", ((1981, 1993), (1994, 2001), (2002, 2008),
+                             (2009, 2018))),
     ("Ram", "1500", ((2009, 2018), (2019, 2025))),
     ("Chrysler", "Dodge 1500 Pickup", ((1994, 2001), (2002, 2008))),
     ("Dodge", "Dakota", ((1987, 1996), (1997, 2004), (2005, 2011))),
@@ -9466,10 +9534,10 @@ MODEL_GENERATIONS: list[tuple[str, str, tuple[tuple[int, int], ...]]] = [
     ("Dodge", "Journey", ((2009, 2020),)),
     ("Dodge", "Avenger", ((1995, 2000), (2008, 2014))),
     ("Dodge", "Caliber", ((2007, 2012),)),
-    ("Dodge", "Dart", ((2013, 2016),)),
+    ("Dodge", "Dart", ((1963, 1966), (1967, 1976), (2013, 2016))),
     ("Dodge", "Nitro", ((2007, 2012),)),
     ("Chrysler", "200", ((2011, 2014), (2015, 2017))),
-    ("Chrysler", "300", ((2005, 2010), (2011, 2023))),
+    ("Chrysler", "300", ((1999, 2004), (2005, 2010), (2011, 2023))),
     ("Chrysler", "300C", ((2005, 2010), (2011, 2023))),
     ("Chrysler", "300M", ((1999, 2004),)),
     ("Chrysler", "Sebring", ((1995, 2000), (2001, 2006), (2007, 2010))),
@@ -9479,8 +9547,8 @@ MODEL_GENERATIONS: list[tuple[str, str, tuple[tuple[int, int], ...]]] = [
                                 (2011, 2021), (2022, 2025))),
     ("Jeep", "Liberty", ((2002, 2007), (2008, 2012))),
     ("Jeep", "Patriot", ((2007, 2017),)),
-    ("Jeep", "Compass", ((2007, 2016), (2017, 2025))),
-    ("Jeep", "Cherokee", ((1984, 2001), (2014, 2023))),
+    ("Jeep", "Compass", ((2007, 2016), (2018, 2025))),
+    ("Jeep", "Cherokee", ((1974, 1983), (1984, 2001), (2014, 2023))),
     ("Jeep", "Cherokee Xj", ((1984, 2001),)),
     ("Jeep", "Cherokee Kl", ((2014, 2023),)),
     ("Jeep", "Commander", ((2006, 2010),)),
@@ -9496,7 +9564,7 @@ MODEL_GENERATIONS: list[tuple[str, str, tuple[tuple[int, int], ...]]] = [
     ("Hyundai", "Santa Fe Sport", ((2013, 2018),)),
     ("Hyundai", "Tucson", ((2005, 2009), (2010, 2015), (2016, 2021),
                            (2022, 2025))),
-    ("Kia", "Optima", ((2001, 2006), (2007, 2010), (2011, 2015),
+    ("Kia", "Optima", ((2001, 2005), (2007, 2010), (2011, 2015),
                        (2016, 2020))),
     ("Kia", "Soul", ((2010, 2013), (2014, 2019), (2020, 2025))),
     ("Kia", "Sorento", ((2003, 2009), (2011, 2015), (2016, 2020),
@@ -9504,16 +9572,17 @@ MODEL_GENERATIONS: list[tuple[str, str, tuple[tuple[int, int], ...]]] = [
     ("Kia", "Forte", ((2010, 2013), (2014, 2018), (2019, 2024))),
     ("Kia", "Rio", ((2001, 2005), (2006, 2011), (2012, 2017),
                     (2018, 2023))),
-    ("Kia", "Spectra", ((2000, 2004), (2005, 2009))),
+    ("Kia", "Spectra", ((2000, 2003), (2005, 2009))),
     ("Kia", "Sportage", ((1995, 2002), (2005, 2010), (2011, 2016),
                          (2017, 2022), (2023, 2025))),
-    ("Kia", "Sedona", ((2002, 2005), (2006, 2012), (2015, 2021))),
+    ("Kia", "Sedona", ((2002, 2005), (2006, 2014), (2015, 2021))),
     # --- European ---
-    ("Volkswagen", "Jetta", ((1993, 1998), (1999, 2004), (2005, 2010),
-                             (2011, 2018), (2019, 2025))),
-    ("Volkswagen", "Golf", ((1993, 1998), (1999, 2006), (2010, 2014),
-                            (2015, 2021))),
-    ("Volkswagen", "Rabbit", ((2006, 2009),)),  # Mk5 Golf's US badge
+    ("Volkswagen", "Jetta", ((1980, 1984), (1985, 1992), (1993, 1998),
+                             (2000, 2004), (2006, 2010), (2011, 2018),
+                             (2019, 2025))),
+    ("Volkswagen", "Golf", ((1985, 1992), (1993, 1998), (1999, 2006),
+                            (2007, 2009), (2010, 2014), (2015, 2021))),
+    ("Volkswagen", "Rabbit", ((1975, 1984), (2006, 2009))),  # Mk5 Golf's US badge
     # "New Beetle" is the 98-10 car; plain "Beetle" feed rows span both it
     # and the 2012-19 A5 — windows keep the two bodies apart.
     ("Volkswagen", "New Beetle", ((1998, 2010),)),
@@ -9529,7 +9598,7 @@ MODEL_GENERATIONS: list[tuple[str, str, tuple[tuple[int, int], ...]]] = [
     ("Mercedes-Benz", "C300", ((2008, 2014), (2015, 2021))),     # W204/W205
     ("Mercedes-Benz", "E350", ((2003, 2009), (2010, 2016),
                                (2017, 2023))),                   # W211/W212/W213
-    ("Volvo", "S40", ((2000, 2004), (2005, 2011))),
+    ("Volvo", "S40", ((2000, 2003), (2005, 2011))),
     ("Volvo", "S80", ((1999, 2006), (2007, 2016))),
     ("Volvo", "XC70", ((1998, 2000), (2001, 2007), (2008, 2016))),
     ("Audi", "A6", ((1995, 1997), (1998, 2004), (2005, 2011),
@@ -9544,11 +9613,12 @@ MODEL_GENERATIONS: list[tuple[str, str, tuple[tuple[int, int], ...]]] = [
                                    (2003, 2012), (2013, 2021))),
     # 5-series body windows under the badge spelling:
     ("BMW", "528i", ((1997, 2003), (2004, 2010), (2011, 2016))),  # E39/E60/F10
-    ("Saab", "9-3", ((1999, 2002), (2003, 2011))),
+    ("Saab", "9-3", ((1999, 2002), (2004, 2011))),
     ("Ford", "Freestyle", ((2005, 2007),)),
     ("Ford", "E-150", ((1975, 1991), (1992, 1996), (1997, 2007),
                        (2008, 2014))),                     # Econoline gens
-    ("Mitsubishi", "Mirage", ((1993, 1996), (1997, 2002), (2014, 2024))),
+    ("Mitsubishi", "Mirage", ((1993, 1996), (1997, 2002), (2014, 2015),
+                              (2017, 2024))),
     ("Jeep", "Renegade", ((2015, 2023),)),                 # BU
     ("Volkswagen", "Touareg", ((2004, 2010), (2011, 2017))),  # 7L/7P
     ("MINI", "Countryman", ((2011, 2016), (2017, 2024))),  # R60/F60
@@ -9570,7 +9640,9 @@ MODEL_GENERATIONS: list[tuple[str, str, tuple[tuple[int, int], ...]]] = [
     ("Mercedes-Benz", "C230", ((1994, 2000), (2001, 2007))),
     ("Mercedes-Benz", "ML350", ((1998, 2005), (2006, 2011), (2012, 2015))),
     ("Cadillac", "ATS", ((2013, 2019),)),
-    ("Ford", "Thunderbird", ((1983, 1988), (1989, 1997), (2002, 2005))),
+    ("Ford", "Thunderbird", ((1961, 1963), (1964, 1966), (1967, 1971),
+                             (1972, 1976), (1977, 1979), (1980, 1982),
+                             (1983, 1988), (1989, 1997), (2002, 2005))),
     ("Suzuki", "Grand Vitara", ((1999, 2005), (2006, 2013))),
     ("Suzuki", "XL-7", ((2001, 2006), (2007, 2009))),
     ("Ford", "Escape Hybrid", ((2001, 2007), (2008, 2012))),  # Escape body
@@ -9581,42 +9653,45 @@ MODEL_GENERATIONS: list[tuple[str, str, tuple[tuple[int, int], ...]]] = [
     ("Jaguar", "X-Type", ((2002, 2008),)),
     ("Jaguar", "XF", ((2009, 2015), (2016, 2024))),
     ("Porsche", "Cayenne", ((2003, 2010), (2011, 2018))),
-    ("Dodge", "Caravan/Grand Caravan", ((1996, 2000), (2001, 2007),
+    ("Dodge", "Caravan/Grand Caravan", ((1984, 1990), (1991, 1995),
+                                        (1996, 2000), (2001, 2007),
                                         (2008, 2020))),   # feed spelling
     ("Mazda", "B-Series", ((1986, 1993), (1994, 1997), (1998, 2009))),
     ("Ford", "E-350", ((1975, 1991), (1992, 1996), (1997, 2007),
                        (2008, 2024))),
     ("Dodge", "Stratus", ((1995, 2000), (2001, 2006))),
     ("Chevrolet", "Volt", ((2011, 2015), (2016, 2019))),
-    ("Saturn", "SL2", ((1991, 1995), (1996, 2002))),   # S-Series body
+    ("Saturn", "SL2", ((1991, 1995), (1996, 1999), (2000, 2002))),   # S-Series body
     ("Chevrolet", "K2500", ((1981, 1987), (1988, 2000))),
     ("Ford", "F-350", ((1973, 1979), (1980, 1986), (1987, 1991),
                        (1992, 1997), (1999, 2007), (2008, 2010),
                        (2011, 2016), (2017, 2022))),
-    ("Lincoln", "Continental", ((1988, 1994), (1995, 2002), (2017, 2020))),
+    ("Lincoln", "Continental", ((1970, 1979), (1982, 1987), (1988, 1994),
+                                (1995, 2002), (2017, 2020))),
     ("Volkswagen", "Passat", ((1990, 1997), (1998, 2005), (2006, 2010),
-                              (2012, 2022))),
+                              (2012, 2019), (2020, 2022))),
     ("Volkswagen", "CC", ((2009, 2017),)),
-    ("BMW", "3 Series", ((1992, 1998), (1999, 2006), (2007, 2011),
-                         (2012, 2018), (2019, 2025))),
-    ("BMW", "325i", ((1992, 1995), (2001, 2006))),
-    ("BMW", "325ci", ((2001, 2006),)),
-    ("BMW", "328i", ((1996, 1999), (2007, 2013), (2014, 2016))),
-    ("BMW", "330i", ((2001, 2006), (2016, 2018))),
-    ("BMW", "335i", ((2007, 2013),)),
+    ("BMW", "3 Series", ((1984, 1991), (1992, 1998), (1999, 2005),
+                         (2006, 2011), (2013, 2018), (2019, 2025))),
+    ("BMW", "325i", ((1987, 1991), (1992, 1995), (2001, 2005), (2006, 2006))),
+    ("BMW", "325ci", ((2000, 2006),)),
+    ("BMW", "328i", ((1996, 1998), (1999, 2000), (2007, 2011), (2013, 2016))),
+    ("BMW", "330i", ((2001, 2005), (2006, 2006), (2017, 2018), (2019, 2025))),
+    ("BMW", "335i", ((2007, 2011), (2013, 2015))),
     ("BMW", "5 Series", ((1989, 1995), (1997, 2003), (2004, 2010),
                          (2011, 2016), (2017, 2023))),
     ("BMW", "X3", ((2004, 2010), (2011, 2017), (2018, 2024))),
     ("BMW", "X5", ((2000, 2006), (2007, 2013), (2014, 2018),
                    (2019, 2025))),
     ("Mercedes-Benz", "C-Class", ((1994, 2000), (2001, 2007), (2008, 2014),
-                                  (2015, 2021))),
+                                  (2016, 2021))),
     ("Mercedes-Benz", "Mercedes C-Class", ((1994, 2000), (2001, 2007),
-                                           (2008, 2014), (2015, 2021))),
-    ("Mercedes-Benz", "E-Class", ((1996, 2002), (2003, 2009), (2010, 2016),
-                                  (2017, 2023))),
-    ("Mercedes-Benz", "Mercedes E-Class", ((1996, 2002), (2003, 2009),
-                                           (2010, 2016), (2017, 2023))),
+                                           (2008, 2014), (2016, 2021))),
+    ("Mercedes-Benz", "E-Class", ((1986, 1995), (1996, 2002), (2003, 2009),
+                                  (2010, 2016), (2017, 2023))),
+    ("Mercedes-Benz", "Mercedes E-Class", ((1986, 1995), (1996, 2002),
+                                           (2003, 2009), (2010, 2016),
+                                           (2017, 2023))),
     ("MINI", "Cooper", ((2002, 2006), (2007, 2013), (2014, 2024))),
     ("Audi", "A4", ((1996, 2001), (2002, 2005), (2006, 2008),
                     (2009, 2016), (2017, 2023))),
@@ -9626,15 +9701,49 @@ MODEL_GENERATIONS: list[tuple[str, str, tuple[tuple[int, int], ...]]] = [
     ("Volvo", "S60", ((2001, 2009), (2011, 2018), (2019, 2025))),
 ]
 
+# The other ~940 names (PARTS_GAPS §38, 2026-12-23): one line per car in
+# model_generations.txt, each with its basis.
+MODEL_GENERATIONS_FILE = SCRIPT_DIR / "model_generations.txt"
+
+
+def _read_model_generations(text: str) -> list[tuple[str, str, tuple, str]]:
+    """[(make, name, windows, basis)] of "make | names | windows | basis"
+    lines; "#" lines are comments. Raises on a line it cannot read."""
+    rows = []
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        cells = [c.strip() for c in line.split(" | ")]
+        if len(cells) != 4 or not all(cells):
+            raise ValueError(f"model_generations.txt line {n}: want "
+                             f"'make | names | windows | basis': {line!r}")
+        make, names, wins, basis = cells
+        windows = tuple(tuple(int(y) for y in w.split("-")) for w in wins.split())
+        if any(len(w) != 2 for w in windows):
+            raise ValueError(f"model_generations.txt line {n}: bad windows {wins!r}")
+        for name in names.split(";"):
+            rows.append((make, name.strip(), windows, basis))
+    return rows
+
+
+MODEL_GENERATIONS += [r[:3] for r in _read_model_generations(
+    MODEL_GENERATIONS_FILE.read_text(encoding="utf-8"))]
+
 
 def _lint_model_generations() -> list[str]:
     probs = []
     seen = set()
+    keys: dict[tuple[str, str], tuple] = {}
     for mk, md, wins in MODEL_GENERATIONS:
         key = (mk, md)
         if key in seen:
             probs.append(f"duplicate row {key}")
         seen.add(key)
+        # The app looks a name up by its squashed form, so two spellings of
+        # one form must carry the same windows.
+        sq = (mk.lower(), re.sub(r"[^a-z0-9]", "", md.lower()))
+        if keys.setdefault(sq, wins) != wins:
+            probs.append(f"{key}: same name as another row, other windows")
         if not wins:
             probs.append(f"{key}: no windows")
         prev_hi = 0
@@ -17935,6 +18044,144 @@ def resolve_pnp_merge(make: str, model: str, label: str, year, vin_dec: dict | N
             return "Ram C/V"
         return model
     return model
+
+
+# §39 (PARTS_GAPS): two bodies sold under one name in one model year. Parts go by
+# model year, so a 2014-15 Rogue Select (the 2008-13 body) was given the 2014
+# Rogue's rows, and a 2012 Versa hatch the new sedan's. The VIN names the body.
+# One rule per body:
+#   make | names the yards use (";") | first year | last year | VIN pattern |
+#   its own name, or "" to keep the yard's | rows of
+# "Rows of" is a model year (that year's rows of the same model), a model name
+# (its rows for the car's own year) or 0 (its name already leads to the right
+# rows). The pattern is matched from the VIN's first letter; "" is every car of
+# those years, VIN or not. A car listed under its own name needs no VIN, unless
+# the VIN says it is the other body. The name changes only to one that contains
+# the yard's ("Rogue" -> "Rogue Select"), so no saved watch loses a car; other
+# spellings ("1500 Pickup") keep theirs and take the rows. "=name" corrects a
+# wrong name and applies by VIN only.
+# Basis: 656,000 VIN decodes and 329,000 listed cars, 2026-12-23; the counts per
+# rule are in PARTS_GAPS §39.
+_CARRYOVER_RULES: list[tuple[str, str, int, int, str, str, int | str]] = [
+    # --- the old body, sold on beside the new one ---
+    ("Nissan", "Rogue", 2014, 2015, r"....S5", "Rogue Select", 2013),
+    ("Nissan", "Versa", 2012, 2012, r"....C1", "", 2011),                      # the hatch; the sedan was new
+    ("Nissan", "Altima", 2013, 2013, r"...[AB]L2", "", 2012),                  # the coupe
+    ("Infiniti", "G35;G35X", 2007, 2007, r"....V5", "", 2006),                 # the coupe
+    ("Toyota", "Yaris", 2012, 2012, r"...BT", "", 2011),                       # the sedan; the hatch was new
+    ("Subaru", "Impreza", 2012, 2014, r"JF1G[RV]7", "Impreza WRX", 0),
+    ("Subaru", "Impreza", 2012, 2014, r"JF1G[RV]8", "Impreza WRX STI", 0),
+    ("Chevrolet", "Cruze", 2016, 2016, r"...P", "Cruze Limited", 2015),
+    ("Chevrolet", "Malibu", 2016, 2016, r"...1", "Malibu Limited", 2015),
+    ("Chevrolet", "Malibu", 2008, 2008, r"...Z[ST]", "Malibu Classic", 2007),
+    ("Chevrolet", "Malibu", 2004, 2005, r"...N", "Malibu Classic", 0),
+    ("Chevrolet", "Classic", 2004, 2005, "", "Malibu Classic", 0),             # the badge says only "Classic"
+    ("Chevrolet", "Impala", 2014, 2016, r"...W", "Impala Limited", 2013),
+    ("Chevrolet", "Aveo", 2004, 2006, r"KL1T.6", "Aveo5", 0),                  # the hatch
+    ("Chevrolet", "Aveo", 2007, 2008, r"KL1T.6", "Aveo5", 2006),               # the sedan was new
+    ("Chevrolet", "Aveo", 2009, 2011, r"KL1T.6", "Aveo5", 0),
+    ("Chevrolet", "Tahoe", 2000, 2000, r".......R", "", 1999),
+    ("GMC", "Yukon", 2000, 2000, r"1GKEK63R", "Yukon Denali", 1999),
+    ("GMC", "Yukon", 2000, 2000, r".......R", "", 1999),
+    ("GMC", "Acadia", 2017, 2017, r"...K[RV]", "Acadia Limited", 2016),
+    # 2007 trucks: the engine letter tells the bodies apart, but both had the 4.3
+    # V6 (X). The serial number does it: Classics run from 100001, the new body
+    # from 500001 (225 and 534 trucks in the decodes, one exception). Pick Your
+    # Part calls every V6 Silverado of 2007 a Classic.
+    ("Chevrolet", "Silverado 1500;Silverado;1500 Silverado Pickup", 2007, 2007,
+     r".......(?:[VZTBN]|X...[1-4])", "Silverado 1500 Classic", 0),
+    ("GMC", "Sierra 1500;Sierra", 2007, 2007,
+     r".......(?:[VZTBN]|X...[1-4])", "Sierra 1500 Classic", 0),
+    ("Chevrolet", "Silverado 1500 Classic;Silverado Classic", 2007, 2007, r".......X...[5-9]", "=Silverado 1500", 0),
+    ("GMC", "Sierra 1500 Classic;Sierra Classic", 2007, 2007, r".......X...[5-9]", "=Sierra 1500", 0),
+    ("Chevrolet", "Silverado 2500;Silverado 2500HD;2500 Silverado Pickup", 2007, 2007,
+     r".......[UGD]", "Silverado 2500HD Classic", 0),
+    ("Chevrolet", "Silverado 3500;Silverado 3500HD", 2007, 2007, r".......[UGD]", "Silverado 3500 Classic", 0),
+    ("GMC", "Sierra 2500;Sierra 2500HD", 2007, 2007, r".......[UGD]", "Sierra 2500HD Classic", 0),
+    ("GMC", "Sierra 3500;Sierra 3500HD", 2007, 2007, r".......[UGD]", "Sierra 3500 Classic", 0),
+    ("Cadillac", "CTS;CTS-V", 2014, 2015, r"...D", "", 2013),                  # coupe and wagon
+    ("Ford", "F-150;Pickup F150 Series", 2004, 2004, r".....[01][78]", "F-150 Heritage", 2003),
+    ("Ford", "Explorer", 2001, 2001, r"1FM.U[67]0", "Explorer Sport", 0),
+    ("Ford", "Explorer", 2002, 2003, r"1FM.U[67]0", "Explorer Sport", 2001),
+    ("Ram", "1500;Ram 1500", 2019, 2024, r"....R[67]", "1500 Classic", 0),
+    ("Dodge", "1500 Pickup;1500;Ram 1500", 2019, 2024, r"....R[67]", "Ram 1500 Classic", 0),
+    ("Jeep", "Compass", 2017, 2017, r"1C4", "", 2016),
+    ("Pontiac", "Montana;Montana Van", 2005, 2005, r".......L", "Montana SV6", 0),
+    ("Hyundai", "Sonata", 2011, 2014, r"KMHEC4A4", "Sonata Hybrid", 0),        # vPIC: "Strong HEV"
+    ("Hyundai", "Sonata", 2015, 2015, r"KMHEC4A4", "Sonata Hybrid", 2014),
+    ("Kia", "Optima", 2011, 2015, r"KNAG[MN]4AD", "Optima Hybrid", 0),         # vPIC: "Strong HEV"
+    ("Kia", "Optima", 2016, 2016, r"KNAG[MN]4AD", "Optima Hybrid", 2015),
+    ("Volkswagen", "Tiguan", 2018, 2018, r"WVG", "Tiguan Limited", 2017),
+    ("Volkswagen", "Golf;Golf Tdi", 2006, 2006, r"......1J", "", 2005),
+    ("Volkswagen", "Golf;GTI;Jetta", 1999, 1999, r"......1H", "", 1998),
+    ("Audi", "A4;A4 Quattro", 2009, 2009, r"......8H", "", 2008),              # the Cabriolet
+    ("BMW", "328i;328i xDrive;328xi;335i;335i xDrive;335xi;335is;3 Series", 2012, 2013,
+     r"WBA[DK]", "", 2011),                                                    # coupe and convertible
+    ("BMW", "323i;328i;323iC;328iC;323is;328is;3 Series", 1999, 1999,
+     r"WBAB[FGJK]", "", 1998),                                                 # coupe and convertible
+    ("Mercedes-Benz", "C-Class;C250;C300;C350;C63 AMG", 2015, 2015, r"...GJ", "", 2014),   # the coupe
+    ("Mercedes-Benz", "CLK-Class;CLK;CLK320;CLK430;CLK55 AMG", 2003, 2003, r"...LK", "", 2002),   # the Cabriolet
+    ("Mercedes-Benz", "E-Class;E320", 2003, 2003, r"...JH", "", 2002),         # the wagon
+    ("Land Rover", "Discovery", 1999, 1999, r"SALJ", "", 1998),
+    ("Volvo", "S40", 2004, 2004, r"...VS", "", 2003),
+    ("Saab", "9-3", 2003, 2003, r"...D", "", 2002),                            # the convertible
+    # --- the new body, a year before the parts rows start ---
+    ("Volkswagen", "Jetta", 2005, 2005, r"3VW...1K", "", 2006),
+    ("Volvo", "S40", 2004, 2004, r"...MS", "", 2005),
+    ("Kia", "Optima", 2006, 2006, r"KNAGE", "", 2007),
+    ("Kia", "Spectra", 2004, 2004, r"KNAFE", "", 2005),
+    # --- another body listed under the plain name ---
+    ("Ford", "Explorer", 2001, 2005, r"1FM.U[67]7", "Explorer Sport Trac", 0),
+    ("Ford", "F-250", 1997, 1997, r".....2[56]", "F-250 HD", 0),
+    ("Ford", "F-250", 1997, 1999, r".....2[78]", "", "F-250 Light Duty"),
+    ("Ford", "F-250", 1998, 1998, "", "", "F-250 Light Duty"),                 # the only F-250 of 1998
+    ("Ford", "F-250", 1999, 1999, r".....2[01]", "F-250 Super Duty", 0),
+    ("Hyundai", "Elantra;Elantra Wagon", 2009, 2012, r"KMHD[BC]8", "Elantra Touring", 0),
+    ("Hyundai", "Elantra", 2013, 2017, r"KMHD[23]5", "Elantra GT", 0),
+    ("Hyundai", "Elantra", 2013, 2014, r"KMHDH6", "Elantra Coupe", 0),
+    ("Hyundai", "Genesis", 2010, 2016, r"KMHH[TU]6", "Genesis Coupe", 0),
+]
+# The VIN's tenth character: its model year (the 1980 series and 30 years on).
+_VIN_YEAR_CODES = {c: 1980 + i for i, c in enumerate("ABCDEFGHJKLMNPRSTVWXY123456789")}
+
+
+def _carryover_index() -> dict[tuple[str, str], list[tuple]]:
+    """_CARRYOVER_RULES by (make key, squashed name), the body's own name
+    included; the patterns compiled."""
+    out: dict[tuple[str, str], list[tuple]] = {}
+    for make, names, y0, y1, vin_re, own, rows in _CARRYOVER_RULES:
+        rule = (y0, y1, re.compile(vin_re) if vin_re else None, own, rows)
+        # "=name" is another car's name: not one of this body's.
+        for name in dict.fromkeys(_squash_model_key(n) for n in [*names.split(";"), own] if n and n[0] != "="):
+            out.setdefault((_make_key(make), name), []).append(rule)
+    return out
+
+
+def _carryover_body(make: str, model: str, year, vin: str) -> tuple[str, str, int]:
+    """(name, model for the parts, model year for the parts) of a car whose
+    model year holds two bodies (_CARRYOVER_RULES, §39); everything else comes
+    back as it is."""
+    key = _squash_model_key(model)
+    rules = _CARRYOVER.get((_make_key(make), key))
+    try:
+        year = int(year or 0)
+    except (TypeError, ValueError):
+        year = 0
+    if not rules or not year:
+        return model, model, year
+    x = _normalize_vin(vin)
+    if x and _VIN_YEAR_CODES.get(x[9]) not in (year, year - 30):
+        x = ""   # a VIN of another model year says nothing about this body
+    for y0, y1, vin_re, own, rows in rules:
+        if not y0 <= year <= y1:
+            continue
+        wrong, own = own[:1] == "=", own.lstrip("=")
+        own_key = _squash_model_key(own)
+        if vin_re is None or (x and vin_re.match(x)) or (own and not wrong and not x and key == own_key):
+            return (own if wrong or key in own_key else model,
+                    rows if isinstance(rows, str) else own or model,
+                    rows if rows and isinstance(rows, int) else year)
+    return model, model, year
 
 
 def _pnp_ingest_group(loc_data: dict, out: list[dict]) -> None:
@@ -30153,6 +30400,9 @@ def _make_key(s: str) -> str:
     return _MAKE_SQUASH_RE.sub("", (s or "").lower())
 
 
+_CARRYOVER = _carryover_index()   # §39, needs _make_key
+
+
 def _resolve_general_motors(model: str, vin: str, year: int) -> str | None:
     """Real GM division for a 'General Motors' row, or None when ambiguous."""
     vin = (vin or "").strip().upper()
@@ -30390,12 +30640,19 @@ def enrich_vehicles(
             match_make, match_model = vin_vehicle
             v["_vin_rematch"] = f"{match_make} {match_model}"
             MODEL_MISMATCH_STATS["rematched"] += 1
+        # Two bodies under one name and year (§39): the VIN names the car and
+        # says whose rows it takes. _spanYear above stays the car's own year.
+        own_vin = "" if v.get("_vin_other_vehicle") else (v.get("vin") or "")
+        name, match_model, match_year = _carryover_body(match_make, match_model, match_year, own_vin)
+        if not vin_vehicle and name != v.get("model"):
+            v["model"] = name
+            MODEL_MISMATCH_STATS["body_named"] += 1
         v["_matches"] = match_vehicle(
             match_year, match_make, match_model,
             vin_decode=vin_dec,
             # The VIN's own letters (GM chassis line, §23.9), unless it
             # belongs to another vehicle.
-            vin="" if v.get("_vin_other_vehicle") else (v.get("vin") or ""),
+            vin=own_vin,
             engine=v.get("_engine") or "",
         )
         if v["_matches"]:
@@ -30588,6 +30845,7 @@ def _log_model_mismatch_stats() -> None:
         print(f"  [vin model] {s.get('different', 0)} car(s) flagged: VIN decodes as another model "
               f"({s.get('rematched', 0)} matched on the VIN's model); "
               f"{s.get('vin_other_vehicle', 0)} VIN(s) of another maker's vehicle ignored for matching and specs; "
+              f"{s.get('body_named', 0)} named by their VIN's body (two bodies in one model year); "
               f"not flagged: same name {s.get('same', 0)}, unsure {s.get('unsure', 0)}, "
               f"decode wrong {s.get('decode_wrong', 0)}, unclassified {s.get('unclassified', 0)} "
               f"in {len(MODEL_MISMATCH_UNCLASSIFIED)} pair(s)" + (f"; top unclassified: {top}" if top else ""),
