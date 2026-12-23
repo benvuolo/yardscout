@@ -295,7 +295,7 @@ try {
     });
     ok(JSON.stringify(w.years) === '["Set out Nov 6, 2018","Set out Dec 14, 2025","Set out Feb 10"]' && w.newYear === 'Set out Dec 28' && w.partsDay === 'Nov 6, 2018',
       'a set-out day about a year back or more carries its year; a recent one does not, in January either', { years: w.years, newYear: w.newYear, partsDay: w.partsDay });
-    ok(/set out Nov 6, 2018 <span class="badge badge-long" title="Listed [\d,]+ days, longer than usual here\. [^"]*call before going for this one\.">Listed [\d,]+ days<\/span>/.test(w.partsOld) && !/badge-long/.test(w.partsNew),
+    ok(/set out <span class="pf-day">Nov 6, 2018<\/span> <span class="badge badge-long" title="Listed [\d,]+ days, longer than usual here\. [^"]*call before going for this one\.">Listed [\d,]+ days<\/span>/.test(w.partsOld) && !/badge-long/.test(w.partsNew),
       'Parts tab: a car listed far past the usual stay says so; a new one does not', { old: w.partsOld.slice(0, 900) });
     ok(w.aheadTomorrow && !w.aheadToday && !w.aheadUnknown && w.fixed, 'setOutAhead: a car dated after the viewer\'s today, never today\'s or an unknown day', w);
     ok(w.wordsTomorrow === w.wantTomorrow && w.wordsToday === w.wantToday, 'setOutWords: "Coming <day>" after today, "Set out <day>" otherwise', w);
