@@ -817,6 +817,25 @@ the VIN letters where the size alone does not tell). Basis: `PARTS_GAPS_2026-11.
 - Fixed with it: Scion xD rows on 113 xDrive BMWs, Ford van rows on a Mercedes
   E-350 (§36.6), the hood scoop on 2014+ Forester XTs, "2.5XT" and "2SS" trims
   that the gate could not read (§36.4).
-- **Biggest gap now: MINI Cooper 2002-13.** Besides the Cooper S supercharger the
-  entry has only options and the 2013 ABS unit; 193 plain Coopers show nothing
-  confirmed. Next for this workstream.
+- Biggest gap then: MINI Cooper 2002-13 (193 plain Coopers with nothing confirmed).
+  Closed by §37.
+
+## 2026-12-23 03:30 UTC (hub) The basics on every car, none on hybrids that lack them (§37)
+
+Takes effect with the first scan started after the push. Basis and numbers:
+`PARTS_GAPS_2026-11.md` §37; tests: `scraper/test_basics.py`.
+
+- Cars without any part 12,261 → 4,115; cars with "if equipped" rows only
+  3,987 → 0 (measured on all 329,591 published cars).
+- `_BASICS_KEYS`: 187 entries get the basics they lack. A model without an entry
+  gets them from its VIN decode (`_basics_entry`). These rows carry `no_span`: no
+  "fits" years, because nobody looked up where the number changes. To give such a
+  row years, write a normal row with its basis; it then wins for its years.
+- The value in `_BASICS_KEYS` is the first year with power windows on every trim
+  (0 = always, `NEVER` = "if equipped"). Raise it only with a source.
+- `_powertrain()` decides hybrid / electric / eAssist for all rows.
+- `DASH_BREAKS`: dashboard years inside a generation, for cluster and climate rows.
+- **Next gap (being worked on): the Parts tab has no generation years for 1,907
+  model names, 51,151 cars** (S-10 1,119, E-250 688, F-250 Super Duty 604, Express
+  2500 525, ...). For those it can offer same-model donors only where a row names
+  years.

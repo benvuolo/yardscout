@@ -39,6 +39,11 @@ def parts(year, make, model, decode=None):
     return out
 
 
+def dated(rows):
+    """Without the §37 basics, which name no years."""
+    return {n: q for n, q in rows.items() if q.get("fits")}
+
+
 SEDAN = {"trim": "", "series": "", "trimQuality": "empty", "bodyClass": "Sedan/Saloon", "driveType": "", "transmission": "CVT"}
 COUPE = {**SEDAN, "bodyClass": "Coupe"}
 
@@ -240,6 +245,8 @@ for _k, _e in js.UNOBTANIUM_DB.items():
     _seen.add(id(_e))
     _lo, _hi = _e["year_range"]
     for _p in _e["top_parts"]:
+        if _p.get("no_span"):
+            continue  # §37: names no years
         _a, _b = max(_lo, _p.get("yr_min", _lo)), min(_hi, _p.get("yr_max", _hi))
         if any(_a < b <= _b for b in _breaks(_k)):
             crossing_all.append((_k, _p["name"], _a, _b))
@@ -824,7 +831,7 @@ _bad25 = []
 for (mk, md), wins in _GEN25.items():
     for y in range(wins[0][0], 2026):
         win = next((w for w in wins if w[0] <= y <= w[1]), None)
-        for name, q in parts(y, mk, md).items():
+        for name, q in dated(parts(y, mk, md)).items():
             a, b = map(int, q["fits"].split("–"))
             if win is None or a < win[0] or b > win[1]:
                 _bad25.append((y, md, name, q["fits"]))
@@ -843,7 +850,7 @@ _X1 = {2000: {_RACK: "2000–2004", _CON: "2000–2002"},
        2002: {_RACK: "2000–2004", _CON: "2000–2002", _TL1: "2001–2004", _ST: "2001–2004"},
        2003: {_RACK: "2000–2004", _TL1: "2001–2004", _ST: "2001–2004"},
        2004: {_RACK: "2000–2004", _TL1: "2001–2004", _ST: "2001–2004"}}
-_x1bad = {y: {n: q["fits"] for n, q in parts(y, "Nissan", "Xterra").items()} for y in _X1}
+_x1bad = {y: {n: q["fits"] for n, q in dated(parts(y, "Nissan", "Xterra")).items()} for y in _X1}
 # §27 added catalog-number rows to both generations; the §25.1 rows and
 # windows are unchanged, and the exact per-year row set is asserted below.
 _X27_1 = {"Fuel Pump Module (in-tank, test before listing)": "2000–2004", "A/C Compressor (clutch spins free, match part #)": "2000–2004",
@@ -854,14 +861,14 @@ _X1_27 = {y: {**_X1[y], **_X27_1, _HL27: "2000–2001" if y <= 2001 else "2002�
 check("§25.1 1st gen Xterra years get exactly their cited rows (no diff-lock switch); §27 rows added, §25 rows unchanged",
       all(_x1bad[y] == _X1_27[y] for y in _X1), str(_x1bad))
 _x00, _x03, _x05, _x06, _x09 = (parts(y, "Nissan", "Xterra") for y in (2000, 2003, 2005, 2006, 2009))
-check("§27 Xterra 1st gen: power-window rows and Rockford Fosgate are 'if equipped'; pump, A/C and mirrors are plain; no alternator, starter, throttle body or fan row",
+check("§27 Xterra 1st gen: power-window rows and Rockford Fosgate are 'if equipped'; pump, A/C and mirrors are plain; no alternator, starter, throttle body or fan row that names years",
       all(_x03[n]["trim_status"] == "unconfirmed" for n in ("Window Regulator + Motor (front)", "Power Window Master Switch", _RF27))
       and all("trim_status" not in _x00[n] for n in ("Fuel Pump Module (in-tank, test before listing)", "A/C Compressor (clutch spins free, match part #)", "Side Mirrors (pair, match part #)"))
-      and not any(t in n for n in set(_x03) | set(_x09) for t in ("Alternator", "Starter", "Throttle", "Radiator Fan")))
+      and not any(t in n for n in set(dated(_x03)) | set(dated(_x09)) for t in ("Alternator", "Starter", "Throttle", "Radiator Fan")))
 check("§27 Xterra 2nd gen: pump, A/C, mirrors 2005-15 by Nissan numbers; headlights only 2007-15; power windows 'if equipped' to 2007, plain from 2008; no switch row for 2005",
       _x09["Fuel Pump Module (in-tank, match part #)"]["fits"] == "2005–2015" and _x09["A/C Compressor (clutch spins free, match part #)"]["fits"] == "2005–2015"
       and _x09["Side Mirrors (pair, match part #)"]["fits"] == "2005–2015" and _x09[_HL27]["fits"] == "2007–2015" and _HL27 not in _x05 and _HL27 not in _x06
-      and _x05["Window Regulator + Motor (front)"]["trim_status"] == "unconfirmed" and "Power Window Master Switch" not in _x05
+      and _x05["Window Regulator + Motor (front)"]["trim_status"] == "unconfirmed" and "Power Window Master Switch" not in dated(_x05)
       and _x06["Power Window Master Switch"]["fits"] == "2006–2007" and "trim_status" not in _x09["Window Regulator + Motor (front)"]
       and _x09["Power Window Master Switch"]["fits"] == "2008–2015" and _RF27 not in _x09)
 check("§27 Xterra: the ranking value did not move (the new rows sit below the roof rack)",
@@ -1037,9 +1044,9 @@ check("§29 Lexus ES: window regulator per generation 1995-96 / 1997-2001 / 2002
       and parts(2005, "Lexus", "ES 330")["Window Regulator + Motor (front)"]["fits"] == "2002–2006"
       and parts(2004, "Lexus", "ES 330")["Mark Levinson Amp + Speakers"]["trim_status"] == "unconfirmed"
       and parts(2004, "Lexus", "ES 330")["Mark Levinson Amp + Speakers"]["fits"] == "2002–2006"
-      and not ({"Window Regulator + Motor (front)", "Mark Levinson Amp + Speakers"} & names(2008, "Lexus", "ES 350", FWD))
+      and not ({"Window Regulator + Motor (front)", "Mark Levinson Amp + Speakers"} & set(dated(parts(2008, "Lexus", "ES 350", FWD))))
       and "Mark Levinson Amp/Speakers" in names(2008, "Lexus", "ES 350", FWD)
-      and "Window Regulator + Motor (front)" not in names(1994, "Lexus", "ES 300", FWD))
+      and "Window Regulator + Motor (front)" not in dated(parts(1994, "Lexus", "ES 300", FWD)))
 # §30 (PARTS_GAPS §30): facelift years from catalog appearance numbers.
 check("§30 facelift years from catalog numbers: CR-V 2005, Chrysler 300 2015, C-Class 2012/2019, Acura TL 2007/2012, Chrysler 200 2015 (+ Outback, Acadia, F-250, Durango, S10)",
       js.FACELIFT_BREAKS["cr-v"] == [2005] and js.FACELIFT_BREAKS["chrysler 300"] == [2015] and js.FACELIFT_BREAKS["c-class"] == [2012, 2019]

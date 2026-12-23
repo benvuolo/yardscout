@@ -42,7 +42,8 @@ check("all evergreen target keys exist", not missing, str(missing))
 
 # ---- 2. no duplicate category per entry ----------------------------------
 # An EVERGREEN part must never coexist with another part of its category in
-# the same entry (the token dedupe should have skipped it). Entries that were
+# the same entry in the same years (the token dedupe should have skipped it;
+# §37 fills only the years a hand-tuned row leaves open). Entries that were
 # hand-split per generation BEFORE this expansion (e.g. BMW per-gen clusters)
 # legitimately carry several distinct names of one category — only flag when
 # one of them is the evergreen name itself.
@@ -53,12 +54,15 @@ for key, info in js.UNOBTANIUM_DB.items():
     if id(info) in seen_ids:
         continue
     seen_ids.add(id(info))
-    names = {p["name"].lower() for p in info["top_parts"]}
+    lo, hi = info["year_range"]
+    years: dict[str, set[int]] = {}
+    for p in info["top_parts"]:
+        years.setdefault(p["name"].lower(), set()).update(range(p.get("yr_min", lo), p.get("yr_max", hi) + 1))
     for part, tokens in js._EVERGREEN_PARTS:
         ev = part["name"].lower()
-        if ev not in names:
+        if ev not in years:
             continue
-        others = [n for n in names if n != ev and any(t in n for t in tokens)]
+        others = [n for n in years if n != ev and any(t in n for t in tokens) and years[n] & years[ev]]
         if others:
             dupes.append(f"{key}: {ev!r} + {sorted(others)}")
 check("evergreen part never coexists with a hand-tuned same-category part",

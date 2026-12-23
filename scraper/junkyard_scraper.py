@@ -3026,13 +3026,15 @@ UNOBTANIUM_DB = {
         ],
     },
     "mini cooper": {
-        "display": "Mini Cooper (R50/R53)",
+        "display": "MINI Cooper",
         "make": "Mini",
-        "year_range": (2002, 2013),
+        # Pick-n-Pull and others file the hatch as "Hardtop" (§37.4).
+        "match": ["mini cooper", "mini hardtop"],
+        "year_range": (2002, 2024),
         "top_parts": [
             {"name": "Supercharger (R53 Cooper S — verify)", "rarity": "Legendary", "low": 250, "high": 600, "cost": 40, "yr_max": 2006},
-            {"name": "Xenon Headlights", "rarity": "Rare", "low": 120, "high": 300, "cost": 25, "option": True},
-            {"name": "Panoramic Sunroof Parts", "rarity": "Rare", "low": 80, "high": 225, "cost": 20, "option": True},
+            {"name": "Xenon Headlights", "rarity": "Rare", "low": 120, "high": 300, "cost": 25, "option": True, "yr_max": 2013},
+            {"name": "Panoramic Sunroof Parts", "rarity": "Rare", "low": 80, "high": 225, "cost": 20, "option": True, "yr_max": 2013},
         ],
     },
     "discovery": {
@@ -6823,6 +6825,12 @@ GENERATION_BREAKS = {
     "versa": [2012, 2020],
     "frontier": [2005, 2022],
     "xterra": [2005],  # §25.1: guard; MODEL_GENERATIONS 2000-04 / 2005-15
+    # §37.2: entries that ran through a redesign without a break here.
+    "prius": [2010, 2016, 2023],
+    "vibe": [2009],                        # as its twin, the Matrix
+    "passport": [1998],                    # as its twin, the Rodeo
+    "hyundai genesis": [2015],
+    "geo metro": [1995],
     "titan": [2017],
     "armada": [2017],
     "quest": [2004, 2011],
@@ -7012,7 +7020,8 @@ GENERATION_BREAKS = {
     "x5": [2007, 2014, 2019],
     "x6": [2015, 2020],
     "z4": [2009, 2019],
-    "mini cooper": [2007],
+    "mini cooper": [2007, 2014],           # R50/R53, R56, F56 (2014: §37.4)
+    "mini clubman": [2016],                # R55, F54 (§37.4)
     # --- Mercedes / Volvo / other Euro ---
     "c-class": [2001, 2008, 2015, 2022],
     "e-class": [2003, 2010, 2017, 2024],
@@ -7021,7 +7030,9 @@ GENERATION_BREAKS = {
     "volvo s60": [2011, 2019],
     "volvo s80": [2007],
     "xc90": [2016],
-    "xc70": [2008],
+    "xc70": [2001, 2008],                  # V70 XC on the first V70 to 2000, new body 2001 (§37.2)
+    "s-class": [2000, 2007, 2014],         # W140, W220, W221, W222 (§37.2)
+    "touareg": [2011],                     # §37.2
     "9-3": [2003],
     "discovery": [1999],
     "range rover": [2003, 2013],
@@ -7143,26 +7154,75 @@ FACELIFT_BREAKS: dict[str, list[int]] = {
 # §22.10: gas-only rows hidden on hybrid listings. Hybrids of the families on
 # the lots generally start and charge through the hybrid system and use a
 # high-voltage electric A/C compressor, so these three rows were false
-# fitment on them. Detected from the listing text or the VIN decode's
-# trim/series. Exceptions (a hybrid family with a sourced conventional part)
-# go in _HYBRID_KEEPS as {entry key: {row names}}; none are cited yet, and
-# where unsure the row is removed (PARTS_GAPS §22.10).
+# fitment on them. _powertrain() says which cars are hybrids (§37.1).
+# Exceptions (a hybrid family with a sourced conventional part) go in
+# _HYBRID_KEEPS with the model years they hold for; where unsure the row is
+# removed (PARTS_GAPS §22.10).
 _HYBRID_GAS_ONLY_ROWS = frozenset({
     "Alternator (spin-test at yard)",
     "Starter (verify part number)",
     "A/C Compressor (clutch spins free)",
     "A/C Compressor (clutch spins free, match part #)",  # §26
 })
-_HYBRID_KEEPS: dict[tuple[str, str], set[str]] = {
-    # (make, model text contains) -> rows that hybrid keeps. Cited in §22.10.
+_HYBRID_KEEPS: dict[tuple[str, str], tuple[int, int, set[str]]] = {
+    # (make, model text contains) -> (years, rows that hybrid keeps). §22.10.
     # Honda IMA: "IMA-equipped vehicles also include a conventional starter
-    # motor as a backup" (Wikipedia, Integrated Motor Assist).
-    ("honda", "civic"): {"Starter (verify part number)"},
-    ("honda", "accord"): {"Starter (verify part number)"},
+    # motor as a backup" (Wikipedia, Integrated Motor Assist). The 2014+
+    # Accord Hybrid and 2019+ Insight are two-motor cars whose generator
+    # starts the engine (Honda owner's guide), so the years end before them.
+    ("honda", "civic"): (2003, 2015, {"Starter (verify part number)"}),
+    ("honda", "accord"): (2005, 2007, {"Starter (verify part number)"}),
+    ("honda", "insight"): (2000, 2014, {"Starter (verify part number)"}),
+    ("honda", "cr-z"): (2011, 2016, {"Starter (verify part number)"}),
     # GM BAS 2009 Vue Hybrid: "retains its standard 12-Volt starter"
     # (greencarreports.com 1021418).
-    ("saturn", "vue"): {"Starter (verify part number)"},
+    ("saturn", "vue"): (2007, 2010, {"Starter (verify part number)"}),
 }
+# GM eAssist (2012-16, 2.4 LUK): one motor/generator replaces the alternator,
+# "the conventional starter motor is retained" (cars.com, 2012 LaCrosse
+# eAssist first drive). VIN position 8 is R; every 2012-16 LaCrosse 2.4 has it.
+_EASSIST_KEEPS = {"Starter (verify part number)"}
+
+# §37.1: names sold in the US only as a hybrid or plug-in, and names sold only
+# as an electric car, whatever the decode says about them.
+_HYBRID_NAME_RE = re.compile(
+    r"\b(?:hybrid|hev|phev|plug-?in|energi|prius|insight|cr-?z|volt|elr|c-?max|clarity|niro|ioniq|e-tron|i8)\b"
+    r"|\blexus (?:ct|es|gs|hs|is|lc|ls|nx|rx|tx|ux) ?\d{3}h\b")
+_ELECTRIC_NAME_RE = re.compile(
+    r"\b(?:leaf|bolt|ev|500e|e-golf|i-?miev|mirai|tesla)\b|\bbmw i3\b|\bioniq [569]\b")
+_HYBRID_WORD = r"\b(?:hybrid|hev|phev|plug-?in|energi)\b"
+# An electric car has no engine, tank or belt, and its own cluster, cooling
+# fan and gearbox computer.
+_EV_DROP_RE = re.compile(
+    r"alternator|starter|a/c compressor|fuel pump|radiator fan|transmission control|dct |cluster"
+    r"|engine/body control|turbo|intercooler|supercharger|throttle|intake|exhaust|shift", re.IGNORECASE)
+
+
+def _powertrain(year: int, make: str, model: str, vin_decode: dict | None, engine: str, vin: str) -> str:
+    """§37.1: "ev", "hybrid", "eassist" (GM mild hybrid), "maybe" (the VIN
+    pattern lists hybrid and gas trims together) or "" for a plain engine car.
+    `engine` is the text the site shows; "2.0L 4-cyl Electric" is a plug-in."""
+    name = f"{make} {model}".lower()
+    eng = (engine or "").lower()
+    if _ELECTRIC_NAME_RE.search(name):
+        return "ev"
+    dec = vin_decode or {}
+    trim, series = str(dec.get("trim") or ""), str(dec.get("series") or "")
+    # A decode that lists several trims ("2.0T Premium, Prestige Hybrid")
+    # names a hybrid only when every one of them is.
+    every = any(alts and all(re.search(_HYBRID_WORD, a, re.IGNORECASE) for a in alts)
+                for alts in ([a for a in re.split(r"[/,]", t) if a.strip()] for t in (trim, series)))
+    if every or _HYBRID_NAME_RE.search(name) or re.search(_HYBRID_WORD, eng):
+        return "hybrid"
+    if re.search(r"\belectric\b", eng):
+        return "ev" if _parse_engine_str(eng)[0] is None else "hybrid"
+    if make.lower() in ("buick", "chevrolet") and 2012 <= year <= 2016 and _parse_engine_str(eng)[0] == 2.4:
+        if (len(vin or "") == 17 and vin[7].upper() == "R") or "lacrosse" in name:
+            return "eassist"
+    if re.search(_HYBRID_WORD, f"{trim} {series}", re.IGNORECASE):
+        return "maybe"
+    return ""
+
 
 # §26: a cited catalog-number change cuts ONE row (matched by a lowercase
 # token of its name) at that model year, the way FACELIFT_BREAKS cuts the
@@ -7241,6 +7301,23 @@ PART_NUMBER_BREAKS: dict[tuple[str, str], list[int]] = {
     ("volvo s80", "headlight"): [2003, 2015],
 }
 
+# §37.3: first model year of a new dashboard inside one generation. Cuts the
+# gauge cluster and climate panel rows only, and only shortens a "fits" span.
+# General model history, no source line per model; a model that is missing
+# here keeps its generation span. The Parts tab carries the same caution as a
+# note on both categories.
+DASH_BREAKS: dict[str, list[int]] = {
+    "silverado": [2003], "sierra": [2003], "tahoe": [2003], "suburban": [2003], "yukon": [2003],
+    "f-250": [2005, 2011], "focus": [2005], "fusion": [2010], "ranger": [1995],
+    "charger": [2008], "chrysler 300": [2008], "patriot": [2009],
+    "journey": [2011], "avenger": [2011], "town & country": [2011],
+    "grand caravan": [2011], "dodge caravan": [2011],
+    "wrangler": [2011], "grand cherokee": [2008],
+    "ram": [1998, 2006, 2013], "dakota": [2001], "durango": [2001],
+    "tacoma": [2012], "sienna": [2015], "camry": [2015], "sonata": [2009],
+}
+_DASH_PART_RE = re.compile(r"gauge cluster|instrument cluster|climate control panel", re.IGNORECASE)
+
 _FACELIFT_SENSITIVE_RE = re.compile(
     r"headlight|head lamp|tail ?light|tail ?lamp|grille|bumper|fog light|fog lamp"
     r"|marker light|corner light", re.IGNORECASE)
@@ -7313,6 +7390,9 @@ def _bound_rows_per_generation() -> None:
         lo, hi = e["year_range"]
         new_parts: list[dict] = []
         for p in e["top_parts"]:
+            if p.get("no_span"):  # §37: names no years, nothing to split
+                new_parts.append(p)
+                continue
             gap = _is_gap_row(p)
             plo, phi = max(lo, p.get("yr_min", lo)), min(hi, p.get("yr_max", hi))
             row_breaks = breaks
@@ -7322,6 +7402,8 @@ def _bound_rows_per_generation() -> None:
                          if k == base and tok in p["name"].lower() for y in ys]
             if pn_breaks:
                 row_breaks = sorted(set(row_breaks) | set(pn_breaks))  # §26
+            if base in DASH_BREAKS and _DASH_PART_RE.search(p["name"]):
+                row_breaks = sorted(set(row_breaks) | set(DASH_BREAKS[base]))  # §37.3
             cuts = [b for b in row_breaks if plo < b <= phi] if plo <= phi else []
             if not cuts:
                 new_parts.append(p)
@@ -8434,6 +8516,99 @@ def _apply_adas_rows() -> None:
 
 _apply_adas_rows()
 _apply_mandate_rows()
+# ---- §37 (PARTS_GAPS §37): the seven consensus basics for the rest of the
+# mainstream lots. On the 2026-12-23 data 202 entries (75,469 cars) lacked at
+# least three of them, and 3,842 cars showed nothing but "if equipped" rows.
+# Overlay entries (parts_overlay.json) that ran "1990-2026" get their US run.
+for _k, _yrs in (("aura", (2007, 2009)), ("touareg", (2004, 2017)), ("eos", (2007, 2016)), ("ls 460", (2007, 2017))):
+    UNOBTANIUM_DB[_k]["year_range"] = _yrs
+UNOBTANIUM_DB["mini clubman"] = {
+    "display": "MINI Clubman / Convertible / Coupe / Paceman", "make": "Mini", "year_range": (2005, 2024),
+    "match": ["mini clubman", "mini convertible", "mini coupe", "mini roadster", "mini paceman"], "top_parts": []}
+
+# The rows carry "no_span": they say this car has the part and name no years.
+# A "fits 2012-2020" would claim that the number never changed in between, and
+# nobody looked that up for these models (§26.4 and §27 left the rows out for
+# that reason). The Parts tab reads a missing span as "no claim" and goes by
+# its own generation table.
+#
+# key: first model year with power windows on every US trim. NEVER = base cars
+# with crank windows existed or nobody checked: the regulator and the switch
+# ship "if equipped" ($0 to ranking).
+NEVER = 9999
+_BASICS_KEYS: dict[str, int] = {
+    # Luxury makes: power windows on every US trim of these years.
+    **{k: 0 for k in (
+        "acura rl", "acura tsx", "legend", "mdx",
+        "audi a3", "audi a4", "audi a5", "audi a6", "audi a7", "audi a8", "audi q3", "audi q5", "audi q7",
+        "audi s3", "audi s4", "audi s5", "audi s6", "audi sq5", "audi tt",
+        "bmw 1", "bmw 4", "bmw 5", "bmw 6", "bmw 7", "bmw m5", "x1", "x2", "x3", "x4", "x5", "x6", "z3",
+        "mini cooper", "mini clubman",
+        "ats", "cadillac cts", "cadillac sts", "deville", "escalade", "srx",
+        "g sedan", "g37", "infiniti fx", "m35", "qx4", "qx56",
+        "gx", "lexus es", "lexus gs", "lexus is", "lexus ls", "lexus sc", "ls 460", "rx",
+        "navigator", "town car",
+        "c-class", "e-class", "m-class", "s-class",
+        "9-3", "cayenne", "discovery", "lr3", "range rover",
+        "volvo 850", "volvo s60", "volvo s80", "xc70", "xc90",
+        "eos", "touareg", "volkswagen cc", "tiguan", "g70", "hyundai genesis")},
+    # Mainstream models sold with power windows throughout.
+    **{k: 0 for k in (
+        "avalon", "highlander", "sequoia", "solara", "prius", "4runner 2003-2009", "4runner 2010-2024",
+        "armada", "quest", "mazda6", "cx-5", "cx-7", "cx-9", "honda fit", "ridgeline",
+        "envoy", "terrain", "avalanche", "grand prix", "aura",
+        "crown victoria", "grand marquis", "five hundred", "flex", "milan", "mariner", "mountaineer",
+        "challenger", "cherokee 2014-2024", "commander", "magnum", "pacifica", "pt cruiser",
+        "scion xb 2004-2006", "scion xb 2008-2015", "veloster", "genesis coupe")},
+    # Power windows on every trim only from the year named.
+    "legacy": 2000, "sebring": 2001, "sable": 2000, "monte carlo": 2000, "new beetle": 2012, "compass": 2017,
+    "xterra": 2008,  # §27
+    # Base cars with crank windows, or unchecked.
+    **{k: NEVER for k in (
+        "sonic", "forte", "kia rio", "spectra", "sedona", "sportage", "tucson", "yaris", "echo", "matrix", "vibe",
+        "caliber", "dart", "neon", "nitro", "cavalier", "aveo", "ion", "grand am", "geo metro",
+        "protege", "tribute", "tiburon", "outlander", "element", "previa", "montero", "cutlass",
+        "s10", "sonoma", "blazer", "jimmy", "c/k", "c1500", "k1500", "astro", "safari", "express", "tracker",
+        "ram 2500", "ram 3500", "f-350", "excursion", "transit connect", "ford transit", "t100",
+        "4runner 1984-1995", "4runner 1996-2002", "toyota pickup", "nissan pickup", "land cruiser",
+        "rodeo", "passport", "trooper", "sidekick", "bronco", "bronco ii", "comanche", "cherokee 1984-2001",
+        "benz 300", "volvo 24", "volvo 940", "3000gt", "stealth", "baja", "fj cruiser", "eurovan")},
+}
+_BASICS_FIRST_YEAR = 1988   # by then nearly every US car had an engine computer
+_BASICS_SKIP = {"prius": ("alternator", "starter")}   # it has neither (§22.10)
+
+
+def _is_window_row(tokens: tuple[str, ...]) -> bool:
+    return tokens[0] in ("window regulator", "master switch")
+
+
+def _apply_basics_rest() -> None:
+    """§37: append the consensus basics to the _BASICS_KEYS entries, for the
+    years an entry's own row of that category leaves open. A missing key
+    fails loud."""
+    for key, windows_from in _BASICS_KEYS.items():
+        info = UNOBTANIUM_DB[key]
+        lo, hi = info["year_range"]
+        for part, tokens in _EVERGREEN_PARTS:
+            if tokens[0] in _BASICS_SKIP.get(key, ()):
+                continue
+            taken = {y for p in info["top_parts"] if any(t in p["name"].lower() for t in tokens)
+                     for y in range(p.get("yr_min", lo), p.get("yr_max", hi) + 1)}
+            start = max(lo, _BASICS_FIRST_YEAR, part.get("yr_min", 0))
+            is_window = _is_window_row(tokens)
+            run: list[int] = []
+            for y in [y for y in range(start, hi + 1) if y not in taken] + [None]:
+                if run and (y is None or y != run[-1] + 1 or (is_window and y == windows_from)):
+                    row = {**part, "no_span": True, "yr_min": run[0], "yr_max": run[-1]}
+                    if is_window and run[0] < windows_from:
+                        row["option"] = True
+                    info["top_parts"].append(row)
+                    run = []
+                if y is not None:
+                    run.append(y)
+
+
+_apply_basics_rest()
 # Runs after the platform families so they find and annotate the rows they
 # were curated against; each generation piece keeps the row's sharedWith.
 _bound_rows_per_generation()
@@ -8693,6 +8868,10 @@ for _p in UNOBTANIUM_DB["ram 2009-2018"]["top_parts"]:
     _q = dict(_p)
     if _q["name"].startswith("Uconnect"):
         _q["option"] = True
+    if _DASH_PART_RE.search(_q["name"]):
+        if _q.pop("yr_max", 2018) < 2018:
+            continue  # the 2009-12 dashboard (§37.3); the Classic carries the last one on
+        _q.pop("yr_min", None)
     _ram_cl_rows.append(_q)
 _routing_entry("ram 1500 classic 2019-2024", "Ram 1500 Classic", "Ram", "4th gen carry-over",
                ["ram 1500 classic", "ram classic"], (2019, 2024), _ram_cl_rows)
@@ -9567,11 +9746,16 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
     "gauge-cluster": {
         "label": "Gauge cluster", "kind": "body",
         "tokens": ["cluster"],
-        "priceTokens": ["instrument cluster", "speedometer", "cluster"]},
+        "priceTokens": ["instrument cluster", "speedometer", "cluster"],
+        "notes": ["Some models got a new dashboard mid-generation — match the "
+                  "plugs and the part number, not just the generation."]},
     "climate-control": {
         "label": "Climate control panel", "kind": "body",
         "tokens": ["climate control"],
-        "priceTokens": ["climate control", "heater control", "temperature control"]},
+        "priceTokens": ["climate control", "heater control", "temperature control"],
+        "notes": ["Some models got a new dashboard mid-generation, and manual "
+                  "and automatic panels don't swap — match the plugs and the "
+                  "part number."]},
     "window-regulator": {
         "label": "Window regulator + motor", "kind": "body",
         "tokens": ["window regulator"],
@@ -16908,7 +17092,7 @@ _ENGINE_ROWS: dict[tuple[str, str], list[tuple[int, int, str, str]]] = {
     ("VW New Beetle / Beetle", "Turbo Parts (1.8T/2.0T — verify engine)"): [
         (1999, 2005, "1.8L 4-cyl", "all"), (2012, 2019, "2.0L 4-cyl", "all"), (2014, 2017, "1.8L 4-cyl", "all")],
     # Cooper S (supercharged) against Cooper: R53 RE, R52 RH / R50 RC, R52 RF
-    ("Mini Cooper (R50/R53)", "Supercharger (R53 Cooper S — verify)"): [(2002, 2006, "1.6L 4-cyl", "R[EH]")],
+    ("MINI Cooper", "Supercharger (R53 Cooper S — verify)"): [(2002, 2006, "1.6L 4-cyl", "R[EH]")],
     ("Mitsubishi Eclipse (DSM + 3G)", "4G63T Turbo Drivetrain Parts (1G/2G DSM)"): [(1990, 1999, "2.0L 4-cyl", "....[FU]")],
     ("Mitsubishi Lancer", "Ralliart Turbo / TC-SST Parts"): [(2009, 2015, "2.0L 4-cyl", "..6.V")],
     # C until 1993, K after. J is the plain DOHC, also where the decode or the yard says "VR-4".
@@ -17234,7 +17418,8 @@ def _matched_entries(year: int, hits: list[tuple[str, dict]]) -> list[tuple[str,
 
 
 def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = None,
-                  vin: str = "", engine: str = "") -> list[dict]:
+                  vin: str = "", engine: str = "",
+                  _entries: list[tuple[str, dict]] | None = None) -> list[dict]:
     """Match a vehicle against the unobtanium database, filtering parts by
     year range and trim requirements.  Attaches sell-channel info to each part.
 
@@ -17248,7 +17433,10 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
         ("cherokee" vs "grand cherokee", "ram" vs "ram 2500"), the less
         specific entry is dropped — it belongs to a different vehicle.
       - Every matched part carries a "fits" year range (entry generation range
-        intersected with the part's own year gates) for UI provenance.
+        intersected with the part's own year gates) for UI provenance, except
+        "no_span" rows: this car has one, no years claimed (§37).
+      - No match, but the VIN decode names engine and body: the basics alone
+        (_basics_entry, passed back in as `_entries`).
 
     Trim-gated parts carry a "trim_status" honesty flag:
       - "listing":     the yard's own listing title names the trim
@@ -17291,8 +17479,6 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
         if ser:
             vin_series_side = ser
             vin_tokens += " " + ser
-    # §22.10: hybrid listings never take the gas-only rows.
-    is_hybrid = "hybrid" in model_lower or "hybrid" in vin_tokens
     # Drivetrain and transmission from the VIN decode, for drive-/manual-gated
     # parts. Same honesty trilogy as trim gates: confirmed / excluded only when
     # the decode is definite / "if equipped" otherwise.
@@ -17313,13 +17499,23 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
         named = _engine_from_name(make, model)
         if named:
             engine_txt, engine_src = named, "listing"
-    for keyword, info in _matched_entries(year, _keyword_hits(f"{make_lower} {model_lower}")):
+    # §22.10, §37.1: hybrids and electric cars never take the gas-only rows.
+    power = _powertrain(year, make, model, vin_decode, engine_txt, vin)
+    hybrid_keeps = _EASSIST_KEEPS if power == "eassist" else set().union(
+        *(rows for (mk, sub), (y0, y1, rows) in _HYBRID_KEEPS.items()
+          if make_lower == mk and sub in model_lower and y0 <= year <= y1))
+    if _entries is None:
+        entries = _matched_entries(year, _keyword_hits(f"{make_lower} {model_lower}"))
+    else:
+        entries = _entries
+    for keyword, info in entries:
         low, high = info["year_range"]
         filtered_parts = []
-        hybrid_keeps = set().union(*(rows for (mk, sub), rows in _HYBRID_KEEPS.items()
-                                      if make_lower == mk and sub in model_lower)) if is_hybrid else set()
         for p in info["top_parts"]:
-            if is_hybrid and p["name"] in _HYBRID_GAS_ONLY_ROWS and p["name"] not in hybrid_keeps:
+            gas_only = bool(power) and p["name"] in _HYBRID_GAS_ONLY_ROWS
+            if power == "ev" and _EV_DROP_RE.search(p["name"]):
+                continue
+            if gas_only and power != "maybe" and p["name"] not in hybrid_keeps:
                 continue
             if "yr_min" in p and year < p["yr_min"]:
                 continue
@@ -17447,7 +17643,7 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
                     continue
                 if has_it:
                     trim_status = seat_src if has_it == "yes" else "unconfirmed"
-            if engine_open:
+            if engine_open or (gas_only and power == "maybe"):
                 trim_status = "unconfirmed"
             if p.get("option"):
                 # Factory-option gate: an option package (or accessory) whose
@@ -17469,7 +17665,8 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
             # Provenance: the model years this part actually fits — the
             # entry's (generation) year range narrowed by the part's own
             # yr_min/yr_max gates. Shipped to the UI as "fits 1996–2002".
-            enriched["fits"] = f"{max(low, p.get('yr_min', low))}–{min(high, p.get('yr_max', high))}"
+            if not p.get("no_span"):  # §37: "this car has one", no years claimed
+                enriched["fits"] = f"{max(low, p.get('yr_min', low))}–{min(high, p.get('yr_max', high))}"
             if trim_status:
                 enriched["trim_status"] = trim_status
             # Interchange provenance is scoped to the family group's year
@@ -17498,7 +17695,30 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
                          if p.get("trim_status") != "unconfirmed"]
             max_val = max((p["high"] for p in confirmed), default=0)
             matches.append({**info, "top_parts": filtered_parts, "max_value": max_val})
+    if not matches and _entries is None:
+        basics = _basics_entry(year, make, model, vin_decode, engine_txt, power)
+        if basics:
+            return match_vehicle(year, make, model, vin_decode, vin, engine, _entries=[("", basics)])
     return matches
+
+
+# §37.5: a car whose model has no entry (or no row for its year) still has the
+# basics. Only when its VIN decode names an engine and a normal body, and from
+# _BASICS_FIRST_YEAR. No years are claimed, and the power-window rows are "if
+# equipped": nobody checked these models.
+_BASICS_BODY_RE = re.compile(
+    r"sedan|saloon|coupe|hatchback|wagon|convertible|roadster|sport utility|crossover|pickup|van\b|chassis cab|cutaway",
+    re.IGNORECASE)
+_BASICS_ROWS = [{**_part, "no_span": True, **({"option": True} if _is_window_row(_tokens) else {})}
+                for _part, _tokens in _EVERGREEN_PARTS]
+
+
+def _basics_entry(year: int, make: str, model: str, vin_decode: dict | None, engine: str, power: str) -> dict | None:
+    if (year < _BASICS_FIRST_YEAR
+            or not _BASICS_BODY_RE.search(str((vin_decode or {}).get("bodyClass") or ""))
+            or (power != "ev" and _parse_engine_str(engine)[0] is None)):
+        return None
+    return {"display": f"{make} {model}".strip(), "make": make, "year_range": (year, year), "top_parts": _BASICS_ROWS}
 
 
 # Pick-n-Pull's own model names changed between the 2026-12-08 18:25 and 22:26
@@ -30759,6 +30979,11 @@ NOTABLE_TRIM_LABELS: dict[tuple[str, str], tuple[str, ...]] = {
     ("jeep", "grand cherokee"): ("Trailhawk",),        # WK2, 2017-18
     ("jeep", "liberty"): ("Renegade",),                # KJ / KK
     ("chevrolet", "silverado 1500"): ("Trail Boss",),  # "Trail Boss - LT", "Trail Boss Custom" (2021)
+    # Their rows are gated on the supercharged / turbo car since §36; the
+    # badge stays (11 and 4 cars decode so on the 2026-12-23 data).
+    ("pontiac", "grand prix"): ("GXP",),               # 5.3 V8, 2005-08
+    ("dodge", "stealth"): ("R/T",),                    # 1991-96
+    ("hyundai", "tiburon"): ("GT",),                   # its 6-speed row is "if equipped" since §36
 }
 
 

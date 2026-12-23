@@ -4244,3 +4244,114 @@ Nitro), where the parts are the right ones.
 **Tests.** `test_parts_gaps.py` §36: 86 sample cars; a guard that fails when a
 new row names an engine without a line or a written reason; the form of every
 line; the glued trims.
+
+## 37. The basics on every car, and none a car can't have (2026-12-23, hub)
+
+**Why.** Three gaps on the 2026-12-23 02:49Z data (329,591 cars):
+
+- 12,261 cars showed no parts at all: their model has no entry, or no row for
+  the year.
+- 3,987 cars showed nothing but "if equipped" rows (Audi A4 848, Chrysler
+  Pacifica 406, MINI Cooper 402, Toyota Highlander 401, Lexus RX 365, BMW X3
+  300, ...).
+- 202 entries with 75,469 cars lacked at least three of the seven consensus
+  basics (alternator, starter, gauge cluster, climate panel, window regulator,
+  window switch, engine/body computer). On the other side, hybrids and electric
+  cars listed an alternator, a starter or a fuel pump they don't have.
+
+### 37.1 Hybrids and electric cars
+
+`_powertrain()` replaces the word test of §22.10 (which looked for "hybrid" in
+the name, trim or series, so it missed Volts, C-Maxes, plug-in Fusions, Leafs
+and the "HEV" of Ford's decodes).
+It reads the name, the engine the site shows ("Electric", "2.0L 4-cyl Electric")
+and the decode:
+
+| Result | Rows |
+|---|---|
+| electric | no alternator, starter, A/C compressor, fuel pump, radiator fan, engine or gearbox computer, cluster, turbo, intake or exhaust row |
+| hybrid, plug-in | no alternator, starter or belt A/C compressor (§22.10), but for the exceptions below |
+| GM eAssist, 2012-16 2.4 | no alternator or belt A/C row; keeps the starter |
+| the VIN pattern lists hybrid and gas trims together | the three rows become "if equipped" |
+
+- Honda: the starter exception now has years. Civic 2003-15, Accord 2005-07,
+  Insight 2000-14 and CR-Z 2011-16 are IMA cars (§22.10). In the 2014+ Accord
+  Hybrid ["the generator starts the engine"](https://techinfo.honda.com/rjanisis/pubs/OM/AH/A3D42525IOM/enu/details/driving_i-mmd.html),
+  so it loses the starter row.
+- eAssist: the motor/generator takes the alternator's place and the conventional
+  starter stays ([cars.com, 2012 LaCrosse](https://www.cars.com/articles/2012-buick-lacrosse-with-eassist-first-drive-1420663162795));
+  every 2.4 LaCrosse has it ([Autoblog](https://www.autoblog.com/2010/11/16/2012-buick-lacrosse-eassist-achieves-up-to-37-m/)).
+  Regal, Malibu and Impala: VIN position 8 is R. Whether its A/C compressor is
+  the gas car's was not checked, so the row goes (as for BAS in §22.10).
+
+### 37.2 Generation years that were missing
+
+Rows of these entries ran across a redesign: S-Class ("fits 1992-2020"; now
+2000, 2007, 2014), Prius (2010, 2016, 2023), Volvo V70 XC / XC70 (2001), Vibe
+(2009, as the Matrix), Passport (1998, as the Rodeo), Hyundai Genesis (2015),
+Touareg (2011), Geo Metro (1995), MINI (2014; Clubman 2016). Four overlay
+entries said "1990-2026" and get their US run: Saturn Aura 2007-09, Touareg
+2004-17, VW Eos 2007-16, Lexus LS 460 2007-17.
+
+### 37.3 Dashboards
+
+A gauge cluster or climate panel does not fit across a new dashboard, and many
+came mid-generation (Grand Caravan 2011, Fusion 2010, Silverado 2003).
+`DASH_BREAKS` cuts these two rows there, on 26 model names. It only ever shortens a
+span. Basis: general model history, no source line per year. The Parts tab,
+which goes by whole generations, now carries a note on both categories.
+
+### 37.4 MINI
+
+"MINI Cooper" ran to 2013 and did not know Pick-n-Pull's "Hardtop"; Clubman,
+Convertible, Coupe, Roadster and Paceman had no entry. The hatch now runs
+2002-24 (its Xenon and sunroof rows still end in 2013), the others have an entry
+with the basics only.
+
+### 37.5 The basics, without years
+
+187 entries get the basics they lack (`_BASICS_KEYS`), for the years no row of
+their own covers. A model with no entry gets them when its VIN decode names an
+engine and a normal car body (`_basics_entry`), from 1988 on.
+
+- **They name no years** (`no_span`, no "fits" on the card). The rows say that
+  this car has the part. That one number fits a whole generation is a different
+  claim, which nobody checked for these models; it is why §26.4 (Sonic) and §27
+  (Xterra) left the rows out. The Parts tab treats a missing span as no claim.
+- **Basis:** the seven categories and their bands are the ones of
+  `consensus_parts_research.md`; that a fuel-injected car has them is the basis
+  per car. Exceptions are 37.1.
+- **Power windows** are plain only where every US trim had them (luxury makes and
+  the models listed as such, or from the year in the table: Legacy 2000, Sebring
+  2001, Compass 2017, ...). For the rest, and for every model without an entry,
+  the regulator and the switch are "if equipped" and add $0. Checked:
+  [2003 Neon SE](https://www.kbb.com/dodge/neon/2003/specs) optional,
+  [2001 PT Cruiser](https://edmunds.com/chrysler/pt-cruiser/2001/st-100000726/features-specs)
+  standard.
+
+### 37.6 Before and after
+
+Every one of the 329,591 published cars through `match_vehicle`, old (d89665eb2)
+against new:
+
+| | Before | After |
+|---|---|---|
+| Cars without any part | 12,261 | 4,115 |
+| Cars with "if equipped" rows only | 3,987 | 0 |
+| Rows gone (all on hybrids and electric cars) | | 1,483 |
+| New rows (555,726 of them name no years) | | 555,889 |
+| "Fits" spans shortened | | 78,578 |
+
+- 1,483 rows gone: 662 alternators, 416 starters, 315 A/C compressors, 90 others.
+  Insight 118 cars, Escape Hybrid 117 (listed as plain Escape), Volt 103, C-Max 92,
+  Malibu Eco 77, LaCrosse 65, Fusion Hybrid/Energi 53.
+- No price band and no "if equipped" label changed on an existing row.
+- The 4,115 left have no usable decode, no engine in it, or are older than 1988.
+- 36,220 cars rank higher: the best confirmed part of a car that had none, or
+  only cheap ones, is now the cluster or the engine computer ($110).
+
+**Also fixed:** the trim badges GXP (Grand Prix), R/T (Stealth) and GT (Tiburon),
+which §36 would have taken from 15 cars, stay as labels (`NOTABLE_TRIM_LABELS`).
+
+**Tests.** `scraper/test_basics.py`; the §15, §25, §27 and §29 checks in
+`test_parts_gaps.py` now look at rows that name years.
