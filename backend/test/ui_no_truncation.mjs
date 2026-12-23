@@ -37,6 +37,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { notableTrimsFixture } from './notable_trims_fixture.mjs';
 
@@ -72,24 +73,12 @@ if (!BASE) {
   BASE = `http://127.0.0.1:${server.address().port}/`;
 }
 
-/* scraper/photo_sources.json -> the published `photoSources` (enabled
- * sources with a label and valid patterns), as junkyard_scraper.py's
- * published_photo_sources() writes it into the data files. */
+/* scraper/photo_sources.json -> the published `photoSources`, by the scraper's
+ * own function (the further photos of a car and their names included). */
 function publishedPhotoSources() {
-  const f = JSON.parse(fs.readFileSync(path.join(ROOT, 'scraper/photo_sources.json'), 'utf8'));
-  const out = {};
-  for (const [key, src] of Object.entries(f.sources || {})) {
-    if (!src || src.enabled !== true || typeof src.label !== 'string') continue;
-    // Resized copies (2026-11-16): published only for a named resizing host
-    // and only when they ask it for a file on the source's own host.
-    const okT = (u) => typeof u === 'string' && src.thumbHost === 'wsrv.nl' && u.startsWith(`https://wsrv.nl/?url=https://${src.host}/`);
-    const pats = (src.patterns || []).filter(p => p && ['code', 'card', 'large'].every(k => typeof p[k] === 'string'))
-      .map(p => ({ code: p.code, card: p.card, large: p.large, ...(okT(p.thumb) ? { thumb: p.thumb } : {}), ...(okT(p.thumbLarge) ? { thumbLarge: p.thumbLarge } : {}) }));
-    if (pats.length) out[key] = { label: src.label, host: src.host || '', onCards: src.onCards !== false,
-      ...(src.heavy === true ? { heavy: true, approxKB: src.approxKB } : {}),
-      ...(pats.some(p => p.thumb || p.thumbLarge) ? { thumbHost: src.thumbHost } : {}), patterns: pats };
-  }
-  return out;
+  return JSON.parse(execFileSync('python3', ['-c',
+    'import json, junkyard_scraper as js; print(json.dumps(js.published_photo_sources(js.load_photo_sources())))'],
+  { cwd: path.join(ROOT, 'scraper'), maxBuffer: 1 << 26 }).toString().trim().split('\n').pop());
 }
 
 /* Fixture for the "Likely fits" OEM row: the published interchange.json may
@@ -1433,6 +1422,41 @@ const SCREENS = [
     });
     await settle(page, 400);
   }, async (page) => { await page.evaluate(() => { if (window.__pfOld) { window.__pfOld[0].dateAdded = window.__pfOld[1]; window.__pfOld = null; } }); }],
+  // Photos with a name (2026-12-23). Parts tab: the donor card shows the photo
+  // that shows the part, "Engine bay" on it, and the line above the list says
+  // how old the photos are. Car screen: the name of the photo in view stands
+  // beside the count ("Front right 4/10", the longest name). Fixture: the
+  // first donor gets the photo code of a car with ten photos.
+  ...['pf-photos', 'car-photos'].map((screen) => [screen, async (page) => {
+    await tab(page, 'parts');
+    await page.evaluate(() => { pfCat = null; document.getElementById('pf-results').innerHTML = ''; pfRenderTry(); });
+    await page.waitForSelector('#pf-results .pf-try-chip');
+    await page.evaluate(() => [...document.querySelectorAll('#pf-results .pf-try-chip')].find(b => b.textContent.trim().startsWith('Alternator')).click());
+    await page.waitForSelector('#pf-results .pf-row-card', { timeout: 15000 });
+    await page.evaluate((screen) => {
+      const ten = (c) => { const i = c && photoInfo(c); return i && photoShots(c, i).length === 10; };
+      const from = Object.values(vehicleExtras).find(e => Array.isArray(e) && ten(e[extraIdx.photo]));
+      if (!from) throw new Error('no car with ten photos in the data');
+      const code = from[extraIdx.photo], key = document.querySelector('#pf-results .pf-row-card').dataset.vkey;
+      const id = String(liveInventory.find(x => vehicleKey(x) === key).id);
+      window.__fxOrig = [[id, vehicleExtras[id]]];
+      const e = (vehicleExtras[id] || ['', '', '', '', '', '']).slice(); e[extraIdx.photo] = code; vehicleExtras[id] = e;
+      photoEpochBump(); pfRunSearch();
+      const card = document.querySelector(`#pf-results .pf-row-card[data-vkey="${CSS.escape(key)}"]`), n = card && card.querySelector('.ph-name');
+      if (!n || n.textContent !== 'Engine bay') throw new Error('Parts card: the photo has no name');
+      if (!/Photos show the car as it was listed, not as it is today\.$/.test(document.querySelector('#pf-results .pf-results-head').textContent)) throw new Error('no line about the age of the photos');
+      if (screen === 'pf-photos') { card.scrollIntoView({ block: 'start' }); window.scrollBy(0, -90); return; }
+      openCarDetail(key, null, photoShots(code, photoInfo(code)).find(s => s.label === 'Front right').url);
+    }, screen);
+    await settle(page, 700);
+    if (screen === 'car-photos') {
+      const said = await page.evaluate(() => document.querySelector('#car-detail .ps-count').textContent);
+      if (said !== 'Front right 4/10') throw new Error('car screen: the count says ' + said);
+    }
+  }, async (page) => {
+    await page.evaluate(() => { for (const [k, v] of window.__fxOrig || []) { if (v === undefined) delete vehicleExtras[k]; else vehicleExtras[k] = v; } window.__fxOrig = null; photoEpochBump(); });
+    await resetUi(page);
+  }]),
   ['pf-none', async (page) => {
     await tab(page, 'parts');
     await page.selectOption('#pf-year', '1985');
@@ -2232,7 +2256,9 @@ try {
     // shape every line break; the zip lookup is answered locally.
     // Chain photo hosts load for real (the photo boxes are measured with
     // their images); everything else stays blocked.
-    await page.route(/^https?:\/\/(?!127\.0\.0\.1|fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.pypapps\.com|storage\.googleapis\.com|www\.kikersupullit\.com|ik\.imagekit\.io|cdn\.shopify\.com|cdn\.row52\.com|unpkg\.com|tiles\.openfreemap\.org)/, (route) => route.abort());
+    await page.route(/^https?:\/\/(?!127\.0\.0\.1|fonts\.googleapis\.com|fonts\.gstatic\.com|storage\.googleapis\.com|www\.kikersupullit\.com|ik\.imagekit\.io|cdn\.shopify\.com|cdn\.row52\.com|unpkg\.com|tiles\.openfreemap\.org)/, (route) => route.abort());
+    // Pick Your Part's photos (up to ten per car), answered locally.
+    await page.route(/^https:\/\/cdn\.pypapps\.com\//, (route) => route.fulfill({ contentType: 'image/jpeg', body: fs.readFileSync(path.join(ROOT, 'backend/test/fixtures/photo_640x480.jpg')) }));
     // A heavy source's camera original, answered locally (no 4 MB download).
     await page.route(/^https:\/\/inventory\.sturtevantauto\.com\//, (route) => route.fulfill({ contentType: 'image/png', body: fs.readFileSync(path.join(ROOT, 'docs/icon-512.png')) }));
     // Resized copies (2026-11-16), answered locally too: no outside call.
