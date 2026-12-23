@@ -12157,7 +12157,7 @@ function pfDonorCardHtml(r, cls, chip, valueHtml) {
         <div class="cc-id">
           <div class="pf-car-line"><span class="pf-car-name">${pfDonorName(v)}</span></div>
           ${chip ? `<div class="pf-chip-line">${chip}</div>` : ''}
-          <div class="pf-meta">${escapeHtml(v.location)}${r.d != null ? ` &middot; <span class="dist">${Math.round(r.d)}\u00a0mi</span>` : ''}${dateLbl ? ` &middot; set out ${dateLbl}` : ' &middot; set-out date unknown'}${lot.longListed ? ' ' + longListedChipHtml(lot.daysOn) : ''}${saleBadgeHtml(v.location)}</div>
+          <div class="pf-meta">${escapeHtml(v.location)}${r.d != null ? ` &middot; <span class="dist">${Math.round(r.d)}\u00a0mi</span>` : ''}${dateLbl ? ` &middot; set out <span class="pf-day">${dateLbl}</span>` : ' &middot; set-out date unknown'}${lot.longListed ? ' ' + longListedChipHtml(lot.daysOn) : ''}${saleBadgeHtml(v.location)}</div>
         </div>
         ${trimBadge ? `<div class="car-badges">${trimBadge}</div>` : ''}
       </div>
