@@ -4106,3 +4106,141 @@ these rows; its donor lines now carry a reminder (`ops/interchange.md`,
 **Tests.** `test_parts_gaps.py` §35: 75 sample cars; a guard that fails when a
 new third-row or Stow 'n Go row is neither an option nor in the list with a
 basis; the "spot it" notes.
+
+---
+
+## 36. Rows of one engine: turbos, superchargers, diesels, engines by name (2026-12-23, hub)
+
+A row like "7.3L Powerstroke Parts" or "Turbo Intercooler" stood on every car
+of its model, whatever engine the listing named: a 7.3 Power Stroke part on a
+5.4 van, a supercharger on a plain MINI Cooper. That is fitment we did not
+know (rule 3). `match_vehicle` now reads the engine: gone from a car with
+another engine, confirmed with that one, "if equipped" when nobody says.
+
+### 36.1 How it reads
+
+`_ENGINE_ROWS` in `junkyard_scraper.py`: per row, one line per engine that has
+the part (years, size as the decodes write it, which cars). Which cars: `all`
+with that engine; `only`, the same and the model had no other engine then, so a
+car without engine text has it too; `some`, the same size was also sold without
+the part, so only the trim tells; or a pattern over VIN characters 4-8. A year
+no line covers has no such car. Read in this order: the yard's own engine
+words, the VIN decode, the model's own name (GS 300, 328i). A diesel never
+matches a gas engine, "0cyl" counts as unknown, and a size match beats a
+cylinder count that disagrees, except where the count is what separates two
+engines (5.9 Cummins six, 5.9 gas V8). The engine outranks the trim.
+
+### 36.2 Basis
+
+Engines, turbos and superchargers per model and year: EPA fueleconomy.gov
+(`manual_detect/epa_sole_table.json.gz`). VIN letters: NHTSA's answers
+(`Turbo`, `EngineModel`) for the 13,255 cars with a full VIN that carried such
+a row on 12-23, and samples of Subarus, Eclipses, Stealths and 1993-95 Ford
+diesels.
+
+| Row | Engine lines | Evidence beyond the EPA table |
+|---|---|---|
+| Power Stroke 7.3, F-250/F-350, vans, Excursion | 1994: 7.3 diesel with VIN character 8 = F; 1995-2003: every 7.3 diesel (Excursion from 2000) | M and K are the older 7.3 (M without turbo); 1993 all M, 1994 mixed, 1995 all F. [ford-trucks.com](https://www.ford-trucks.com/forums/978908-pre-power-stroke-vin.html), [norcaldieselperformance.com](https://norcaldieselperformance.com/n-187-how-to-identify-your-powerstroke-engine.html) |
+| Cummins, Ram 2500/3500 | 1994-2007 5.9 six diesel, 2007-24 6.7 diesel | gas 5.9 is a V8 |
+| New Beetle / Beetle turbo | 1.8 1999-2005, 2.0 gas 2012-19, 1.8 2014-17 | 2006-11 only the 2.5 and a diesel |
+| Flex, Taurus SHO | 3.5 with character 8 = T, 2010-19 | NHTSA "GTDI"; 8 and C are the plain 3.5. SHOs before 2010 had no turbo; police cars with T do |
+| Escape 1.6/2.0, Explorer 2.0/2.3 | every 1.6 (2013-16), 2.0 (2013-19); 2.0 (2012-15), 2.3 (2016-19) | no other version, so no longer flagged `option`. The Escape's 1.5 has its own turbo, not named by the row |
+| Fusion Sport twin turbo | 2.7, 2017-19 | the 2010-12 Sport has a plain 3.5 |
+| Focus ST/RS | 2.0 with character 8 = 9, 2013-18; 2.3, 2016-18 | 2 is the plain 2.0 |
+| Mazdaspeed3 | 2.3 with character 8 = L or M, 2007-09; every 2.3, 2010-13 | NHTSA "L3T" |
+| CX-7 | 2.3; the only engine 2007-09 | |
+| MINI Cooper S (R53, R52) | characters 4-5 RE, RH, 2002-06 | RC, RF are the Cooper |
+| Eclipse 4G63T | 2.0 with character 8 = U or F, 1990-99 | |
+| 3000GT VR-4, Stealth R/T Turbo | 3.0 with character 8 = C (to 1993), K (from 1994) | J is the plain DOHC, also where the decode or the yard writes "VR-4": three cars were confirmed wrongly |
+| Lancer Ralliart | 2.0 with character 6 = 6 and 8 = V, 2009-15 | the 2004-06 Ralliart is a plain 2.4; the Evo (8 = V, 6 = 8) has its own entry |
+| Genesis Coupe, Cobalt SS, SRT-4 Neon | every 2.0 (2010-14), 2.0 (2005-10), 2.4 (2003-05) | |
+| Caliber SRT-4 | 2.4, 2008-09, by trim | the plain 2.4 was sold too |
+| Cruze | every 1.4; diesels 2014-15 and 2017-19 | only the 1.8 has no turbo. GM 13330387 / 13311080 list by 1.4 ([gmpartsgiant.com](https://www.gmpartsgiant.com/parts/gm-cooler-13330387.html)) |
+| Veloster turbo parts and front bumper | 1.6 with character 8 = E, 2013-18; every 1.6 2019-21 | D is the plain 1.6; the N is a 2.0 |
+| WRX intercooler and scoop | every 2.0 2002-05; 2.5 with character 6 = 7 or 8 | NHTSA turbo = Yes on 2, 7, 8 |
+| Forester XT intercooler and scoop | 2.5 by trim 2004-10; character 6 = G or H 2011-13; every 2.0 2014-18 | no scoop from 2014: "replaced by under-hood ducting" ([Subaru press kit](https://media.subaru.com/pressrelease/716/1/2014-subaru-forester-press-kit?fIId=391)) |
+| Legacy GT intercooler and scoop | 2.5 by trim 2005-09; character 6 = F 2010-12 | the 2010 GT has the scoop ([topspeed.com](https://www.topspeed.com/cars/subaru/2010-subaru-legacy-25-gt-ar84186/pictures.html)) |
+| Baja Turbo | 2.5, 2004-06, "if equipped" | nothing in the decode tells |
+| Grand Prix GTP | 3.8 with character 8 = 1 (L67) or 4 (L32) | also the 2006-07 GT; the GXP is a V8 and left the trim list |
+| Previa S/C | an option 1994-95, every van 1996-97 | [Wikipedia, Estima](https://www.wikipedia.org/wiki/Estima) |
+| TRD supercharger, Tacoma | 3.4 V6 to 2004, 4.0 V6 2005-15; stays `option` | [Toyota VZ](https://en.wikipedia.org/wiki/Toyota_VZ_engine), [CARB D-425-44](https://ww2.arb.ca.gov/sites/default/files/aftermarket/devices/eo/d-425-44.pdf). No source for a four-cylinder kit |
+| 2JZ-GE (GS, SC), 7M-GE, M52, LS1, 2ZZ, HEMI, OM61x, 1.0 Metro, SS 6.0 TrailBlazer, Z3 LSD | the engine in the name | 2ZZ: character 8 = L. M52: 2.8 from 1996, 2.5 in 1998 |
+| 22RE intake, air flow meter | 2.4, "if equipped" | the carbureted 22R was sold beside it and nothing in the decode tells |
+| G35 VQ35DE | 2003-06, and 2007 with character 4 = C | the 2007-08 sedan (B) has the VQ35HR with two intakes ([g35driver.com](https://g35driver.com/forums/drivetrain/457029-different-g35-engine-sedan-vs-coupe.html)), the 2008 coupe a 3.7 |
+| Tiburon GT V6 6MT | 2.7, not on automatics, `option` | V6 manuals were five- and six-speeds |
+
+### 36.3 Prices
+
+The Cruze row goes from a few "Turbo" and "RS" trims to every 1.4 (2,772 cars
+gain it), so its band had to be right: new aftermarket coolers start near $65
+([walmart.com](https://www.walmart.com/ip/16335862711)). It goes from $80-200
+"Rare" to $45-90 "Uncommon".
+
+### 36.4 Trim words glued to a number
+
+The decode writes "2.5XT LTD", "2.5GT Limited", "2SS", and a whole-word gate
+never saw the XT, GT or SS: 29 Forester XTs, 13 Legacy GTs and 10 Camaro 2SS
+had lost their own parts. `_unglue_trim` splits the number off ("2.5X" and
+"3.0R" stay whole).
+
+### 36.5 Result
+
+Measured on the 12-22 22:37Z data (every car these entries can reach, 56,645, and
+1 in 60 of the rest), before and after, through `match_vehicle`. 18,728 cars
+change, all in the targeted models. The biggest rows:
+
+| Row | Cars that change | Gone | Confirmed | "If equipped" | Row is new on the car |
+|---|---|---|---|---|---|
+| Chevrolet Cruze: Turbo Intercooler + Pipes | 3,075 | 64 | 239 | 0 | 2,772 |
+| Ford Escape: EcoBoost Turbocharger | 1,781 | 491 | 1,290 | 0 | 0 |
+| Chevrolet TrailBlazer: SS Intake / Engine Bay Trim | 1,605 | 1,603 | 2 | 0 | 0 |
+| Mazda Mazda3: Mazdaspeed Turbo / Intercooler | 1,276 | 1,266 | 10 | 0 | 0 |
+| Ford Fusion: Sport Twin-Turbo Intercooler | 1,215 | 1,215 | 0 | 0 | 0 |
+| Ford Explorer (5th gen): EcoBoost Turbocharger | 967 | 902 | 65 | 0 | 0 |
+| Ford Econoline (vanlife): 7.3L Powerstroke Parts | 924 | 768 | 22 | 134 | 0 |
+| Infiniti G35: VQ35DE Intake/Plenum/Accessories | 765 | 251 | 492 | 22 | 0 |
+| VW New Beetle / Beetle: Turbo Parts | 703 | 512 | 111 | 80 | 0 |
+| Ford F-250 / Super Duty: 7.3L Powerstroke Parts | 642 | 441 | 83 | 118 | 0 |
+| Ford Flex: EcoBoost Turbo Intercooler | 571 | 462 | 29 | 80 | 0 |
+| Mitsubishi Lancer: Ralliart Turbo / TC-SST Parts | 567 | 567 | 0 | 0 | 0 |
+| Ford Taurus: SHO Turbo / Intercooler Parts | 546 | 541 | 2 | 0 | 3 |
+| Pontiac Grand Prix: GTP Supercharger Accessories | 415 | 376 | 13 | 0 | 26 |
+| Mazda CX-7: Turbo Intercooler | 372 | 143 | 200 | 29 | 0 |
+| Ram 2500 (Cummins candidates): Cummins Parts | 361 | 284 | 69 | 8 | 0 |
+| Mini Cooper (R50/R53): Supercharger | 299 | 160 | 106 | 33 | 0 |
+| Hyundai Veloster: Turbo Front Bumper + Grille | 218 | 150 | 60 | 0 | 8 |
+| Hyundai Veloster: Turbo Parts | 218 | 150 | 60 | 0 | 8 |
+| Lexus GS300 / GS400 / GS430: 2JZ-GE Accessories / Harness | 213 | 30 | 183 | 0 | 0 |
+| Subaru Forester: XT Hood Scoop | 206 | 173 | 2 | 0 | 31 |
+| Dodge Caliber: SRT-4 Recaro-style Seats | 203 | 203 | 0 | 0 | 0 |
+| All 61 rows | 19,447 | 12,331 | 3,349 | 803 | 2,964 |
+
+Of the 12,331 that are gone, 3,533 had been shown without any label, as fitting,
+and 109 as confirmed (75 Fusion Sports with the plain 3.5, 9 Grand Prix GXPs,
+8 Vibes with the 2.4, five 3000GTs, four Stealths, three Veloster Ns, three
+Focuses, two old SHOs); the other 8,689 said "if equipped".
+
+Seen, not changed:
+
+- 193 plain MINI Coopers and 10 four-cylinder Metros are left with no confirmed
+  part. The MINI entry (2002-13) has nothing else that is not an option. The
+  biggest gap for the parts workstream.
+- BMW 3 Series "MAF (M54)" 1999-2005: the 1999-2000 sixes and the
+  four-cylinders were not checked.
+- "Denali Grille / 6.2 Accessories": the 6.2 came in 2007; the grille is right,
+  the name promises too much before.
+- The Escape's 1.5 EcoBoost has a turbo and no row.
+
+### 36.6 Another make's parts
+
+Found on the way: the Scion xD entry listened to the bare word "xd", which is
+in every "xDrive". 113 BMWs of 2008-14 carried Scion xD rows (four Alpinas
+nothing else). It now needs "scion xd". "Mercedes-Benz / Benz E-350" (one car)
+matched the Ford vans; the Econoline entry now has `not_with` for it. A pass
+over the whole published inventory found no other entry matching a foreign make,
+except listings whose make the yard itself has wrong (Plymouth Compass, Jeep
+Nitro), where the parts are the right ones.
+
+**Tests.** `test_parts_gaps.py` §36: 86 sample cars; a guard that fails when a
+new row names an engine without a line or a written reason; the form of every
+line; the glued trims.

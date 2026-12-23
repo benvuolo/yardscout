@@ -1440,5 +1440,156 @@ check("§35 the 'spot it' notes", "folds into" in js._verify_hint(_SG2) and "fol
 _tah = max(m["max_value"] for m in js.match_vehicle(2004, "Chevrolet", "Tahoe"))
 check("§35 a Tahoe without the seat still ranks on its other parts", _tah > 0, str(_tah))
 
+# §36 (rule 3): rows of one engine (turbo, supercharger, diesel, an engine's name).
+# Gone from a car with another engine, confirmed with that one, "if equipped"
+# when neither the listing nor the VIN says which engine it is.
+def _eng(year, make, model, name, engine="", vin="", decode=None):
+    return next((q.get("trim_status", "") for m in js.match_vehicle(
+        year, make, model, vin_decode=decode, vin=vin, engine=engine) for q in m["top_parts"] if q["name"] == name), "missing")
+
+
+_vd = lambda engine, trim="", trans="": {**_dec(trim), "engine": engine, "transmission": trans}  # noqa: E731
+_PS, _PSV = "7.3L Powerstroke Parts (turbo, HPOP — verify engine)", "7.3L Powerstroke Parts (verify engine)"
+_CUM, _BTL = "Cummins Parts (injectors, turbo — verify engine)", "Turbo Parts (1.8T/2.0T — verify engine)"
+_XT, _XTH, _GTP = "XT Turbo Intercooler + Piping", "XT Hood Scoop", "GTP Supercharger Accessories (pulleys/brackets)"
+_ECO, _R53, _MS = "EcoBoost Turbocharger (1.6/2.0, match part #)", "Supercharger (R53 Cooper S — verify)", "Mazdaspeed Turbo / Intercooler"
+_JZ, _M52 = "2JZ-GE Accessories / Harness", "M52 DME + OBD2 Engine Harness (96-98; E30/E36 swap)"
+_engcases = [
+    # diesels: gas trucks lose the row; F marks the Power Stroke in 1994, when the older 7.3 was still sold
+    (1999, "Ford", "F-250", _PS, "", _v("1FTNX20L0XE"), _vd("5.4L 8-cyl"), "missing"),
+    (1999, "Ford", "F-250", _PS, "", _v("1FTNX20F0XE"), _vd("7.3L 8-cyl Diesel"), "vin"),
+    (1999, "Ford", "F-250", _PS, "7.3L 8-cyl Diesel", "", None, "listing"),
+    (1999, "Ford", "F-250", _PS, "", "", None, "unconfirmed"),
+    (1994, "Ford", "F-250", _PS, "", _v("1FTHF25F0RL"), _vd("7.3L 8-cyl Diesel"), "vin"),
+    (1994, "Ford", "F-250", _PS, "", _v("1FTHF25M0RL"), _vd("7.3L 8-cyl Diesel"), "missing"),
+    (1994, "Ford", "F-250", _PS, "7.3L 8-cyl Diesel", "", None, "unconfirmed"),
+    (1992, "Ford", "F-250", _PS, "7.3L 8-cyl Diesel", "", None, "missing"),
+    (2004, "Ford", "F-250", _PS, "6.0L 8-cyl Diesel", "", None, "missing"),
+    (1999, "Ford", "E-350", _PSV, "", "", _vd("5.4L 8-cyl"), "missing"),
+    (2002, "Ford", "E-350", _PSV, "7.3L 8cyl", "", None, "listing"),
+    (1999, "Dodge", "Ram 2500", _CUM, "", "", _vd("5.9L 8-cyl"), "missing"),
+    (1999, "Dodge", "Ram 2500", _CUM, "", "", _vd("5.9L 6-cyl Diesel"), "vin"),
+    (1999, "Dodge", "Ram 2500", _CUM, "5.9L", "", None, "unconfirmed"),
+    (2012, "Ram", "2500", _CUM, "", "", _vd("6.7L 8-cyl Diesel"), "vin"),                        # vPIC's cylinder slip
+    (2012, "Ram", "2500", _CUM, "", "", _vd("5.7L 8-cyl"), "missing"),
+    (1985, "Mercedes-Benz", "300D", "OM61x Diesel Injection Pump / Turbo (verify engine)", "", "", _vd("3.0L 5-cyl Diesel"), "vin"),
+    (1990, "Mercedes-Benz", "300E", "OM61x Diesel Injection Pump / Turbo (verify engine)", "", "", _vd("3.0L 6-cyl"), "missing"),
+    # turbos
+    (2000, "Volkswagen", "New Beetle", _BTL, "", "", _vd("2.0L 4-cyl"), "missing"),
+    (2000, "Volkswagen", "New Beetle", _BTL, "", "", _vd("1.8L 4-cyl"), "vin"),
+    (2013, "Volkswagen", "Beetle", _BTL, "", "", _vd("2.0L 4-cyl"), "vin"),
+    (2013, "Volkswagen", "Beetle", _BTL, "", "", _vd("2.0L 4-cyl Diesel"), "missing"),
+    (2008, "Volkswagen", "New Beetle", _BTL, "", "", None, "missing"),                          # only the 2.5
+    (2015, "Ford", "Escape", _ECO, "", "", _vd("1.6L 4-cyl", "SE"), "vin"),
+    (2015, "Ford", "Escape", _ECO, "", "", _vd("2.5L 4-cyl", "S"), "missing"),
+    (2017, "Ford", "Escape", _ECO, "", "", _vd("1.5L 4-cyl", "SE"), "missing"),
+    (2015, "Ford", "Escape", _ECO, "", "", None, "unconfirmed"),
+    (2013, "Ford", "Flex", "EcoBoost Turbo Intercooler (verify engine)", "", _v("2FMHK6DT0DB"), _vd("3.5L 6-cyl"), "vin"),
+    (2013, "Ford", "Flex", "EcoBoost Turbo Intercooler (verify engine)", "", _v("2FMHK6D80DB"), _vd("3.5L 6-cyl"), "missing"),
+    (2013, "Ford", "Flex", "EcoBoost Turbo Intercooler (verify engine)", "3.5L 6-cyl", "", None, "unconfirmed"),
+    (2011, "Ford", "Fusion", "Sport Twin-Turbo Intercooler", "", "", _vd("3.5L 6-cyl", "Sport"), "missing"),
+    (2018, "Ford", "Fusion", "Sport Twin-Turbo Intercooler", "", "", _vd("2.7L 6-cyl", "Sport"), "vin"),
+    (1996, "Ford", "Taurus", "SHO Turbo / Intercooler Parts", "", "", _vd("3.4L 8-cyl", "SHO"), "missing"),
+    (2012, "Chevrolet", "Cruze", "Turbo Intercooler + Pipes", "", "", _vd("1.4L 4-cyl", "1LT"), "vin"),
+    (2012, "Chevrolet", "Cruze", "Turbo Intercooler + Pipes", "", "", _vd("1.8L 4-cyl", "LS"), "missing"),
+    (2010, "Mazda", "Mazda3", _MS, "", "", _vd("2.3L 4-cyl", "Touring/GS"), "vin"),              # vPIC names the wrong trim
+    (2010, "Mazda", "Mazda3", _MS, "", "", _vd("2.5L 4-cyl"), "missing"),
+    (2008, "Mazda", "Mazda3", _MS, "", _v("JM1BK3330 8"), _vd("2.3L 4-cyl"), "missing"),         # the plain 2.3
+    (2008, "Mazda", "CX-7", "Turbo Intercooler (2.3 DISI)", "", "", None, ""),                   # no other engine
+    (2011, "Mazda", "CX-7", "Turbo Intercooler (2.3 DISI)", "2.5L 4-cyl", "", None, "missing"),
+    (2016, "Hyundai", "Veloster", "Turbo Parts (1.6T)", "", _v("KMHTC6AE0GU"), _vd("1.6L"), "vin"),
+    (2016, "Hyundai", "Veloster", "Turbo Parts (1.6T)", "", _v("KMHTC6AD0GU"), _vd("1.6L"), "missing"),
+    (2020, "Hyundai", "Veloster N", "Turbo Parts (1.6T)", "", "", _vd("2.0L 4-cyl"), "missing"),
+    (2012, "Mitsubishi", "Lancer", "Ralliart Turbo / TC-SST Parts", "", _v("JA32V6FV0CU"), _vd("2.0L 4-cyl"), "vin"),
+    (2012, "Mitsubishi", "Lancer", "Ralliart Turbo / TC-SST Parts", "", _v("JA32U2FU0CU"), _vd("2.0L 4-cyl"), "missing"),
+    (1995, "Mitsubishi", "3000GT", "VR-4 Twin Turbo / AWD Parts", "", _v("JA3AM84J0SY"), _vd("3.0L 6-cyl", "VR-4"), "missing"),
+    (1996, "Mitsubishi", "3000GT", "VR-4 Twin Turbo / AWD Parts", "", _v("JA3AN74K0TY"), _vd("3.0L 6-cyl", "VR-4"), "vin"),
+    (1992, "Dodge", "Stealth", "R/T Turbo AWD Parts", "", _v("JB3XD64B0NY"), _vd("3.0L 6-cyl", "R/T"), "missing"),
+    # Subaru: the decode glues the trim to the size ("2.5XT"), or never says XT
+    (2006, "Subaru", "Forester", _XT, "", _v("JF1SG69606H"), _vd("2.5L", "2.5XT"), "vin"),
+    (2006, "Subaru", "Forester", _XT, "", _v("JF1SG63606H"), _vd("2.5L", "2.5X"), "missing"),
+    (2006, "Subaru", "Forester", _XT, "2.5L", "", None, "unconfirmed"),
+    (2012, "Subaru", "Forester", _XT, "", _v("JF2SHGGC0CH"), _vd("2.5L", "Ltd Plus"), "vin"),
+    (2015, "Subaru", "Forester", _XT, "", _v("JF2SJHWC0FH"), _vd("2.0L 4-cyl", "Touring+Moonroof"), "vin"),
+    (2015, "Subaru", "Forester", _XTH, "", _v("JF2SJHWC0FH"), _vd("2.0L 4-cyl", "Touring+Moonroof"), "missing"),  # no scoop from 2014
+    (2012, "Subaru", "Forester", _XTH, "", _v("JF2SHGGC0CH"), _vd("2.5L", "Ltd Plus"), "vin"),
+    (2000, "Subaru", "Forester", _XT, "", "", None, "missing"),                                  # no XT before 2004
+    (2006, "Subaru", "Legacy", "GT Hood Scoop", "", "", _vd("2.5L", "2.5GT Limited"), "vin"),
+    (2008, "Subaru", "Impreza", "WRX Top-Mount Intercooler", "", _v("JF1GH7E608G"), _vd("2.5L"), "vin"),
+    (2008, "Subaru", "Impreza", "WRX Top-Mount Intercooler", "", _v("JF1GH63608G"), _vd("2.5L"), "missing"),
+    # superchargers
+    (2004, "MINI", "Cooper", _R53, "", _v("WMWRE33404T"), _vd("1.6L 4-cyl"), "vin"),
+    (2004, "MINI", "Cooper", _R53, "", _v("WMWRC33404T"), _vd("1.6L 4-cyl"), "missing"),
+    (2004, "MINI", "Cooper", _R53, "", "", None, "unconfirmed"),
+    (2006, "Pontiac", "Grand Prix", _GTP, "", _v("2G2WR55406 "), _vd("3.8L 6-cyl", "GT"), "vin"),    # L32 in a GT
+    (2006, "Pontiac", "Grand Prix", _GTP, "", _v("2G2WP55206 "), _vd("3.8L 6-cyl", "GT"), "missing"),
+    (2008, "Pontiac", "Grand Prix", _GTP, "", "", _vd("5.3L 8-cyl", "GXP"), "missing"),
+    (1998, "Toyota", "Tacoma", "TRD Supercharger (complete)", "", "", _vd("2.7L 4-cyl"), "missing"),
+    (1998, "Toyota", "Tacoma", "TRD Supercharger (complete)", "", "", _vd("3.4L 6-cyl"), "unconfirmed"),   # a dealer option
+    (1996, "Toyota", "Previa", "Supercharger (S/C models)", "", "", None, ""),
+    (1994, "Toyota", "Previa", "Supercharger (S/C models)", "2.4L 4-cyl", "", None, "unconfirmed"),
+    # rows named after an engine; the model name can say it
+    (1999, "Lexus", "GS 300", _JZ, "", "", None, "listing"),
+    (1999, "Lexus", "GS 400", _JZ, "", "", None, "missing"),
+    (1998, "BMW", "328i", _M52, "", "", None, "listing"),
+    (1998, "BMW", "318ti", _M52, "", "", None, "missing"),
+    (1998, "BMW", "3 Series", _M52, "", "", None, "unconfirmed"),
+    (2005, "Pontiac", "Vibe", "GT (2ZZ) Engine Accessories", "", _v("5Y2SM678052"), _vd("1.8L 4-cyl"), "missing"),
+    (2005, "Pontiac", "Vibe", "GT (2ZZ) Engine Accessories", "", _v("5Y2SN67L052"), _vd("1.8L 4-cyl"), "vin"),
+    (2009, "Pontiac", "Vibe", "GT (2ZZ) Engine Accessories", "", "", _vd("2.4L 4-cyl", "GT"), "missing"),
+    (2004, "Infiniti", "G35", "VQ35DE Intake/Plenum/Accessories (350Z twin)", "", "", None, ""),
+    (2007, "Infiniti", "G35", "VQ35DE Intake/Plenum/Accessories (350Z twin)", "", _v("JNKBV61E07M"), _vd("3.5L 6-cyl"), "missing"),
+    (2007, "Infiniti", "G35", "VQ35DE Intake/Plenum/Accessories (350Z twin)", "", _v("JNKCV54E07M"), _vd("3.5L 6-cyl"), "vin"),
+    (2000, "Pontiac", "Firebird", "LS1 Accessories (98-02)", "3.8L 6cyl", "", None, "missing"),
+    (2007, "Chevrolet", "TrailBlazer", "SS Intake / Engine Bay Trim", "", "", _vd("4.2L 6-cyl", "LS"), "missing"),
+    (2005, "Hyundai", "Tiburon", "GT V6 6MT Parts (shifter, pedals)", "", "", _vd("2.7L", "GT"), "unconfirmed"),
+    (2005, "Hyundai", "Tiburon", "GT V6 6MT Parts (shifter, pedals)", "", "", _vd("2.7L", "GT", "Automatic"), "missing"),
+    (1991, "Toyota", "4Runner", "AFM (Air Flow Meter, 22RE/3.0)", "", "", _vd("3.0L 6-cyl"), "vin"),
+    (1991, "Toyota", "4Runner", "22RE EFI Intake/Throttle Body", "", "", _vd("3.0L 6-cyl"), "missing"),
+]
+_engbad = [(c[:4], c[4], c[5][:8], _eng(*c[:7]), c[7]) for c in _engcases if _eng(*c[:7]) != c[7]]
+check(f"§36 one-engine rows on {len(_engcases)} sample cars", not _engbad, str(_engbad))
+# A new row that names an engine needs its line in _ENGINE_ROWS, or a reason here.
+_ENGINE_RX = re.compile(
+    r"turbo|supercharg|\bs/c\b|diesel|cummins|power ?stroke|duramax|ecoboost|hemi\b|\bv6\b|\b[1-9]\.\d(?:l|t)?\b|intercooler|cylinder"
+    r"|\b(?:1jz|2jz|22r|22re|7m|2zz|4g63t?|ls1|ls2|lt1|sr20|vq35|rb2\d|m5\d|s5\d|om6|k20|b1[68]|vtec)", re.I)
+_NO_ENGINE_NEEDED = {
+    ("wrx", "Turbo Intercooler (TMIC)"): "every WRX and STI",
+    ("bmw 3", "MAF (OEM Siemens/VDO, M54)"): "open: 1999-2000 sixes and four-cylinders not checked (§36.5)",
+    ("bmw m3", "S52 DME + OBD2 Engine Harness (96-99; E30/E36 swap)"): "every US M3 of 1996-99",
+    ("supra", "Anything — whole car is gold (2JZ/7M, targa, interior)"): "the whole car",
+    ("integra", "B18 Engine Accessories / Intake Manifold"): "every Integra but the GS-R's B17/B18C",
+    ("rsx", "K20 Intake Manifold / Throttle Body"): "every RSX",
+    ("sentra se-r", "SR20DE Intake / Accessories"): "every SE-R to 1994",
+    ("lancer evolution", "Anything — Evo parts are gold (Brembos, Recaros, diffs, turbo)"): "the whole car",
+    ("yukon", "Denali Grille / 6.2 Accessories"): "the grille is on every Denali",
+    ("pontiac gto", "LS1/LS2 Accessories + Interior — everything sells"): "every GTO of 2004-06",
+    ("pt cruiser", "GT Turbo Trim + Spoiler"): "trim parts, by trim",
+}
+_seen36, _noengine = set(), set()
+for _k, _e in js.UNOBTANIUM_DB.items():
+    if id(_e) not in _seen36:
+        _seen36.add(id(_e))
+        _noengine |= {(_k, _p["name"]) for _p in _e["top_parts"]
+                      if _ENGINE_RX.search(_p["name"]) and "engine" not in _p
+                      and not re.search(r"uconnect|montero sport|gen2/2\.5", _p["name"], re.I)}
+check("§36 guard: every row that names an engine says which cars have it", _noengine == set(_NO_ENGINE_NEEDED),
+      f"new: {sorted(_noengine - set(_NO_ENGINE_NEEDED))} gone: {sorted(set(_NO_ENGINE_NEEDED) - _noengine)}")
+_badline = [(k, x) for k, lines in js._ENGINE_ROWS.items() for x in lines
+            if not (len(x) == 4 and x[0] <= x[1] and js._parse_engine_str(x[2])[0]
+                    and (x[3] in ("all", "only", "some") or re.fullmatch(r"(?:\.|[A-Z0-9]|\[[A-Z0-9]+\]){1,5}", x[3])))]
+check("§36 every engine line reads as years, size and which cars", not _badline, str(_badline))
+check("§36 '2.5XT' reads as XT, '2.5X' and '3.0R' do not",
+      js._unglue_trim("2.5xt ltd") == "2.5 xt ltd" and js._unglue_trim("2.5x") == "2.5x"
+      and js._unglue_trim("3.0r") == "3.0r" and js._unglue_trim("2ss") == "2 ss", js._unglue_trim("2.5xt ltd"))
+_disp = lambda *c: sorted(m["display"] for m in js.match_vehicle(*c))  # noqa: E731
+check("§36.6 'xDrive' is no Scion xD, 'Benz E-350' no Ford van",
+      _disp(2011, "BMW", "328i xDrive") == ["BMW 3 Series"] and "Scion xD" in _disp(2010, "Scion", "xD")
+      and "Scion xD" in _disp(2010, "Toyota", "Scion xD") and not any("Econoline" in d for d in _disp(2013, "Mercedes-Benz", "Benz E-350"))
+      and any("Econoline" in d for d in _disp(2003, "Ford", "E-350")),
+      str((_disp(2011, "BMW", "328i xDrive"), _disp(2010, "Scion", "xD"), _disp(2013, "Mercedes-Benz", "Benz E-350"))))
+_gasvan = js.match_vehicle(1999, "Ford", "E-350", vin_decode=_vd("5.4L 8-cyl"))
+check("§36 a gas van keeps its other rows", bool(_gasvan and _gasvan[0]["top_parts"]), "")
+
 print("\n" + ("ALL PASS" if not failures else f"{len(failures)} FAILURES: {failures}"))
 sys.exit(1 if failures else 0)

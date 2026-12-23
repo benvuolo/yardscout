@@ -24,6 +24,17 @@ import junkyard_scraper as js  # noqa: E402
 INVENTORY = Path(__file__).resolve().parent.parent / "docs" / "data" / "inventory_live.json"
 
 
+def published_engines() -> dict[str, str]:
+    """Car id -> engine as the site shows it, for the rows of one engine
+    (PARTS_GAPS §36). Without the extras file those rows go "if equipped"."""
+    path = INVENTORY.with_name("vehicle_extras.json")
+    if not path.exists():
+        return {}
+    data = json.loads(path.read_text())
+    col = data["extraFields"].index("engine")
+    return {k: e[col] for k, e in data["extras"].items() if len(e) > col and e[col]}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=INVENTORY)
@@ -38,6 +49,9 @@ def main() -> None:
     psi, mvi = fields.index("partSet"), fields.index("maxValue")
     vni = fields.index("vin") if "vin" in fields else None
     vpic = data.get("vpic", {})
+
+    engines = published_engines()
+    idi = fields.index("id")
 
     part_sets: list[list[dict]] = []
     part_set_idx: dict[str, int] = {}
@@ -56,7 +70,8 @@ def main() -> None:
                    "driveType": vp[3]}
         matches = js.match_vehicle(row[yi] or 0, row[mki] or "", row[mdi] or "",
                                    vin_decode=dec,
-                                   vin=(row[vni] or "") if vni is not None else "")
+                                   vin=(row[vni] or "") if vni is not None else "",
+                                   engine=engines.get(str(row[idi]), ""))
         if not matches:
             row[psi], row[mvi] = -1, 0
             continue

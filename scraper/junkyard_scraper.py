@@ -1167,7 +1167,7 @@ UNOBTANIUM_DB = {
         "year_range": (2011, 2019),
         "top_parts": [
             {"name": "MyLink Touchscreen", "rarity": "Uncommon", "low": 100, "high": 220, "cost": 45, "yr_min": 2013, "option": True},
-            {"name": "Turbo Intercooler + Pipes", "rarity": "Rare", "low": 80, "high": 200, "cost": 35, "trim": ["Turbo", "RS"]},
+            {"name": "Turbo Intercooler + Pipes", "rarity": "Uncommon", "low": 45, "high": 90, "cost": 35, "trim": ["Turbo", "RS"]},  # §36: on every 1.4; new aftermarket coolers start near $65
             {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 50, "high": 130, "cost": 22},
         ],
     },
@@ -2498,7 +2498,7 @@ UNOBTANIUM_DB = {
         "make": "Dodge",
         "year_range": (1991, 1996),
         "top_parts": [
-            {"name": "R/T Turbo AWD Parts", "rarity": "Legendary", "low": 300, "high": 800, "cost": 60, "trim": ["R/T"]},
+            {"name": "R/T Turbo AWD Parts", "rarity": "Legendary", "low": 300, "high": 800, "cost": 60, "trim": ["R/T Turbo"]},  # §36: a plain R/T has neither the turbos nor AWD
             {"name": "OEM Seats (pair)", "rarity": "Rare", "low": 120, "high": 350, "cost": 40},
         ],
     },
@@ -3123,7 +3123,7 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "Rear Spoiler", "rarity": "Uncommon", "low": 50, "high": 130, "cost": 15, "option": True},
             {"name": "Infinity Amp + Speakers", "rarity": "Uncommon", "low": 50, "high": 130, "cost": 15, "option": True},
-            {"name": "GT V6 6MT Parts (shifter, pedals)", "rarity": "Rare", "low": 80, "high": 225, "cost": 15, "trim": ["GT"]},
+            {"name": "GT V6 6MT Parts (shifter, pedals)", "rarity": "Rare", "low": 80, "high": 225, "cost": 15, "trim": ["GT"], "manual": True, "option": True},  # §36: not on an automatic; V6 manuals came as five- and six-speeds
             {"name": "OEM Seats (pair)", "rarity": "Uncommon", "low": 80, "high": 200, "cost": 40},
         ],
     },
@@ -3649,7 +3649,7 @@ UNOBTANIUM_DB.update({
     "grand prix": {
         "display": "Pontiac Grand Prix", "make": "Pontiac", "year_range": (1997, 2008),
         "top_parts": [
-            {"name": "GTP Supercharger Accessories (pulleys/brackets)", "rarity": "Rare", "low": 60, "high": 180, "cost": 20, "trim": ["GTP", "GXP"]},
+            {"name": "GTP Supercharger Accessories (pulleys/brackets)", "rarity": "Rare", "low": 60, "high": 180, "cost": 20, "trim": ["GTP"]},  # §36: the GXP is the 5.3 V8
             {"name": "Headlights (clear pair)", "rarity": "Uncommon", "low": 40, "high": 100, "cost": 20},
             {"name": "Rear Spoiler", "rarity": "Uncommon", "low": 35, "high": 95, "cost": 15, "option": True},
         ],
@@ -5050,6 +5050,8 @@ UNOBTANIUM_DB["s10"]["match"] = ["s10", "s-10"]
 # S-15 Jimmy SUV, not the pickup: no pickup tailgate or extended-cab seats.
 # They take the Blazer / Jimmy rows. PARTS_GAPS §23.9 (hub, 2026-12-10).
 UNOBTANIUM_DB["s10"]["not_with"] = ["blazer", "jimmy"]
+# "Mercedes-Benz E-350" is no Ford van (PARTS_GAPS §36.6).
+next(e for e in UNOBTANIUM_DB.values() if e["display"] == "Ford Econoline (vanlife)")["not_with"] = ["mercedes", "benz"]
 # DTS is the DeVille's 2006-2011 successor — same parts market.
 UNOBTANIUM_DB["deville"]["match"] = ["deville", "dts"]
 UNOBTANIUM_DB["deville"]["display"] = "Cadillac DeVille / DTS"
@@ -5919,7 +5921,7 @@ UNOBTANIUM_DB.update({
         {"name": "Side Mirrors (power, pair)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15, "yr_min": 1994},
         {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
     ]},
-    'scion xd': {"display": 'Scion xD', "make": 'Scion', "match": ['xd'], "year_range": (2008, 2014), "top_parts": [
+    'scion xd': {"display": 'Scion xD', "make": 'Scion', "match": ['scion xd'], "year_range": (2008, 2014), "top_parts": [
         {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 20},
         {"name": "Side Mirrors (power, pair)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15, "yr_min": 1994},
         {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
@@ -7471,6 +7473,16 @@ def _trim_alternatives(text: str, protect=()) -> list[str]:
     parts = (re.sub(r"\x01(\d+)\x02", lambda m: kept[int(m.group(1))], x).strip()
              for x in _TRIM_SPLIT_RE.split(s))
     return [x for x in parts if x]
+
+
+# "2.5XT LTD", "2.5GT Limited", "2SS": the decode glues the trim word to the
+# engine size or the option group, and a whole-word gate never sees it (§36.4).
+_GLUED_TRIM_RE = re.compile(r"(?<![a-z0-9.])(\d(?:\.\d)?)(?=(?:xt|gt|ss)(?![a-z0-9]))")
+
+
+def _unglue_trim(text: str) -> str:
+    """'2.5xt ltd' -> '2.5 xt ltd'; '2ss' -> '2 ss'. '2.5x', '3.0r' stay."""
+    return _GLUED_TRIM_RE.sub(r"\1 ", text)
 
 
 def _vin_trim_gate(trims, vin_trim: str, vin_series: str) -> bool:
@@ -16825,6 +16837,218 @@ def _stow_n_go(row: str, year: int, make_lower: str, model_lower: str, vin: str 
     return ("yes", sure) if sure else ("ask", "")
 
 
+# Parts that come with one engine only (PARTS_GAPS §36): turbo and supercharger
+# rows, diesel rows, rows named after an engine. Per row, the engines that have
+# the part, one line per engine:
+#   (first year, last year, engine as the decodes write it, which cars)
+# Which cars: "all"  every car with that engine;
+#             "only" the same, and the model had no other engine in those years,
+#                    so a car whose engine nobody states has it too;
+#             "some" the same size was sold without the part as well, and nothing
+#                    but the trim tells: "if equipped";
+#             a pattern over VIN characters 4-8 that marks the cars with it.
+# In a year no line covers, no car of the model had such an engine.
+# Basis: EPA fueleconomy.gov (manual_detect/epa_sole_table.json.gz: size,
+# cylinders, turbo, supercharger per model and year) and, for the VIN patterns,
+# NHTSA's own answer for the cars on the lots (12-23, 13,255 VINs; §36.2).
+# "Diesel" with a cylinder count: the size alone is also a gas engine.
+_ENGINE_ROWS: dict[tuple[str, str], list[tuple[int, int, str, str]]] = {
+    ("Subaru Forester", "XT Turbo Intercooler + Piping"): [
+        (2004, 2010, "2.5L 4-cyl", "some"), (2011, 2013, "2.5L 4-cyl", "..[GH]"), (2014, 2018, "2.0L 4-cyl", "all")],
+    # Subaru replaced the scoop with ducts under the hood in 2014 (2014 press kit)
+    ("Subaru Forester", "XT Hood Scoop"): [
+        (2004, 2010, "2.5L 4-cyl", "some"), (2011, 2013, "2.5L 4-cyl", "..[GH]")],
+    ("Subaru Impreza", "WRX Top-Mount Intercooler"): [
+        (2002, 2005, "2.0L 4-cyl", "all"), (2004, 2014, "2.5L 4-cyl", "..[78]")],
+    ("Subaru Impreza", "WRX Hood Scoop"): [
+        (2002, 2005, "2.0L 4-cyl", "all"), (2004, 2014, "2.5L 4-cyl", "..[78]")],
+    ("Subaru Legacy", "GT Turbo + Top-Mount Intercooler"): [
+        (2005, 2009, "2.5L 4-cyl", "some"), (2010, 2012, "2.5L 4-cyl", "..F")],
+    ("Subaru Legacy", "GT Hood Scoop"): [
+        (2005, 2009, "2.5L 4-cyl", "some"), (2010, 2012, "2.5L 4-cyl", "..F")],
+    ("Subaru Baja", "Turbo Parts (04-06 Baja Turbo)"): [(2004, 2006, "2.5L 4-cyl", "some")],
+    ("Ford Focus", "ST/RS Intercooler"): [(2013, 2018, "2.0L 4-cyl", "....9"), (2016, 2018, "2.3L 4-cyl", "all")],
+    ("Ford Fusion", "Sport Twin-Turbo Intercooler"): [(2017, 2019, "2.7L 6-cyl", "all")],
+    ("Ford Taurus", "SHO Turbo / Intercooler Parts"): [(2010, 2019, "3.5L 6-cyl", "....T")],
+    ("Ford Flex", "EcoBoost Turbo Intercooler (verify engine)"): [(2010, 2019, "3.5L 6-cyl", "....T")],
+    ("Ford Escape", "EcoBoost Turbocharger (1.6/2.0, match part #)"): [
+        (2013, 2016, "1.6L 4-cyl", "all"), (2013, 2019, "2.0L 4-cyl", "all")],
+    ("Ford Explorer (5th gen)", "EcoBoost Turbocharger (2.0/2.3, match part #)"): [
+        (2012, 2015, "2.0L 4-cyl", "all"), (2016, 2019, "2.3L 4-cyl", "all")],
+    # Power Stroke: VIN character 8 is F. In 1994 the older 7.3 (M, K) was still sold.
+    ("Ford F-250 / Super Duty", "7.3L Powerstroke Parts (turbo, HPOP — verify engine)"): [
+        (1994, 1994, "7.3L Diesel", "....F"), (1995, 2003, "7.3L Diesel", "all")],
+    ("Ford F-350 / Super Duty", "7.3L Powerstroke Parts (turbo, HPOP — verify engine)"): [
+        (1994, 1994, "7.3L Diesel", "....F"), (1995, 2003, "7.3L Diesel", "all")],
+    ("Ford Econoline (vanlife)", "7.3L Powerstroke Parts (verify engine)"): [
+        (1994, 1994, "7.3L Diesel", "....F"), (1995, 2003, "7.3L Diesel", "all")],
+    ("Ford Excursion", "7.3L Powerstroke Parts (verify engine)"): [(2000, 2003, "7.3L Diesel", "all")],
+    ("Ram 2500 (Cummins candidates)", "Cummins Parts (injectors, turbo — verify engine)"): [
+        (1994, 2007, "5.9L 6-cyl Diesel", "all"), (2007, 2024, "6.7L Diesel", "all")],
+    ("Ram 3500 (Cummins candidates)", "Cummins Parts (injectors, turbo — verify engine)"): [
+        (1994, 2007, "5.9L 6-cyl Diesel", "all"), (2007, 2024, "6.7L Diesel", "all")],
+    ("Dodge Magnum", "HEMI Accessories (5.7)"): [(2005, 2008, "5.7L 8-cyl", "all")],
+    ("Dodge Neon (SRT-4 hunt)", "SRT-4 Turbo Drivetrain (gold if present)"): [(2003, 2005, "2.4L 4-cyl", "all")],
+    ("Dodge Neon (SRT-4 hunt)", "SRT-4 Seats (pair)"): [(2003, 2005, "2.4L 4-cyl", "all")],
+    ("Dodge Caliber", "SRT-4 Turbocharger"): [(2008, 2009, "2.4L 4-cyl", "some")],
+    ("Dodge Caliber", "SRT-4 Recaro-style Seats (pair)"): [(2008, 2009, "2.4L 4-cyl", "some")],
+    ("Chevrolet Cruze", "Turbo Intercooler + Pipes"): [
+        (2011, 2019, "1.4L 4-cyl", "all"), (2014, 2015, "2.0L 4-cyl Diesel", "all"), (2017, 2019, "1.6L 4-cyl Diesel", "all")],
+    ("Chevrolet Cobalt", "SS Supercharged / Turbo Parts"): [(2005, 2010, "2.0L 4-cyl", "all")],
+    ("Chevrolet TrailBlazer", "SS Intake / Engine Bay Trim"): [(2006, 2009, "6.0L 8-cyl", "all")],
+    ("Pontiac Firebird / Trans Am", "LS1 Accessories (98-02)"): [(1998, 2002, "5.7L 8-cyl", "all")],
+    # L67 = 1, L32 = 4; the plain 3.8 is K (L36) or 2 (L26)
+    ("Pontiac Grand Prix", "GTP Supercharger Accessories (pulleys/brackets)"): [(1997, 2007, "3.8L 6-cyl", "....[14]")],
+    ("Pontiac Vibe (Matrix twin)", "GT (2ZZ) Engine Accessories"): [(2003, 2006, "1.8L 4-cyl", "....L")],
+    ("Geo Metro (mileage cult)", "1.0L 3-Cylinder Engine Parts"): [
+        (1989, 1994, "1.0L 3-cyl", "only"), (1995, 2000, "1.0L 3-cyl", "all")],
+    ("Mazda Mazda3", "Mazdaspeed Turbo / Intercooler"): [
+        (2007, 2009, "2.3L 4-cyl", "....[LM]"), (2010, 2013, "2.3L 4-cyl", "all")],
+    ("Mazda CX-7", "Turbo Intercooler (2.3 DISI)"): [(2007, 2009, "2.3L 4-cyl", "only"), (2010, 2012, "2.3L 4-cyl", "all")],
+    ("VW New Beetle / Beetle", "Turbo Parts (1.8T/2.0T — verify engine)"): [
+        (1999, 2005, "1.8L 4-cyl", "all"), (2012, 2019, "2.0L 4-cyl", "all"), (2014, 2017, "1.8L 4-cyl", "all")],
+    # Cooper S (supercharged) against Cooper: R53 RE, R52 RH / R50 RC, R52 RF
+    ("Mini Cooper (R50/R53)", "Supercharger (R53 Cooper S — verify)"): [(2002, 2006, "1.6L 4-cyl", "R[EH]")],
+    ("Mitsubishi Eclipse (DSM + 3G)", "4G63T Turbo Drivetrain Parts (1G/2G DSM)"): [(1990, 1999, "2.0L 4-cyl", "....[FU]")],
+    ("Mitsubishi Lancer", "Ralliart Turbo / TC-SST Parts"): [(2009, 2015, "2.0L 4-cyl", "..6.V")],
+    # C until 1993, K after. J is the plain DOHC, also where the decode or the yard says "VR-4".
+    ("Mitsubishi 3000GT / Dodge Stealth", "VR-4 Twin Turbo / AWD Parts"): [
+        (1991, 1993, "3.0L 6-cyl", "....C"), (1994, 1999, "3.0L 6-cyl", "....K")],
+    ("Dodge Stealth (3000GT twin)", "R/T Turbo AWD Parts"): [
+        (1991, 1993, "3.0L 6-cyl", "....C"), (1994, 1996, "3.0L 6-cyl", "....K")],
+    ("Hyundai Genesis Coupe", "Turbo + 2.0T Parts"): [(2010, 2014, "2.0L 4-cyl", "all")],
+    ("Hyundai Veloster", "Turbo Parts (1.6T)"): [(2013, 2018, "1.6L 4-cyl", "....E"), (2019, 2021, "1.6L 4-cyl", "all")],
+    ("Hyundai Veloster", "Turbo Front Bumper + Grille"): [(2013, 2018, "1.6L 4-cyl", "....E"), (2019, 2021, "1.6L 4-cyl", "all")],
+    ("Hyundai Tiburon", "GT V6 6MT Parts (shifter, pedals)"): [(2002, 2008, "2.7L 6-cyl", "all")],
+    # The 2007-08 sedan (VIN character 4 = B) has the VQ35HR with two throttle bodies, the 2008 coupe a 3.7
+    ("Infiniti G35", "VQ35DE Intake/Plenum/Accessories (350Z twin)"): [
+        (2003, 2006, "3.5L 6-cyl", "only"), (2007, 2007, "3.5L 6-cyl", "C")],
+    ("Lexus GS300 / GS400 / GS430", "2JZ-GE Accessories / Harness"): [
+        (1993, 1997, "3.0L 6-cyl", "only"), (1998, 2005, "3.0L 6-cyl", "all")],
+    ("Lexus SC300 / SC400", "2JZ-GE Accessories / Harness (SC300)"): [(1992, 2000, "3.0L 6-cyl", "all")],
+    # Not on the four-cylinders: TRD made the kit for the 3.4 and the 4.0 V6.
+    ("Toyota Tacoma (1st gen)", "TRD Supercharger (complete)"): [(1995, 2004, "3.4L 6-cyl", "all")],
+    ("Toyota Tacoma (2nd gen)", "TRD Supercharger (complete)"): [(2005, 2015, "4.0L 6-cyl", "all")],
+    ("Toyota Previa", "Supercharger (S/C models)"): [(1994, 1995, "2.4L 4-cyl", "some"), (1996, 1997, "2.4L 4-cyl", "only")],
+    ("Toyota Cressida", "7M-GE Engine Accessories / Harness"): [(1989, 1992, "3.0L 6-cyl", "only")],
+    # The carbureted 22R was sold beside the 22RE, and nothing in the VIN decode tells them apart.
+    ("Toyota Pickup (Hilux)", "22RE EFI Intake/Throttle Body"): [(1984, 1995, "2.4L 4-cyl", "some")],
+    ("Toyota Pickup (Hilux)", "22RE AFM (Air Flow Meter)"): [(1985, 1995, "2.4L 4-cyl", "some")],
+    ("Toyota 4Runner (1st/2nd gen)", "22RE EFI Intake/Throttle Body"): [(1985, 1995, "2.4L 4-cyl", "some")],
+    ("Toyota 4Runner (1st/2nd gen)", "AFM (Air Flow Meter, 22RE/3.0)"): [
+        (1985, 1995, "2.4L 4-cyl", "some"), (1988, 1995, "3.0L 6-cyl", "all")],
+    ("Mercedes W123/W124 300", "OM61x Diesel Injection Pump / Turbo (verify engine)"): [(1976, 1985, "3.0L 5-cyl Diesel", "only")],
+    ("BMW 3 Series", "M52 DME + OBD2 Engine Harness (96-98; E30/E36 swap)"): [
+        (1996, 1998, "2.8L 6-cyl", "all"), (1998, 1998, "2.5L 6-cyl", "all")],
+    ("BMW Z3", "Limited-Slip Differential (Z3 2.8/3.0/M — 'S' on the diff tag)"): [
+        (1997, 2000, "2.8L 6-cyl", "all"), (2001, 2002, "3.0L 6-cyl", "all"), (1998, 2002, "3.2L 6-cyl", "all")],
+}
+# Rows that were flagged "option" only because nobody read the engine: with
+# these engines every car has the turbo (EPA lists no other version).
+_ENGINE_NOT_OPTION = frozenset((
+    ("Ford Escape", "EcoBoost Turbocharger (1.6/2.0, match part #)"),
+    ("Ford Explorer (5th gen)", "EcoBoost Turbocharger (2.0/2.3, match part #)"),
+))
+
+
+def _apply_engine_rows() -> None:
+    """Put the engine lines on the rows as "engine" and narrow each row's years
+    to them ("fits" must not promise 2013-20 when the engine ran 2017-19). A key
+    that names no row fails loud: a renamed row must take its line along."""
+    left = set(_ENGINE_ROWS)
+    seen: set[int] = set()
+    for info in UNOBTANIUM_DB.values():
+        if id(info) in seen:
+            continue
+        seen.add(id(info))
+        lo, hi = info["year_range"]
+        kept = []
+        for p in info["top_parts"]:
+            key = (info.get("display"), p["name"])
+            lines = _ENGINE_ROWS.get(key)
+            if lines:
+                left.discard(key)
+                plo, phi = max(lo, p.get("yr_min", lo)), min(hi, p.get("yr_max", hi))
+                here = [x for x in lines if x[0] <= phi and x[1] >= plo]
+                if not here:
+                    continue   # no such engine in these years
+                p = dict(p)    # two generations can share one row object
+                p["engine"] = here
+                first, last = min(x[0] for x in here), max(x[1] for x in here)
+                if first > plo:
+                    p["yr_min"] = first
+                if last < phi:
+                    p["yr_max"] = last
+                if key in _ENGINE_NOT_OPTION:
+                    p.pop("option", None)
+            kept.append(p)
+        info["top_parts"] = kept
+    if left:
+        raise ValueError(f"_ENGINE_ROWS: no such row {sorted(left)}")
+
+
+_apply_engine_rows()
+
+
+def _row_engine(lines, year: int, engine: str = "", vin: str = "") -> str:
+    """Does a car with this engine have the part? 'yes', 'vin' (yes, and the VIN
+    pattern says so), 'no', or 'ask' when neither the engine text ("5.4L 8-cyl")
+    nor the VIN tells. Two texts with
+    the same size are the same engine whatever the cylinder count says (the
+    decodes get that wrong now and then); a diesel is never a gas engine."""
+    text = (engine or "").lower()
+    liters, cyl = _parse_engine_str(text)
+    cyl = cyl or None
+    diesel = "diesel" in text
+    if liters is None and re.search(r"electric|fuel cell", text):
+        return "no"
+    v = (vin or "").strip().upper()
+    v = v if len(v) == 17 else ""
+    answers = set()
+    for first, last, want, which in lines:
+        if not first <= year <= last:
+            continue
+        w_liters, w_cyl = _parse_engine_str(want)
+        w_diesel = "diesel" in want.lower()
+        if liters is None and cyl is None and not diesel:
+            has = "yes" if which == "only" else "ask"
+        elif liters is not None and abs(liters - w_liters) >= 0.05:
+            has = "no"
+        elif diesel:
+            has = "yes" if w_diesel else "no"
+        elif liters is None:
+            has = "no" if w_cyl and cyl != w_cyl else ("yes" if which == "only" else "ask")
+        elif w_diesel and w_cyl and cyl != w_cyl:
+            has = "no" if cyl else "ask"
+        else:
+            has = "yes"
+        if has != "no" and which == "some":
+            has = "ask"
+        elif has != "no" and which not in ("all", "only"):
+            has = ("vin" if re.match(which, v[3:8]) else "no") if v else "ask"
+        answers.add(has)
+    return next((a for a in ("vin", "yes", "ask") if a in answers), "no")
+
+
+# Models named after their engine. Read only when neither the yard nor the VIN
+# decode gives a size.
+_NAME_ENGINES = (
+    (re.compile(r"\blexus (?:gs|sc)[ -]?(300|400|430)\b"),
+     {"300": "3.0L 6-cyl", "400": "4.0L 8-cyl", "430": "4.3L 8-cyl"}),
+    (re.compile(r"\bbmw (?:3[ -]series )?3(18|23|28)(?:i|is|ic|ti|ci)?\b"),   # 1996-98, the M52 row's years
+     {"18": "1.9L 4-cyl", "23": "2.5L 6-cyl", "28": "2.8L 6-cyl"}),
+)
+
+
+def _engine_from_name(make: str, model: str) -> str:
+    text = f"{make} {model}".lower()
+    for rx, sizes in _NAME_ENGINES:
+        m = rx.search(text)
+        if m:
+            return sizes[m.group(1)]
+    return ""
+
+
 # Generic tokens that would false-hint an option part from a listing title
 # (e.g. "manual" in "F-150 5-speed manual" must not confirm manual tow mirrors).
 _OPTION_HINT_STOPWORDS = {
@@ -17010,7 +17234,7 @@ def _matched_entries(year: int, hits: list[tuple[str, dict]]) -> list[tuple[str,
 
 
 def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = None,
-                  vin: str = "") -> list[dict]:
+                  vin: str = "", engine: str = "") -> list[dict]:
     """Match a vehicle against the unobtanium database, filtering parts by
     year range and trim requirements.  Attaches sell-channel info to each part.
 
@@ -17042,6 +17266,9 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
     front row of a van) follow the VIN: _pickup_cab, _van_rear_rows (§34).
     Third-row and Stow 'n Go rows follow the model's year, body and trim:
     _third_row, _stow_n_go (§35).
+    Rows with "engine" come with one engine (_ENGINE_ROWS, §36): dropped when
+    the car has another, confirmed when it has that one, else "if equipped".
+    `engine` is the yard's own words; without them the VIN decode's count.
 
     Parts flagged "option": True are factory options whose presence no VIN
     decode or trim can confirm — they land "unconfirmed" even when the trim
@@ -17058,7 +17285,7 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
     vin_trim_side = vin_series_side = ""
     if vin_decode:
         if vin_usable:
-            vin_trim_side = (vin_decode.get("trim") or "").strip().lower()
+            vin_trim_side = _unglue_trim((vin_decode.get("trim") or "").strip().lower())
             vin_tokens += " " + vin_trim_side
         ser = (vin_decode.get("series") or "").strip().lower()
         if ser:
@@ -17079,6 +17306,13 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
     is_manual = "manual" in trans_str and "automated" not in trans_str
     is_definitely_auto = bool(trans_str) and not is_manual and any(
         t in trans_str for t in ("automatic", "cvt", "dual-clutch", "automated"))
+    # The engine as the site shows it: the yard's own words, else the decode's.
+    engine_src = "listing" if (engine or "").strip() else "vin"
+    engine_txt = (engine or "").strip() or ((vin_decode or {}).get("engine") or "")
+    if _parse_engine_str(engine_txt)[0] is None:
+        named = _engine_from_name(make, model)
+        if named:
+            engine_txt, engine_src = named, "listing"
     for keyword, info in _matched_entries(year, _keyword_hits(f"{make_lower} {model_lower}")):
         low, high = info["year_range"]
         filtered_parts = []
@@ -17106,7 +17340,18 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
                     continue
                 if not chassis:
                     trim_status = "unconfirmed"
-            if "trim" in p:
+            engine_open = engine_yes = False
+            if "engine" in p:
+                # A part of one engine (§36). The engine outranks the trim: a
+                # Forester with the turbo is an XT whatever the decode calls it.
+                has_it = _row_engine(p["engine"], year, engine_txt, vin)
+                if has_it == "no":
+                    continue
+                engine_yes, engine_open = has_it in ("yes", "vin"), has_it == "ask"
+                if (engine_yes and (engine_txt or has_it == "vin")
+                        and not any(g in p for g in ("manual", "drive", "body", "cab", "rear_rows"))):
+                    trim_status = "vin" if has_it == "vin" else engine_src
+            if "trim" in p and not engine_yes:
                 trims = [t.lower() for t in p["trim"]]
                 if _gate_hit(trims, model_lower):
                     trim_status = "listing"
@@ -17122,6 +17367,8 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
                     continue
                 else:
                     trim_status = "unconfirmed"
+                if trim_status != "unconfirmed":
+                    engine_open = False   # the trim says it
             if p.get("manual"):
                 # Manual-transmission-only part (shifters, pedal boxes...).
                 if is_manual:
@@ -17200,6 +17447,8 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
                     continue
                 if has_it:
                     trim_status = seat_src if has_it == "yes" else "unconfirmed"
+            if engine_open:
+                trim_status = "unconfirmed"
             if p.get("option"):
                 # Factory-option gate: an option package (or accessory) whose
                 # presence can't be determined from year/model/trim — and vPIC
@@ -29927,6 +30176,7 @@ def enrich_vehicles(
             # The VIN's own letters (GM chassis line, §23.9), unless it
             # belongs to another vehicle.
             vin="" if v.get("_vin_other_vehicle") else (v.get("vin") or ""),
+            engine=v.get("_engine") or "",
         )
         if v["_matches"]:
             v["_max_value"] = max(m["max_value"] for m in v["_matches"])

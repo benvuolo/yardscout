@@ -794,3 +794,29 @@ was never fitted. Basis per model and year: `PARTS_GAPS_2026-11.md` §35.
 - A new entry with a third-row row needs its basis in §35 and its key in the
   test's list, or `option`; the guard in `test_parts_gaps.py` fails otherwise.
 - Gap: the Escalade entry has only option rows besides the third row until 2013.
+
+## 2026-12-23 03:00 UTC (hub) Rows of one engine: turbos, diesels, engines by name (§36)
+
+Rows such as "7.3L Powerstroke Parts" or "Turbo Intercooler" stood on every car
+of the model, whatever engine the listing named. `_ENGINE_ROWS` in
+`scraper/junkyard_scraper.py` now holds, per row, which engine has the part (and
+the VIN letters where the size alone does not tell). Basis: `PARTS_GAPS_2026-11.md`
+§36. Takes effect with the first scan started after the push.
+
+- Measured on 74,650 cars: 12,331 rows go (3,533 had no label, 109 said
+  "VIN-confirmed" or came from the listing's name, 8,689 "if equipped"), 3,349 are
+  confirmed, 803 become "if equipped", 2,964 are new on a car (2,772 of them the
+  intercooler on 1.4 Cruzes, at a lower price).
+- A new row that names an engine needs its line there, or a reason in the test's
+  list; the guard in `test_parts_gaps.py` fails otherwise. A renamed row must take
+  its line along (the import fails otherwise).
+- `match_vehicle` has a new argument `engine` (the yard's words);
+  `rebuild_from_cache.py` and `dry_run_match.py` read it from
+  `vehicle_extras.json`. Note: `rebuild_from_cache.py --out x.json` still rewrites
+  `docs/data/interchange.json` and `docs/data/oem/` in place.
+- Fixed with it: Scion xD rows on 113 xDrive BMWs, Ford van rows on a Mercedes
+  E-350 (§36.6), the hood scoop on 2014+ Forester XTs, "2.5XT" and "2SS" trims
+  that the gate could not read (§36.4).
+- **Biggest gap now: MINI Cooper 2002-13.** Besides the Cooper S supercharger the
+  entry has only options and the 2013 ABS unit; 193 plain Coopers show nothing
+  confirmed. Next for this workstream.

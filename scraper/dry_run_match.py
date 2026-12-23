@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import junkyard_scraper as js  # noqa: E402
+from rebuild_from_cache import published_engines  # noqa: E402
 
 INVENTORY = Path(__file__).resolve().parent.parent / "docs" / "data" / "inventory_live.json"
 
@@ -33,6 +34,7 @@ def load_vehicles() -> list[dict]:
     fields = data["fields"]
     yi, mi, moi = fields.index("year"), fields.index("make"), fields.index("model")
     vpic = data.get("vpic", {})
+    idi, vni, engines = fields.index("id"), fields.index("vin"), published_engines()
     out = []
     for i, r in enumerate(data["vehicles"]):
         dec = None
@@ -42,7 +44,7 @@ def load_vehicles() -> list[dict]:
             dec = {"trim": vp[0], "trimQuality": vp[1], "series": vp[2],
                    "driveType": vp[3]}
         out.append({"year": r[yi] or 0, "make": r[mi] or "", "model": r[moi] or "",
-                    "vpic": dec})
+                    "vpic": dec, "vin": r[vni] or "", "engine": engines.get(str(r[idi]), "")})
     return out
 
 
@@ -52,7 +54,8 @@ def run(vehicles: list[dict]) -> dict:
     per_entry: Counter = Counter()
     multi: Counter = Counter()
     for v in vehicles:
-        m = js.match_vehicle(v["year"], v["make"], v["model"], vin_decode=v["vpic"])
+        m = js.match_vehicle(v["year"], v["make"], v["model"], vin_decode=v["vpic"],
+                             vin=v["vin"], engine=v["engine"])
         if m:
             matched += 1
             for e in m:
