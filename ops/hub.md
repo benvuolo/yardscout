@@ -12,7 +12,7 @@ at the end of the file.
   Check: `play-status.yml`; the rest with `play-rollout.yml` (RELEASING.md).
 - **Web**: a push to `main` deploys `docs/` to GitHub Pages; a push that touches
   `backend/` deploys the Workers. The service worker's cache name
-  (`docs/sw.js`) says which web version is out: `jh-v258` since 01:50 UTC on
+  (`docs/sw.js`) says which web version is out: `jh-v259` since about 08:00 UTC on
   12-24. What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
   apps yet: that is 1.13.9 (`ops/release.md`, last section). Its test builds are
   out (TestFlight 57, Play internal 55); the stores take a new "ship".
@@ -6081,3 +6081,36 @@ it with the next release.
   checks for two unit tests and a run of six). The last one holds up the body style question.
 - Alerts by engine (`hub/engine-alerts-1223`) are unchanged: the check that the scan and the app
   read engines the same way was denied on 12-23 and has not run.
+
+## 2026-12-24 07:50 UTC (hub) First car on screen faster (`jh-v259`)
+
+Measured from the start of the page to the first car card, near Los Angeles, on a slowed
+processor and line (medians of five runs; the slow line one run each):
+
+| | Before | After |
+|---|---|---|
+| 4G, average phone, first visit | 4.5 s | 3.0 s |
+| 4G, average phone, next visits | 2.3 s | 1.5 s |
+| Slow line, weak phone, first visit | 14.1 s | 11.0 s |
+| Slow line, weak phone, next visits | 6.3 s | 3.8 s |
+
+- What changed: the short parts file (`ops/parts.md`, last entry), and the distance, the date and
+  "has a list photo" are worked out once per yard, date or photo code instead of once per
+  comparison. The duplicate check goes over the cars once.
+- The parts file half works from the first scan that starts after the push.
+- Checked: old and new side by side on all 329,404 cars (same lists, order, photos and part
+  lists), 57 browser tests, all 68 scraper tests.
+- **Not run:** `pf_plan_unit`, `pf_guards_unit`, `parts_photo_unit`, `forecast_unit` and
+  `watch_match_unit`. They were in a command that was refused at 02:41 UTC (`ops/parts.md`, §48)
+  and wait for the owner's OK. None of them loads a function that changed here.
+- Left out on purpose: a second, smaller form of the region files (it would double what every scan
+  adds to the repo), a build step that takes the comments out of the app file (about 0.1 s on 4G).
+- Next step if wanted: ask for the manifest from the page head, before the app file is in: about
+  0.2 s on 4G, 0.3 to 0.4 s on a slow line.
+
+## 2026-12-24 07:50 UTC (hub) "300+ yards" is back on the website
+
+Owner's rule of 11-29: back to "300+" the day the live count passes 300. It has been 301 or 302
+since 12-14 with Pick Your Part reading every scan. If the count stays under 300 for some days,
+`docs/index.html` goes back to a lower figure (seven places; the page itself always shows the
+live count once it has loaded).

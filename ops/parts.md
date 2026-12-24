@@ -1042,9 +1042,7 @@ Scan 51481977464 (started 01:23 UTC, published 03:12) against the one published 
   (330 kB before the parts work). In effect with the first scan started after the push, for
   every app version. Test: `scraper/test_part_sets_order.py`.
 - **Next, by value** (replaces the list of 02:16):
-  - The parts file in a form that names each row once: 7,784 rows, 2.0 MB unpacked instead of
-    15.2 MB. Less to read and hold for a slow phone. A second file next to the old one, for the
-    website and the next app version; the apps on phones today need the old one.
+  - The parts file in a form that names each row once: done, see the last entry.
   - Finish the body style question (above).
   - Cars whose trim had manual mirrors (Spark LS, Civic DX, Cobalt LS, Accord DX ...) have no
     mirror row now. A plain row needs a basis per model: some had no mirror on the right.
@@ -1077,3 +1075,15 @@ cars are in both.
   Cherokee XJ headlights 0.
 - `docs/data/inv/partsets.json`: 5,103 lists, 603 kB packed. This scan had started before the
   sorting went in; the next one should bring it to about 250 kB. Look on 12-24, 18:10 UTC.
+
+## 2026-12-24 07:50 UTC (hub) The parts file in a tenth of the size (`inv/partrows.json`)
+
+- Every scan writes `docs/data/inv/partrows.json` next to `partsets.json`:
+  `{"rows": [...], "sets": [[row number, ...], ...]}`. Each row once, each list as row numbers.
+  1.3 MB instead of 12.9 MB unpacked, 125 kB instead of 596 kB packed. The manifest says
+  `"partRows": 1`. Code: `part_rows()` in `scraper/inventory_shards.py`.
+- Four row fields the app never reads (`rarity`, `cost`, `sell_at`, `sell_notes`) are not in it
+  (`PART_ROW_UNUSED`). If the app needs one some day, take it off that list first.
+- The website reads the short file from `jh-v259` on and falls back to `partsets.json` when it is
+  missing or damaged. **`partsets.json` has to stay**: every app version up to 1.13.8 reads it.
+- Tests: `scraper/test_inventory_shards.py` (also `--real`), `backend/test/inv_partrows_e2e.mjs`.
