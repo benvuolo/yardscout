@@ -12,7 +12,7 @@ at the end of the file.
   Check: `play-status.yml`; the rest with `play-rollout.yml` (RELEASING.md).
 - **Web**: a push to `main` deploys `docs/` to GitHub Pages; a push that touches
   `backend/` deploys the Workers. The service worker's cache name
-  (`docs/sw.js`) says which web version is out: `jh-v266` since the evening of
+  (`docs/sw.js`) says which web version is out: `jh-v267` since the evening of
   12-24. What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
   apps yet: that is 1.13.9 (`ops/release.md`, last section). Its test builds are
   out (numbers there); the stores take a new "ship".
@@ -48,7 +48,7 @@ at the end of the file.
   `ops/parts.md` §48 entry). It holds back `hub/body-style-1224`: the body
   style question, panel donors from the right side of a facelift, the engine
   choice by size (PARTS_GAPS §56) and the truck names in search. Next free
-  cache name: `jh-v267`.
+  cache name: `jh-v268`.
 - **Same tailgate across models?** The table in PARTS_GAPS §49.4.
 - IndexNow (tells Bing about new pages; sends the site's name to them).
 - Do whole transfer cases fall under rule 4? HID as a sure row on cars that

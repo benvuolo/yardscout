@@ -1129,6 +1129,11 @@ Owner: "Update? Let's improve something else". Chosen because the website loses 
 Movement while loading (the browser's own layout shift score, slow phone, under 0.1 counts as good): new visitor 0.670
 before, 0.050 now; saved zip 0.288 and 0.073.
 
+**In the apps (20:56 UTC, `jh-v267`).** The place button, its zip field and "Use my location" are tapped in both app shells
+by `first_screen_e2e.mjs` (rule of 12-23: a new control in the apps gets a click in both shells). An iPhone whose owner had
+refused the location was sent to Settings > Apps > YardScout > Permissions, a page only Android has; it now names
+Privacy & Security > Location Services.
+
 - **The place is a button beside Filters** in two short lines: "San Francisco, CA / Our guess · Change". A tap opens the zip
   field and "Use my location" under the row, with the whole sentence. From a link: "From your link · Change", "Only this yard ·
   Change", or "· Back to 94103" for someone with a saved zip (one tap back, as before). A saved zip: "94103 · 100 mi" as before.

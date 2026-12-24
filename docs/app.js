@@ -4093,8 +4093,10 @@ async function useMyLocation() {
    * tapped once — Android 11+ then silently rejects every later request with
    * NO system prompt), telling the user to "check access" without saying
    * where is useless. Point them at Settings explicitly. */
-  const DENIED_MSG = IS_NATIVE
+  const DENIED_MSG = IS_ANDROID
     ? "Location is turned off for YardScout. To use this, open your phone\u2019s Settings > Apps > YardScout > Permissions and allow Location — or enter a zip code instead."
+    : IS_NATIVE   // an iPhone has no "Permissions" page
+    ? "Location is turned off for YardScout. To use this, open Settings > Privacy & Security > Location Services > YardScout and allow it, or enter a zip code instead."
     : "Location is blocked for this site. Allow location access in your browser\u2019s site settings, or enter a zip code instead.";
   const GENERIC_MSG = "Couldn\u2019t get your location. Check that location access is allowed for YardScout, or enter a zip code instead.";
   const onErr = async (e) => {

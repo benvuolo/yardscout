@@ -17,6 +17,10 @@
  *   - "Loading the rest of the inventory" only where the rest matters: a Pro
  *     list with any distance, the Alerts tab with a watch;
  *   - no inventory at all: no chips over the message.
+ *   - the same button in both app shells, with real taps (a control can be
+ *     dead in the apps only: "Already have Pro?" was, 2026-11-05 to 12-23):
+ *     it opens the zip field, a zip works, and the phone's own location is
+ *     asked through the shell's plugin, refused and allowed.
  *
  * Run: node backend/test/first_screen_e2e.mjs */
 import fs from 'node:fs';
@@ -31,7 +35,7 @@ let bad = 0, good = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : ' — ' + String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 500)}`); if (ok) good++; else bad++; };
 const gate = () => { let open; const p = new Promise((r) => { open = r; }); return { p, open }; };
 
-async function visit(browser, { w, h = 700, storage = {}, near = null, far = null, geo = null, broken = false }) {
+async function visit(browser, { w, h = 700, storage = {}, near = null, far = null, geo = null, broken = false, native = '', gps = null }) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: w < 700, hasTouch: w < 700, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errors = [];
@@ -39,6 +43,7 @@ async function visit(browser, { w, h = 700, storage = {}, near = null, far = nul
   let shards = 0;
   await page.route('**/*', async (route) => {
     const u = new URL(route.request().url());
+    if (/zippopotam\.us\/us\/95814/.test(u.href)) return route.fulfill({ json: { 'post code': '95814', places: [{ latitude: '38.5816', longitude: '-121.4944', 'place name': 'Sacramento', 'state abbreviation': 'CA' }] } });
     if (u.hostname !== 'yardscout.io') return route.abort();
     if (u.pathname === '/geo') {
       if (geo) await geo.p;
@@ -57,6 +62,17 @@ async function visit(browser, { w, h = 700, storage = {}, near = null, far = nul
     return route.fulfill({ path: f, contentType: TYPES[path.extname(f)] || 'application/octet-stream' }).catch(() => {});
   });
   await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) if (localStorage.getItem(k) == null) localStorage.setItem(k, v); }, storage);
+  if (native) await page.addInitScript(({ native, gps }) => {
+    window.__asked = 0;
+    const none = { addListener: () => ({ remove() {} }) };
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => native, Plugins: {
+      Purchases: { isEntitled: async () => ({ entitled: false }), getProduct: async () => ({ available: true, price: '$8.99', displayName: 'YardScout Pro', period: '1 month', periodUnit: 'month' }) },
+      PushNotifications: { ...none, checkPermissions: async () => ({ receive: 'prompt' }) },
+      App: { ...none, getInfo: async () => ({ version: '1.13.9', build: '57' }), getLaunchUrl: async () => null },
+      Geolocation: { getCurrentPosition: async () => { window.__asked++; if (window.__gps || gps) return { coords: window.__gps || gps }; throw Object.assign(new Error('denied'), { code: 'OS-PLUG-GLOC-0003' }); }, checkPermissions: async () => ({ location: 'denied', coarseLocation: 'denied' }) },
+      StatusBar: { setStyle: async () => {}, setBackgroundColor: async () => {} },
+    } };
+  }, { native, gps });
   await page.goto('https://yardscout.io/', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof placePending === 'function');
   const where = () => page.evaluate(() => {
@@ -122,6 +138,51 @@ try {
     check(`${w}: saved zip: the cars arrive, nothing above them moves`, same(d.at, e.at), [d.at, e.at, e.sum]);
     check(`${w}: the summary still says when the list was updated`, /near you/.test(e.sum) && /new this week/.test(e.sum) && /updated/.test(e.sum), e.sum);
     await o.ctx.close();
+  }));
+
+  /* ---------- the same row in both app shells ---------- */
+  await Promise.all(['ios', 'android'].map(async (native) => {
+    const v = await visit(browser, { w: 390, native });
+    const said = []; v.page.on('dialog', (d) => { said.push(d.message()); d.accept(); });
+    await v.cars();
+    await v.page.waitForTimeout(250);
+    const a = await v.where();
+    check(`${native}: the app starts like the website, the first car just as high`, a.pill === 'Sacramento, CA Our guess · Change' && a.tile <= 300 && await v.page.evaluate(() => IS_NATIVE), a);
+    const form = () => v.page.evaluate(() => ({ open: document.getElementById('place-line').getClientRects().length > 0, msg: document.getElementById('place-line-msg').textContent, gps: document.getElementById('place-line-gps').disabled, saved: [localStorage.getItem('jh_zip'), localStorage.getItem('jh_gps')], asked: window.__asked }));
+    await v.page.tap('#zip-chip');
+    await v.page.waitForTimeout(150);
+    let f = await form();
+    check(`${native}: a tap on the place opens the zip field`, f.open && await v.page.evaluate(() => document.activeElement.id === 'place-line-input'), f);
+    await v.page.tap('#place-line-go');
+    f = await form();
+    check(`${native}: "Show me" without a zip is answered`, /5-digit zip/.test(f.msg), f);
+    await v.page.tap('#place-line-gps');
+    await v.page.waitForTimeout(300);
+    f = await form();
+    check(`${native}: the location is asked through the shell; refused: the phone's settings are named, the place stays, the button works again`,
+      f.asked === 1 && said.length === 1 && (native === 'ios' ? /Settings > Privacy & Security > Location Services > YardScout/ : /Settings > Apps > YardScout > Permissions/).test(said[0]) && f.open && !f.gps && !f.saved[0] && !f.saved[1] && (await v.where()).pill === a.pill, [f, said]);
+    await v.page.evaluate(() => { window.__gps = { latitude: 38.58, longitude: -121.49 }; });
+    await v.page.tap('#place-line-gps');
+    await v.page.waitForFunction(() => !_tempPlace, null, { timeout: 5000 }).catch(() => {});
+    await v.page.waitForTimeout(200);
+    f = await form();
+    check(`${native}: allowed: the list is around the phone, the field closes, the place is kept`, f.asked === 2 && said.length === 1 && !f.open && !!f.saved[1] && /^Near me · 100 mi$/.test((await v.where()).pill), [f, (await v.where()).pill, said]);
+    check(`${native}: no page errors`, !v.errors.length, v.errors);
+    await v.ctx.close();
+
+    const z = await visit(browser, { w: 390, native });
+    await z.cars();
+    await z.page.tap('#zip-chip');
+    await z.page.fill('#place-line-input', '95814');
+    await z.page.tap('#place-line-go');
+    await z.page.waitForFunction(() => !_tempPlace, null, { timeout: 5000 }).catch(() => {});
+    await z.page.waitForTimeout(200);
+    const s = await z.where();
+    check(`${native}: a zip typed there is saved and on the button`, s.pill === '95814 · 100 mi' && await z.page.evaluate(() => localStorage.getItem('jh_zip') === '95814' && !document.getElementById('place-line').getClientRects().length), s);
+    await z.page.tap('#live-filter-toggle');
+    await z.page.waitForTimeout(200);
+    check(`${native}: Filters beside it opens`, await z.page.evaluate(() => document.getElementById('live-controls').classList.contains('open')));
+    await z.ctx.close();
   }));
 
   /* ---------- the loading line, where the rest of the country matters ---------- */
