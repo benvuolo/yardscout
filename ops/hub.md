@@ -1,4 +1,4 @@
-# Ops hub — status (this top part rewritten 2026-12-24 01:55 UTC)
+# Ops hub — status (this top part rewritten 2026-12-24 05:10 UTC)
 
 This workstream stays in the long-running session because the scheduled
 watches are bound to it. The log below is oldest first; the newest entries are
@@ -6,21 +6,20 @@ at the end of the file.
 
 ## Live state (2026-12-24)
 
-- **iPhone**: 1.13.7 is on sale (since 12-19); 1.13.8 (51) waits for Apple's
-  review and releases itself on approval. Check: `asc-status.yml`;
-  `docs/app-version.json` shows the live version.
+- **iPhone**: 1.13.8 (51) is on sale (approved, seen 02:26 UTC on 12-24).
+  Check: `asc-status.yml`; `docs/app-version.json` shows the live version.
 - **Android**: 1.13.8 (54) is in production at 20%, 1.13.7 for everyone else.
   Check: `play-status.yml`; the rest with `play-rollout.yml` (RELEASING.md).
 - **Web**: a push to `main` deploys `docs/` to GitHub Pages; a push that touches
   `backend/` deploys the Workers. The service worker's cache name
   (`docs/sw.js`) says which web version is out: `jh-v258` since 01:50 UTC on
   12-24. What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
-  apps yet: that is 1.13.9 (`ops/release.md`, last section), and it takes a new
-  "ship".
+  apps yet: that is 1.13.9 (`ops/release.md`, last section). Its test builds are
+  out (TestFlight 57, Play internal 55); the stores take a new "ship".
 - **Scan**: `scan.yml` runs from GitHub's own timer (`0 */4`, often late or
   skipped) or from `scan-watchdog.yml`, once the last good scan started 3 h 45
-  or more ago. About 60 to 90 minutes. Published at 05:08 UTC on 12-23:
-  329,506 cars at 302 yards.
+  or more ago. About 60 to 110 minutes. Published at 03:12 UTC on 12-24:
+  328,373 cars at 302 yards, 20 of them from an older copy.
 - **Cloudflare free plan**: 100,000 Workers requests a day; the owner cannot pay
   for more (2026-11-14 entry). Check: `cf-usage.yml`.
 - **Daily ops email** 13:07 UTC (`backend/src/ops_monitor.js`); paid
@@ -28,8 +27,7 @@ at the end of the file.
 
 ## Scheduled tasks bound to this session (2026-12-24)
 
-- `trig_01A2VawBR9rdnLGQjNZF6G7f` 12-24 03:05 UTC: the first scan with the
-  parts work §40 to §44.
+- `trig_01GbENwtX2Parnm1u2hZ5uqw` 12-24 06:25 UTC: the first scan with the parts work §45 to §47.
 - `trig_01HZhDNYKrfaYWATMvxn2xDM` 12-24 18:10 UTC: 1.13.8, Android to everyone,
   Apple's review, Pick Your Part logs.
 - `trig_01LPU9du3byrcW9bM2x5UG4Y` 12-24 18:10 UTC: free-alert forecast line and
@@ -6068,3 +6066,19 @@ it with the next release.
 - **Waiting for the owner:** the Play removal notice of 12-17; HID as a sure row on the cars
   that all had it (Acura TL and RL, Infiniti M, G and FX), which rule 3 flags as an option
   today; "ship" for 1.13.9 once Apple has decided on 1.13.8.
+
+## 2026-12-24 05:10 UTC (hub) 1.13.8 approved, 1.13.9 on test phones, three refused commands
+
+- **Apple approved 1.13.8**; it is on sale. **1.13.9** is on TestFlight (57) and Play internal
+  (55) and waits for the owner's "ship" (`ops/release.md`, last section).
+- **Parts:** lamp and mirror rows end where the lamp changed (§46), a coupe or hatchback lists
+  only its own lamps (§47), body styles in `interchange.json` (§48). The first scan with §40 to
+  §44 is checked. All in `ops/parts.md`.
+- **Not live:** the Parts tab's body style question, branch `hub/body-style-1224`. What is
+  missing is in `ops/parts.md`, 02:29 UTC entry.
+- **The privacy check refused three commands** and none was repeated: 01:28 UTC (printing a part
+  of the app file), about 02:31 UTC (small edits together with a syntax check of the app file;
+  the edits were made with the file editor, the syntax check was not run), about 02:41 UTC (new
+  checks for two unit tests and a run of six). The last one holds up the body style question.
+- Alerts by engine (`hub/engine-alerts-1223`) are unchanged: the check that the scan and the app
+  read engines the same way was denied on 12-23 and has not run.

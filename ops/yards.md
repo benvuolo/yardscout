@@ -1834,7 +1834,7 @@ a refusal aimed at us, and the LKQ draft (section M) is on hold.
 
 ## 2026-12-23 17:20 UTC (hub) Pick Your Part: one bot check, then slow answers
 
-The seven scans since the new reader went live:
+The scans since the new reader went live:
 
 | Scan started (UTC) | Result |
 |---|---|
@@ -1843,6 +1843,7 @@ The seven scans since the new reader went live:
 | 12-23 12:23 | all 61 yards answered |
 | 12-23 15:23 | 37 yards cut short: 22 timeouts, 15 HTTP 500; no refusal |
 | 12-23 19:23, 20:59 | all yards answered; 72,327 cars, 1,667 pages asked in the last one |
+| 12-24 01:23 | all 61 yards answered: 12 read whole, 49 newest pages; 72,224 cars, 1,704 pages, no refusal |
 
 - The reader did what it should: after three refusals in a row it asked nothing more
   in that scan. Nothing was written to get past the check, and nothing will be
@@ -1854,3 +1855,12 @@ The seven scans since the new reader went live:
 - **For the owner (rule 2):** keep reading while the site lets us in, or pause. The
   way forward is a contact: who gave the permission, and an address for a short note
   (draft M in `ops/yard-outreach-drafts.md` has no recipient).
+
+## 2026-12-24 05:05 UTC (hub) 20 yards from an older copy; three lists that stand still
+
+- The 01:23 UTC scan got nothing from 20 yards and kept their last copy: eight Pull-N-Save
+  yards (bot check, rule 2), Barry's Mobile, Bevell's Goldsboro, Budget Winter Garden, C&C
+  Greenwood, Chuck & Eddie's Southington, DIY Denmark, Midwest Tulsa, Parts Galore Detroit,
+  Recyc-Auto Napierville, Route 34 Auburn, Rupert's Fredericksburg, Sunshine Orangeburg.
+- Pick Your Part lists that answer but do not change: Grand Rapids since 12-18, Savannah since
+  12-21, Riverside since 12-22. Look again after the holidays.

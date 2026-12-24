@@ -1000,3 +1000,53 @@ Takes effect with the first scan started after the push. Basis and numbers:
     and FX)? Rule 3 flags HID as an option today.
   - "Geo Metro" has the rows "1.0L 3-Cylinder Engine Parts" and "XFi-Specific Parts": check
     them against rule 4.
+
+## 2026-12-24 02:29 UTC (hub) Names that were sold in several body styles (§48)
+
+- `scraper/body_styles.txt` (206 lines, 223 names with years, about 67,000 listed cars): which
+  bodies a name came in, and which of them were different cars. Published as `bodyStyles` in
+  `docs/data/interchange.json`, there since the 03:12 UTC scan. **The scraper reads the file at
+  import: never push `junkyard_scraper.py` without it.**
+- **App side: not live.** Branch `hub/body-style-1224`: the Parts tab asks "Which one is
+  yours?" when the part may differ, names each donor's body, puts cars with no body style on
+  file (about one in six of these cars) in a "check first" group and other bodies last.
+  `backend/test/pf_body_unit.mjs` passes. Still to do: the checks for the yards card
+  (`pf_plan_unit.mjs`) and the forecast (`forecast_unit.mjs`), a browser test, layout screens,
+  then all tests. The command that added the first two and ran six unit tests was refused by
+  the privacy check at about 02:41 UTC; it was not repeated in any form and needs the owner's OK.
+
+## 2026-12-24 05:05 UTC (hub) First scan with §40 to §44: checked
+
+Scan 51481977464 (started 01:23 UTC, published 03:12) against the one published at 22:24 UTC;
+326,149 cars are in both. The scan after it (started 04:18 UTC) is the first with §45 to §47.
+
+| Check | Result |
+|---|---|
+| Lists | no car lost its list, 14 got one |
+| Names | 387 renamed (Legacy to Legacy Outback 131, Jetta to Jetta SportWagen 84, Escort to Escort ZX2 54, Versa to Versa Note 44 ...); the new names have their own rows |
+| Headlights | on 305,800 cars, 204,841 before; 370 lost it, all with sealed beams |
+| Tail lights | on 302,862, 127,162 before |
+| Mirrors | on 300,800, 153,539 before; 195 lost "power" mirrors their trim never had |
+| Best part | average $158 to $149; lower on 26,670 cars, higher on 213 |
+| Versa CVT, Prius DC-DC converter, Cherokee XJ headlights | only left at the 20 yards served from an older copy |
+| Years | outside the car's own model year on 1,560 cars of 85 names; the 33 largest names (1,491 cars) are all old bodies sold on (Cruze Limited, Rogue Select ...), as meant in §39 |
+
+- `docs/data/inv/partsets.json` doubled: 2,815 to 6,409 lists, 7.5 to 15.2 MB unpacked, 333 to
+  705 kB on the wire. 1,688 of the lists belong only to the 20 yards served from an older copy;
+  without them 11.5 MB and 512 kB.
+- **Next, by value** (replaces the list of 02:16):
+  - The parts file in a form that names each row once: 7,784 rows, 2.0 MB unpacked, 183 kB on
+    the wire. A second file next to the old one, for the website and the next app version; the
+    apps on phones today need the old one.
+  - Finish the body style question (above).
+  - Cars whose trim had manual mirrors (Spark LS, Civic DX, Cobalt LS, Accord DX ...) have no
+    mirror row now. A plain row needs a basis per model: some had no mirror on the right.
+  - Names on one line of `model_generations.txt` are one car: publish the groups, so the
+    Parts tab counts them as donors.
+  - Cars listed with the body in the name (Forte Koup, G37 Sedan, New Beetle Convertible, 158
+    listings) are not joined with the plain name in the Parts tab.
+  - Leather, sunroof, alloys and navigation confirmed by trim, from the equipment lists.
+  - For the owner: HID as a sure row on cars that all had it (Acura TL and RL, Infiniti M, G
+    and FX)? Rule 3 flags HID as an option today.
+  - "Geo Metro" has the rows "1.0L 3-Cylinder Engine Parts" and "XFi-Specific Parts": check
+    them against rule 4.

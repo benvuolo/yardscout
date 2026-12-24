@@ -946,3 +946,12 @@ Everything the website got after 1.13.8 was built (12-22, `jh-v248`), up to `jh-
 - **Order:** test builds first. iPhone: never submit while 1.13.8 waits in Apple's queue, the
   submit step would withdraw it. Android: 1.13.8 goes to everyone first. Stores only on the
   owner's "ship".
+- **State 2026-12-24 02:26 UTC:** Apple approved 1.13.8; it is on sale. Test builds of 1.13.9
+  are out: TestFlight **57** (VALID, group "Main Tester"), Play internal **versionCode 55**
+  (completed). Both are from `main` at `jh-v258`. The first iPhone run failed because GitHub
+  had no free Mac; the second went through. Android 1.13.8 (54) is still at 20%.
+- **Waiting for the owner's "ship".** iPhone can go at once: `release-ios.yml` with
+  `submit_only` for build 57. Android waits until 1.13.8 is with everyone (next look 12-24
+  18:10 UTC).
+- The body style question of the Parts tab (`hub/body-style-1224`) is not in these builds; it
+  goes into the version after.
