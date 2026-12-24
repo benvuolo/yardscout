@@ -18,8 +18,8 @@ at the end of the file.
   out (numbers there); the stores take a new "ship".
 - **Scan**: `scan.yml` runs from GitHub's own timer (`0 */4`, often late or
   skipped) or from `scan-watchdog.yml`, once the last good scan started 3 h 45
-  or more ago. 37 minutes since 12-24, 60 to 93 before (`ops/yards.md`, 20:35
-  entry). Published at 19:57 UTC on 12-24: 327,687 cars at 302 yards.
+  or more ago. 35 to 37 minutes since 12-24, 60 to 93 before (`ops/yards.md`,
+  20:35 entry). Published at 21:29 UTC on 12-24: 327,691 cars at 302 yards.
 - **Tests on GitHub**: `scraper-tests.yml` runs every scraper test and every
   parts-catalog test after a push that touches `scraper/`; a failure is mailed.
 - **Cloudflare free plan**: 100,000 Workers requests a day; the owner cannot pay
@@ -6187,8 +6187,8 @@ live count once it has loaded).
 | 20:15 | First visit to first alert by week: the website loses people, the apps do not | `ops/growth.md` |
 | 20:50 | First screen: cars higher up, nothing moves while it loads (`jh-v266`) | `ops/design.md` |
 | 21:10 | The same on tablets and desktops (`jh-v268`), the location hint on iPhones (`jh-v267`) | `ops/design.md` |
+| 21:29 | 76 mistyped or cut-off car names (93 cars) under their right name; second fast scan, 35 min | `ops/parts.md`, `ops/yards.md` |
 | 21:30 | A saved zip is never asked for again while its spot is looked up; the place asked for last wins (`jh-v269`) | `ops/design.md` |
-| 20:50 | 76 mistyped or cut-off car names (93 cars), with the next scan | `ops/parts.md` |
 
 - **1.13.8 on Android stays at 20%** (`ops/release.md`, second look); next look 12-26 16:10 UTC, scheduled.
 - **Refused and not repeated:** 18:26 UTC a check that ran the app's search over every car name of the scan (my script had

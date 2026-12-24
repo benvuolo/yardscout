@@ -1922,6 +1922,8 @@ Scans took 60 to 65 min at night and 85 to 93 min in the US daytime (last 40 run
   two before it 66 and 87 min).
 - Compared with the scan before: 326,239 cars are in both, no yard and no parts list was lost, 302 yards. One yard came
   from its last copy (Meeks Martinsville answered with no cars). The other 18 that were carried at 16:43 answered again.
+- The second one: started 20:57:31, data on the site 21:29:21, done 21:32:04 UTC: **35 min**. 327,691 cars, 302 yards,
+  none carried from an old copy, no parts list lost, 12 cars gained one, 88 cars now under their right name (`ops/parts.md`).
 - BYOT's price list was left alone ("read once a day"). Wilbert's stopped after its 20 min: 53 of 340 name pairs
   read, 6 of them ended in HTTP 504. At that pace one round takes about a day, at a healthy pace (120 a scan) half a day.
   **So the 16 h in the entry above are wrong: a car that left Wilbert's is noticed within 12 to 26 h.** New cars there

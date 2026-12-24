@@ -1246,8 +1246,10 @@ Scan 51544926111 (started 08:23 UTC, published 09:22); 326,508 cars are also in 
   "Arcadia" for an Acadia), with the trim in the name ("Silverado 1500 Lt", "Accord Ex-L"), "Benz C-300", "Scion Scion tC".
   61 are at Indian River in Vero Beach, 19 at Eichelberger's in Spring Grove. They missed searches and alerts, 15 had no
   parts list.
-- Fixed in the name table of the scraper (`_MODEL_CANON_BY_MAKE`), so it shows with the next scan, on the site and in the
-  apps. Every published name was run through the old and the new code: exactly these change. Where a car has a VIN it agrees.
+- Fixed in the name table of the scraper (`_MODEL_CANON_BY_MAKE`). **In the data since 21:29 UTC, checked:** 88 cars
+  changed their name (the other 5 have left the yards), none of the old spellings is left, 12 cars gained a parts
+  list, none lost one. Every published name was run through the old and the new code: exactly these change. Where a
+  car has a VIN it agrees.
 - Left as they are, because the name says something or its VIN disagrees: "E320 4 matic", "Silverado C1500" (1998), a 1995
   Ford "Granad", a Hyundai "K5" whose VIN says Elantra, a MINI "S".
 - Open: one car is a "Del Sol", 13 are "Civic Del Sol". The parts catalog's map knows "Del Sol" only
