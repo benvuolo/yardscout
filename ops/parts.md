@@ -948,7 +948,7 @@ Takes effect with the first scan started after the push. Basis, sources and numb
   392 cars with sealed-beam headlights (Cherokee XJ, Ranger to 1988, Mustang to 1986 ...) lose
   a headlight row that was wrong.
 - A better source for a "one year" window: replace the single years by one window with the
-  part number, add a car to `scraper/test_lamp_rows.py`, run all 66 `scraper/test_*.py`.
+  part number, add a car to `scraper/test_lamp_rows.py`, run all `scraper/test_*.py`.
 - `docs/data/inv/partsets.json` no longer carries `sell_notes` (nobody reads them).
 - **Next, by value** (replaces the list of 12-23 23:40):
   - Regular headlight and mirror rows for cars whose only row is an option (HID, tow mirrors):
@@ -1031,13 +1031,15 @@ Scan 51481977464 (started 01:23 UTC, published 03:12) against the one published 
 | Versa CVT, Prius DC-DC converter, Cherokee XJ headlights | only left at the 20 yards served from an older copy |
 | Years | outside the car's own model year on 1,560 cars of 85 names; the 33 largest names (1,491 cars) are all old bodies sold on (Cruze Limited, Rogue Select ...), as meant in §39 |
 
-- `docs/data/inv/partsets.json` doubled: 2,815 to 6,409 lists, 7.5 to 15.2 MB unpacked, 333 to
-  705 kB on the wire. 1,688 of the lists belong only to the 20 yards served from an older copy;
-  without them 11.5 MB and 512 kB.
+- `docs/data/inv/partsets.json`, which every launch loads, more than doubled: 2,815 to 6,409
+  lists, 7.5 to 15.2 MB unpacked, 831 kB as the site sends it. **Fixed at 05:10 UTC**
+  (`_sort_part_sets`): lists that look alike now stand next to each other, which packs to 296 kB
+  (330 kB before the parts work). In effect with the first scan started after the push, for
+  every app version. Test: `scraper/test_part_sets_order.py`.
 - **Next, by value** (replaces the list of 02:16):
-  - The parts file in a form that names each row once: 7,784 rows, 2.0 MB unpacked, 183 kB on
-    the wire. A second file next to the old one, for the website and the next app version; the
-    apps on phones today need the old one.
+  - The parts file in a form that names each row once: 7,784 rows, 2.0 MB unpacked instead of
+    15.2 MB. Less to read and hold for a slow phone. A second file next to the old one, for the
+    website and the next app version; the apps on phones today need the old one.
   - Finish the body style question (above).
   - Cars whose trim had manual mirrors (Spark LS, Civic DX, Cobalt LS, Accord DX ...) have no
     mirror row now. A plain row needs a basis per model: some had no mirror on the right.

@@ -33478,6 +33478,23 @@ def merge_carryforward_yards(new_payload: dict, prev_payload: dict,
     return carried
 
 
+def _sort_part_sets(payload: dict) -> None:
+    """Put part lists that look alike next to each other and re-point the rows.
+
+    Every launch of every app version loads the whole table. Gzip only finds a
+    repeat within the last 32 kB, so the order decides the download: 741 kB in
+    order of first use, 296 kB sorted (6,409 lists, 2026-12-24). Runs after the
+    kept yards are merged in, before the first file is written."""
+    sets, at = payload["partSets"], payload["fields"].index("partSet")
+    order = sorted(range(len(sets)),
+                   key=lambda i: ([r["name"] for r in sets[i]], json.dumps(sets[i], sort_keys=True)))
+    new_at = {old: new for new, old in enumerate(order)}
+    payload["partSets"] = [sets[i] for i in order]
+    for row in payload["vehicles"]:
+        if row[at] is not None and row[at] >= 0:   # -1: no list
+            row[at] = new_at[row[at]]
+
+
 # Yards whose rows the current scan re-served from the previous publish
 # (fetch returned nothing/too little). _update_yard_health marks them
 # "carried" so the daily health email can separate "our fetch failed" from
@@ -34607,6 +34624,7 @@ def main():
                 extras = payload.pop("_extras", {})
                 if args.save:
                     apply_stale_keep(payload, extras)
+                    _sort_part_sets(payload)
                     _apply_yard_list_freshness(payload)
                     LIVE_FILE.write_text(json.dumps(payload, separators=(",", ":")))
                     _write_inventory_meta(payload)
@@ -34655,6 +34673,7 @@ def main():
             extras = payload.pop("_extras", {})
             if args.save:
                 apply_stale_keep(payload, extras)
+                _sort_part_sets(payload)
                 _apply_yard_list_freshness(payload)
                 LIVE_FILE.write_text(json.dumps(payload, separators=(",", ":")))
                 _write_inventory_meta(payload)
