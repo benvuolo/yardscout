@@ -40,14 +40,21 @@ const LEAVING_RATIO = 0.8;         // mirrors the card's "leavingSoon" rule
 const PAST_TYPICAL_RATIO = 2;      // past this the card stops claiming "soon"
 const SENT_RETENTION_DAYS = 180;
 
+/** A saved car's stored key, from an entry or from the bare key: a VIN
+ * (uppercase) or a scraper id. '' when there is none. */
+export function savedKey(s) {
+  const key = String((s && typeof s === 'object' ? s.key : s) || '').trim().slice(0, 32);
+  return /[a-z]/.test(key) ? key.toUpperCase() : key;
+}
+
 /** Client payload → stored shape. Keys are VIN (uppercase) or scraper id. */
 export function sanitizeSaved(raw) {
   if (!Array.isArray(raw)) return [];
   const out = [];
   const seen = new Set();
   for (const s of raw.slice(0, MAX_SAVED_PER_OWNER)) {
-    let key = String((s && s.key) || '').trim().slice(0, 32);
-    if (/[a-z]/.test(key)) key = key.toUpperCase();
+    if (!s || typeof s !== 'object') continue;
+    const key = savedKey(s);
     if (!key || seen.has(key)) continue;
     seen.add(key);
     out.push({

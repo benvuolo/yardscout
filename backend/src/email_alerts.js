@@ -8,9 +8,11 @@
  * mirrors its localStorage watchlist here exactly like the native app mirrors
  * watches into `devices`:
  *
- *   POST /v1/email-alerts/sync {token, watches[], enabled?}
+ *   POST /v1/email-alerts/sync {token, watches[], saved?, had?, enabled?}
  *     token = the 64-hex entitlement device token (tok:<token> → email).
  *     Pro-gated: a lapsed entitlement cannot sync.
+ *     One list per email, filled by every browser the member uses: `had` is
+ *     what this browser sent before (mergeBrowserList).
  *
  * Dispatch rides the same post-scan commit hook as push (admin.js
  * handleCommit → ctx.waitUntil): ONE email per subscriber per scan cycle
@@ -32,9 +34,11 @@ import { json, err, isoNow, unseenItems, unseenCost, runBatched } from './util.j
 import { hasRoom, ownCap } from './commit_budget.js';
 import { resendFetch } from './ops.js';
 import { watchMatches, loadArrivals, sanitizeVpicFilters } from './alerts.js';
-import { sanitizeSaved } from './saved_alerts.js';
+import { sanitizeSaved, savedKey } from './saved_alerts.js';
 
-const MAX_WATCHES = 20;                 // mirrors MAX_WATCHES_PER_USER / device cap
+const MAX_WATCHES = 20;                 // per browser; mirrors MAX_WATCHES_PER_USER / device cap
+const MAX_LIST = 60;                    // all of one member's browsers together
+const MAX_HAD = 200;                   // a browser's own earlier entries, per sync (it may name more than it has now)
 const MAX_EMAILS_PER_COMMIT = 20;       // outside a scan commit only (admin test route); a commit uses commit_budget.js
 const MAX_VEHICLES_PER_EMAIL = 30;      // one digest email, never one-per-car
 
@@ -56,10 +60,11 @@ async function resolveEntToken(env, token) {
 
 /* ===== watch sanitizing (same shape devices.js stores) ===== */
 
-function sanitizeWatches(raw) {
+function sanitizeWatches(raw, max = MAX_WATCHES) {
   if (!Array.isArray(raw)) return [];
   const out = [];
-  for (const w of raw.slice(0, MAX_WATCHES)) {
+  for (const w of raw.slice(0, max)) {
+    if (!w || typeof w !== 'object') continue;
     const make = String(w.make || '').trim().slice(0, 40) || null;
     const model = String(w.model || '').trim().slice(0, 60) || null;
     if (!make && !model) continue;
@@ -82,6 +87,30 @@ function sanitizeWatches(raw) {
     });
   }
   return out;
+}
+
+/* ===== one list per email, several browsers (2026-12-24) =====
+ * Until then the last browser to send its list replaced the whole list: a
+ * watch added on a laptop silently ended the emails for the watches made in
+ * the phone's browser. Now a browser also names what it sent before (`had`).
+ * Whatever is stored beyond that was made in another browser and stays; what
+ * was in `had` and is not sent any more was removed there and goes. This
+ * browser's own entries come first when a cap cuts. Without `had` (a page
+ * from before this) and when the emails are turned off, the list is replaced
+ * as before; so off and on again leaves exactly that browser's own list, and
+ * a browser still in use adds its own again the next time it is opened. */
+export function mergeBrowserList(stored, own, hadKeys, keyOf, max) {
+  const skip = new Set([...own.map(keyOf), ...hadKeys]);
+  const others = (Array.isArray(stored) ? stored : []).filter((x) => x && !skip.has(keyOf(x)));
+  return [...own, ...others].slice(0, max);
+}
+/** Two stored watches are the same watch when every field set is the same
+ * (fields added later count by themselves; an unset one is no difference). */
+export function watchKey(w) {
+  return JSON.stringify(Object.keys(w).filter((k) => w[k] != null).sort().map((k) => [k, w[k]]));
+}
+function parseList(text) {
+  try { const v = JSON.parse(text || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 
 /* ===== signed unsubscribe tokens (no login, no expiry) ===== */
@@ -111,10 +140,12 @@ export async function unsubUrl(env, email) {
 
 /* ===== sync + status (called by the web app) ===== */
 
-/** POST /v1/email-alerts/sync {token, watches?, saved?, enabled?} — upsert
- * the subscriber row for the token's entitlement email. Pro-gated. `saved`
- * mirrors the yard-visit list for saved-car alerts (optional; old clients
- * omit it). */
+/** POST /v1/email-alerts/sync {token, watches?, saved?, had?, enabled?} —
+ * upsert the subscriber row for the token's entitlement email. Pro-gated.
+ * `saved` mirrors the yard-visit list for saved-car alerts (optional; old
+ * clients omit it). `had` = {watches: [...], saved: [keys]} this browser sent
+ * before (mergeBrowserList). The answer's `watches` counts the whole list,
+ * `own` this browser's part of it. */
 export async function handleEmailAlertsSync(req, env) {
   let body;
   try { body = await req.json(); } catch { return err(400, 'bad_json', 'Body must be JSON.'); }
@@ -124,10 +155,17 @@ export async function handleEmailAlertsSync(req, env) {
     return err(403, 'pro_required', 'Email alerts are a Pro feature — your Pro has lapsed.');
   }
   const email = resolved.email;
-  const watches = sanitizeWatches(body.watches);
-  const saved = sanitizeSaved(body.saved);
+  const own = sanitizeWatches(body.watches);
+  let watches = own;
+  let saved = sanitizeSaved(body.saved);
   const enabled = body.enabled === false ? 0 : 1;
   const now = isoNow();
+  const row = await env.DB.prepare('SELECT watches_json, saved_json, enabled FROM email_watchers WHERE email = ?1').bind(email).first();
+  if (row && enabled && body.had && typeof body.had === 'object') {
+    const hadSaved = Array.isArray(body.had.saved) ? body.had.saved.slice(0, MAX_HAD) : [];
+    watches = mergeBrowserList(parseList(row.watches_json), own, sanitizeWatches(body.had.watches, MAX_HAD).map(watchKey), watchKey, MAX_LIST);
+    saved = sanitizeSaved(mergeBrowserList(parseList(row.saved_json), saved, hadSaved.map(savedKey), savedKey, MAX_HAD));
+  }
 
   await env.DB.prepare(
     `INSERT INTO email_watchers (email, watches_json, saved_json, enabled, created_at, updated_at)
@@ -136,16 +174,21 @@ export async function handleEmailAlertsSync(req, env) {
   ).bind(email, JSON.stringify(watches), enabled, now, saved.length ? JSON.stringify(saved) : null).run();
 
   // Watches alert on FUTURE arrivals only (same contract as accounts and
-  // devices): seed the dedupe log with everything currently matching.
-  const existing = await loadArrivals(env);
+  // devices): seed the dedupe log with everything a watch matches right now,
+  // when that watch goes live. A watch that was live before is not seeded
+  // again: a car found for it but carried to the next scan (commit_budget.js)
+  // would be marked as sent without ever being mailed.
+  const live = new Set(row && row.enabled ? parseList(row.watches_json).map(watchKey) : []);
+  const started = own.filter((w) => !live.has(watchKey(w)));
+  const existing = started.length ? await loadArrivals(env) : [];
   const stmt = env.DB.prepare(
     'INSERT OR IGNORE INTO email_alerts_sent (email, vehicle_id, sent_at) VALUES (?1, ?2, ?3)'
   );
-  const seeds = existing.filter((v) => watches.some((w) => watchMatches(w, v)))
+  const seeds = existing.filter((v) => started.some((w) => watchMatches(w, v)))
     .map((v) => stmt.bind(email, String(v.id), now));
   for (let i = 0; i < seeds.length; i += 80) await env.DB.batch(seeds.slice(i, i + 80));
 
-  return json({ ok: true, email, enabled: !!enabled, watches: watches.length, saved: saved.length, seeded: seeds.length });
+  return json({ ok: true, email, enabled: !!enabled, watches: watches.length, own: own.length, saved: saved.length, seeded: seeds.length });
 }
 
 /** GET /v1/email-alerts/status?token= → {pro, email, enabled, watches} */

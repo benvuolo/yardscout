@@ -11,6 +11,7 @@ import { createHmac, randomBytes, createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { vindexBucket } from '../src/util.js';
 import { usWeekday } from '../src/alerts.js';
+import { mergeBrowserList, watchKey } from '../src/email_alerts.js';
 
 const BASE = process.env.YS_TEST_BASE || 'http://localhost:8793';
 const ADMIN = { 'x-admin-secret': 'dev-admin-secret-change-me' };
@@ -139,6 +140,67 @@ const arrival4 = [{ id: 9666, year: 2001, make: 'Toyota', model: '4Runner', row:
   location: 'Utah Pick-A-Part - Ogden', city: 'Ogden', state: 'UT', lat: 41.19, lng: -111.94 }];
 r = await api('/v1/admin/email-alerts/dispatch', J({ arrivals: arrival4 }, ADMIN));
 check('lapsed Pro skipped at send time', r.data.users === 0 && r.data.emails === 0, JSON.stringify(r.data));
+
+/* ---- 6b. one Pro email, two browsers (2026-12-24) ----
+ * The last browser to sync used to replace the other one's watches, which
+ * ended their emails without a word. Now each names what it sent before. */
+{
+  const DUO = 'two-browsers@test.dev';
+  const LAPTOP = randomBytes(32).toString('hex'), PHONE = randomBytes(32).toString('hex');
+  for (const t of [LAPTOP, PHONE]) await api('/v1/admin/test/ent', J({ email: DUO, token: t }, ADMIN));
+  const RUNNER = WATCH;
+  const CIVIC = { make: 'Honda', model: 'Civic', yearMin: 2016, yearMax: 2021, lat: 40.76, lng: -111.89, radiusMi: 100, driveFilter: '', trimFilter: '' };
+  const TACO = { make: 'Toyota', model: 'Tacoma', yearMin: null, yearMax: null, lat: null, lng: null, radiusMi: null };
+  const sync = (token, watches, had, more = {}) => api('/v1/email-alerts/sync', J({ token, watches, ...(had ? { had: { watches: had, saved: [] } } : {}), ...more }));
+  let nextId = 9700;
+  const land = async (year, make, model) => {
+    const v = [{ id: nextId++, year, make, model, row: '1', dateAdded: '2026-10-21', location: 'Utah Pick-A-Part - Ogden', city: 'Ogden', state: 'UT', lat: 41.19, lng: -111.94 }];
+    const a = await api('/v1/admin/email-alerts/dispatch', J({ arrivals: v }, ADMIN));
+    return a.data.emails;
+  };
+
+  r = await sync(LAPTOP, [RUNNER], []);
+  check('two browsers: the laptop starts the list, its watch is seeded once', r.data.watches === 1 && r.data.own === 1 && r.data.seeded >= 1, JSON.stringify(r.data));
+  r = await sync(LAPTOP, [RUNNER], [RUNNER]);
+  check('the same list again seeds nothing (a car still waiting to be mailed stays unsent)', r.data.watches === 1 && r.data.seeded === 0, JSON.stringify(r.data));
+  r = await sync(PHONE, [CIVIC], []);
+  check("the phone adds its watch, the laptop's stays", r.data.watches === 2 && r.data.own === 1 && r.data.seeded >= 1, JSON.stringify(r.data));
+  r = await api('/v1/email-alerts/status?token=' + LAPTOP);
+  check('status counts the whole list', r.data.enabled === true && r.data.watches === 2, JSON.stringify(r.data));
+  check('both watches email', await land(1999, 'Toyota', '4Runner') === 1 && await land(2018, 'Honda', 'Civic') === 1);
+
+  r = await sync(LAPTOP, [RUNNER, TACO], [RUNNER]);
+  check('a third watch, made on the laptop', r.data.watches === 3 && r.data.own === 2, JSON.stringify(r.data));
+  r = await sync(LAPTOP, [TACO], [RUNNER, TACO]);
+  check('removed on the laptop: gone from the list, the phone keeps its own', r.data.watches === 2 && r.data.own === 1, JSON.stringify(r.data));
+  check('the removed watch no longer emails, the phone\'s still does', await land(2000, 'Toyota', '4Runner') === 0 && await land(2019, 'Honda', 'Civic') === 1);
+
+  // Saved cars (the "gone" and "leaving soon" emails) follow the same rule.
+  const car = (key) => ({ key, id: 1, year: 2001, make: 'Toyota', model: 'Tacoma', location: 'Utah Pick-A-Part - Ogden' });
+  r = await sync(LAPTOP, [TACO], [TACO], { saved: [car('1LAPTOP0000000001')], had: { watches: [TACO], saved: [] } });
+  check('saved cars: the laptop sends one', r.data.saved === 1, JSON.stringify(r.data));
+  r = await sync(PHONE, [CIVIC], null, { saved: [car('1phone00000000002')], had: { watches: [CIVIC], saved: [] } });
+  check("saved cars: the phone's joins it", r.data.saved === 2 && r.data.watches === 2, JSON.stringify(r.data));
+  r = await sync(LAPTOP, [TACO], null, { saved: [], had: { watches: [TACO], saved: ['1LAPTOP0000000001'] } });
+  check("saved cars: removed on the laptop, the phone's stays", r.data.saved === 1 && r.data.watches === 2, JSON.stringify(r.data));
+
+  // A page from before this sends no `had`; and off means the whole list.
+  r = await sync(PHONE, [CIVIC], null);
+  check('without `had` the list is replaced, as before', r.data.watches === 1 && r.data.own === 1, JSON.stringify(r.data));
+  await sync(LAPTOP, [TACO], []);
+  r = await sync(PHONE, [CIVIC], [CIVIC], { enabled: false });
+  check("turned off: only this browser's own list is kept", r.data.enabled === false && r.data.watches === 1, JSON.stringify(r.data));
+  check('off means no email for either', await land(2017, 'Honda', 'Civic') === 0 && await land(2004, 'Toyota', 'Tacoma') === 0);
+  r = await sync(PHONE, [CIVIC], [CIVIC]);
+  check('back on: the watch is new again, what is on the lot now is seeded', r.data.enabled === true && r.data.watches === 1 && r.data.seeded >= 1, JSON.stringify(r.data));
+  r = await sync(PHONE, [CIVIC], [CIVIC], { enabled: false });
+
+  // The pure rule: own entries first when a cap cuts; keys ignore unset fields.
+  const m = mergeBrowserList([{ a: 1 }, { a: 2 }, { a: 3 }], [{ a: 9 }], [watchKey({ a: 2 })], watchKey, 2);
+  check('the cap keeps this browser\'s own first', JSON.stringify(m) === '[{"a":9},{"a":1}]', JSON.stringify(m));
+  check('a watch key ignores order and unset fields, not a filter', watchKey({ make: 'Ford', model: 'Focus', trim_filter: null }) === watchKey({ model: 'Focus', make: 'Ford' })
+    && watchKey({ make: 'Ford', model: 'Focus', trim_filter: 'ST' }) !== watchKey({ make: 'Ford', model: 'Focus' }));
+}
 
 
 /* ---- 7. free weekly recap teaser (accounts + weekly cron path) ----
