@@ -19122,6 +19122,48 @@ def _basics_entry(year: int, make: str, model: str, vin_decode: dict | None, eng
             "top_parts": _BASICS_PICKUP_ROWS if pickup else _BASICS_ROWS}
 
 
+def _basics_from_siblings(vehicles: list[dict]) -> int:
+    """§54: a car without a usable VIN and without a list takes the basics
+    when the lots' own decoded cars show what such a car is: at least two of
+    the same make and model, at most a year apart from it, every one of them
+    with the same kind of powertrain and a normal body. Nothing of a sibling's
+    own (engine, trim, body) goes on the car. Returns the number of cars."""
+    known: dict[tuple[str, str], list[tuple[int, str, bool]]] = {}
+    without = []
+    for v in vehicles:
+        year, dec = v.get("year") or 0, v.get("_vpic")
+        key = (_make_key(v.get("make") or ""), _squash_model_key(v.get("model") or ""))
+        if year < _BASICS_FIRST_YEAR or not all(key):
+            continue
+        dec = dec if isinstance(dec, dict) and not v.get("_vin_other_vehicle") else {}
+        body, engine = str(dec.get("bodyClass") or "").lower(), str(dec.get("engine") or "")
+        if body and engine:
+            if v.get("_vpic_mismatch"):
+                continue
+            power = _powertrain(year, v.get("make") or "", v.get("model") or "", dec, engine, v.get("vin") or "")
+            car = _BASICS_BODY_RE.search(body) and (power == "ev" or _parse_engine_str(engine)[0] is not None)
+            known.setdefault(key, []).append((year, power if car else "?", body == "pickup"))
+        elif not v.get("_matches"):
+            without.append((v, key, year))
+    named = 0
+    for v, key, year in without:
+        near = [s for s in known.get(key, ()) if abs(s[0] - year) <= 1]
+        power = {s[1] for s in near}
+        if len(near) < 2 or len(power) != 1 or not power <= {"", "ev", "hybrid"}:
+            continue
+        make, model, power = v.get("make") or "", v.get("model") or "", power.pop()
+        # what _powertrain() reads the same kind from again
+        engine = {"ev": "Electric", "hybrid": "Hybrid"}.get(power, "")
+        entry = _basics_entry(year, make, model, {"bodyClass": "pickup" if all(s[2] for s in near) else "sedan"},
+                              engine or "1.0L", power)
+        matches = match_vehicle(year, make, model, None, "", engine, _entries=[("", entry)]) if entry else []
+        if matches:
+            v["_matches"], v["_max_value"] = matches, matches[0]["max_value"]
+            v["_top_parts"], v["_display"] = matches[0]["top_parts"], matches[0]["display"]
+            named += 1
+    return named
+
+
 # Pick-n-Pull's own model names changed between the 2026-12-08 18:25 and 22:26
 # UTC scans (same car ids before and after): its catalog now uses
 # salvage-industry descriptions ("S TRUCK", "3.2TL", "NEW SIERRA", "C",
@@ -32206,6 +32248,10 @@ def enrich_vehicles(
         for v in vehicles:
             v["_vpic"] = None
             _apply_match(v, None)
+
+    n_siblings = _basics_from_siblings(vehicles)
+    if n_siblings:
+        print(f"  [basics] {n_siblings} car(s) without a usable VIN took the basics of their model (§54)", file=sys.stderr)
 
     if decode_vins or decode_vins_profit_top or decode_vins_incremental:
         n_decode_well = sum(

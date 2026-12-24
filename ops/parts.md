@@ -1181,4 +1181,7 @@ Scan 51544926111 (started 08:23 UTC, published 09:22); 326,508 cars are also in 
 - Eight cars with a placeholder year (0, 1901) and a sound VIN take the VIN's year.
 - Rule 4: "1.0L 3-Cylinder Engine Parts" out; the turbo rows of the Neon SRT-4, Lancer Ralliart and
   Eclipse no longer name a drivetrain or gearbox. 181 cars, no list lost.
+- **The basics for cars without a VIN (§54):** 1,300 cars of 289 models (Aztek, Eighty-Eight, Contour, MKT ...)
+  get the basic parts because VIN-decoded cars of the same model and year on the lots show their engine and
+  body. Cars without a list: 4,028 → 2,728, most of the rest older than 1988.
 - In the data with the scan of about 12:23 UTC; check it together with §51.

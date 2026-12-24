@@ -5480,3 +5480,23 @@ cars compared: 181 changed, no list lost. `test_some_cars_rows.py` covers these 
 
 Left as they are: manifolds, injectors and "engine accessories" (bolted to an engine, not the engine), pedals
 and shifters. Whole transfer cases wait for the owner (§40.1).
+
+## 54. The basics for cars without a VIN (2026-12-24)
+
+4,028 cars had no parts list; 2,591 of them came from yards that publish no VIN. §37.5 gives a model without
+an entry its basics only when the car's own VIN decode names an engine and a normal body, so a Pontiac Aztek
+with a VIN had a list and the same Aztek without one had none.
+
+`_basics_from_siblings()` in `junkyard_scraper.py`, after every car has its final name: a car without a usable
+decode takes the basics when the lots' own decoded cars show what it is.
+
+- At least two decoded cars of the same make and model, at most a year older or newer than it.
+- Every one of them with the same kind of powertrain (plain engine, hybrid or electric) and a normal body.
+  An Acura ILX of 2014 came as a gas car and as a hybrid: no list.
+- Cars whose VIN contradicts the yard do not count as evidence (§53).
+- From 1988 on, no years claimed, power windows "if equipped", as in §37.5; the tailgate where every one of
+  them is a pickup. Nothing of a sibling's own (engine, trim, body) goes on the car.
+
+On the 09:22 UTC data: 1,300 cars of 289 models get a list (Eighty-Eight 21, Town & Country 20, Aztek 19, MKT
+17, Roadmaster 17, Leaf 17 ...), 2,728 stay without one: 1,865 are older than 1988, 863 have a name no decoded
+car shares ("L-Series", "1500 Pickup", "60 Series") or no kind that fits. Test: `scraper/test_basics.py`, 5b.

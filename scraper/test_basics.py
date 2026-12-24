@@ -117,6 +117,50 @@ for label, q in (("no decode", (2006, "Kia", "Amanti")), ("no engine", (2006, "K
     check(f"nothing for: {label}", not rows(*q), str(sorted(rows(*q))))
 check("a model with an entry never takes the fallback", "fits" in rows(2004, "Toyota", "Camry", dec("2.4L 4-cyl"))[ALT])
 
+# ---- 5b. a car without a VIN: what its decoded siblings show (§54) --------
+def car(year, make, model, d=None, **kw):
+    return {"year": year, "make": make, "model": model, "vin": "", "_vpic": d, "_matches": [], "_top_parts": [], "_max_value": 0, **kw}
+
+
+def sibling(year, make, model, d, **kw):
+    return car(year, make, model, d, **{"_matches": [1], **kw})
+
+
+def given(me, *others):
+    n = js._basics_from_siblings([me, *others])
+    return n, {p["name"]: p for p in me["_top_parts"]}
+
+
+V6, EV = dec("3.4L 6-cyl", "Sport Utility Vehicle (SUV)/Multi-Purpose Vehicle (MPV)"), dec("Electric", "Hatchback/Liftback/Notchback")
+AZ = (2003, "Pontiac", "Aztek")
+n, r = given(car(*AZ), sibling(2002, "Pontiac", "Aztek", V6), sibling(2004, "Pontiac", "AZTEK", V6))
+check("no VIN, two decoded siblings within a year: the basics, no years, windows 'if equipped'",
+      n == 1 and set(r) == BASICS and not any("fits" in p for p in r.values())
+      and {k for k, p in r.items() if p.get("trim_status") == "unconfirmed"} == {REG, SWITCH}, str((n, sorted(r))))
+me = car(*AZ)
+js._basics_from_siblings([me, sibling(2003, "Pontiac", "Aztek", V6), sibling(2003, "Pontiac", "Aztek", V6)])
+check("nothing of a sibling goes on the car; value and name as for any match",
+      me["_vpic"] is None and "_engine" not in me and me["_max_value"] == 110 and me["_display"] == "Pontiac Aztek" and me["_matches"], str(me["_max_value"]))
+two = [sibling(2003, "Pontiac", "Aztek", V6)] * 2
+for label, me, others in (
+        ("one sibling", car(*AZ), two[:1]), ("no sibling", car(*AZ), []),
+        ("siblings two years away", car(2005, "Pontiac", "Aztek"), two),
+        ("before 1988", car(1987, "Buick", "Riviera"), [sibling(1987, "Buick", "Riviera", dec("5.0L 8-cyl", "Coupe"))] * 2),
+        ("gas and hybrid siblings", car(2014, "Acura", "ILX"), [sibling(2014, "Acura", "ILX", dec("2.0L 4-cyl")), sibling(2014, "Acura", "ILX", dec("1.5L 4-cyl", trim="Hybrid", quality="usable"))]),
+        ("a trailer among them", car(2005, "Utility", "Trailer"), [sibling(2005, "Utility", "Trailer", dec("x", "Trailer"))] * 2),
+        ("siblings whose VIN disagrees with the yard", car(*AZ), [sibling(2003, "Pontiac", "Aztek", V6, _vpic_mismatch="VIN decodes as 1999 (listed 2003)")] * 2),
+        ("siblings with another vehicle's VIN", car(*AZ), [sibling(2003, "Pontiac", "Aztek", V6, _vin_other_vehicle=True)] * 2)):
+    n, r = given(me, *others)
+    check(f"no list for: {label}", n == 0 and not r, str((n, sorted(r))))
+n, r = given(car(2015, "Nissan", "Leaf"), *[sibling(2015, "Nissan", "Leaf", EV)] * 2)
+check("electric siblings: no alternator, starter, cluster or engine computer", n == 1 and not set(r) & {ALT, START, CLUSTER, ECM} and CLIMATE in r, str(sorted(r)))
+n, r = given(car(1998, "Isuzu", "Hombre"), *[sibling(1998, "Isuzu", "Hombre", dec("2.2L 4-cyl", "Pickup"))] * 2)
+check("pickups: the tailgate too", n == 1 and any(k.startswith("Tailgate") for k in r), str(sorted(r)))
+me = sibling(2003, "Pontiac", "Aztek", None, _top_parts=[{"name": "own"}])
+check("a car with a list of its own keeps it", js._basics_from_siblings([me, *two]) == 0 and me["_top_parts"] == [{"name": "own"}])
+me = car(2024, "GMC", "Terrain", dec("2.4L 4-cyl", "Pickup"), _vin_other_vehicle=True)
+check("a car whose VIN is no use counts as one without", js._basics_from_siblings([me, *[sibling(2024, "GMC", "Terrain", V6)] * 2]) == 1)
+
 # ---- 6. dashboards and generations ----------------------------------------
 # DASH_BREAKS cuts both rows; the carmakers' numbers cut some of them again (§51)
 for q, clu, cli in (((2015, "Dodge", "Grand Caravan"), "2013–2020", "2011–2020"), ((2008, "Dodge", "Grand Caravan"), "2008–2008", "2008–2010"),
