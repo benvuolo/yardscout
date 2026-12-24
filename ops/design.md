@@ -1107,3 +1107,41 @@ screenshots at 19:50; owner: "thanks, do what you think". On main at 19:55 UTC.
 - Two checks that failed on main for reasons in the tests are fixed on the
   branch (slim paint band; a car listed twice under one VIN).
 - Not counted: swipes. `track()` drops names the backend does not list.
+
+## 2026-12-24 (hub) First screen: cars higher up, nothing moves while it loads (sw `jh-v266`, main)
+
+Owner: "Update? Let's improve something else". Chosen because the website loses people first (`ops/growth.md`,
+12-24 20:15: 4 watches per 100 first visits, 27 in the apps). Watched a new visitor's first 25 seconds on a phone:
+
+- The first car sat **402 px** down (of 664 on the screen). Above it: a loading line, a box about the place with a
+  "Change" button, the summary, the search box, Filters, the chips.
+- The page moved five times: the note, the place, the cars, the loading line leaving, and the headline under the name
+  growing from one line to two. On a 360 px screen (the most common Android width) nearly every headline needed two
+  lines and one did not, so **the whole page hopped every few seconds, for everybody, for as long as it was open**.
+
+| First car, px from the top | Before | After |
+|---|---:|---:|
+| New visitor (place guessed), 390 px wide | 402 | 279 |
+| Saved zip, 390 px wide | 318 | 279 |
+| New visitor, 320 px wide | not measured | 329 |
+| New visitor, 1280 px wide | 410 | 305 |
+
+Movement while loading (the browser's own layout shift score, slow phone, under 0.1 counts as good): new visitor 0.670
+before, 0.050 now; saved zip 0.288 and 0.073.
+
+- **The place is a button beside Filters** in two short lines: "San Francisco, CA / Our guess · Change". A tap opens the zip
+  field and "Use my location" under the row, with the whole sentence. From a link: "From your link · Change", "Only this yard ·
+  Change", or "· Back to 94103" for someone with a saved zip (one tap back, as before). A saved zip: "94103 · 100 mi" as before.
+- **Everything has its place from the first paint:** the button ("Finding your area…"), the chips and tile-shaped
+  placeholders. The note "How to read this" waits for the cars on a phone (it stands after the first row anyway).
+- **"Loading the rest of the inventory"** shows only where the rest matters: a Pro list with any distance, the Alerts tab with a
+  watch, or a failure.
+- **Headline:** each fact has shorter wordings; the longest that fits on one line is taken (`headTickerLines`), and a fact
+  that fits in none is left out. Phones to 400 px drop "SELF-SERVICE" from the first one.
+- **Summary:** whole facts wrap, not half of one; phones to 400 px read "17,939 near you" (a screen reader still hears "cars").
+- Tests: `first_screen_e2e.mjs` (new, 53 checks at 390, 375, 360 and 320 px and three wide sizes), `no_gate_e2e` 80,
+  `strip_guess_e2e`, `app_card_e2e`, `cars_feed_e2e`, `ui_no_truncation` place screens. The tests that described the old box say
+  the new one now.
+- What stays: a tile whose photo cannot be loaded gets its colour band late and moves by a few px.
+- **Did it help?** Compare around 2027-01-07: `guess-replaced` against `first-view-guess` (21% in the 14 days before), and
+  watches per first visit on the web.

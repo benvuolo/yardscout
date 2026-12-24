@@ -462,8 +462,9 @@ const carSearchOff = async (page) => {
   await settle(page, 300);
 };
 /* First view with no zip (2026-11-16, app.js A PLACE FOR THIS VISIT): the
- * line above the list for a guess from /geo, for a link's place (nothing
- * saved: zip field + "Use my location"; a saved zip: "Back to <zip>"), and
+ * place button beside Filters for a guess from /geo, for a link's place
+ * (nothing saved: zip field + "Use my location"; a saved zip: "Back to
+ * <zip>"), and
  * the zip card naming the car from a cars link. The saved zip is set aside
  * for the screen and put back after. */
 const placeShow = (p, keepZip) => async (page) => {
@@ -474,14 +475,14 @@ const placeShow = (p, keepZip) => async (page) => {
     window.scrollTo(0, 0);
   }, { p, keepZip });
   await settle(page, 600);
-  if (!(await page.isVisible('#place-line'))) throw new Error('no place line');
+  if (!(await page.isVisible('#zip-chip.place-temp'))) throw new Error('no place button');
 };
-/* The same line after "Change": the zip field, "Show me" and "Use my location". */
+/* The same after a tap on it: the zip field, "Show me" and "Use my location". */
 const placeShowOpen = (p) => async (page) => {
   await placeShow(p, false)(page);
-  await page.click('#place-line-change');
+  await page.click('#zip-chip');
   await settle(page, 300);
-  if (!(await page.isVisible('#place-line-input'))) throw new Error('"Change" did not open the zip field');
+  if (!(await page.isVisible('#place-line-input'))) throw new Error('the place button did not open the zip field');
 };
 const placeBack = async (page) => {
   await page.evaluate(async (z) => {

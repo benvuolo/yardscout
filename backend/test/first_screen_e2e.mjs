@@ -1,0 +1,182 @@
+/* E2E: nothing on the first screen moves while it loads (2026-12-24).
+ *
+ * Found by watching a new visitor's first 25 seconds on a phone: the first
+ * car sat 402 px down, under a box about the place, a note and a "12 of 40
+ * regions" line, and the page moved five times (the note, the place, the
+ * cars, the line leaving, and the headline going from one line to two, which
+ * on a 360 px screen went on every few seconds for everybody).
+ *
+ * The real docs/ bundle from disk; /geo and the inventory answer when the
+ * test lets them. Checked at 390, 375, 360 and 320 px:
+ *   - the search box, the row with the place and Filters, the chips and the
+ *     list start where they stay: before the place is known, after it, and
+ *     with the cars in;
+ *   - the first car starts within the first 300 px (320 px screen: 335);
+ *   - "How to read this" waits for the cars;
+ *   - the header is as tall with every headline as with the first one;
+ *   - "Loading the rest of the inventory" only where the rest matters: a Pro
+ *     list with any distance, the Alerts tab with a watch;
+ *   - no inventory at all: no chips over the message.
+ *
+ * Run: node backend/test/first_screen_e2e.mjs */
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const DOCS = path.join(path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..'), 'docs');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+let bad = 0, good = 0;
+const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : ' — ' + String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 500)}`); if (ok) good++; else bad++; };
+const gate = () => { let open; const p = new Promise((r) => { open = r; }); return { p, open }; };
+
+async function visit(browser, { w, h = 700, storage = {}, near = null, far = null, geo = null, broken = false }) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: w < 700, hasTouch: w < 700, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 200)));
+  let shards = 0;
+  await page.route('**/*', async (route) => {
+    const u = new URL(route.request().url());
+    if (u.hostname !== 'yardscout.io') return route.abort();
+    if (u.pathname === '/geo') {
+      if (geo) await geo.p;
+      return route.fulfill({ json: { ok: true, lat: 38.6, lng: -121.5, city: 'Sacramento', region: 'CA', country: 'US' } }).catch(() => {});
+    }
+    if (broken && /\/data\/(inv\/|inventory)/.test(u.pathname)) return route.fulfill({ status: 503, body: '' });
+    if (/\/data\/inv\/shard-/.test(u.pathname)) {
+      // The first six are the ones around the visitor; the rest of the country waits.
+      const n = shards++;
+      if (near) await near.p;
+      if (far && n >= 6) await far.p;
+    }
+    let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html';
+    const f = path.join(DOCS, path.normalize(p));
+    if (!f.startsWith(DOCS) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: '' }).catch(() => {});
+    return route.fulfill({ path: f, contentType: TYPES[path.extname(f)] || 'application/octet-stream' }).catch(() => {});
+  });
+  await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) if (localStorage.getItem(k) == null) localStorage.setItem(k, v); }, storage);
+  await page.goto('https://yardscout.io/', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof placePending === 'function');
+  const where = () => page.evaluate(() => {
+    const top = (q) => { const e = document.querySelector(q); return e && e.offsetParent ? Math.round(e.getBoundingClientRect().top + window.scrollY) : null; };
+    const pill = document.getElementById('zip-chip'), note = document.getElementById('first-run-note'), line = document.getElementById('inv-progress');
+    return {
+      at: { header: document.querySelector('header').offsetHeight, search: top('#car-search'), row: top('.toolbar'), pill: pill.offsetHeight, filters: Math.round(document.getElementById('live-filter-toggle').getBoundingClientRect().left), chips: top('#feed-chips'), list: top('#live-grid') },
+      pill: pill.innerText.replace(/\s+/g, ' ').trim(), waiting: pill.disabled, note: !!note && getComputedStyle(note).display !== 'none', loading: line && getComputedStyle(line).display !== 'none' ? line.textContent : '',
+      tile: top('#live-grid .car-tile'), sum: (document.querySelector('.feed-sum') || { innerText: '' }).innerText,
+    };
+  });
+  const cars = () => page.waitForFunction(() => document.querySelectorAll('#live-grid .car-tile').length > 3, null, { timeout: 60000 });
+  return { ctx, page, errors, where, cars };
+}
+const same = (a, b) => Object.keys(a).every((k) => Math.abs((a[k] ?? -99) - (b[k] ?? -99)) <= 1);
+const OWN = { jh_zip: '95814', jh_zip_coords: JSON.stringify({ 95814: { lat: 38.5816, lng: -121.4944 } }) };
+
+const browser = await chromium.launch();
+try {
+  await Promise.all([390, 375, 360, 320].map(async (w) => {
+    /* ---------- a new visitor ---------- */
+    const geo = gate(), near = gate(), far = gate();
+    const v = await visit(browser, { w, geo, near, far });
+    await v.page.waitForTimeout(500);
+    const a = await v.where();
+    check(`${w}: while the place is looked up: one waiting button in its place, no note, no loading line`, a.pill === 'Finding your area…' && a.waiting && !a.note && !a.loading && a.at.chips > 0, a);
+    geo.open();
+    await v.page.waitForFunction(() => !!_tempPlace);
+    await v.page.waitForTimeout(150);
+    const b = await v.where();
+    check(`${w}: the place arrives: the same button names it, nothing else moves`, b.pill === 'Sacramento, CA Our guess · Change' && !b.waiting && same(a.at, b.at) && !b.note, [a.at, b.at, b.pill]);
+    near.open();
+    await v.cars();
+    await v.page.waitForTimeout(250);
+    const c = await v.where();
+    check(`${w}: the cars arrive: every row above them stays where it was`, same(b.at, c.at), [b.at, c.at, c.sum]);
+    check(`${w}: the first car starts high on the screen (${c.tile} px)`, c.tile != null && c.tile <= (w < 350 ? 335 : 300), c);
+    check(`${w}: "How to read this" stands in the list, after the first cars`, c.note && await v.page.evaluate(() => document.getElementById('first-run-note').parentElement.id === 'live-grid'), c);
+    check(`${w}: the rest of the country still loading is not said over a list with a distance`, !c.loading && await v.page.evaluate(() => !liveComplete), c.loading);
+    /* ---------- the headline under the name ---------- */
+    const heads = await v.page.evaluate(() => {
+      const spec = document.getElementById('head-spec'), header = document.querySelector('header'), out = [];
+      const lines = headTickerLines(spec);
+      clearInterval(_headTickerTimer);
+      for (const t of lines) { spec.textContent = t; out.push([t, header.offsetHeight]); }
+      return out;
+    });
+    check(`${w}: the header is as tall with every headline (${heads.map((x) => x[0]).join(' | ')})`, heads.length >= 2 && heads.every((x) => x[1] === a.at.header), [a.at.header, heads]);
+    far.open();
+    check(`${w}: no page errors`, !v.errors.length, v.errors);
+    await v.ctx.close();
+
+    /* ---------- someone with a saved zip ---------- */
+    const near2 = gate();
+    const o = await visit(browser, { w, near: near2, storage: { ...OWN, jh_honesty_ack: '1' } });
+    await o.page.waitForTimeout(500);
+    const d = await o.where();
+    check(`${w}: a saved zip is on the button from the start`, d.pill === '95814 · 100 mi' && !d.waiting, d);
+    near2.open();
+    await o.cars();
+    await o.page.waitForTimeout(250);
+    const e = await o.where();
+    check(`${w}: saved zip: the cars arrive, nothing above them moves`, same(d.at, e.at), [d.at, e.at, e.sum]);
+    check(`${w}: the summary still says when the list was updated`, /near you/.test(e.sum) && /new this week/.test(e.sum) && /updated/.test(e.sum), e.sum);
+    await o.ctx.close();
+  }));
+
+  /* ---------- the loading line, where the rest of the country matters ---------- */
+  await Promise.all([
+    (async () => {
+      const far = gate();
+      const p = await visit(browser, { w: 390, far, storage: { ...OWN, jh_honesty_ack: '1', jh_pro: '1', jh_pro_source: 'account', jh_radius: '' } });
+      await p.cars();
+      await p.page.waitForTimeout(300);
+      let s = await p.where();
+      check('Pro, any distance: the list says the rest is still coming', /Loading the rest of the inventory… \d+ of \d+ regions/.test(s.loading), s);
+      await p.page.evaluate(() => { const r = document.getElementById('live-radius'); r.value = '100'; r.dispatchEvent(new Event('change', { bubbles: true })); });
+      await p.page.waitForTimeout(400);
+      s = await p.where();
+      check('Pro, 100 miles chosen: the line goes', !s.loading, s);
+      far.open();
+      await p.ctx.close();
+    })(),
+    (async () => {
+      const far = gate();
+      const p = await visit(browser, { w: 390, far, storage: { ...OWN, jh_honesty_ack: '1' } });
+      await p.cars();
+      await p.page.evaluate(() => document.querySelector('.tab[data-tab="alerts"]').click());
+      await p.page.waitForTimeout(200);
+      let s = await p.where();
+      check('Alerts tab, no watch: nothing to wait for, no line', !s.loading, s);
+      await p.page.evaluate(() => { document.querySelector('.tab[data-tab="live"]').click(); addQuickWatch('Toyota', 'Camry', null, null, 'test'); document.querySelector('.tab[data-tab="alerts"]').click(); });
+      await p.page.waitForTimeout(200);
+      s = await p.where();
+      check('Alerts tab with a watch: its count is not the whole yet, and the line says so', /Loading the rest of the inventory…/.test(s.loading), s);
+      await p.page.evaluate(() => document.querySelector('.tab[data-tab="live"]').click());
+      await p.page.waitForTimeout(200);
+      s = await p.where();
+      check('back on Cars: no line', !s.loading, s);
+      far.open();
+      await p.ctx.close();
+    })(),
+    (async () => {
+      const p = await visit(browser, { w: 390, broken: true, storage: { ...OWN } });
+      await p.page.waitForFunction(() => /Couldn.t load inventory/.test(document.getElementById('live-grid').innerText), null, { timeout: 30000 });
+      const s = await p.where();
+      check('no inventory: the message, no waiting chips over it, no note', s.at.chips === null && !s.note, s);
+      await p.ctx.close();
+    })(),
+    (async () => {
+      // Wide screens: the place button and Filters stand side by side, beside the search box.
+      for (const w of [1100, 1280, 1600]) {
+        const p = await visit(browser, { w, h: 800, storage: { jh_honesty_ack: '1' } });
+        await p.cars();
+        const r = await p.page.evaluate(() => ['car-search', 'zip-chip', 'live-filter-toggle'].map((id) => { const b = document.getElementById(id).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); }));
+        check(`${w}: search box, place and Filters in one row`, r[0][2] <= r[1][0] && r[1][2] <= r[2][0] && Math.abs(r[1][1] - r[2][1]) <= 1 && r[1][1] < r[0][3], r);
+        await p.ctx.close();
+      }
+    })(),
+  ]);
+} finally { await browser.close(); }
+console.log(`\n${good} passed, ${bad} failed`);
+process.exit(bad ? 1 : 0);

@@ -2262,6 +2262,7 @@ async function _loadLiveInventory({ fresh = false, quiet = null, scan = null } =
     invCountOutcome('failed-' + (applying ? 'app-error' : invLoadFailWhy(e, navigator.onLine)));
     liveLoaded = false;
     document.getElementById('live-stats-bar').innerHTML = '';
+    document.getElementById('feed-chips').hidden = true;   // no list, nothing to narrow
     document.getElementById('live-grid').innerHTML = `
       <div class="empty-state" style="grid-column: 1/-1;">
         <h3>Couldn\u2019t load inventory</h3>
@@ -2743,10 +2744,16 @@ function _invShown(s) {
   if (s.source === 'net' && s.m.partRows === 1) s.cache.delete(INV_BASE + 'partsets.json').catch(() => {});
 }
 
-/* Small status line while only part of the country is loaded. */
+/* Small status line while only part of the country is loaded, where that
+ * matters: a list of the whole country (Pro, "Any distance"), which grows as
+ * the rest comes in, and the Alerts tab, whose watches reach further than the
+ * list. With a distance set every car in it is on screen already; there the
+ * line only pushed the page down and, ten seconds later, up (2026-12-24). */
 function invUpdateProgress() {
   const s = _inv;
-  const show = !!(s && s.shown && !s.done);
+  const partial = alertsTabActive() ? loadWatchlist().length > 0
+    : isPro() && !(activeZipCoords && effectiveRadiusMi());
+  const show = !!(s && s.shown && !s.done && (s.failed || partial));
   let el = document.getElementById('inv-progress');
   if (!el) {
     const anchor = document.getElementById('stale-banner');
@@ -2927,7 +2934,13 @@ function updateCoverageCounts() {
 /* Header data plate: instead of one static line, the spec line under the
  * wordmark stamps through a rotation of real numbers pulled from the live
  * data — like reading fields off an equipment plate one at a time. Every
- * fact is computed, never hardcoded. */
+ * fact is computed, never hardcoded.
+ * Each fact comes in one or more wordings, the longest first, because the
+ * line keeps to ONE line: on a 360 px screen (most Android phones) nearly
+ * every fact wrapped to two lines and the next one did not, so the whole page
+ * moved by a line every few seconds (2026-12-24). headTickerLines takes the
+ * longest wording that fits beside the header's buttons and leaves out a fact
+ * that has none. */
 let _headTickerTimer = null;
 let _headTickerIdx = 0;
 function headTickerFacts() {
@@ -2936,19 +2949,35 @@ function headTickerFacts() {
   // the whole scan is in; the this-week count waits for it.
   const cars = (!liveComplete && _inv) ? _inv.m.vehicles : liveInventory.length;
   const nDisp = yardCountDisplay();
-  if (cars) facts.push(`${cars.toLocaleString()} CARS ON ROW`);
-  if (nDisp) facts.push(`${nDisp} YARDS TRACKED`);
+  if (cars) facts.push([`${cars.toLocaleString()} CARS ON ROW`, `${cars.toLocaleString()} CARS`]);
+  if (nDisp) facts.push([`${nDisp} YARDS TRACKED`, `${nDisp} YARDS`]);
   const { fresh, near } = headTickerHeavy();
-  if (fresh && liveComplete) facts.push(`${fresh.toLocaleString()} NEW THIS WEEK`);   // "SET OUT THIS WEEK" clipped on phones
-  if (near) facts.push(`${near} YARD${near === 1 ? '' : 'S'} IN YOUR RANGE`);
+  if (fresh && liveComplete) facts.push([`${fresh.toLocaleString()} NEW THIS WEEK`]);   // "SET OUT THIS WEEK" clipped on phones
+  if (near) facts.push([`${near} YARD${near === 1 ? '' : 'S'} IN YOUR RANGE`, `${near} YARD${near === 1 ? '' : 'S'} IN RANGE`]);
   const ts = Date.parse(liveScrapedAt || '');
   if (ts) {
-    const hrs = Math.max(0, Math.round((Date.now() - ts) / 3600000));
-    facts.push(hrs < 1 ? 'SCANNED UNDER AN HOUR AGO'
-      : hrs < 48 ? `SCANNED ${hrs}H AGO`
-      : `SCANNED ${Math.round(hrs / 24)}D AGO`);
+    const hrs = Math.max(0, Math.floor((Date.now() - ts) / 3600000));   // as "updated 2h ago" counts (scrapeAgoLabel)
+    facts.push(hrs < 1 ? ['SCANNED UNDER AN HOUR AGO', 'SCANNED JUST NOW', 'JUST SCANNED']
+      : [hrs < 48 ? `SCANNED ${hrs}H AGO` : `SCANNED ${Math.round(hrs / 24)}D AGO`]);
   }
   return facts;
+}
+/* The facts as they fit on one line under the name, right now (a turned
+ * phone or larger text changes the room). Nothing fits (very large text):
+ * the first fact alone, in its shortest wording, on as many lines as it
+ * needs, and no rotation. */
+function headTickerLines(spec) {
+  const facts = headTickerFacts();
+  const row = spec.closest('.header-row');
+  if (!facts.length || !row) return facts.map(f => f[0]);
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
+  spec.appendChild(probe);
+  const room = row.getBoundingClientRect().right - spec.getBoundingClientRect().left;
+  const fits = (text) => { probe.textContent = text; return probe.getBoundingClientRect().width <= room; };
+  const lines = facts.map(f => f.find(fits)).filter(Boolean);
+  probe.remove();
+  return lines.length ? lines : [facts[0][facts[0].length - 1]];
 }
 /* The two full-inventory passes (fresh-this-week count, yards in range) are
  * memoised on what can change them; the 5 s tick only rotates the text. */
@@ -2977,19 +3006,20 @@ function startHeadTicker() {
   const spec = document.getElementById('head-spec');
   if (!spec) return;
   const show = () => {
-    const facts = headTickerFacts();
-    if (!facts.length) return;
-    _headTickerIdx = _headTickerIdx % facts.length;
+    const lines = headTickerLines(spec);
+    if (!lines.length) return;
+    _headTickerIdx = _headTickerIdx % lines.length;
+    if (lines[_headTickerIdx] === spec.textContent) { _headTickerIdx += 1; return; }   // the same words again: no blink
     spec.classList.add('spec-swap');
     setTimeout(() => {
-      spec.textContent = facts[_headTickerIdx];
+      spec.textContent = lines[_headTickerIdx];
       spec.classList.remove('spec-swap');
       _headTickerIdx += 1;
     }, 260);
   };
   if (_headTickerTimer) return;         // already running; facts refresh per tick
-  const facts = headTickerFacts();
-  if (facts.length) { spec.textContent = facts[0]; _headTickerIdx = 1; }
+  const lines = headTickerLines(spec);
+  if (lines.length) { spec.textContent = lines[0]; _headTickerIdx = 1; }
   _headTickerTimer = setInterval(show, 5000);
   // No point rotating a header nobody can see; resume on return.
   document.addEventListener('visibilitychange', () => {
@@ -3774,14 +3804,14 @@ function vehicleDistanceMi(v) {
  * choice, no Pro "browse nationwide"), the app asks GET /geo once
  * (backend/site-proxy/src/geo.js: the city Cloudflare places the connection
  * in, rounded to ~7 mi, US and Canada only, stored nowhere) and shows the
- * Cars list around that point at the default radius, with a line that says
- * it is a guess and offers the zip field and "Use my location". No answer in
- * GEO_TIMEOUT_MS, or not ok: the zip card, as before.
+ * Cars list around that point at the default radius; the button beside
+ * Filters says it is a guess and opens the zip field and "Use my location".
+ * No answer in GEO_TIMEOUT_MS, or not ok: the zip card, as before.
  * A link can carry a place too (our search pages' buttons):
  *   #yard=<yard name as in the data>  that yard's coordinates, the Cars list
  *                                     filtered to it
- *   #near=<lat>,<lng>,<label>         that point, "<label> (from the page you
- *                                     came from)"
+ *   #near=<lat>,<lng>,<label>         that point; the button says "<label>,
+ *                                     From your link"
  * Rules for both kinds:
  *   - kept for this visit only: never written to jh_zip, jh_zip_coords or
  *     jh_gps;
@@ -3966,51 +3996,54 @@ function tempPlaceWords() {
   if (p.kind === 'guess') return p.label ? `${p.label} (a guess)` : 'your connection’s area (a guess)';
   return p.label || 'the place from your link';
 }
-/* The line above the Cars list while a guess or a link's place is on screen. */
+/* While a guess or a link's place is on screen, the place button beside
+ * Filters says where and why in two short lines (tempPlaceHtml, drawn by
+ * updateZipChip): "San Francisco, CA / Our guess · Change". Until 2026-12-24
+ * a box above the list said it in a sentence; with it a new visitor's first
+ * car sat 400 px down a phone screen. The whole sentence is here now, over
+ * the zip field a tap on the button opens. */
+function tempPlaceHtml(p) {
+  // A yard link shows that one yard's cars while the Yard filter is still on
+  // it; the button then says so rather than "near <a yard>".
+  const locSel = document.getElementById('live-filter-location');
+  const atYard = !!p.yard && !!locSel && locSel.value === p.yard;
+  const own = p.saved ? (localStorage.getItem('jh_zip') || 'my location') : '';
+  const where = p.label ? `${p.yard && !atYard ? 'Near ' : ''}${escapeHtml(p.label)}`
+    : p.kind === 'guess' ? 'Near you' : 'The place from your link';
+  const why = p.kind === 'guess' ? 'Our guess' : atYard ? 'Only this yard' : p.label ? 'From your link' : '';
+  // A saved place: one tap back to it. None: the tap opens the zip field.
+  const act = p.saved ? `Back to ${escapeHtml(own)}` : 'Change';
+  return `<span class="zip-chip-where">${where}</span>
+    <span class="zip-chip-note">${why ? `${why} &middot; ` : ''}<span class="zip-chip-act">${act}</span></span>`;
+}
 function renderPlaceLine() {
   const el = document.getElementById('place-line');
   if (!el) return;
   const p = _tempPlace;
-  if (!p) { el.style.display = 'none'; el.dataset.open = ''; return; }
-  if (focusedCarKey) { el.style.display = 'none'; return; }
-  const own = p.saved ? (localStorage.getItem('jh_zip') || '') : '';
-  // A yard link shows that one yard's cars while the Yard filter is still on
-  // it; the line then says so rather than "yards near <a yard>".
-  const locSel = document.getElementById('live-filter-location');
-  const atYard = !!p.yard && !!locSel && locSel.value === p.yard;
-  const key = [p.kind, p.label, p.saved, own, atYard].join('\u0001');
+  // A new place starts closed, so cars sit on the first screen.
+  const key = p ? [p.kind, p.label, p.saved].join('\u0001') : '';
   if (el.dataset.key !== key) {
     el.dataset.key = key;
-    el.dataset.open = '';   // a new place starts collapsed
-    const where = p.label ? `<strong>${escapeHtml(p.label)}</strong>` : '';
-    document.getElementById('place-line-text').innerHTML = p.kind === 'guess'
-      ? (where ? `Showing yards near ${where}. That is a guess from your internet connection.`
-        : 'Showing yards near your internet connection’s location. That is a guess.')
-      : (where && atYard ? `Showing the cars at ${where} (from the page you came from).`
-        : where ? `Showing yards near ${where} (from the page you came from).`
-        : 'Showing yards near the place on the page you came from.');
-    // A saved place: one tap back to it.
-    const back = document.getElementById('place-line-back');
-    back.hidden = !p.saved;
-    back.textContent = p.saved ? `Back to ${own || 'my location'}` : '';
+    el.dataset.open = '';
+    const where = p && p.label ? `<strong>${escapeHtml(p.label)}</strong>` : '';
+    document.getElementById('place-line-text').innerHTML = !p ? ''
+      : p.kind === 'guess'
+        ? `${where || 'This place'} is a guess from your internet connection. Enter your zip to see the yards near you.`
+        : `${where || 'This place'} is from the page you came from. Enter your zip to see the yards near you.`;
     document.getElementById('place-line-msg').textContent = '';
   }
-  // Nothing saved: one "Change" button, which opens the zip field and "Use
-  // my location". Collapsed at first so cars sit on the first screen (the
-  // open form took a third of a phone screen above the first car).
-  const open = el.dataset.open === '1';
-  document.getElementById('place-line-form').hidden = p.saved || !open;
-  const change = document.getElementById('place-line-change');
-  change.hidden = p.saved || open;
-  change.setAttribute('aria-expanded', open ? 'true' : 'false');
-  el.style.display = '';
+  el.style.display = p && !p.saved && !focusedCarKey && el.dataset.open === '1' ? '' : 'none';
+  updateZipChip();
 }
-document.getElementById('place-line-change').addEventListener('click', () => {
-  document.getElementById('place-line').dataset.open = '1';
+/* A tap on the place button while the place is a guess or a link's. */
+function placeButtonTap() {
+  if (_tempPlace.saved) { placeBackToOwn(); return; }
+  const el = document.getElementById('place-line');
+  const open = el.dataset.open !== '1';
+  el.dataset.open = open ? '1' : '';
   renderPlaceLine();
-  const input = document.getElementById('place-line-input');
-  if (input) input.focus({ preventScroll: true });
-});
+  if (open) document.getElementById('place-line-input').focus({ preventScroll: true });
+}
 document.getElementById('place-line-go').addEventListener('click', async () => {
   const input = document.getElementById('place-line-input');
   const msg = document.getElementById('place-line-msg');
@@ -4031,7 +4064,6 @@ document.getElementById('place-line-input').addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); document.getElementById('place-line-go').click(); }
 });
 document.getElementById('place-line-gps').addEventListener('click', useMyLocation);
-document.getElementById('place-line-back').addEventListener('click', placeBackToOwn);
 
 /* GPS "near me". Native: Capacitor Geolocation plugin, so iOS shows the real
  * system prompt ("YardScout would like to use your location") instead of the
@@ -4579,6 +4611,7 @@ const FREE_DEFAULT_SORT = 'date-desc';
   const note = document.getElementById('first-run-note');
   if (!note) return;
   if (!localStorage.getItem('jh_honesty_ack')) note.style.display = '';
+  feedNoteWait(true);
   document.getElementById('first-run-dismiss').addEventListener('click', () => {
     localStorage.setItem('jh_honesty_ack', '1');
     note.style.display = 'none';
@@ -4828,19 +4861,38 @@ document.getElementById('alert-matches-grid').addEventListener('click', e => {
   const open = e.target.closest('.car-open') || (!e.target.closest('a, button') && e.target.closest('.car-card[data-vkey]'));
   if (open) { e.preventDefault(); openCarDetail(open.dataset.vkey, open); }
 });
-/* Header zip chip: where the list is centred, one tap to change it. */
+/* The place button beside Filters: where the list is centred, one tap to
+ * change it. Their own zip or position with the distance ("84101 · 100 mi");
+ * a guess or a link's place in two lines (tempPlaceHtml); while the place is
+ * being looked up, the same button waiting, so the row and everything under
+ * it stand still when it arrives. No place at all: no button (the zip card
+ * asks, or a Pro list shows the whole country). */
 function updateZipChip() {
   const chip = document.getElementById('zip-chip');
   if (!chip) return;
   const zip = localStorage.getItem('jh_zip');
   const gps = localStorage.getItem('jh_gps');
-  // A guess or a link's place has its own line above the list (renderPlaceLine).
-  if (!activeZipCoords || (!zip && !gps) || _tempPlace) { chip.style.display = 'none'; return; }
+  const temp = !!_tempPlace;
+  const wait = !temp && !zip && !gps && placePending();
+  // One shared car on screen: a guess has nothing to say about it.
+  const show = temp || wait ? !focusedCarKey : !!(activeZipCoords && (zip || gps));
+  chip.classList.toggle('place-temp', temp);
+  chip.classList.toggle('place-wait', wait);
+  chip.disabled = wait;
+  if (temp && !_tempPlace.saved) {
+    chip.setAttribute('aria-controls', 'place-line');
+    chip.setAttribute('aria-expanded', document.getElementById('place-line').dataset.open === '1' ? 'true' : 'false');
+  } else { chip.removeAttribute('aria-controls'); chip.removeAttribute('aria-expanded'); }
+  if (!temp && !wait) chip.setAttribute('aria-label', 'Change your zip code and distance');
+  else chip.removeAttribute('aria-label');   // its own words say it
   const r = typeof effectiveRadiusMi === 'function' ? effectiveRadiusMi() : null;
-  chip.innerHTML = `${ICON.pin}<span class="zip-chip-zip">${escapeHtml(zip || 'Near me')}</span>${r ? `<span class="zip-chip-r">&middot; ${r}\u00a0mi</span>` : ''}`;
-  chip.style.display = '';
+  chip.innerHTML = ICON.pin + (temp ? `<span class="zip-chip-text">${tempPlaceHtml(_tempPlace)}</span>`
+    : wait ? '<span>Finding your area&hellip;</span>'
+    : `<span class="zip-chip-zip">${escapeHtml(zip || 'Near me')}</span>${r ? `<span class="zip-chip-r">&middot; ${r}\u00a0mi</span>` : ''}`);
+  chip.style.display = show ? '' : 'none';
 }
 document.getElementById('zip-chip').addEventListener('click', () => {
+  if (_tempPlace) { placeButtonTap(); return; }
   try { document.querySelector('.tab[data-tab="live"]').click(); } catch (e) { /* boot race */ }
   const panel = document.getElementById('live-controls');
   if (!panel.classList.contains('open')) document.getElementById('live-filter-toggle').click();
@@ -6059,12 +6111,16 @@ function renderLivePending() {
   const msg = _inv && _inv.failed
     ? 'Couldn’t load the cars for this area. Check your connection and tap Refresh data.'
     : focusedCarKey ? 'Finding that car&hellip;' : 'Loading cars near you&hellip;';
-  const skel = '<div class="skel-card"><div class="skeleton skel-line w60"></div><div class="skeleton skel-line w40"></div><div class="skeleton skel-line w80"></div><div class="skeleton skel-line w30"></div></div>';
+  // The same cards index.html paints first: the shape of a tile, the words
+  // after the first row (an error stands first).
+  const skel = '<div class="skel-card skel-tile"><div class="skeleton skel-photo"></div><div class="skeleton skel-line w80"></div><div class="skeleton skel-line w60"></div><div class="skeleton skel-line w40"></div></div>';
+  const note = `<div class="skel-note">${msg}</div>`;
   feedSummaryRender(null, null, '');
   feedNoteHome();
+  feedNoteWait(true);
+  if (focusedCarKey) feedChipsRender(false);   // one car: no chips to come
   document.getElementById('sale-strip').style.display = 'none';
-  document.getElementById('live-grid').innerHTML =
-    `<div class="skel-note" style="grid-column:1/-1;">${msg}</div>` + skel.repeat(3);
+  document.getElementById('live-grid').innerHTML = _inv && _inv.failed ? note + skel.repeat(2) : skel.repeat(2) + note + skel.repeat(4);
 }
 
 /* Crush-risk clock for one car (estimate, never a prediction): day count on
@@ -6556,7 +6612,9 @@ function feedSummaryRender(n, nNew, nearLabel) {
   if (!el) return;
   const parts = [];
   if (n != null && !(n === 0 && !activeZipCoords && !isPro())) {
-    const near = /near/i.test(nearLabel || '') ? (n === 1 ? 'car near you' : 'cars near you') : (n === 1 ? 'car' : 'cars');
+    // A narrow phone reads "17,906 near you" (styles.css .fs-w): the line then
+    // keeps to one line, and nothing under it moves when it fills in.
+    const near = /near/i.test(nearLabel || '') ? `<span class="fs-w">${n === 1 ? 'car' : 'cars'} </span>near you` : (n === 1 ? 'car' : 'cars');
     parts.push(`<span class="fs-n" title="Cars on the lots in view, as of the last scan"><b>${n.toLocaleString()}</b> ${near}</span>`);
     parts.push(`<span class="fs-new" title="Cars set out in the last 7 days at the yards in view"><b>${(nNew || 0).toLocaleString()}</b> new this week</span>`);
   } else if (n != null) {
@@ -6771,8 +6829,10 @@ function renderLive() {
   if (placePending() && !focusedCarKey) { renderLivePending(); return; }
   if (_inv && !liveComplete) {
     invKick();
+    invUpdateProgress();   // the line goes with the distance chosen
     if (invViewPending()) { renderLivePending(); return; }
   }
+  feedNoteWait(false);
   populateYardFilter();
   refreshScopedInventory();   // make/model dropdowns follow the radius too
   updateScopeHint();
@@ -6786,7 +6846,7 @@ function renderLive() {
   // KPIs describe what the user is LOOKING AT (their zip/filters), not the
   // whole national database — that's what a parts hunter actually cares about.
   // "near you" only for the visitor's own place: under a guess or a link's
-  // place the line above the list says where, and the count stays plain.
+  // place the button beside Filters says where, and the count stays plain.
   const nearLabel = activeZipCoords && effectiveRadiusMi() && !_tempPlace ? 'Cars Near You' : 'Cars';
   // "New this week" replaced "Worth a look" (owner request 2026-10-26): with
   // value coverage this broad, worth-a-look counted nearly every car in view
@@ -7099,7 +7159,13 @@ document.getElementById('live-grid').addEventListener('click', (e) => {
  * shows it after the first row of tiles instead of above the first car, so
  * the first screen is cars. Same element, same words, same "Got it". With an
  * empty list, no location, or a wider screen it stays where index.html puts
- * it (after the zip card). */
+ * it (after the zip card). While the cars load, a phone does not show it yet
+ * (feedNoteWait): it used to stand above the list for those seconds and take
+ * the search box and everything under it down and up again (2026-12-24). */
+function feedNoteWait(on) {
+  const note = document.getElementById('first-run-note');
+  if (note) note.classList.toggle('is-waiting', on);
+}
 function feedNoteHome() {
   const note = document.getElementById('first-run-note');
   const home = document.getElementById('first-run-note-home');
@@ -14043,6 +14109,7 @@ document.querySelectorAll('.tab').forEach(tab => {
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
     tab.classList.add('active');
     document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    invUpdateProgress();   // said on the tabs it matters to
     if (tab.dataset.tab === 'yards') renderYards();
     layoutMapMode();
     if (tab.dataset.tab === 'live') renderLive();

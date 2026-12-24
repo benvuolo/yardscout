@@ -155,8 +155,8 @@ try {
     const g = await page.evaluate(() => ({ guess: locationIsGuess(), card: !!document.getElementById('app-card'), tiles: document.querySelectorAll('#live-grid > .car-tile').length }));
     ok(g.guess && g.tiles > 0 && !g.card, 'under the /geo guess: cars, and no app card', g);
     ok((await promo(page)).waiting, 'first day: the banner is waiting (third row or 30 s), as before');
-    // Enter the zip where the guess line offers it.
-    await page.evaluate(() => { const b = document.getElementById('place-line-change'); if (b && !b.hidden && document.getElementById('place-line-form').hidden) b.click(); });
+    // Enter the zip where the place button (a guess) offers it.
+    await page.click('#zip-chip');
     await page.fill('#place-line-input', ZIP);
     await page.click('#place-line-go');
     await page.waitForFunction(() => !locationIsGuess() && !placePending() && document.querySelectorAll('#live-grid > .car-tile').length >= 6, null, { timeout: 180000 });

@@ -510,6 +510,10 @@ try {
   {
     const s = await page.evaluate(() => ({ html: document.getElementById('live-stats-bar').innerHTML, text: document.getElementById('live-stats-bar').innerText.replace(/\s+/g, ' '), tiles: document.querySelectorAll('#live-stats-bar .stat-card').length, n: getFilteredLive().length }));
     ok(s.tiles === 0 && new RegExp(`${s.n.toLocaleString('en-US')} cars near you · [\\d,]+ new this week · updated `).test(s.text), 'one line: cars near you · new this week · updated', s.text);
+    // A narrow phone shows "17,906 near you", so the line keeps to one line;
+    // a screen reader still hears "cars".
+    const w = await page.evaluate(() => { const e = document.querySelector('#live-stats-bar .fs-w'), b = document.querySelector('.feed-sum'); return { word: e.getBoundingClientRect().width, high: b.offsetHeight, line: parseFloat(getComputedStyle(b).lineHeight), view: innerWidth }; });
+    ok(w.view <= 400 ? w.word <= 1 && w.high < 1.5 * w.line : w.word > 5, 'on a narrow phone the word "cars" gives way and the line stays one line', w);
   }
 
   console.log('5. Chips');

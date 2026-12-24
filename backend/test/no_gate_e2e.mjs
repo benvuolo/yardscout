@@ -5,11 +5,12 @@
  * are caught by a stubbed sendBeacon). Nothing leaves this machine: /geo is
  * answered per case, the zip lookups are stubbed, everything else is aborted.
  *
- *   guess ok         cars render with no zip typed; the line names the city;
+ *   guess ok         cars render with no zip typed; the place button beside
+ *                    Filters names the city and says it is a guess;
  *                    nothing written to jh_zip / jh_zip_coords / jh_gps; a
  *                    watch asks for the zip first and is then centred on it;
  *                    'first-view-guess' once per visit, 'guess-replaced' once
- *   zip replaces     the line's zip field: saved, line gone, chip back, no
+ *   zip replaces     the button's zip field: saved, the button shows the zip, no
  *                    /geo on the next launch
  *   guess not ok, failing, slow (over 2.5 s), no city
  *   car-named zip card ("Find a Nissan Xterra near you"), make only, none
@@ -93,24 +94,25 @@ async function open(browser, { geo = { ok: false }, hash = '', search = '', stor
   await page.goto('https://yardscout.io/' + search + hash, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof liveLoaded !== 'undefined' && liveLoaded, null, { timeout: 120000 });
   const events = async () => { await page.waitForTimeout(300); return page.evaluate(() => window.__beacons.slice()); };
-  const state = () => page.evaluate(() => ({
+  const state = () => page.evaluate(() => { const placeButton = () => getComputedStyle(document.getElementById('zip-chip')).display !== 'none'; return ({
     zip: localStorage.getItem('jh_zip'), coords: localStorage.getItem('jh_zip_coords'), gps: localStorage.getItem('jh_gps'),
     guess: locationIsGuess(), temp: _tempPlace ? { kind: _tempPlace.kind, label: _tempPlace.label, saved: _tempPlace.saved } : null,
     center: activeZipCoords, own: ownCenter(),
     banner: getComputedStyle(document.getElementById('zip-banner')).display !== 'none',
     head: document.getElementById('zip-banner-head').textContent, lead: document.getElementById('zip-banner-lead').textContent,
-    line: getComputedStyle(document.getElementById('place-line')).display !== 'none',
-    lineText: document.getElementById('place-line-text').textContent.replace(/\s+/g, ' ').trim(),
-    formShown: !document.getElementById('place-line-form').hidden,
-    changeShown: !document.getElementById('place-line-change').hidden,
-    back: document.getElementById('place-line-back').hidden ? null : document.getElementById('place-line-back').textContent,
-    chip: getComputedStyle(document.getElementById('zip-chip')).display !== 'none',
+    // The place button beside Filters: a guess or a link's place in two short
+    // lines (place), or the visitor's own zip (chip). A tap on a guess opens
+    // the zip field under the row (open, openText).
+    place: placeButton() && document.getElementById('zip-chip').classList.contains('place-temp') ? document.getElementById('zip-chip').textContent.replace(/\s+/g, ' ').trim() : null,
+    chip: placeButton() && !document.getElementById('zip-chip').classList.contains('place-temp'),
+    open: getComputedStyle(document.getElementById('place-line')).display !== 'none',
+    openText: document.getElementById('place-line-text').textContent.replace(/\s+/g, ' ').trim(),
     yardFilter: document.getElementById('live-filter-location').value,
     make: document.getElementById('live-filter-make').value,
     cards: document.querySelectorAll('#live-grid .car-card').length,
     watches: loadWatchlist().length,
     url: location.href,
-  }));
+  }); });
   const cars = () => page.waitForSelector('#live-grid .car-card', { timeout: 120000 });
   return { ctx, page, geoHits, leaked, errors, events, state, cars };
 }
@@ -173,24 +175,30 @@ try {
     await w.cars();
     let s = await w.state();
     check('guess: cars render with no zip typed', s.cards > 0 && !s.banner, JSON.stringify({ cards: s.cards, banner: s.banner }));
-    check('guess: the line names the place and says it is a guess', s.line && s.lineText === 'Showing yards near Sacramento, CA. That is a guess from your internet connection.', s.lineText);
-    // The line starts as one sentence and a "Change" button, so cars sit on
-    // the first screen; the button opens the zip field and "Use my location".
-    check('guess: the line starts closed: the sentence and one "Change" button', !s.formShown && s.changeShown && !s.back
-      && await w.page.evaluate(() => document.getElementById('place-line-change').getBoundingClientRect().width > 0
-        && ['place-line-input', 'place-line-go', 'place-line-gps'].every((id) => document.getElementById(id).getBoundingClientRect().width === 0)), JSON.stringify(s));
+    check('guess: the place button names the place and says it is a guess', s.place === 'Sacramento, CA Our guess · Change', s.place);
+    // One button in the row beside Filters, so cars sit on the first screen; a
+    // tap opens the zip field and "Use my location" under the row.
+    const formIds = ['place-line-input', 'place-line-go', 'place-line-gps'];
+    check('guess: the zip field starts closed; the button stands beside Filters', !s.open
+      && await w.page.evaluate((ids) => { const a = document.getElementById('zip-chip').getBoundingClientRect(), b = document.getElementById('live-filter-toggle').getBoundingClientRect();
+        return a.width > 0 && Math.abs(a.top - b.top) < 1 && a.right <= b.left && document.getElementById('zip-chip').getAttribute('aria-expanded') === 'false'
+          && ids.every((id) => document.getElementById(id).getBoundingClientRect().width === 0); }, formIds), JSON.stringify(s));
     await shot(w.page, 'guess-line-closed');
-    await w.page.click('#place-line-change');
+    await w.page.click('#zip-chip');
     s = await w.state();
-    check('guess: "Change" opens the zip field, its button and "Use my location", with the cursor in the field', s.formShown && !s.changeShown && !s.back
-      && await w.page.evaluate(() => ['place-line-input', 'place-line-go', 'place-line-gps'].every((id) => document.getElementById(id).getBoundingClientRect().width > 0)
-        && document.activeElement === document.getElementById('place-line-input')), JSON.stringify(s));
+    check('guess: a tap opens the zip field, its button and "Use my location", with the cursor in the field and the whole sentence', s.open
+      && s.openText === 'Sacramento, CA is a guess from your internet connection. Enter your zip to see the yards near you.'
+      && await w.page.evaluate((ids) => ids.every((id) => document.getElementById(id).getBoundingClientRect().width > 0)
+        && document.getElementById('zip-chip').getAttribute('aria-expanded') === 'true'
+        && document.activeElement === document.getElementById('place-line-input'), formIds), JSON.stringify(s));
     await w.page.evaluate(() => renderLive());
-    check('guess: the open field stays open when the list redraws', (await w.state()).formShown);
+    check('guess: the open field stays open when the list redraws', (await w.state()).open);
+    await w.page.click('#zip-chip');
+    check('guess: a second tap closes it', !(await w.state()).open);
     check('guess: nothing written to jh_zip, jh_zip_coords or jh_gps', s.zip === null && s.coords === null && s.gps === null, JSON.stringify(s));
     check('guess: locationIsGuess() and no own centre', s.guess === true && s.own === null && s.center && s.center.lat === 38.6, JSON.stringify(s));
     check('guess: /geo asked exactly once', w.geoHits.length === 1, String(w.geoHits.length));
-    check('guess: no zip chip (the line does its job)', !s.chip);
+    check('guess: the button never shows a zip nobody gave', !s.chip && !/\d{5}/.test(s.place), s.place);
     const ev = await w.events();
     check('guess: "first-view-guess" counted once', count(ev, 'first-view-guess') === 1 && count(ev, 'zip-entered') === 0, JSON.stringify(ev));
     const all = await w.page.evaluate(() => [...document.querySelectorAll('#live-grid .car-card')].length);
@@ -219,7 +227,7 @@ try {
     s = await w.state();
     const wl = await w.page.evaluate(() => loadWatchlist()[0] || null);
     check('guess -> zip in the toast: the watch is made, centred on the zip, not the guess', wl && Math.abs(wl.lat - 38.5816) < 1e-6 && Math.abs(wl.lng + 121.4944) < 1e-6, JSON.stringify(wl));
-    check('guess -> zip: saved for good, guess gone, line gone, chip back', s.zip === '95814' && !s.guess && !s.temp && !s.line && s.chip, JSON.stringify(s));
+    check('guess -> zip: saved for good, guess gone, the button shows the zip', s.zip === '95814' && !s.guess && !s.temp && !s.place && !s.open && s.chip, JSON.stringify(s));
     const ev2 = await w.events();
     check('guess -> zip: "guess-replaced" and "zip-entered" once each', count(ev2, 'guess-replaced') === 1 && count(ev2, 'zip-entered') === 1, JSON.stringify(ev2));
     check('guess: no request to the production API', w.leaked.filter((u) => !/\/v1\/events/.test(u)).length === 0, JSON.stringify(w.leaked));
@@ -235,7 +243,7 @@ try {
     await w.page.waitForFunction(() => typeof liveLoaded !== 'undefined' && liveLoaded && !!_tempPlace, null, { timeout: 60000 });
     const evR = await w.events();
     check('reload (same visit): /geo asked again (nothing saved) but counted once in total', w.geoHits.length === 2 && count(evR, 'first-view-guess') === 0, `${w.geoHits.length} ${JSON.stringify(evR)}`);
-    await w.page.click('#place-line-change');
+    await w.page.click('#zip-chip');
     await w.page.fill('#place-line-input', '9581');
     await w.page.click('#place-line-go');
     let msg = await w.page.textContent('#place-line-msg');
@@ -244,7 +252,7 @@ try {
     await w.page.click('#place-line-go');
     await w.page.waitForFunction(() => !_tempPlace, null, { timeout: 10000 }).catch(() => {});
     const s = await w.state();
-    check('the line\'s field: the zip replaces the guess for good', s.zip === '95814' && !s.line && s.chip && s.center && Math.abs(s.center.lat - 38.5816) < 1e-6, JSON.stringify(s));
+    check('the line\'s field: the zip replaces the guess for good', s.zip === '95814' && !s.place && !s.open && s.chip && s.center && Math.abs(s.center.lat - 38.5816) < 1e-6, JSON.stringify(s));
     const ev = await w.events();
     check('the line\'s field: "guess-replaced" once', count(ev, 'guess-replaced') === 1, JSON.stringify(ev));
     await w.page.reload({ waitUntil: 'domcontentloaded' });
@@ -259,7 +267,7 @@ try {
     const w = await open(browser, { geo });
     await w.page.waitForTimeout(600);
     const s = await w.state();
-    check(`guess ${name}: today's zip card, unchanged`, s.banner && s.head === 'Where are you?' && /show you what.s in the self-service yards near you/.test(s.lead) && !s.line && !s.temp, JSON.stringify(s));
+    check(`guess ${name}: today's zip card, unchanged`, s.banner && s.head === 'Where are you?' && /show you what.s in the self-service yards near you/.test(s.lead) && !s.place && !s.chip && !s.open && !s.temp, JSON.stringify(s));
     const ev = await w.events();
     check(`guess ${name}: nothing counted for a guess`, count(ev, 'first-view-guess') === 0, JSON.stringify(ev));
     await w.ctx.close();
@@ -280,7 +288,7 @@ try {
     const w = await open(browser, { geo: { ok: true, lat: 38.6, lng: -121.5, city: '', region: '', country: 'US' } });
     await w.cars();
     const s = await w.state();
-    check('guess with no city: "near your internet connection\'s location"', s.line && s.lineText === 'Showing yards near your internet connection’s location. That is a guess.', s.lineText);
+    check('guess with no city: "Near you, our guess"', s.place === 'Near you Our guess · Change' && s.openText === 'This place is a guess from your internet connection. Enter your zip to see the yards near you.', s.place + ' | ' + s.openText);
     await w.ctx.close();
   }
 
@@ -308,7 +316,7 @@ try {
     await w.cars();
     const s = await w.state();
     check('#yard= (nothing saved): /geo is not asked', w.geoHits.length === 0, String(w.geoHits.length));
-    check('#yard=: the line names the yard, from the page you came from', s.line && s.lineText === `Showing the cars at ${YARD} (from the page you came from).`, s.lineText);
+    check('#yard=: the button names the yard and says it is the only one', s.place === `${YARD} Only this yard · Change` && s.openText === `${YARD} is from the page you came from. Enter your zip to see the yards near you.`, s.place + ' | ' + s.openText);
     check('#yard=: the Cars list is filtered to that yard', s.yardFilter === YARD && await w.page.evaluate((y) => getFilteredLive().every((v) => v.location === y) && getFilteredLive().length > 0, YARD), s.yardFilter);
     check('#yard=: never saved, never a watch centre', s.zip === null && s.coords === null && s.guess && await w.page.evaluate(() => addQuickWatch('Toyota', 'Camry', null, null, 'test')) === 'no-zip', JSON.stringify(s));
     check('#yard=: the hash is cleared', !/#/.test(s.url), s.url);
@@ -322,13 +330,19 @@ try {
     await w.page.waitForFunction(() => document.getElementById('live-filter-make').value === 'Toyota', null, { timeout: 30000 }).catch(() => {});
     let s = await w.state();
     check('#yard=&cars= with a saved zip: the yard for this visit, the make applied', s.yardFilter === YARD && s.make === 'Toyota' && s.temp && s.temp.saved, JSON.stringify(s));
-    check('#yard= with a saved zip: the zip is kept, one tap back offered', s.zip === '85003' && s.back === 'Back to 85003' && !s.formShown && !s.changeShown && !s.guess, JSON.stringify(s));
+    check('#yard= with a saved zip: the zip is kept, one tap back offered', s.zip === '85003' && s.place === `${YARD} Only this yard · Back to 85003` && !s.open && !s.guess, JSON.stringify(s));
     check('#yard= with a saved zip: a watch keeps the saved centre', await w.page.evaluate(() => { const r = addQuickWatch('Honda', 'Civic', null, null, 'test'); const e = loadWatchlist().find((x) => x.make === 'Honda'); return r === 'added' && e && e.lat === 33.4511 && e.lng === -112.0783; }));
+    // The Yard filter taken off again: the list is around that yard, not only it.
+    await w.page.evaluate(() => { const l = document.getElementById('live-filter-location'); l.value = ''; l.dispatchEvent(new Event('change', { bubbles: true })); });
+    await w.page.waitForTimeout(300);
+    check('#yard=, then every yard: the button says "Near" that yard', (await w.state()).place === `Near ${YARD} From your link · Back to 85003`, (await w.state()).place);
+    await w.page.evaluate((y) => { const l = document.getElementById('live-filter-location'); l.value = y; l.dispatchEvent(new Event('change', { bubbles: true })); }, YARD);
+    await w.page.waitForTimeout(300);
     await shot(w.page, 'yard-link-saved');
-    await w.page.click('#place-line-back');
+    await w.page.click('#zip-chip');
     await w.page.waitForTimeout(300);
     s = await w.state();
-    check('back to my place: the saved zip is the centre again, the yard filter goes', !s.temp && !s.line && s.chip && s.center.lat === 33.4511 && s.yardFilter === '', JSON.stringify(s));
+    check('back to my place: the saved zip is the centre again, the yard filter goes', !s.temp && !s.place && !s.open && s.chip && s.center.lat === 33.4511 && s.yardFilter === '', JSON.stringify(s));
     check('#yard= with a saved zip: /geo is not asked', w.geoHits.length === 0);
     await w.ctx.close();
   }
@@ -346,7 +360,7 @@ try {
     await w.cars().catch(() => {});
     await w.page.waitForTimeout(500);
     const s = await w.state();
-    check('#near=: "Showing yards near Sacramento, CA (from the page you came from)"', s.line && s.lineText === 'Showing yards near Sacramento, CA (from the page you came from).', s.lineText);
+    check('#near=: "Sacramento, CA", from the link', s.place === 'Sacramento, CA From your link · Change', s.place);
     check('#near=: never saved, a watch asks for the zip, no /geo', s.zip === null && s.coords === null && s.guess && w.geoHits.length === 0
       && await w.page.evaluate(() => addQuickWatch('Toyota', 'Camry', null, null, 'test')) === 'no-zip', JSON.stringify(s));
     check('#near=&cars=: the car filter applies around the link\'s place', s.make === 'Nissan' || /Nissan Xterra/.test(await w.page.evaluate(() => document.getElementById('car-search-input').value)), s.make);
@@ -357,7 +371,7 @@ try {
     const w = await open(browser, { hash: '#near=38.58,-121.49,Sacramento', storage: saved });
     await w.cars();
     const s = await w.state();
-    check('#near= with a saved GPS place: "Back to my location", GPS kept', s.back === 'Back to my location' && s.gps && !s.guess, JSON.stringify(s));
+    check('#near= with a saved GPS place: "Back to my location", GPS kept', s.place === 'Sacramento From your link · Back to my location' && s.gps && !s.guess, JSON.stringify(s));
     await w.ctx.close();
   }
   {
@@ -374,7 +388,7 @@ try {
     await w.page.evaluate((y) => { location.hash = 'yard=' + encodeURIComponent(y); }, YARD);
     await w.page.waitForFunction((y) => _tempPlace && _tempPlace.kind === 'link' && document.getElementById('live-filter-location').value === y, YARD, { timeout: 30000 }).catch(() => {});
     const s = await w.state();
-    check('#yard= while open: the yard replaces the guess, labelled as a link', s.temp && s.temp.kind === 'link' && s.yardFilter === YARD && /from the page you came from/.test(s.lineText), JSON.stringify(s));
+    check('#yard= while open: the yard replaces the guess, labelled as a link', s.temp && s.temp.kind === 'link' && s.yardFilter === YARD && s.place === `${YARD} Only this yard · Change`, JSON.stringify(s));
     await w.ctx.close();
   }
 
@@ -386,7 +400,7 @@ try {
     await w.cars();
     let s = await w.state();
     const a = await w.page.evaluate(() => JSON.parse(localStorage.getItem('ys_utm')));
-    check('city page button (share.js appHref + nearHash): "Sacramento, CA (from the page you came from)", no /geo', s.lineText === 'Showing yards near Sacramento, CA (from the page you came from).' && w.geoHits.length === 0, s.lineText);
+    check('city page button (share.js appHref + nearHash): "Sacramento, CA", from the link, no /geo', s.place === 'Sacramento, CA From your link · Change' && w.geoHits.length === 0, s.place);
     check('city page button: remembered as source page, medium city, campaign ca-sacramento; address bar clean', a && a.src === 'page' && a.med === 'city' && a.cmp === 'ca-sacramento' && !/utm_|#/.test(s.url), JSON.stringify(a) + ' ' + s.url);
     await w.ctx.close();
     const yardUrl = new URL(appHref('yard', 'pick-n-pull-rancho-cordova', '#yard=' + encodeURIComponent(YARD)));

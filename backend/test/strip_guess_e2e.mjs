@@ -83,8 +83,8 @@ const strip = (page) => page.evaluate(() => {
 console.log('A first-time visitor under a guess, one model: the free email alert, zip and email in one step');
 {
   const { page, posts, ctx } = await open('#cars=Nissan|Xterra');
-  const st0 = await page.evaluate(() => ({ guess: locationIsGuess(), savedZip: localStorage.getItem('jh_zip'), line: document.getElementById('place-line-text').innerText }));
-  ok(st0.guess && !st0.savedZip && /guess from your internet connection/.test(st0.line), 'the list is centred on a guess and nothing is saved', st0);
+  const st0 = await page.evaluate(() => ({ guess: locationIsGuess(), savedZip: localStorage.getItem('jh_zip'), line: document.getElementById('zip-chip').innerText.replace(/\s+/g, ' ') }));
+  ok(st0.guess && !st0.savedZip && /Our guess · Change/.test(st0.line), 'the list is centred on a guess and nothing is saved', st0);
   let s = await strip(page);
   ok(s && s.fa && s.zip && s.email, 'the strip asks for the free email alert, with a zip field beside the email field', s);
   ok(s && /Free email alert for Nissan Xterra: we email you when another is set out within 50 mi of your zip, usually the same day\./.test(s.text), 'the sentence says the alert is for cars around the visitor’s zip, at the alert’s 50 mi', s && s.text);
@@ -115,8 +115,8 @@ console.log('A first-time visitor under a guess, one model: the free email alert
 console.log('Under a guess, an alert already waiting here: the Monday email, zip and email in one step');
 {
   const { page, posts, ctx } = await open('#cars=Nissan|Xterra', { falert: true });
-  const st0 = await page.evaluate(() => ({ guess: locationIsGuess(), savedZip: localStorage.getItem('jh_zip'), line: document.getElementById('place-line-text').innerText }));
-  ok(st0.guess && !st0.savedZip && /guess from your internet connection/.test(st0.line), 'the list is centred on a guess and nothing is saved', st0);
+  const st0 = await page.evaluate(() => ({ guess: locationIsGuess(), savedZip: localStorage.getItem('jh_zip'), line: document.getElementById('zip-chip').innerText.replace(/\s+/g, ' ') }));
+  ok(st0.guess && !st0.savedZip && /Our guess · Change/.test(st0.line), 'the list is centred on a guess and nothing is saved', st0);
   let s = await strip(page);
   ok(s && s.mail && !s.fa && s.zip && s.email, 'the strip asks for the Monday email, with a zip field beside the email field', s);
   ok(s && /Get a free Monday email with every Nissan Xterra set out within 100 mi of your zip\./.test(s.text), 'the sentence says the email is for cars around the visitor’s zip', s && s.text);
