@@ -5384,8 +5384,8 @@ rear bumper 13%.) So the numbers decide. Two groups are apart when
 | table | 529 | numbers for one of the years; their own tables end there | 35 of 415 (8%) |
 | second | 69 | weaker still: a successor we never read | 1 of 66 |
 
-`list`, `table` and `second` also need a second source: new lamps in S, or another panel that changes
-in S by one of the first three kinds. A lone list was not enough: it had the F-150 fender change in
+`list`, `table` and `second` also need a second source: new lamps in S (a star in the file: `table*`), or
+another panel that changes in S by one of the first three kinds. A lone list was not enough: it had the F-150 fender change in
 1998 and the Forester door in 2011 (114 such changes went).
 
 Mistakes found on the way, each now a test: Nissan's "(MultiSupersession)" was read as a part number
@@ -5423,11 +5423,23 @@ hood and fender 99-02, 03-06; F-150 front bumper 97-98, 99-03; Civic 01-03, 04-0
 
 ### 52.3 Open
 
-- **Parts tab by year group.** `pfFitWindow` should cut the seeker's years with these groups, and the
-  "Left out: N cars" line should count the rest. An app change; it goes with the body style question
-  (§48), on whose branch the same lines of code already changed. For the app a wrong cut costs a donor,
-  so only `both` and `facelift` should cut doors, hoods and fenders; bumpers and grilles, which do
-  change at a facelift, can take all kinds.
+- **Parts tab by year group: the data is out, the app part waits.** Each panel's file in
+  `docs/data/oem/` carries `cuts`: per car the model years in which the panel became another one
+  (`_panel_cuts`, 1 to 8 kB a file; apps in the field ignore it). Here a wrong cut hides a good donor, so
+  only `both`, `facelift` and the starred kinds count: with one list hidden, 8 of 180 weaker changes are
+  refuted when the lamps change that year, 28 of 235 when they do not. The app part (`pfCutWindow`, 20
+  lines, `backend/test/pf_cuts_e2e.mjs`) is on the branch of the body style question (§48) and goes live
+  with it: "Left out: 38 cars of the same generation from 2011-2014 ...". What it will change, with the
+  cars on the lots as a stand-in for the cars people search for:
+
+  | | Front bumper | Grille | Rear bumper | Hood | Fender | Rear door | Trunk lid | Front door | Liftgate |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Cars with fewer donors | 51% | 45% | 32% | 23% | 14% | 11% | 11% | 10% | 9% |
+  | Of their donors so far, from the other side | 41% | 38% | 40% | 43% | 40% | 44% | 43% | 43% | 42% |
+
+  Near Chicago: 2009 Edge front bumper 278 -> 145 donors, 2008 Camry 150 -> 114, 2005 Silverado 1500
+  grille 221 -> 113, 2002 Civic hood 160 -> 89, 2004 Impala trunk lid 95 -> 95. No shared group in the
+  data reaches across one of these years.
 - Not covered, no catalog in our crawl: MINI, Fiat, Jaguar, Land Rover, Isuzu, Suzuki, Saab, Porsche,
   Smart, Geo; and 42 page models without a proven group (Chrysler 200 2011-14 front end, Kia Sorento
   2011-15, Buick Century and other cars whose numbers are gone from the books).

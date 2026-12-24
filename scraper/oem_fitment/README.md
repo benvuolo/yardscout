@@ -289,7 +289,8 @@ scraper/test_number_breaks.py` and compare all cars before and after.
 `python3 scraper/oem_fitment/panel_years.py <raw dir>` does the same for
 bumpers, grille, hood, fenders, doors, trunk lid and liftgate and writes
 `scraper/panel_years.txt`: groups of years with the number that covers each
-(§52). The public "which years fit" pages show the groups that have one.
+(§52). The public "which years fit" pages show the groups that have one; the
+panels' files in `docs/data/oem/` carry the sure changes as `cuts` for the app.
 Run it after the other one, then `python3 scraper/test_panel_years.py` and
 `python3 scraper/test_fits_pages.py --real`.
 

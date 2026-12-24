@@ -6,6 +6,7 @@ number covers all of its years, and a facelift alone is no reason for a cut.
 Run: python3 scraper/test_panel_years.py"""
 import contextlib
 import io
+import json
 import sys
 from pathlib import Path
 
@@ -34,6 +35,7 @@ for name, text in {
     "a panel it does not know": "Ford | Edge | roof | 2007-2014 A",
     "a group without a number or ?": "Ford | Edge | hood | 2007-2014",
     "a reason it does not know": "Ford | Edge | hood | 2007-2010 A, 2011-2014 guess B",
+    "a star on a reason that needs none": "Ford | Edge | hood | 2007-2010 A, 2011-2014 both* B",
     "a missing cell": "Ford | Edge | 2007-2014 A",
     "years out of order": "Ford | Edge | hood | 2007-2011 A, 2011-2014 both B",
     "a group that ends before it starts": "Ford | Edge | hood | 2014-2007 A",
@@ -77,12 +79,12 @@ check("... and with new lamps that year the panel changed", groups([rec("A", 200
       == [("07-10", "", YES, NO), ("11-14", "facelift", YES, NO)])
 one = [rec("A", 2007, 2010)]
 check("a number that only ends: no change without a second source, and nothing is claimed", groups(one) == [("07-14", "", NO, NO)])
-check("... new lamps that year are one", groups(one, lamps=[2011]) == [("07-10", "", YES, NO), ("11-14", "table", NO, NO)])
-check("... another panel that changes there is one", groups(one + [rec("G", 2007, 2010, "grille"), rec("H", 2011, 2014, "grille")])
+check("... new lamps that year are one, and the star says so", groups(one, lamps=[2011]) == [("07-10", "", YES, NO), ("11-14", "table*", NO, NO)])
+check("... another panel that changes there is one, without the star", groups(one + [rec("G", 2007, 2010, "grille"), rec("H", 2011, 2014, "grille")])
       == [("07-10", "", YES, NO), ("11-14", "table", NO, NO)])
 lists = [page(y, "A") for y in range(2007, 2011)] + [page(y) for y in range(2011, 2015)]
 check("a lone list is not enough", groups(one, lists=lists) == [("07-14", "", NO, NO)])
-check("... with new lamps it is", groups(one, lists=lists, lamps=[2011]) == [("07-10", "", YES, NO), ("11-14", "list", NO, NO)])
+check("... with new lamps it is", groups(one, lists=lists, lamps=[2011]) == [("07-10", "", YES, NO), ("11-14", "list*", NO, NO)])
 late = [rec("A1", 2007, 2010, replaced_by=["Z9"]), rec("B1", 2011, 2014)]
 check("a successor we never read: needs the second source too",
       groups(late) == [("07-14", "", NO, YES)] and groups(late, lamps=[2011])[1][1] in ("second", "facelift"), str((groups(late), groups(late, lamps=[2011]))))
@@ -194,6 +196,28 @@ for make, model, cat, first, last, want in (
         ("Dodge", "Ram 1500", "bumper-front", 1994, 2008, ["94-01", "02-08"]),       # 55077946AB runs across the facelift of 2006
         ("GMC", "Yukon Denali", "bumper-front", 1999, 2014, ["99-00", "01-06", "07-14"])):
     check(f"{make} {model} {cat} {first}-{last}", of(make, model, cat, first, last) == want, str(of(make, model, cat, first, last)))
+
+# 4. What the Parts tab gets
+cuts = js._panel_cuts(READ("""Ford | Edge | hood | 2007-2010 ?, 2011-2014 table* B, 2015-2018 C, 2019-2024 second D
+Audi | A4 | hood | 2002-2005 A, 2006-2006 both ?, 2007-2008 facelift B
+Audi | A4 | grille | 2002-2005 A, 2006-2008 list ?
+Audi | A6 | grille | 2002-2005 A, 2006-2008 list* ?"""))
+check("only changes that are sure enough to hide a donor", cuts == {"hood": [["audi", "a4", [2006, 2007]], ["ford", "edge", [2011]]], "grille": [["audi", "a6", [2006]]]}, str(cuts))
+payload, files = js.build_interchange_files()
+index = payload["oemLazy"]["cats"]
+check("each panel's file has them, no other file does",
+      all(files[c].get("cuts") and index[c]["cuts"] == len(files[c]["cuts"]) for c in js.PANEL_CATS)
+      and not any("cuts" in d for c, d in files.items() if c not in js.PANEL_CATS))
+alone = {"oem": []}
+js._attach_lazy_layers(bare := {"builtAt": "2026-12-24T00:00:00Z"}, alone)
+check("a panel without a catalog group gets a file for them alone", bare["oemLazy"]["cats"]["trunk-lid"] == {"oem": 0, "am": 0, "cuts": index["trunk-lid"]["cuts"]}
+      and alone["files"]["trunk-lid"]["cuts"] == files["trunk-lid"]["cuts"])
+gens = {(js._squash_model(mk), js._squash_model(md, mk)): w for mk, md, w in payload["modelGenerations"]}
+lost = [(c, x) for c in js.PANEL_CATS for x in files[c]["cuts"] if not all(
+    any(lo < y <= hi for lo, hi in gens.get((js._squash_model(x[0]), js._squash_model(x[1], x[0])), ())) for y in x[2])]
+check("every one falls inside a body the app knows, under the name it looks up", not lost, str(lost[:5]))
+check("a 2009 Edge's front bumper: not from 2011 on", ["ford", "edge", [2011]] in files["bumper-front"]["cuts"])
+check("small", max(len(json.dumps(files[c]["cuts"], separators=(",", ":"))) for c in js.PANEL_CATS) < 12_000)
 
 print()
 if FAILED:

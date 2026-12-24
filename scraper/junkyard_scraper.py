@@ -10294,9 +10294,10 @@ PANEL_CATS = ("bumper-front", "bumper-rear", "grille", "hood", "fender", "door-f
 def _read_panel_years(text: str) -> dict[tuple[str, str], dict[str, list[tuple[int, int, str, str]]]]:
     """{(make, model): {panel: [(first, last, kind, number), ...]}} of "make |
     model | panel | first-last kind number, ..." lines. kind: why the panel
-    changes in the group's first year, "" where a body starts. number: the one
-    that covers every year of the group, "~" before it when another one starts
-    or ends inside, "" when none does. Raises on a line it cannot read."""
+    changes in the group's first year ("*" behind it: the lamps change too), ""
+    where a body starts. number: the one that covers every year of the group,
+    "~" before it when another one starts or ends inside, "" when none does.
+    Raises on a line it cannot read."""
     out: dict[tuple[str, str], dict[str, list[tuple[int, int, str, str]]]] = {}
     for n, line in enumerate(text.splitlines(), 1):
         if not line.strip() or line.startswith("#"):
@@ -10304,7 +10305,7 @@ def _read_panel_years(text: str) -> dict[tuple[str, str], dict[str, list[tuple[i
         cells = [c.strip() for c in line.split(" | ")]
         if len(cells) != 4 or cells[2] not in PANEL_CATS:
             raise ValueError(f"panel_years.txt line {n}: want 'make | model | panel | first-last kind number, ...': {line!r}")
-        found = [re.fullmatch(r"(\d{4})-(\d{4})(?: (both|list|table|second|facelift))? (\?|~?[\w.\-/]+)", c) for c in cells[3].split(", ")]
+        found = [re.fullmatch(r"(\d{4})-(\d{4})(?: (both|facelift|(?:list|table|second)\*?))? (\?|~?[\w.\-/]+)", c) for c in cells[3].split(", ")]
         if not all(found):
             raise ValueError(f"panel_years.txt line {n}: {cells[3]!r}")
         groups = [(int(m[1]), int(m[2]), m[3] or "", "" if m[4] == "?" else m[4]) for m in found]
@@ -10321,6 +10322,20 @@ def _panel_years_safe() -> dict[tuple[str, str], dict[str, list[tuple[int, int, 
     except (OSError, ValueError) as e:
         print(f"[panel years] left out: {type(e).__name__}: {e}", file=sys.stderr)
         return {}
+
+
+def _panel_cuts(panels: dict) -> dict[str, list]:
+    """{panel: [[make, model, [model year, ...]], ...]} for the Parts tab: the
+    panel is another one from that year on, inside one body. Only changes sure
+    enough to hide a donor: the numbers of both years are known, or the lamps
+    changed in that year too."""
+    out: dict[str, list] = {}
+    for (make, model), rows in sorted(panels.items()):
+        for cat, groups in rows.items():
+            years = [a for a, _, kind, _ in groups if kind and (kind in ("both", "facelift") or kind.endswith("*"))]
+            if years:
+                out.setdefault(cat, []).append([make, model, years])
+    return out
 
 
 # ===========================================================================
@@ -16808,6 +16823,7 @@ def _oem_split_new_field(payload: dict) -> None:
 def _attach_lazy_layers(payload: dict, lazy_out: dict) -> None:
     """Group the lazy entries by category into lazy_out["files"] ({cat:
     doc}), index them in payload["oemLazy"], then run V11 on the main file.
+    A body panel's file also carries `cuts` (_panel_cuts).
     Never raises: on failure no lazy file ships and the main file keeps
     only what it already had."""
     try:
@@ -16830,13 +16846,17 @@ def _attach_lazy_layers(payload: dict, lazy_out: dict) -> None:
         if held:
             print(f"[interchange] {held} OEM/aftermarket groups held back (GROUP_HOLD_CATS: "
                   "same-generation donors only until each source's §11.4)", file=sys.stderr)
-        V = _oem_validator() if by_cat else None
+        cuts = _panel_cuts(_panel_years_safe())
+        V = _oem_validator() if by_cat or cuts else None
         files, index = {}, {}
-        for cat in sorted(by_cat):
+        for cat in sorted({*by_cat, *cuts}):
+            got = by_cat.get(cat) or {"oemGroups": [], "amGroups": []}
             doc = {"schemaVersion": OEM_LAZY_SCHEMA, "builtAt": payload["builtAt"], "cat": cat,
-                   "oemGroups": by_cat[cat]["oemGroups"], "amGroups": by_cat[cat]["amGroups"]}
-            if by_cat[cat].get(OEM_NEW_FIELD):
-                doc[OEM_NEW_FIELD] = by_cat[cat][OEM_NEW_FIELD]
+                   "oemGroups": got["oemGroups"], "amGroups": got["amGroups"]}
+            if got.get(OEM_NEW_FIELD):
+                doc[OEM_NEW_FIELD] = got[OEM_NEW_FIELD]
+            if cuts.get(cat):
+                doc["cuts"] = cuts[cat]
             dropped, n_am = _lazy_trim(doc, V.policy.PAYLOAD_BYTE_BUDGET)
             for gid in dropped:
                 ns = gid.split(":")[1] if gid.startswith("oem:") else "_unknown"
@@ -16847,11 +16867,12 @@ def _attach_lazy_layers(payload: dict, lazy_out: dict) -> None:
                 for site in list(payload.get("amStatus") or {}):
                     if payload["amStatus"][site].startswith("ok"):
                         payload["amStatus"][site] += f"; {n_am} dropped for size ({cat} file)"
-            if not doc["oemGroups"] and not doc["amGroups"] and not doc.get(OEM_NEW_FIELD):
+            if not doc["oemGroups"] and not doc["amGroups"] and not doc.get(OEM_NEW_FIELD) and not doc.get("cuts"):
                 continue
             files[cat] = doc
             index[cat] = {"oem": len(doc["oemGroups"]), "am": len(doc["amGroups"]),
-                          **({"oem2": len(doc[OEM_NEW_FIELD])} if doc.get(OEM_NEW_FIELD) else {})}
+                          **({"oem2": len(doc[OEM_NEW_FIELD])} if doc.get(OEM_NEW_FIELD) else {}),
+                          **({"cuts": len(doc["cuts"])} if doc.get("cuts") else {})}
         lazy_out["files"] = files
         if index:
             payload["oemLazy"] = {"schema": OEM_LAZY_SCHEMA, "path": f"data/{OEM_LAZY_DIR}/", "cats": index}

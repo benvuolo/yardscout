@@ -19,6 +19,8 @@ A panel changes before model year S when
   facelift  the lamps change in S, one number ends there and another starts there. A third may run on: another body
             style or trim. Toyota's, Nissan's and other catalogs that count from the first car built may be a year
             early or late, unless that year has a change of its own.
+"*" after list, table or second: the lamps change in S too. With one list hidden, those are refuted in 8 of 180 cases,
+the ones without new lamps in 28 of 235. The Parts tab hides a donor for both, facelift and the starred ones only.
 
 Each group of years between two changes carries the number that proves it, or "?": no single number covers all of its
 years. Such a group still ends where it ends, but no page claims it. "~" = proven, but another number starts or ends
@@ -194,6 +196,7 @@ def changes(cat: nb.Catalog, names: list, make: str, body: tuple, lamps: set) ->
                         del out[c][s]
                     if s + 1 <= hi and s + 1 not in out[c]:
                         out[c][s + 1] = how
+        out[c] = {s: how + "*" * (how in ("list", "table", "second") and s in lamps) for s, how in out[c].items()}
     return out, fams
 
 
@@ -238,9 +241,9 @@ HEAD = """# Which model years share a body panel, per car name. Made by
 #     make | model | panel | first-last kind number, first-last kind number, ...
 #
 # kind (only where the panel changes inside a body) = why it changes there:
-# both, list, table, second or facelift. number = one that covers the whole
-# group; ? = none does, nothing is claimed; ~ = one body style or trim changed
-# inside the group.
+# both, list, table, second or facelift; * = the lamps change in that year too.
+# number = one that covers the whole group; ? = none does, nothing is claimed;
+# ~ = one body style or trim changed inside the group.
 """
 
 
@@ -266,7 +269,7 @@ def main(argv: list[str]) -> int:
     lines = lines_of(cat, build(cat, inv))
     out = Path(argv[1]) if len(argv) > 1 else nb.HERE.parent / "panel_years.txt"
     out.write_text(HEAD + "\n".join(lines) + "\n", encoding="utf-8")
-    kinds = collections.Counter((line.split(" | ")[2], w) for line in lines for w in re.findall(r"\d{4} (both|list|table|second|facelift) ", line))
+    kinds = collections.Counter((line.split(" | ")[2], w) for line in lines for w in re.findall(r"\d{4} (both|list|table|second|facelift)\*? ", line))
     print(len(lines), "lines,", out.stat().st_size, "bytes")
     for c in PANELS:
         print(f"  {c}: " + ", ".join(f"{k} {n}" for (p, k), n in sorted(kinds.items()) if p == c))
