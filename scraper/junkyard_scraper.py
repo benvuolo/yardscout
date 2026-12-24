@@ -33004,6 +33004,31 @@ def _write_landed_models_safe(payload: dict) -> None:
         print(f"  [landed models] FAILED ({e}); previous files kept", file=sys.stderr)
 
 
+def _write_fits_pages_safe(payload: dict) -> None:
+    """docs/data/fits/, the data of yardscout.io/fits/<make>/<model> (which
+    model years share a part; see fits_pages.py). Runs after landed/index.json
+    and interchange.json are written: it reads both. Never fatal to a scan: on
+    failure the previous files stay."""
+    try:
+        try:
+            import fits_pages as _fits
+        except ImportError:
+            from scraper import fits_pages as _fits  # pragma: no cover
+        read = lambda p: json.loads(p.read_text(encoding="utf-8"))  # noqa: E731
+        groups = [g for p in sorted((DATA_DIR / OEM_LAZY_DIR).glob("*.json"))
+                  for k, v in read(p).items() if k.startswith("oemGroups") for g in v or []]
+        index, files = _fits.build(payload, read(DATA_DIR / "interchange.json"),
+                                   read(DATA_DIR / LANDED_MODELS_DIR / "index.json"), groups)
+        pages = sum(len(e["models"]) for e in index["makes"].values())
+        if not pages:
+            print("  [fits pages] nothing to show; previous files kept", file=sys.stderr)
+            return
+        _fits.write(DATA_DIR / "fits", index, files)
+        print(f"  [fits pages] {pages} models across {len(files)} makes", file=sys.stderr)
+    except Exception as e:  # noqa: BLE001
+        print(f"  [fits pages] FAILED ({type(e).__name__}: {e}); previous files kept", file=sys.stderr)
+
+
 JUNKYARDS_NEWEST_PER_YARD = 10
 JUNKYARDS_TOP_MAKES = 10
 # Page city for the /junkyards/<state>/<city> pages where the feed's "city"
@@ -34855,6 +34880,7 @@ def main():
                     print(f"Saved {len(payload['vehicles'])} vehicles to {LIVE_FILE} (scrapedAt {payload['scrapedAt']})")
                     print(f"Saved {len(extras)} enrichment entries to {EXTRAS_FILE}")
                     write_interchange_payload()
+                    _write_fits_pages_safe(payload)
                     _update_yard_health(payload)
                     _record_scan_to_db(vehicles, payload["scrapedAt"])
                     # After the DB has this scan; at most once per ARRIVALS_REBUILD_HOURS.
@@ -34905,6 +34931,7 @@ def main():
                     print(f"Saved {len(payload['vehicles'])} vehicles to {LIVE_FILE} (scrapedAt {payload['scrapedAt']})", file=sys.stderr)
                     print(f"Saved {len(extras)} enrichment entries to {EXTRAS_FILE}", file=sys.stderr)
                 write_interchange_payload()
+                _write_fits_pages_safe(payload)
                 _update_yard_health(payload)
                 _record_scan_to_db(vehicles, payload["scrapedAt"])
                 # After the DB has this scan; at most once per ARRIVALS_REBUILD_HOURS.
