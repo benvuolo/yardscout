@@ -3073,6 +3073,11 @@ button.sample-pitch { display: block; width: 100%; margin: var(--s2) 0 var(--s3)
 .pro-points { margin: 0 0 var(--s4); }
 .pro-points li { font-size: var(--t-md); line-height: 1.4; color: var(--text); padding: 0.3rem 0 0.3rem 1.5rem; }
 #upgrade-sheet .pro-car { margin: var(--s3) 0; }
+/* A member's one step that is still open (app.js proSetupStep): the sentence,
+   then its button, side by side where both fit. */
+.pro-setup { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin: var(--s3) 0 var(--s4); padding: var(--s3) var(--s4); background: var(--accent-soft); border-left: 3px solid var(--accent); border-radius: var(--radius-sm); font-size: var(--t-md); line-height: 1.45; color: var(--text); }
+.pro-setup > span { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.pro-setup > .btn { flex: 0 0 auto; min-height: var(--tap); }
 #pro-all { padding: 0 var(--s4); margin-bottom: var(--s3); }
 #pro-all[open] { padding-bottom: var(--s3); }
 #pro-all summary { flex-wrap: wrap; margin-top: 0; min-height: 48px; font-size: var(--t-md); color: var(--text); }

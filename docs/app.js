@@ -127,6 +127,10 @@ const REASON_EVENTS = {
   // inv-load/<outcome> (2026-12-13): how the first inventory load of a visit
   // went, 'ok' or 'failed-<why>' (COULDN'T LOAD INVENTORY, COUNTED below).
   'inv-load': 'inv-load',
+  // pro-setup/<watch|pick|alerts>-<shown|used> (2026-12-24): the step offered
+  // right after Pro starts and the tap on it; pro-setup/<on|refused|failed>:
+  // what came of turning its alerts on. See RIGHT AFTER PRO STARTS.
+  'pro-setup': 'pro-setup',
 };
 // Local copies and automated browsers never count: the e2e tests run this
 // exact bundle from 127.0.0.1 and were posting real-looking first visits and
@@ -4147,7 +4151,7 @@ function refreshUpgradeFoot() {
   if (!sheet || !foot) return;
   const apiMode = !IS_NATIVE && window.YSApi && YSApi.enabled();
   const any = ['ent-buy', 'store-buy', 'iap-buy'].some(id => { const el = document.getElementById(id); return el && el.style.display !== 'none'; });
-  const on = any && !isPro() && !apiMode;
+  const on = any && !isPro() && !apiMode && upgradeTrigger !== 'checkout-return';
   foot.style.display = on ? '' : 'none';
   sheet.classList.toggle('no-foot', !on);
 }
@@ -4161,16 +4165,27 @@ function openUpgradeSheet(trigger, carKey) {
     const box = $('pro-car'), title = $('pro-title'), lead = $('pro-proof'), list = $('pro-points'), all = $('pro-all');
     if (box) { box.innerHTML = car; box.style.display = car ? '' : 'none'; }
     const v = car && liveInventory.find(x => vehicleKey(x) === safeDecode(carKey));
+    // The car Pro may be bought over: the first watch to offer afterwards, in
+    // the years of its own body (pfGenWindow reads them from this file).
+    if (!pro && !PAYWALL_NOT_PROSPECT.includes(upgradeTrigger)) _proCar = v ? { make: v.make, model: v.model, year: v.year } : null;
+    if (v) loadInterchange();
+    // Just paid for or unlocked: lead with what is left to set up, if anything.
+    const fresh = pro && (upgradeTrigger === 'checkout-done' || upgradeTrigger === 'code-redeemed');
+    const setup = renderProSetup({ fresh });
+    // Back from checkout, the server's answer still on its way: no pitch, no
+    // second buy button (refreshUpgradeFoot) for someone who has just paid.
+    const waiting = !pro && upgradeTrigger === 'checkout-return';
     // A member sees what they have, not a pitch.
-    const p = pro ? { title: 'What you have with Pro', lead: '', points: [] }
+    const p = pro ? { title: !fresh ? 'What you have with Pro' : !setup ? 'You’re Pro' : setup.button ? PRO_SETUP_LEFT : PRO_SETUP_DONE, lead: '', points: [] }
+      : waiting ? { title: 'Checkout complete', lead: 'Turning Pro on. This takes a few seconds.', points: [] }
       : proSheetPitch(upgradeTrigger, { native: IS_NATIVE, car: v ? `${v.year} ${v.make} ${v.model}` : '', proof: proSheetProof() });
     if (title) title.textContent = p.title;
     if (lead) { lead.textContent = p.lead; lead.style.display = p.lead ? '' : 'none'; }
     if (list) { list.innerHTML = p.points.map(x => `<li>${escapeHtml(x)}</li>`).join(''); list.style.display = p.points.length ? '' : 'none'; }
-    if (all) all.open = pro;
+    if (all) all.open = pro && !fresh;
     // The apps ask the store again on every open (refreshNativeIapUi); no
-    // trial wording until it answers.
-    if (pro || IS_NATIVE) setSheetTrial(0);
+    // trial wording until it answers, nor to someone who has just paid.
+    if (pro || waiting || IS_NATIVE) setSheetTrial(0);
     if (car) track('pro-lock-car');
   }
   // "Paywall opens" are prospects only. A Pro member's own sheet, and the
@@ -4184,7 +4199,7 @@ function openUpgradeSheet(trigger, carKey) {
   // "Already have Pro?" lives outside #upgrade-form-wrap so native apps show
   // it too (a comp or web purchase has no App Store receipt to restore).
   const redeem = document.getElementById('ent-redeem');
-  if (redeem) redeem.style.display = (isPro() || apiMode) ? 'none' : '';
+  if (redeem) redeem.style.display = (isPro() || apiMode || upgradeTrigger === 'checkout-return') ? 'none' : '';
   {
     // A free trial running on this device: when it ends and how to cancel.
     const tl = document.getElementById('pro-trial-line');
@@ -4210,7 +4225,8 @@ function openUpgradeSheet(trigger, carKey) {
     if (proState) proState.style.display = 'none';
   } else {
     // Web: Pro is live in the iOS app — the sheet's CTA links to the App Store.
-    document.getElementById('upgrade-form-wrap').style.display = '';
+    // (Not while a finished checkout is being confirmed.)
+    document.getElementById('upgrade-form-wrap').style.display = upgradeTrigger === 'checkout-return' ? 'none' : '';
     document.getElementById('upgrade-thanks').style.display = 'none';
     if (proState) proState.style.display = 'none';
   }
@@ -4242,6 +4258,190 @@ function closeUpgradeSheet() {
   document.getElementById('upgrade-sheet').classList.remove('open');
   document.getElementById('upgrade-backdrop').classList.remove('open');
 }
+
+/* ===== RIGHT AFTER PRO STARTS (2026-12-24) =====
+ * Pro is worth its price when an alert reaches someone, and nothing said so
+ * after a purchase: in the apps the sheet just closed, and on the web the
+ * alert emails stay off until the switch in Alerts is found. So the one next
+ * thing that is missing is offered (proSetupStep):
+ *   watch   no watch yet and the car is known (proSetupCar): one tap watches
+ *           it and turns alerts on
+ *   pick    no watch and no car known: opens the watch form
+ *   alerts  there are watches, but pushes (apps) or emails (web) are off
+ *   done    nothing is missing: a short confirmation, no button
+ * In the apps it is the card at the bottom of the screen (showWatchToast),
+ * so the prices just paid for are on screen behind it. On the web the sheet
+ * is open after Stripe, and the step leads it. A member's own sheet shows the
+ * missing step too (renderProSetup). Pro that starts without a tap (a new
+ * phone, a purchase approved later) is told once, shortly after the start
+ * (proSetupAtStart). Watches are made by addQuickWatch like every other;
+ * stored ones are never changed (rule 6).
+ * Web: nothing is offered until the server has said what it has for this
+ * email (ysEmailAlertsKnown): the emails may be on already, for watches made
+ * in another browser ("elsewhere").
+ * Counted as pro-setup/<step>-shown and -used, and what turning the alerts on
+ * came to: pro-setup/on, refused or failed. */
+let _proCar = null;                      // the car whose sheet Pro was bought from
+const PRO_SETUP_KEY = 'ys_pro_setup';    // when this device was last shown the step
+const PRO_CAR_KEY = 'ys_co_car';         // the car, across the Stripe redirect (this tab only)
+const PRO_SETUP_LEFT = 'You’re Pro. One thing left', PRO_SETUP_DONE = 'You’re Pro, all set';   // the sheet's headline
+/** The next step. Pure (tested). o = {native, watches (how many here),
+ * alertsOn, elsewhere (web, emails on: how many more another browser's list
+ * adds), car (its name, or ''), email} -> {kind, text (HTML), button}. */
+function proSetupStep(o) {
+  const n = o.watches || 0, push = !!o.native, away = push || !o.alertsOn ? 0 : o.elsewhere || 0, all = n + away;
+  const to = o.email ? ` <strong>${escapeHtml(o.email)}</strong>` : ' you';
+  if (!n && away) {
+    return { kind: 'done', button: '',
+      text: `Your ${away === 1 ? 'watch from another browser keeps' : away + ' watches from another browser keep'} emailing${to}.` };
+  }
+  if (!n && o.car) {
+    return { kind: 'watch', button: push ? 'Alert me' : 'Email me',
+      text: `Want ${push ? 'a push' : 'an email'} when the next <strong>${escapeHtml(o.car)}</strong> lands?` };
+  }
+  if (!n) {
+    return { kind: 'pick', button: 'Pick a car',
+      text: `Pick the car you’re after. We’ll ${push ? 'push you within hours of one landing' : 'email you the day a scan finds one'}.` };
+  }
+  if (!o.alertsOn) {
+    return { kind: 'alerts', button: 'Turn on',
+      text: `Your ${n === 1 ? 'watch' : n + ' watches'} can ${push ? 'push you within hours now, but notifications are off' : 'email you the day one lands, but those emails are off'}.` };
+  }
+  return { kind: 'done', button: '',
+    text: push ? (n === 1 ? 'Your watch pushes within hours now.' : `Your ${n} watches push within hours now.`)
+      : `${all === 1 ? 'Your watch emails' : `Your ${all} watches email`}${to} the day one lands.` };
+}
+/** What came of the tap, in one line. Pure (tested). how: 'on' | 'refused'
+ * (the phone's own prompt, or its settings) | 'failed'. o = {native, android,
+ * car (just watched, or ''), email}. */
+function proSetupResultText(how, o) {
+  const car = o.car ? `<strong>Watching ${escapeHtml(o.car)}.</strong> ` : '';
+  if (how === 'on') {
+    if (o.native) return car + (o.car ? 'You’ll get a push within hours of one landing.' : 'Notifications are on. You’ll get a push within hours of a watched car landing.');
+    return car + `We’ll email ${o.email ? `<strong>${escapeHtml(o.email)}</strong>` : 'you'} the day a scan finds ${o.car ? 'one' : 'a watched car'}.`;
+  }
+  if (how === 'refused') return car + `Notifications are off for YardScout in ${o.android ? 'Android' : 'iOS'} Settings. Turn them on there and we can push you.`;
+  return car + (o.native ? 'Notifications didn’t turn on. Try “Enable push notifications” in Alerts.' : 'The emails didn’t turn on. Try the switch in Alerts.');
+}
+/** The one car to offer a watch for: the car whose sheet Pro was bought from;
+ * else the one model the Cars list is narrowed to; else the car in the Parts
+ * tab. A car with a year is watched in its own body's years, like the Parts
+ * tab's own watch: that is what its parts fit. */
+function proSetupCar() {
+  const own = (make, model, year) => {
+    const w = pfGenWindow(make, model, year);
+    return { make, model, yrMin: w ? w[0] : null, yrMax: w ? w[1] : null, label: `${w ? yearsLabel(w[0], w[1]) + ' ' : ''}${make} ${model}` };
+  };
+  if (_proCar) return _proCar.label ? _proCar : own(_proCar.make, _proCar.model, _proCar.year);
+  const sc = liveWatchScope();
+  if (sc && sc.models.length === 1) return { make: sc.make, model: sc.models[0], yrMin: sc.yrMin, yrMax: sc.yrMax, label: sc.label };
+  const val = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const make = val('pf-make'), model = val('pf-model'), year = parseInt(val('pf-year'), 10) || 0;
+  return make && model && year ? own(make, model, year) : null;
+}
+/** Do this device's watches reach the person as Pro promises: pushes on in
+ * the apps, the alert emails on on the web (while they are on, every change
+ * here is mirrored to the list the server mails from). */
+function proAlertsOn() {
+  const k = !IS_NATIVE && window.ysEmailAlertsKnown ? window.ysEmailAlertsKnown() : null;
+  if (!IS_NATIVE) return !!(k && k.on);
+  try { return localStorage.getItem('ys_push_on') === '1'; } catch (e) { return false; }
+}
+/** Can this device turn its alerts on from here? No in an old shell without
+ * the push plugin, for web Pro with no email behind it, and until the server
+ * has said what it has for that email. */
+function proAlertsCan() {
+  if (IS_NATIVE) return typeof window.ysPushTurnOn === 'function';
+  return !!(window.ysEmailAlertsKnown && window.ysEmailAlertsKnown());
+}
+function proSetupNow() {
+  const car = proSetupCar(), k = !IS_NATIVE && window.ysEmailAlertsKnown ? window.ysEmailAlertsKnown() : null;
+  let email = '';
+  try { email = localStorage.getItem('ys_ent_email') || ''; } catch (e) { /* private mode */ }
+  return { car, email, ...proSetupStep({ native: IS_NATIVE, watches: loadWatchlist().length, alertsOn: proAlertsOn(),
+    elsewhere: k ? k.elsewhere : 0, car: car ? car.label : '', email }) };
+}
+/** Counted once a visit per step, wherever it was shown. */
+function proSetupShown(kind) { if (onceThisVisit('ys_pro_setup_' + kind)) track('pro-setup/' + kind + '-shown'); }
+/** The step at the top of the Pro sheet: shown to a member with something
+ * left to set up; right after buying or unlocking (fresh) also when nothing
+ * is, as the confirmation. note = what came of the tap. Returns the step
+ * (without a button: nothing is left), or null when that cannot be said. */
+function renderProSetup({ fresh = false, note = '' } = {}) {
+  const el = document.getElementById('pro-setup');
+  if (!el) return null;
+  const s = isPro() && proAlertsCan() ? proSetupNow() : null;
+  const step = s && s.button ? s : null;
+  el.innerHTML = note ? `<span>${note}</span>`
+    : step ? `<span>${step.text}</span><button type="button" class="btn btn-primary" id="pro-setup-go">${step.button}</button>`
+    : s && fresh ? `<span>${s.text}</span>` : '';
+  el.style.display = el.innerHTML ? '' : 'none';
+  if (step && !note) {
+    try { localStorage.setItem(PRO_SETUP_KEY, String(Date.now())); } catch (e) { /* private mode */ }
+    proSetupShown(step.kind);
+    document.getElementById('pro-setup-go').addEventListener('click', (e) => { e.currentTarget.disabled = true; proSetupGo('sheet'); });
+  }
+  return s;
+}
+/** The card at the bottom of the screen. how: 'bought' | 'trial' | 'back'
+ * (restored, or already owned here) | 'start' (Pro was on at this start). */
+function showProSetup(how) {
+  const s = proSetupNow();
+  if (s.button && !proAlertsCan()) return;
+  try { localStorage.setItem(PRO_SETUP_KEY, String(Date.now())); } catch (e) { /* private mode */ }
+  const end = how === 'trial' ? trialEndAt() : 0;
+  const head = end ? `<strong>You’re Pro, free until ${new Date(end).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.</strong>`
+    : how === 'back' ? '<strong>Pro is on for this phone.</strong>'
+    : how === 'bought' || how === 'trial' ? '<strong>You’re Pro.</strong> Everything is unlocked.' : '<strong>You’re Pro.</strong>';
+  // Left alone, it goes after 30 s; the Pro sheet keeps the step.
+  showWatchToast('', { message: head, setup: () => proSetupGo('toast'), ms: s.button ? 30000 : 9000,
+    next: `<span>${s.text}</span>${s.button ? `<button type="button" class="btn btn-primary btn-sm" data-act="setup">${s.button}</button>` : ''}` });
+  if (s.button) proSetupShown(s.kind);
+}
+/** The tap. where: 'toast' | 'sheet' (which stays open and says what came of
+ * it). again: the same tap, after the zip it needed. */
+async function proSetupGo(where, again) {
+  const s = proSetupNow();
+  let car = '';
+  if (s.button && !again) track('pro-setup/' + s.kind + '-used');
+  if (s.kind === 'pick') {
+    closeUpgradeSheet();
+    jhOpenAlertsTab();
+    alertsAddOpen(true, { focus: true });
+    return;
+  }
+  if (s.kind === 'watch') {
+    const c = s.car, r = addQuickWatch(c.make, c.model, c.yrMin, c.yrMax, 'pro-setup');
+    if (r === 'no-zip') { closeUpgradeSheet(); askZipForWatch(c.label, () => proSetupGo('toast', true)); return; }
+    const made = r === 'added' ? loadWatchlist().slice(-1)[0] : null;
+    car = c.label + (!made ? '' : made.radiusMi ? ` within ${made.radiusMi}\u00a0mi` : ' at any distance');
+    renderAlerts();
+    if (made) checkAndNotify();
+    setCardBells(c.make, c.model, true);
+  }
+  let how = 'on';
+  if (!proAlertsOn()) {
+    try { how = await (IS_NATIVE ? window.ysPushTurnOn() : window.ysEmailAlertsTurnOn()); } catch (e) { how = 'failed'; }
+    track('pro-setup/' + how);
+  }
+  const text = proSetupResultText(how, { native: IS_NATIVE, android: IS_ANDROID, car, email: s.email });
+  if (where !== 'sheet') { showWatchToast('', { message: text, ms: how === 'on' ? 8000 : 14000 }); return; }
+  renderProSetup({ note: text });
+  const title = document.getElementById('pro-title');
+  if (how === 'on' && title && title.textContent === PRO_SETUP_LEFT) title.textContent = PRO_SETUP_DONE;
+}
+/* Pro on this device, the step never shown here, something still missing:
+ * told once, a few seconds after the start, when nothing else is open. Not
+ * someone whose alert emails were on once: they turned them off. */
+function proSetupAtStart() {
+  if (!isPro() || !proAlertsCan()) return;
+  try { if (localStorage.getItem(PRO_SETUP_KEY)) return; } catch (e) { return; }
+  const k = !IS_NATIVE && window.ysEmailAlertsKnown();
+  if ((k && k.synced && !k.on) || !proSetupNow().button) return;
+  if (alertArrival || document.querySelector('#upgrade-sheet.open, #saved-sheet.open, #prices-sheet.open, .update-required, #update-toast, #watch-toast.show')) return;
+  showProSetup('start');
+}
+const PRO_SETUP_START_MS = 7000;   // after the update check (4 s), which has the same spot on screen
 
 /* Re-apply every gate; called at startup and whenever pro state flips. */
 function applyProGates() {
@@ -15324,6 +15524,7 @@ function showWatchToast(label, opts = {}) {
   const falertPick = recapEntries.length ? falertToastPick(recapEntries) : null;
   if (opts.message) {
     head = opts.message;
+    next = opts.next || '';   // right after Pro starts (showProSetup): its one step
   } else if (falertPick) {
     recapAsk = true;
     next = falertToastHtml(falertPick.e);
@@ -15345,6 +15546,12 @@ function showWatchToast(label, opts = {}) {
   } else if (IS_NATIVE && !pushOn && document.getElementById('native-push-enable')) {
     next = `<span>Turn on notifications so we can tell you.</span>
       <button type="button" class="btn btn-primary btn-sm" data-act="push">Turn on</button>`;
+  } else if (!IS_NATIVE && isPro() && proAlertsCan()) {
+    // Web Pro: their emails, on (the new watch is mirrored in a moment) or
+    // still off; never "get the app for a push".
+    next = proAlertsOn() ? '<span>We&rsquo;ll email you the day a scan finds one.</span>'
+      : `<span>Get an email the day a scan finds one? Those emails are still off.</span>
+      <button type="button" class="btn btn-primary btn-sm" data-act="mail-on">Turn on</button>`;
   } else if (!IS_NATIVE && WEB_STORE) {
     next = `<span>New ones light up in Alerts. For a push when one lands, get the free app.</span>
       <a class="btn btn-primary btn-sm" data-act="app" href="${storeLink(WEB_STORE).url}" target="_blank" rel="noopener">Get the app</a>`;
@@ -15379,6 +15586,9 @@ function showWatchToast(label, opts = {}) {
     const act = e.target.closest('[data-act]');
     if (!act) return;
     if (act.dataset.act === 'zip') { submitZip(); return; }
+    // These end in a new card of their own, so this one goes first.
+    if (act.dataset.act === 'setup' && opts.setup) { hide(); opts.setup(); return; }
+    if (act.dataset.act === 'mail-on') { hide(); proSetupGo('toast'); return; }
     if (act.dataset.act === 'recap-add') {
       recapAddAll(el, recapEntries, () => { clearTimeout(_watchToastTimer); _watchToastTimer = setTimeout(hide, 6000); });
       return;
@@ -15413,7 +15623,7 @@ function showWatchToast(label, opts = {}) {
     return;
   }
   // A toast that is waiting for a zip stays until it is answered or dismissed.
-  if (!opts.zip) _watchToastTimer = setTimeout(hide, next ? 12000 : (opts.message ? 6000 : 4000));
+  if (!opts.zip) _watchToastTimer = setTimeout(hide, opts.ms || (next ? 12000 : (opts.message ? 6000 : 4000)));
 }
 
 /* ===== A WATCH FROM A SHARE PAGE, IN THE FEWEST TAPS (2026-11-12) =====
@@ -16892,7 +17102,8 @@ function maybeAskForReview(reason) {
   // Permission is requested HERE, on the user's explicit "enable alerts" tap —
   // never at app open. On Android 13+ requestPermissions() surfaces the
   // POST_NOTIFICATIONS runtime prompt; on iOS it's the APNs dialog.
-  btn.addEventListener('click', async () => {
+  // Returns 'on' (permission granted, registering), 'refused' or 'failed'.
+  async function turnOn() {
     localStorage.setItem('ys_push_intent', '1');   // registration listener checks this
     try {
       let perm = await PN.checkPermissions();
@@ -16902,17 +17113,28 @@ function maybeAskForReview(reason) {
         track('native-push-refused');   // not a funnel counter
         if (status) status.textContent = 'Notifications are off for YardScout in '
           + (IS_ANDROID ? 'Android' : 'iOS') + ' Settings.';
-        return;
+        return 'refused';
       }
       // "Alerts turned on" counts a granted permission, not the tap: a
       // refusal at the system prompt used to count too (2026-11-12).
       track('native-push-enable');
       buzz('win');
       await PN.register();
+      return 'on';
     } catch (e) {
       if (status) status.textContent = 'Push setup failed — try again later.';
+      return 'failed';
     }
-  });
+  }
+  btn.addEventListener('click', turnOn);
+  // The step after a Pro purchase (proSetupGo). The phone's token comes with
+  // an event of its own a moment later: "on" only once it is here.
+  window.ysPushTurnOn = async () => {
+    const how = await turnOn();
+    const ready = () => localStorage.getItem('ys_push_on') === '1';
+    for (let i = 0; how === 'on' && i < 25 && !ready(); i++) await new Promise((r) => setTimeout(r, 200));
+    return how === 'on' && !ready() ? 'failed' : how;
+  };
 
   // Already enabled previously: refresh the token + mirror watches silently —
   // but re-verify the display permission first (revocable in OS settings,
@@ -17035,6 +17257,7 @@ function revokeNativePro() {
         grantNativePro();
         if (status) status.textContent = 'You already have Pro on this ' + STORE_ACCOUNT + '. It’s on now.';
         closeUpgradeSheet();
+        showProSetup('back');
       } else if (r && r.entitled && r.trial) {
         // A free trial started: Pro now, nothing charged today. Counted as a
         // trial, never as a purchase (the store's report says later whether
@@ -17044,11 +17267,13 @@ function revokeNativePro() {
         grantNativePro();
         track('trial-started/' + upgradeTrigger);
         closeUpgradeSheet();
+        showProSetup('trial');
       } else if (r && r.entitled) {
         setTrialEnd(0);
         grantNativePro();
         track('iap-purchased/' + upgradeTrigger);
         closeUpgradeSheet();
+        showProSetup('bought');
       } else if (r && r.pending) {
         if (status) status.textContent = 'Purchase pending approval — Pro unlocks automatically once approved.';
       } else if (status && !(r && r.cancelled)) {
@@ -17072,6 +17297,7 @@ function revokeNativePro() {
         grantNativePro();
         if (status) status.textContent = 'Pro restored on this device.';
         closeUpgradeSheet();
+        showProSetup('back');
       } else if (status) {
         status.textContent = 'No active subscription found on this ' + STORE_ACCOUNT + '.';
       }
@@ -17390,8 +17616,13 @@ async function refreshNativeIapUi() {
  * Backend: the yardscout.io site Worker (backend/site-proxy/src/entitlements.js).
  * No accounts or passwords — the email given at Stripe Checkout IS the
  * entitlement, and a 6-digit email code unlocks it on any other device.
- * Everything here is WEB ONLY (inert on native — Apple guideline 3.1.1 keeps
- * Stripe out of the app; the native build buys through StoreKit/Play instead).
+ * Buying, the store links and Manage billing are WEB ONLY (Apple guideline
+ * 3.1.1 keeps Stripe out of the app; the native build buys through
+ * StoreKit/Play instead). "Already have Pro?" works in the apps as well
+ * (2026-12-24): Pro bought on the website, or in the other store, is unlocked
+ * there with the emailed code. From 2026-11-05 until then the form was shown
+ * in the apps but this whole block returned at its first line on native, so
+ * its buttons did nothing.
  *
  * localStorage:
  *   ys_ent_token  device token minted by the Worker (re-validation + billing portal)
@@ -17401,9 +17632,8 @@ async function refreshNativeIapUi() {
  * Pro gate: jh_pro='1' + jh_pro_source='account' (accepted by the boot
  * honesty-check alongside the native 'iap' source). */
 (() => {
-  if (IS_NATIVE) return;
-
-  // Same-origin on yardscout.io; absolute from github.io / localhost.
+  // Same-origin on yardscout.io; absolute from github.io / localhost (which
+  // is also the app shells' hostname).
   // Dev override: ?entbase=http://127.0.0.1:8799 (persisted; ?entbase= clears).
   const ENT_BASE = (() => {
     try {
@@ -17443,8 +17673,8 @@ async function refreshNativeIapUi() {
     const token = localStorage.getItem('ys_ent_token');
     const hasWebEnt = !!token && localStorage.getItem('jh_pro_source') === 'account';
     wrap.style.display = hasWebEnt ? '' : 'none';
-    const portal = $id('ent-portal');
-    if (portal) portal.style.display = (hasWebEnt && localStorage.getItem('ys_ent_src') === 'stripe') ? '' : 'none';
+    const portal = $id('ent-portal');   // never in the apps
+    if (portal) portal.style.display = (!IS_NATIVE && hasWebEnt && localStorage.getItem('ys_ent_src') === 'stripe') ? '' : 'none';
     const email = localStorage.getItem('ys_ent_email');
     if (hasWebEnt && email) setMsg($id('ent-pro-status'), 'Pro is linked to ' + email + '.');
   }
@@ -17453,6 +17683,9 @@ async function refreshNativeIapUi() {
   // as checkout-return and code-redeem; see the EMAIL ALERTS section).
   window.ysGrantWebPro = (args) => grantWebPro(args);
 
+  /* Resolves when the server has said what it has for this email's alert
+   * emails (web; at most 2.5 s): the sheet that follows says what is left to
+   * set up (proSetupStep), and without that answer it offers nothing. */
   function grantWebPro({ email, token, source, note }) {
     localStorage.setItem('jh_pro', '1');
     localStorage.setItem('jh_pro_source', 'account');
@@ -17463,8 +17696,10 @@ async function refreshNativeIapUi() {
     applyProGates();
     if (typeof liveLoaded !== 'undefined' && liveLoaded) renderLive();
     refreshProActions();
-    if (typeof refreshEmailAlertsUi === 'function') refreshEmailAlertsUi();
+    const asked = typeof refreshEmailAlertsUi === 'function' ? refreshEmailAlertsUi() : null;
+    if (IS_NATIVE) syncDeviceRegistration();   // this phone's watches push as Pro from now on
     if (note) setMsg($id('ent-pro-status'), note);
+    return Promise.race([Promise.resolve(asked), new Promise((r) => setTimeout(r, 2500))]);
   }
 
   function revokeWebPro() {
@@ -17478,10 +17713,13 @@ async function refreshNativeIapUi() {
     if (typeof liveLoaded !== 'undefined' && liveLoaded) renderLive();
     refreshProActions();
     if (typeof refreshEmailAlertsUi === 'function') refreshEmailAlertsUi();
+    if (IS_NATIVE) syncDeviceRegistration();
   }
 
-  applyStoreLinks(WEB_STORE, false);
-  refreshUpgradeFoot();
+  if (!IS_NATIVE) {
+    applyStoreLinks(WEB_STORE, false);
+    refreshUpgradeFoot();
+  }
   /* ---- free trial on the web (2026-11-30) ----
    * Offered when the Worker has it on (config.trialDays > 0) and this
    * browser never had a web trial or web Pro (once per person, as far as a
@@ -17492,15 +17730,15 @@ async function refreshNativeIapUi() {
   function applyWebTrialUi() {
     const btn = $id('ent-checkout'), line = document.querySelector('#ent-buy .sheet-foot-line');
     const t = webTrialDays ? trialOfferText(webTrialDays, '$8.99', 'web', 'month') : null;
-    setSheetTrial(webTrialDays);
+    setSheetTrial(upgradeTrigger === 'checkout-return' ? 0 : webTrialDays);
     if (btn) btn.textContent = t ? t.button : 'Get Pro — $8.99/mo';
     if (line) {
       if (t) line.innerHTML = t.lineHtml; else line.textContent = '$8.99/month, cancel anytime.';
       line.classList.toggle('iap-trial', !!t);
     }
   }
-  /* ---- purchase button: shown only once the Worker reports billing live ---- */
-  (async () => {
+  /* ---- purchase button (web): shown only once the Worker reports billing live ---- */
+  if (!IS_NATIVE) (async () => {
     try {
       const { ok, data } = await entApi('config');
       if (ok && data.billing) {
@@ -17519,13 +17757,18 @@ async function refreshNativeIapUi() {
   })();
 
   const checkoutBtn = $id('ent-checkout');
-  if (checkoutBtn) checkoutBtn.addEventListener('click', async () => {
+  if (checkoutBtn && !IS_NATIVE) checkoutBtn.addEventListener('click', async () => {
     track('ent-checkout-start/' + upgradeTrigger);
     // The attempt stays open across the Stripe redirect (ys_co_try).
     checkoutBegin(true);
     // The gate rides through the Stripe redirect so the purchase is credited
     // to the paywall that sold it (this tab only; cleared on return).
     try { sessionStorage.setItem('ys_co_gate', upgradeTrigger); } catch (e) { /* private mode */ }
+    // So does the car to offer a first watch for (proSetupCar).
+    try {
+      const car = proSetupCar();
+      if (car) sessionStorage.setItem(PRO_CAR_KEY, JSON.stringify(car)); else sessionStorage.removeItem(PRO_CAR_KEY);
+    } catch (e) { /* private mode */ }
     checkoutBtn.disabled = true;
     setMsg($id('ent-checkout-status'), 'Opening secure checkout\u2026');
     try {
@@ -17547,7 +17790,7 @@ async function refreshNativeIapUi() {
   /* ---- returning from Stripe: ?entco=<session id> (or =cancel) ----
    * The Worker re-confirms payment with Stripe server-side; the URL param
    * alone grants nothing. */
-  (async () => {
+  if (!IS_NATIVE) (async () => {
     let id = null;
     try {
       const qp = new URLSearchParams(location.search);
@@ -17569,7 +17812,12 @@ async function refreshNativeIapUi() {
     checkoutResume();
     let gate = '';
     try { gate = sessionStorage.getItem('ys_co_gate') || ''; sessionStorage.removeItem('ys_co_gate'); } catch (e) { /* private mode */ }
-    openUpgradeSheet('checkout-return');
+    try {
+      const c = JSON.parse(sessionStorage.getItem(PRO_CAR_KEY) || 'null');
+      sessionStorage.removeItem(PRO_CAR_KEY);
+      if (c && c.make && c.model && c.label) _proCar = c;
+    } catch (e) { /* private mode */ }
+    openUpgradeSheet('checkout-return');   // "Turning Pro on": no pitch, no buy button
     setMsg($id('ent-status'), 'Payment received — activating Pro\u2026');
     // The webhook usually lands within seconds; poll the confirm endpoint a few times.
     for (let i = 0; i < 8; i++) {
@@ -17581,20 +17829,22 @@ async function refreshNativeIapUi() {
           try { localStorage.setItem('ys_trial_used', '1'); } catch (e) { /* private mode */ }
           setTrialEnd(Date.parse(data.trialEndsAt || '') || 0);
           const end = trialEndAt() ? new Date(trialEndAt()).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'the end of the trial';
-          grantWebPro({ email: data.email, token: data.token, source: 'stripe',
+          const asked = grantWebPro({ email: data.email, token: data.token, source: 'stripe',
             note: 'Your free trial has started — Pro is unlocked on this device and linked to ' + data.email
               + '. You’ll be charged $8.99/month from ' + end + ' unless you cancel before then (Manage billing).' });
           track('trial-started' + (gate ? '/' + gate : ''));
           checkoutEnd('trial');
+          await asked;
           openUpgradeSheet('checkout-done'); // re-render: now shows the Pro state
           return;
         }
         if (ok && data.pro) {
           setTrialEnd(0);
-          grantWebPro({ email: data.email, token: data.token, source: 'stripe',
+          const asked = grantWebPro({ email: data.email, token: data.token, source: 'stripe',
             note: 'Payment received — Pro is unlocked on this device and linked to ' + data.email + '.' });
           track('ent-purchased' + (gate ? '/' + gate : ''));
           checkoutEnd('bought');
+          await asked;
           openUpgradeSheet('checkout-done'); // re-render: now shows the Pro state
           return;
         }
@@ -17602,7 +17852,9 @@ async function refreshNativeIapUi() {
       await new Promise((res) => setTimeout(res, 2500));
     }
     checkoutEnd('unconfirmed');   // back from Stripe, Pro not confirmed before the polling gave up
-    { const rd = $id('ent-redeem'); if (rd) rd.open = true; }   // the message lives inside the one-tap row
+    // The message lives inside the one-tap row, which was hidden while waiting.
+    { const rd = $id('ent-redeem'); if (rd) { rd.style.display = ''; rd.open = true; } }
+    { const l = $id('pro-proof'); if (l) l.textContent = 'Pro isn’t on yet. It can take another minute.'; }
     setMsg($id('ent-status'),
       'Payment received. Activation can take a minute — use "Already have Pro?" with your checkout email if it doesn\u2019t unlock shortly.', true);
   })();
@@ -17645,11 +17897,13 @@ async function refreshNativeIapUi() {
       const { ok, data } = await postJson('redeem-code', { email, code });
       if (ok && data.pro) {
         // A web trial's end date for the Pro state's line (a store trial is
-        // cancelled in the phone's store, which this browser cannot say).
-        setTrialEnd(data.trial && data.source === 'stripe' ? (Date.parse(data.trialEndsAt || '') || 0) : 0);
-        grantWebPro({ email, token: data.token, source: data.source,
+        // cancelled in the phone's store, which this browser cannot say; and
+        // the apps' line names their own store, where a web trial is not).
+        setTrialEnd(webTrialEnd(data));
+        const asked = grantWebPro({ email, token: data.token, source: data.source,
           note: 'Pro is unlocked on this device — linked to ' + email + '.' });
         track('ent-code-redeemed');
+        await asked;
         openUpgradeSheet('code-redeemed'); // re-render into the Pro state
       } else {
         setMsg($id('ent-status'), data.message || 'That code didn\u2019t work — request a new one.', true);
@@ -17667,7 +17921,7 @@ async function refreshNativeIapUi() {
 
   /* ---- manage billing (Stripe customer portal; token-gated) ---- */
   const portalBtn = $id('ent-portal');
-  if (portalBtn) portalBtn.addEventListener('click', async () => {
+  if (portalBtn && !IS_NATIVE) portalBtn.addEventListener('click', async () => {
     portalBtn.disabled = true;
     try {
       const { ok, data } = await postJson('portal', { token: localStorage.getItem('ys_ent_token') || '' });
@@ -17680,10 +17934,18 @@ async function refreshNativeIapUi() {
     }
   });
 
+  /* A running web trial's end from the server's answer, for the browser that
+   * can cancel it there; 0 in the apps, whose trial line names their store. */
+  function webTrialEnd(data) {
+    return !IS_NATIVE && data.trial && data.source === 'stripe' ? (Date.parse(data.trialEndsAt || '') || 0) : 0;
+  }
+
   /* ---- daily re-validation: subscriptions lapse honestly ----
    * Only a definitive server "not pro" revokes; network failures keep the
-   * last known state (the yard has bad cell signal — don't punish that). */
-  (async () => {
+   * last known state (the yard has bad cell signal — don't punish that).
+   * At every start, and in the apps, which stay open for days, when they
+   * come back to the front. */
+  async function recheckAccountPro() {
     if (localStorage.getItem('jh_pro_source') !== 'account') { refreshProActions(); return; }
     const token = localStorage.getItem('ys_ent_token');
     refreshProActions();
@@ -17698,13 +17960,21 @@ async function refreshNativeIapUi() {
       if (!ok) return;
       if (data.pro) {
         localStorage.setItem('ys_ent_checked', String(Date.now()));
-        setTrialEnd(data.trial && data.source === 'stripe' ? (Date.parse(data.trialEndsAt || '') || 0) : 0);
+        setTrialEnd(webTrialEnd(data));
       } else {
         setTrialEnd(0);
         revokeWebPro();
       }
     } catch (e) { /* offline — keep last known state */ }
-  })();
+  }
+  recheckAccountPro();
+  if (IS_NATIVE) {
+    try {
+      const AppP = nativePlugin('App');
+      if (AppP) AppP.addListener('appStateChange', (st) => { if (st && st.isActive) recheckAccountPro(); });
+    } catch (e) { /* older shell */ }
+  }
+  setTimeout(proSetupAtStart, PRO_SETUP_START_MS);
 })();
 
 /* ===== EMAIL ALERTS (web Pro members) =====
@@ -17715,14 +17985,31 @@ async function refreshNativeIapUi() {
  * panel never appears in the App Store build (same anti-steering pattern as
  * #upgrade-form-wrap); native keeps its push-based story.
  *
+ * The server keeps one list per email, and a member may use several browsers
+ * (2026-12-24: the last one to sync used to replace the others' watches).
+ * Each sync names what this browser sent before (SENT_KEY), so the server
+ * can tell "removed here" from "made in another browser". While the emails
+ * are on, a browser adds its own watches once per visit: Pro unlocked on a
+ * second browser shows the switch on, and it is on for that one's watches too.
+ *
  * Exposed on window (called from saveWatchlist / renderAlerts / grantWebPro):
- *   refreshEmailAlertsUi()   — render the Alerts-tab panel for the current state
- *   syncEmailAlertWatches()  — debounced mirror of the local watchlist */
+ *   refreshEmailAlertsUi()   — render the Alerts-tab panel for the current
+ *                              state; resolves when the server has answered
+ *   syncEmailAlertWatches()  — debounced mirror of the local watchlist
+ *   ysEmailAlertsKnown()     — the server's last answer, null until there is one:
+ *                              {on, n (whole list), elsewhere (not from here), synced}
+ *   ysEmailAlertsTurnOn()    — the switch, for the step right after Pro starts:
+ *                              'on' | 'failed' */
 (() => {
   if (IS_NATIVE) return;
   const API_BASE = 'https://yardscout-api.yardscout.workers.dev';
   const ENABLED_KEY = 'ys_email_alerts_on';   // last known server state (UI cache)
+  const SENT_KEY = 'ys_email_alerts_sent';    // {email, watches, saved keys}: what this browser may have put on the list
   const $id = (x) => document.getElementById(x);
+  let known = null, knownFor = '';            // the server's last answer, and the token it was for
+  let askNo = 0, staleAsk = 0;                // a status answer asked before a sync finished is old news
+  let joined = false;                         // this visit's own watches are on the list
+  window.ysEmailAlertsKnown = () => known;
 
   const entToken = () =>
     localStorage.getItem('jh_pro_source') === 'account'
@@ -17741,17 +18028,50 @@ async function refreshNativeIapUi() {
     }));
   }
 
-  async function postSync(enabled) {
+  function readSent() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SENT_KEY) || 'null');
+      if (s && s.email === (localStorage.getItem('ys_ent_email') || '') && Array.isArray(s.watches) && Array.isArray(s.saved)) return s;
+    } catch (e) { /* private mode, or not ours */ }
+    return { watches: [], saved: [] };
+  }
+  function writeSent(watches, saved) {
+    try { localStorage.setItem(SENT_KEY, JSON.stringify({ email: localStorage.getItem('ys_ent_email') || '', watches, saved })); } catch (e) { /* private mode */ }
+  }
+  // Emails already on here from before browsers named what they send: every
+  // change was mirrored, so this browser's part of the list is what it has.
+  if (entToken() && localStorage.getItem(ENABLED_KEY) === '1' && !localStorage.getItem(SENT_KEY)) writeSent(serverWatches(), savedSyncPayload().map((s) => s.key));
+
+  async function sendSync(enabled) {
     const token = entToken();
     if (!token) return null;
+    // saved = the yard-visit list, for Pro "gone" / "leaving soon" emails.
+    const watches = serverWatches(), saved = savedSyncPayload(), keys = saved.map((s) => s.key), had = readSent();
+    // Noted before the answer comes: if it gets lost, the list may have these.
+    const both = (a, b) => [...new Set([...a, ...b].map((x) => JSON.stringify(x)))].slice(-150).map((x) => JSON.parse(x));
+    writeSent(both(had.watches, watches), both(had.saved, keys));
     const r = await fetch(API_BASE + '/v1/email-alerts/sync', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      // saved = the yard-visit list, for Pro "gone" / "leaving soon" emails.
-      body: JSON.stringify({ token, watches: serverWatches(), saved: savedSyncPayload(), enabled }),
+      body: JSON.stringify({ token, watches, saved, had: { watches: had.watches, saved: had.saved }, enabled }),
     });
     const data = await r.json().catch(() => ({}));
+    if (r.ok) {
+      writeSent(watches, keys);
+      const n = Number(data.watches) || 0;
+      known = { on: !!enabled, n, elsewhere: Math.max(0, n - (Number.isFinite(data.own) ? data.own : n)), synced: true };
+      knownFor = token;
+      staleAsk = askNo;
+      joined = !!enabled;
+    }
     return { ok: r.ok, status: r.status, data };
+  }
+  /* One at a time: each sync has to know what the one before it sent. */
+  let syncChain = Promise.resolve();
+  function postSync(enabled) {
+    const run = syncChain.then(() => sendSync(enabled));
+    syncChain = run.catch(() => {});
+    return run;
   }
 
   /* Watchlist changed: if alerts are on, mirror silently (debounced — adding
@@ -17772,14 +18092,22 @@ async function refreshNativeIapUi() {
     el.style.color = isError ? 'var(--red)' : '';
   }
 
+  /* The other browsers' part of the list, after the switch's own line. */
+  function elsewhereText() {
+    const n = known && known.on ? known.elsewhere : 0;
+    return !n ? '' : n === 1 ? ' That includes a watch from another browser of yours; switch this off and on to drop it.'
+      : ` That includes ${n} watches from another browser of yours; switch this off and on to drop them.`;
+  }
+
   window.refreshEmailAlertsUi = function refreshEmailAlertsUi() {
     const panel = $id('email-alerts-panel');
-    if (!panel) return;
+    if (!panel) return Promise.resolve();
     panel.style.display = '';   // web always sees the panel (perk visibility)
     const toggleWrap = $id('email-alerts-toggle-wrap');
     const upgradeBtn = $id('email-alerts-upgrade');
     const linkWrap = $id('email-alerts-link');
     const token = entToken();
+    if (knownFor !== (token || '')) { known = null; knownFor = token || ''; joined = false; }
 
     if (!token) {
       toggleWrap.style.display = 'none';
@@ -17795,7 +18123,7 @@ async function refreshNativeIapUi() {
         linkWrap.style.display = 'none';
       }
       setStatus('');
-      return;
+      return Promise.resolve();
     }
     upgradeBtn.style.display = 'none';
     linkWrap.style.display = 'none';
@@ -17807,17 +18135,33 @@ async function refreshNativeIapUi() {
 
     // Confirm against the server once per render of the Alerts tab (cheap,
     // and catches "unsubscribed from the email link" done elsewhere).
-    fetch(API_BASE + '/v1/email-alerts/status?token=' + encodeURIComponent(token))
+    const no = ++askNo;
+    const onText = (data) => 'Alert emails go to ' + (data.email || email) + '. One email per scan with new matches — scans run about every 4 hours.' + elsewhereText();
+    return fetch(API_BASE + '/v1/email-alerts/status?token=' + encodeURIComponent(token))
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
-        if (!data) return;
+        if (!data || no <= staleAsk || token !== entToken()) return null;
         localStorage.setItem(ENABLED_KEY, data.enabled ? '1' : '0');
         toggle.checked = !!data.enabled;
-        if (data.enabled) {
-          setStatus('Alert emails go to ' + (data.email || email) + '. One email per scan with new matches — scans run about every 4 hours.');
-        }
+        const n = Number(data.watches) || 0;
+        known = data.pro === false ? null
+          : { on: !!data.enabled, n, elsewhere: Math.max(0, n - Math.min(20, readSent().watches.length)), synced: !!data.synced };
+        if (!data.enabled) return null;
+        setStatus(onText(data));
+        if (joined || !known || !(loadWatchlist().length || savedSyncPayload().length)) return null;
+        joined = true;   // once per visit, whatever comes of it
+        return postSync(true).then((res) => { if (res && res.ok) setStatus(onText(data)); });
       })
       .catch(() => { /* offline — cached state stands */ });
+  };
+
+  window.ysEmailAlertsTurnOn = async () => {
+    const res = await postSync(true).catch(() => null);
+    if (!res || !res.ok) return 'failed';
+    localStorage.setItem(ENABLED_KEY, '1');
+    track('email-alerts-on');
+    window.refreshEmailAlertsUi();   // the switch in Alerts shows it
+    return 'on';
   };
 
   const toggleEl = $id('email-alerts-toggle');
@@ -17832,7 +18176,7 @@ async function refreshNativeIapUi() {
         track(on ? 'email-alerts-on' : 'email-alerts-off');
         setStatus(on
           ? 'On — alert emails go to ' + (res.data.email || localStorage.getItem('ys_ent_email') || 'your Pro email')
-            + '. You get one email per scan that finds new matches (scans run about every 4 hours).'
+            + '. You get one email per scan that finds new matches (scans run about every 4 hours).' + elsewhereText()
           : 'Email alerts are off. Your watchlist still works right here.');
       } else {
         toggleEl.checked = !on;

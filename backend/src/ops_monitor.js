@@ -740,6 +740,9 @@ const FUNNEL_ROWS = [
   // A store or Stripe free trial started (billing/free-trial-1130): Pro for
   // the trial, nothing paid yet, so never a purchase.
   ['trial-started', 'Free trials started'],
+  // The one thing a new member still lacks, a first watch or its alerts, and
+  // the tap on it (2026-12-24, docs/app.js RIGHT AFTER PRO STARTS).
+  ['setup:shown', 'New Pro: step offered'], ['setup:used', 'New Pro: step taken'],
   ['review-prompt', 'Rating prompts'],
   // Why the app asked (docs/app.js maybeAskForReview): opened from an alert
   // to the watched car, or the third day of use.
@@ -1196,6 +1199,9 @@ async function loadUsage(env, now) {
       const c = intentBy[im[1]] || (intentBy[im[1]] = { shown: 0, used: 0 });
       c[im[2]] += e.week || 0;
     }
+    // pro-setup/<step>-shown|-used: every step in one row each.
+    const sm = /^pro-setup\/(?:watch|pick|alerts)-(shown|used)$/.exec(ev);
+    if (sm) addFunnel(`setup:${sm[1]}`, e);
     if (ev.startsWith(CHECKOUT_END_PREFIX)) {
       const o = ev.slice(CHECKOUT_END_PREFIX.length);
       addFunnel(o.startsWith('failed-') ? 'co:failed' : `co:${o}`, e);
