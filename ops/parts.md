@@ -1007,13 +1007,18 @@ Takes effect with the first scan started after the push. Basis and numbers:
   bodies a name came in, and which of them were different cars. Published as `bodyStyles` in
   `docs/data/interchange.json`, there since the 03:12 UTC scan. **The scraper reads the file at
   import: never push `junkyard_scraper.py` without it.**
-- **App side: not live.** Branch `hub/body-style-1224`: the Parts tab asks "Which one is
-  yours?" when the part may differ, names each donor's body, puts cars with no body style on
-  file (about one in six of these cars) in a "check first" group and other bodies last.
-  `backend/test/pf_body_unit.mjs` passes. Still to do: the checks for the yards card
-  (`pf_plan_unit.mjs`) and the forecast (`forecast_unit.mjs`), a browser test, layout screens,
-  then all tests. The command that added the first two and ran six unit tests was refused by
-  the privacy check at about 02:41 UTC; it was not repeated in any form and needs the owner's OK.
+- **App side: built and tested in a browser, not live.** Branch `hub/body-style-1224`
+  (8b7babd28): the Parts tab asks "Which one is yours?" when the part may differ, names each
+  donor's body, puts cars with no body style on file (about one in six of these cars) in a
+  "check first" group and other bodies last. State 06:42 UTC:
+  - pass: `pf_body_unit.mjs`, `pf_body_e2e.mjs` (64 checks, phone and desktop), four new layout
+    screens at six widths, all other browser tests of the Parts tab and the forecast.
+    `pf_plan_e2e.mjs` had an old expectation (whole generation instead of the years the part
+    fits), corrected on the branch.
+  - **not run:** `pf_plan_unit`, `pf_guards_unit`, `parts_photo_unit`, `forecast_unit`,
+    `watch_match_unit` on this code, and the two checks to be added to the first and fourth. The
+    command that does that was refused by the privacy check at about 02:41 UTC; it was not
+    repeated in any form and needs the owner's OK. Not to main before that.
 
 ## 2026-12-24 05:05 UTC (hub) First scan with §40 to §44: checked
 
