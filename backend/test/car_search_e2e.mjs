@@ -9,6 +9,9 @@
  *   - years in the box ("2002 tacoma", "tacoma 99-04"): that year's cars, every
  *     year in one more tap, a plain "none" with the watch, words left out
  *   - the box sits above the fold at 390x844 once a zip is set
+ *   - a part in the text ("2002 tacoma tail light"): one tap or Enter opens the
+ *     Parts tab with the car, the year and the part filled in and its results;
+ *     the Cars list stays as it was; words nobody knows offer no part
  *   - #cars=Nissan|Xterra|2005-2015 (with utm params) opens with the
  *     filters applied; with no zip yet, they apply once one is entered;
  *     an unknown model leaves every car listed and the box prefilled
@@ -84,6 +87,7 @@ const state = (page) => page.evaluate(() => {
 });
 const suggestions = (page) => page.evaluate(() => [...document.querySelectorAll('#car-search-suggest .compare-suggest-item')]
   .map(e => e.querySelector('span').textContent.replace(/\s+/g, ' ').trim()));
+const boxTextOf = (page) => page.evaluate(() => document.getElementById('car-search-suggest').innerText.replace(/\s+/g, ' ').trim());
 const typeIn = async (page, text) => {
   await page.click('#car-search-input');
   await page.fill('#car-search-input', '');
@@ -241,11 +245,86 @@ try {
   const w = await page.evaluate(() => JSON.parse(localStorage.getItem('yardscout_watchlist') || '[]'));
   check('the watch carries the year', w.length === 1 && w[0].model === Y.model && w[0].yrMin === Y.none && w[0].yrMax === Y.none, JSON.stringify(w));
   await typeIn(page, `${Y.year} ${Y.model.toLowerCase()}`);
-  await typeIn(page, `blue ${Y.model.toLowerCase()} headlight`);
+  await typeIn(page, `blue ${Y.model.toLowerCase()} dashboard`);
   const drop = await boxText();
-  check('words that name nothing are left out, and it says so', /^.blue headlight. is left out: this box finds cars by year, make, model and engine\. For a part, use the Parts tab\./.test(drop) && (await suggestions(page))[0] === `${Y.make} ${Y.model}`, drop);
+  check('words that name nothing are left out, and it says so', /^.blue dashboard. is left out: this box finds cars by year, make, model and engine\. For a part, use the Parts tab\./.test(drop) && (await suggestions(page))[0] === `${Y.make} ${Y.model}`, drop);
   await typeIn(page, '2004');
   check('a year alone: asks for the car', /^Now the make or model/.test(await boxText()), await boxText());
+  await page.close();
+
+  // 3c. a part in the box (2026-12-24): it opens the Parts tab filled in. A
+  // car with many near, so its headlights are sure to be found on the lots.
+  page = await open();
+  await ready(page);
+  const P = await page.evaluate(() => {
+    const by = new Map();
+    for (const v of _scopedVehicles) {
+      if (!v.year || v.year < 2000 || v.year > 2014 || !/^[A-Za-z]{4,}$/.test(v.model || '') || isNoPickModel(v.make, v.model)) continue;
+      const k = [v.make, canonicalModel(v.make, v.model), v.year].join('|');
+      by.set(k, (by.get(k) || 0) + 1);
+    }
+    for (const [k] of [...by].sort((a, b) => b[1] - a[1])) {
+      const [make, model, year] = k.split('|');
+      const r = carSearchMatch(carSearchIndex(), model, 8);
+      if (r.filter(e => e.tier === 0).length === 1 && r[0].model === model) return { make, model, year: +year };
+    }
+    return null;
+  });
+  const own = `${P.year} ${P.make} ${P.model}`;
+  const listed = await state(page);
+  await page.evaluate(() => { window.__sent = []; const real = sendEvent; sendEvent = (e) => { window.__sent.push(e); return real(e); }; });
+  await typeIn(page, `${P.year} ${P.model.toLowerCase()} headlight`);
+  const ps = await suggestions(page);
+  check(`"${P.year} ${P.model.toLowerCase()} headlight": the part for that car first, the car itself after`, ps[0] === `Headlights for your ${own}` && ps[1] === own, JSON.stringify(ps));
+  check('...marked as the Parts tab, nothing "left out"', await page.evaluate(() => document.querySelector('#car-search-suggest .compare-suggest-item .csi-count').textContent === 'Parts tab') && !/left out/.test(await boxTextOf(page)), await boxTextOf(page));
+  await page.keyboard.press('Enter');
+  const inParts = (pg) => pg.evaluate(() => {
+    const v = (id) => document.getElementById(id).value;
+    return { tab: (document.querySelector('.tab-content.active') || {}).id, year: v('pf-year'), make: v('pf-make'), model: v('pf-model'), part: v('pf-part'), cards: document.querySelectorAll('#pf-results .pf-row-card').length };
+  });
+  await page.waitForFunction(() => !!document.querySelector('#pf-results .pf-row-card'), null, { timeout: 60000 }).catch(() => {});
+  const pt = await inParts(page);
+  check('Enter opens the Parts tab with the car, the year and the part, and searches', pt.tab === 'tab-parts' && pt.make === P.make && pt.model === P.model && pt.year === String(P.year) && /headlight/i.test(pt.part) && pt.cards > 0, JSON.stringify(pt));
+  check('counted once as opened from the box', (await page.evaluate(() => window.__sent.filter(e => e === 'pf-link/box').length)) === 1, JSON.stringify(await page.evaluate(() => window.__sent)));
+  await page.click('.tab[data-tab="live"]');
+  await page.waitForTimeout(300);
+  const back = await state(page);
+  check('the Cars list is as it was: no filter, the box empty', back.make === '' && back.models.length === 0 && back.n === listed.n && back.box === '', JSON.stringify({ make: back.make, n: back.n, want: listed.n, box: back.box }));
+  // Still typing: the car stays first and Enter picks the car.
+  await typeIn(page, `${P.model.toLowerCase()} tailg`);
+  const ty = await suggestions(page);
+  check('a part still being typed comes after the car', ty[0] === `${P.make} ${P.model}` && ty[ty.length - 1] === `Tailgate for your ${P.make} ${P.model}`, JSON.stringify(ty));
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  check('...and Enter lists the cars', (await state(page)).models.join() === P.model);
+  // With the list on that car, a part alone is for it; a tap opens the tab.
+  await typeIn(page, 'door');
+  const dr = await suggestions(page);
+  check('"door" with the list on one car: both doors for it', JSON.stringify(dr) === JSON.stringify([`Front door for your ${P.make} ${P.model}`, `Rear door for your ${P.make} ${P.model}`]), JSON.stringify(dr));
+  await page.keyboard.press('Enter');
+  check('...Enter picks neither of the two', (await page.evaluate(() => document.querySelector('.tab-content.active').id)) === 'tab-live');
+  await page.click('#car-search-suggest .compare-suggest-item >> nth=1');
+  await page.waitForFunction(() => document.getElementById('pf-part').value, null, { timeout: 60000 }).catch(() => {});
+  const p2 = await inParts(page);
+  check('a tap opens the Parts tab for it, with the year it was searched with before', p2.tab === 'tab-parts' && p2.model === P.model && /rear door/i.test(p2.part) && p2.year === String(P.year), JSON.stringify(p2));
+  await page.click('.tab[data-tab="live"]');
+  await typeIn(page, 'xterra hood');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.getElementById('pf-model').value === 'Xterra', null, { timeout: 60000 }).catch(() => {});
+  const p3 = await inParts(page);
+  check('another car, no year typed: the tab asks for it', p3.model === 'Xterra' && /hood/i.test(p3.part) && p3.year === '' && await page.evaluate(() => /Which year is your Xterra/.test(document.querySelector('#tab-parts .pf-car-note').textContent)), JSON.stringify(p3));
+  await page.click('.tab[data-tab="live"]');
+  await typeIn(page, `${P.model.toLowerCase()} door handle`);
+  check('"door handle": no door is offered', !(await suggestions(page)).some(s => /door/i.test(s)) && /.door handle. is left out/.test(await boxTextOf(page)), await boxTextOf(page));
+  await page.click('#car-search-clear');
+  // A car that is nowhere near keeps its Watch offer under the part.
+  const F = await page.evaluate(() => { const near = carSearchIndex();
+    const e = (intentNationalIndex() || []).filter(x => x.model && /^[A-Za-z]{5,}$/.test(x.model) && !carSearchNamed(near, x.model).length && !carSearchPart(x.model) && carSearchNamed(intentNationalIndex(), x.model).length === 1).sort((a, b) => b.n - a.n)[0]; return e && { make: e.make, model: e.model }; });
+  if (F) {
+    await typeIn(page, `${F.model.toLowerCase()} hood`);
+    const fs = await suggestions(page), ft = await boxTextOf(page);
+    check('a car with none near: the part for it, and the Watch for the car below', fs[0] === `Hood for your ${F.make} ${F.model}` && ft.includes(`No ${F.make} ${F.model} within`) && await page.evaluate(() => !!document.querySelector('#car-search-suggest .intent-watch')), `${JSON.stringify(F)} ${JSON.stringify(fs)} ${ft}`);
+  } else console.log('SKIP  a car with none near: every car of the scan has one within range');
   await page.close();
 
   // 4. deep link with utm params, zip set

@@ -1219,3 +1219,23 @@ Scan 51544926111 (started 08:23 UTC, published 09:22); 326,508 cars are also in 
 - Found on the way, not done: NHTSA reads 39 VW CCs as "2.5L 5-cyl", an engine the US car never had; a search for
   "Ram 1500", "F-150" or "Silverado 1500" misses about 160 trucks that yards list as "1500 Pickup", "Pickup F150
   Series" or "1500 Silverado Pickup" (needs the same entry in both name tables, with §48).
+
+## 2026-12-24 18:50 UTC (hub) A part typed into the Cars search opens the Parts tab (`jh-v264`)
+
+- **Before:** "tacoma tailgate" in the box on the first screen answered '"tailgate" is left out: this box finds cars
+  ... For a part, use the Parts tab', "tailgate" alone "No car called ...". On the website 24 people searched a part
+  in the Parts tab in five weeks with 758 first visits (usage-stats, weeks 46 to 50), and this box is what they see
+  first.
+- **Now:** the first row is "Tailgate for your Toyota Tacoma / Parts tab", the cars follow. A tap or Enter opens the
+  Parts tab with car, year (when one year was typed) and part filled in; the link code of 12-24 does the rest. A word
+  for two parts ("door", "bumper", "intake") offers both. A part alone works too, and is for the car the list is
+  narrowed to. A car with none near keeps its Watch offer below. Still typing ("tacoma tailg"): the car stays first.
+- **The words** are in `CAR_SEARCH_PARTS` (all 45 parts of the tab; the unit test compares them with
+  `interchange.json`: a new category needs a line there). No fitment is decided there.
+- **When it offers nothing** (rule 3, no guesses): the text is a car's name or the start of one (Trans Sport, Transit,
+  Mirage); words nobody knows ("door handle", "steering wheel", "back seat", "manual transmission"); words that make
+  it another part ("engine mount", "seat cover", "radiator cap").
+- Counted as `pf-link/box`; usage-stats "Parts tab per week", column `from_search_box`.
+- Tests: car_search_unit (203), car_search_e2e (79), layout at 320 px (`car-search-part`).
+- Seen on the way, not done: 14 cars carry a model name cut off by the yard's system ("Wrangler Unlimi", "Proteg",
+  "Contou", "Countryma", "Ramcharge") and so miss their alerts and part lists.

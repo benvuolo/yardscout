@@ -8,6 +8,9 @@
  *   - carSearchReadings / carSearchAnswer (2026-12-22): years in the text
  *     ("2002 tacoma", "99-04 civic", "2005+"), words that name nothing, and a
  *     car that is only elsewhere in the scan (engines: engine_filter_unit.mjs)
+ *   - carSearchPart / carSearchPartRows (2026-12-24): a part in the text
+ *     ("tacoma tailgate", "2002 camry hood") opens the Parts tab with the car
+ *     and the year; a car's name is never a part, nor is "seat cover" a seat
  * Run: node backend/test/car_search_unit.mjs */
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -21,11 +24,19 @@ const fn = (name) => {
   return lines.slice(i, j + 1).join('\n');
 };
 const names = ['carSearchSquash', 'parseCarsHash', 'parseWatchHash', 'carSearchMatch', 'carSearchClearMatch', 'carSearchFind',
-  'carSearchTrimMatch', 'carSearchReadings', 'carSearchNamed', 'carSearchNames', 'carSearchAnswer', 'yearsLabel', 'carSearchLabel', 'intentNames', 'intentMatch'];
+  'carSearchTrimMatch', 'carSearchReadings', 'carSearchNamed', 'carSearchNames', 'carSearchAnswer', 'yearsLabel', 'carSearchLabel', 'intentNames', 'intentMatch',
+  'carSearchPart', 'carSearchPartRows'];
+const consts = ['CAR_SEARCH_PARTS', 'CAR_SEARCH_PART_ASIDE', 'CAR_SEARCH_PART_PLAIN', 'CAR_SEARCH_PART_OTHER'];
+const konst = (name) => {
+  const i = lines.findIndex(l => l.startsWith(`const ${name} = `)), j = lines.findIndex((l, k) => k >= i && l.endsWith(';'));
+  if (i < 0 || j < 0) throw new Error('missing const ' + name);
+  return lines.slice(i, j + 1).join('\n');
+};
 const ctx = vm.createContext({});
-vm.runInContext([...names.map(fn), `globalThis.__t = { ${names.join(', ')} };`].join('\n'), ctx);
+vm.runInContext([...consts.map(konst), ...names.map(fn), `globalThis.__t = { ${[...names, ...consts].join(', ')} };`].join('\n'), ctx);
 const { carSearchSquash: squash, parseCarsHash: parse, parseWatchHash, carSearchMatch: match,
-  carSearchClearMatch: clearMatch, carSearchFind: find, carSearchReadings, carSearchAnswer, yearsLabel, carSearchLabel, intentMatch } = ctx.__t;
+  carSearchClearMatch: clearMatch, carSearchFind: find, carSearchReadings, carSearchAnswer, yearsLabel, carSearchLabel, intentMatch,
+  carSearchPart, carSearchPartRows, CAR_SEARCH_PARTS } = ctx.__t;
 
 let fails = 0;
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -195,6 +206,69 @@ same('"civic del sol", only elsewhere: not cut back to the Civic', ask('civic de
 }
 same('"zzqx" and "99 zzqx": nothing', [ask('zzqx').says, ask('99 zzqx').says], [[], []]);
 same('intentMatch: "blue f150" finds the F-150', (() => { const m = intentMatch(near, 'blue f150'); return [labels(m.rows), m.dropped]; })(), [['Ford F-150'], 'blue']);
+
+/* ---- a part typed into the box ---- */
+{
+  const ids = JSON.parse(fs.readFileSync(new URL('../../docs/data/interchange.json', import.meta.url), 'utf8')).categories.map(c => c.id);
+  same('the parts are the Parts tab\'s own, all of them', [CAR_SEARCH_PARTS.map(p => p[0]).filter(id => !ids.includes(id)), ids.filter(id => !CAR_SEARCH_PARTS.some(p => p[0] === id))], [[], []]);
+  const lost = CAR_SEARCH_PARTS.flatMap(([id, , ns]) => ns.split('|').flatMap(n => [n, n + (/s$/.test(n) ? '' : /(?:ch|x)$/.test(n) ? 'es' : 's'), n.toUpperCase()].filter(w => {
+    const r = carSearchPart(w);
+    return !(r && r.whole && !r.rest && r.parts.some(x => x.id === id));
+  })));
+  same('every name finds its part: as listed, in the plural, in capitals', lost, []);
+}
+const says = (e) => (e.part ? e.part + ' / ' : '') + ([e.part ? e.year || '' : yearsLabel(e.yrMin, e.yrMax), e.make, e.model].filter(Boolean).join(' ') || '-') + (e.every ? ' (every year)' : '');
+const partIn = (list, scanned, cnt) => (q, now) => {
+  const r = carSearchPartRows(list, q, { count: cnt, far: (t) => intentMatch(scanned, t, 1), now });
+  return r && { ...r, parts: r.rows.map(says), cars: r.a.rows.map(says), enter: (() => { const e = clearMatch(r.first ? [...r.rows, ...r.a.rows] : [...r.a.rows, ...r.rows]); return e && says(e); })() };
+};
+const part = partIn(near, scan, count);
+for (const q of ['tacoma tailgate', 'tailgate tacoma', 'Tailgate for a Toyota Tacoma', 'TACOMA, tail gate', 'used tacoma tailgates', 'blue tacoma 4x4 tailgate', '1st gen tacoma tailgate', 'need a tailgate for my tacoma']) {
+  const r = part(q);
+  same(`"${q}": the part first, the cars after, Enter opens the Parts tab`, r && [r.first, r.parts, r.cars, r.enter], [true, ['tailgate / Toyota Tacoma'], ['Toyota Tacoma'], 'tailgate / Toyota Tacoma']);
+}
+{
+  const r = part('2002 tacoma tail light');
+  same('"2002 tacoma tail light": the year goes along', [r.parts, r.cars], [['tail-lights / 2002 Toyota Tacoma'], ['2002 Toyota Tacoma', 'Toyota Tacoma (every year)']]);
+  same('"99-04 tacoma hood": a range is no one year', part('99-04 tacoma hood').parts, ['hood / Toyota Tacoma']);
+  const m = part('2015 f150 hood');
+  same('"2015 f150 hood", no 2015 near: the year is still the seeker\'s own', [m.parts, m.a.miss, m.cars], [['hood / 2015 Ford F-150'], { make: 'Ford', model: 'F-150', yrMin: 2015, yrMax: 2015 }, ['Ford F-150 (every year)']]);
+}
+same('"civic door": both doors, Enter picks neither', [part('civic door').parts, part('civic door').enter], [['door-front / Honda Civic', 'door-rear / Honda Civic'], null]);
+same('"civic driver door": the front one', part('civic driver door').parts, ['door-front / Honda Civic']);
+same('"civic door panel" is no door', part('civic door panel').parts, ['door-panel / Honda Civic']);
+same('"driver side mirror camry"', part('driver side mirror camry').parts, ['side-mirrors / Toyota Camry']);
+same('"forester xt headlights": a trim is no other car', part('2005 forester xt headlights').parts, ['headlights / 2005 Subaru Forester']);
+same('"toyota grill": a make is enough', part('toyota grill').parts, ['grille / Toyota']);
+same('"prelude headlight", none near: still for that car, and the box says where it stands', [part('prelude headlight').parts, part('prelude headlight').far, part('prelude headlight').cars], [['headlights / Honda Prelude'], true, []]);
+same('"headlights" alone', [part('headlights').parts, part('headlights').cars], [['headlights / -'], []]);
+same('"heated seats", "2004 radiator": no car in them', [part('heated seats').parts, part('2004 radiator').parts], [['front-seats / -'], ['radiator / -']]);
+same('...with the list narrowed to one car: for that one', part('headlights', { make: 'Toyota', model: 'Tacoma' }).parts, ['headlights / Toyota Tacoma']);
+{
+  const r = part('tacoma tailg');
+  same('"tacoma tailg", still typing: the car stays first, Enter picks it', [r.first, r.parts, r.cars, r.enter], [false, ['tailgate / Toyota Tacoma'], ['Toyota Tacoma'], 'Toyota Tacoma']);
+  same('"tail": what it may become', part('tail').parts, ['tail-lights / -', 'tailgate / -']);
+  same('"tail " (done with the word): nothing', part('tail '), null);
+}
+for (const q of ['tacoma', '2002 tacoma', 'tac', 'civic del sol', 'front', 'xterra', 'zzqx', '', '2002', '99 civic', 'f150 04']) same(`"${q}": no part in it`, part(q), null);
+for (const q of ['civic door handle', 'civic steering wheel', 'camry back seat', 'tacoma manual transmission', 'engine mount', 'tacoma seat cover', 'radiator cap', 'civic 2 door', '2 door civic', '2 door', 'headlight switch', 'zzqx headlight', 'tacoma hood and fender']) {
+  same(`"${q}": another part, or words nobody knows, so none is offered`, part(q), null);
+}
+// Car names that hold or start like a part (all from the scan of 2026-12-24).
+{
+  const L = [E('Ford', '', 900), E('Ford', 'Transit Connect', 314), E('Ford', 'Transit', 28), E('Ford', 'Escape', 5106), E('Ford', 'F-250 Super Duty', 700), E('Land Rover', 'Discovery', 63), E('Mercury', 'Mountaineer', 426),
+    E('Chevrolet', 'Captiva Sport', 329), E('Honda', 'Accord', 9000), E('Honda', 'Ridgeline', 227), E('MINI', 'Hardtop 2 Door', 2), E('Nissan', 'Primera', 1), E('Mazda', '3', 4000), E('Mitsubishi', 'Mirage', 400)];
+  const all = [...L, E('Pontiac', 'Trans Sport', 16), E('Pontiac', 'Trans Am', 1)], here = partIn(L, all, (rows) => rows.map(() => 1)), there = partIn([], all, () => []);
+  for (const q of ['trans am', 'Trans Sport', 'pontiac trans am', 'transit', 'transi', 'mirage', 'mir', 'accord', '2004 honda acc', 'hardtop 2 door', '2004 ford tran']) {
+    same(`"${q}": the car, near or not`, [here(q), there(q)], [null, null]);
+  }
+  for (const q of ['radiator cap', 'engine mount', 'seat cover', 'fender line']) same(`"${q}": no Captiva, Mountaineer, Discovery or Ridgeline`, [here(q), there(q)], [null, null]);
+  same('"trans": the Transits first, the transmission after', [here('trans').first, here('trans').cars, here('trans').parts], [false, ['Ford Transit Connect', 'Ford Transit'], ['transmission-auto / -']]);
+  same('"rim": wheels first, the Primera that holds the letters after', [here('rim').first, here('rim').parts, here('rim').cars, here('rim').enter], [true, ['wheels / -'], ['Nissan Primera'], 'wheels / -']);
+  same('"mazda 3 door": the doors of a 3', here('mazda 3 door').parts, ['door-front / Mazda 3', 'door-rear / Mazda 3']);
+  same('"hardtop door", "super duty tailgate": whole words of a name', [here('hardtop door').parts[0], here('super duty tailgate').parts], ['door-front / MINI Hardtop 2 Door', ['tailgate / Ford F-250 Super Duty']]);
+  same('"escape hood"', here('escape hood').parts, ['hood / Ford Escape']);
+}
 
 console.log(fails ? `\n${fails} FAILED` : '\nALL PASS');
 process.exit(fails ? 1 : 0);

@@ -990,3 +990,24 @@ play-status 51641151804, asc-status 51641155188, usage-stats 51641148206.
   sheet (12-09, 12-14); the 2 failed ones are of 12-22 (three uploads that day). 1.13.7 went to production on
   12-13: no failed price load that day. Paid on Google Play: 5 (6 on 12-11), App Store 5 (4 and a trial then).
 - **iPhone:** 1.13.8 (51) READY_FOR_SALE, 1.13.9 (60) VALID in TestFlight. 7 ratings, average 4.4; 1 written review, 5 stars.
+
+## Counts per build: whose failure is it? (hub, 2026-12-24 18:50 UTC)
+
+From the first app build made after this entry (1.13.9, iPhone 61 / Android 57 or later) the app sends a second
+count next to five of its own, with its version, its build and where it was installed from:
+
+| Count | Sent with | Example |
+|---|---|---|
+| `appv/<tag>` | the phone was open that day | `appv/1-13-9-57-play` |
+| `appv-new/<tag>` | first visit | |
+| `appv-sheet/<tag>` | the Pro screen opened | |
+| `appv-fail/<tag>-price`, `-pay`, `-load` | a price, a checkout or the inventory failed | `appv-fail/1-13-9-57-none-price` |
+
+- Where from, Android: `play` (Google Play installed it), `none` (nobody named), `adb` (a computer), `other`, `unknown`.
+  iPhone: `store`, `other`. The website and older builds send none.
+- Read it in usage-stats, "apps by build and where it was installed from". **For a staged rollout:** all failed price
+  loads of the day minus the `appv-fail/...-price` of the test build = what belongs to the build in the store. As
+  long as 1.13.8 is the one in the store it has no tag of its own, so the rest is 1.13.8 and older.
+- Not proven yet: how Google's test phones install a test build. The first usage-stats after the next upload shows it.
+- The code: `appTagOf`, `appTagEvent` in the app file, `AppEnvPlugin.java`, `AppEnvPlugin` in `MainViewController.swift`;
+  `tools/android_smoke.mjs` checks the plugin's answer on the emulator. Said on the privacy page.

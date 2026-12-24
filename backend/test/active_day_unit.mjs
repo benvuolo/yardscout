@@ -47,8 +47,8 @@ function konst(name) {
   const end = lines.findIndex((l, i) => i > start && /^[}\]]\)?;/.test(l));
   return end < 0 ? null : lines.slice(start, end + 1).join('\n');
 }
-const CONSTS = ['FUNNEL_EVENTS', 'REASON_EVENTS', 'EVENTS_V', 'TEST_DEVICE_WAIT_MS', 'testDevice', 'heldEvents', 'ACTIVE_DAY_KEY', '_activeDayMem'];
-const FNS = ['analyticsOff', 'settleTestDevice', 'sendEvent', 'postEvent', 'track', 'localDayStr', 'trackActive'];
+const CONSTS = ['FUNNEL_EVENTS', 'REASON_EVENTS', 'EVENTS_V', 'TEST_DEVICE_WAIT_MS', 'testDevice', 'heldEvents', 'appTag', 'ACTIVE_DAY_KEY', '_activeDayMem'];
+const FNS = ['analyticsOff', 'settleTestDevice', 'appTagEvent', 'sendEvent', 'postEvent', 'track', 'localDayStr', 'trackActive'];
 const parts = {};
 for (const n of CONSTS) { parts[n] = konst(n); check(`app.js has const ${n}`, !!parts[n]); }
 for (const n of FNS) { parts[n] = fn(n); check(`app.js has function ${n}`, !!parts[n]); }

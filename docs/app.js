@@ -185,7 +185,7 @@ function settleTestDevice(answer) {
   testDevice = false;
   const held = heldEvents;
   heldEvents = [];
-  held.forEach(body => { try { postEvent(body); } catch (e) { /* analytics must never break the app */ } });
+  held.forEach(name => { try { sendEvent(name); } catch (e) { /* analytics must never break the app */ } });
 }
 function askTestDevice(plugins, wait = TEST_DEVICE_WAIT_MS) {
   if (testDevice !== null) return;
@@ -193,15 +193,42 @@ function askTestDevice(plugins, wait = TEST_DEVICE_WAIT_MS) {
   try {
     const env = plugins && plugins.AppEnv;
     if (!env || typeof env.testDevice !== 'function') { settleTestDevice(false); return; }
-    Promise.resolve(env.testDevice()).then(r => settleTestDevice(!!r && r.testDevice === true), () => settleTestDevice(false));
+    Promise.resolve(env.testDevice()).then(r => { appTag = appTagOf(r); settleTestDevice(!!r && r.testDevice === true); }, () => settleTestDevice(false));
   } catch (e) { settleTestDevice(false); }
+}
+/* Which build of the app a count comes from (2026-12-24, app 1.13.9). Google's
+ * phones do not all carry the Test Lab setting: since 11-28 the store price
+ * failed to load 40 times on the 7 days with an upload to Play, and never on
+ * the 20 days without one, so a new release's real failures drown in theirs.
+ * The shell now also says its version, its build number and where it was
+ * installed from (Android: play, none, adb, other; iPhone: store), and five
+ * things are counted a second time under that tag, "1-13-9-57-play":
+ *   appv/<tag>        a phone the app was open on that day (with 'active')
+ *   appv-new/<tag>    a first visit
+ *   appv-sheet/<tag>  the Pro sheet opened
+ *   appv-fail/<tag>-price | -pay | -load   the store price, a checkout or the
+ *                     inventory failed
+ * Still a +1 on the day, nothing about the phone. Older shells and the web
+ * have no tag and send none of these. */
+let appTag = '';
+function appTagOf(r) {
+  const s = (v) => String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 10);
+  return r && s(r.version) ? [r.version, r.build, r.from].map(s).filter(Boolean).join('-') : '';
+}
+function appTagEvent(e) {
+  if (!appTag) return '';
+  const kind = { active: 'appv', 'first-visit': 'appv-new', paywall: 'appv-sheet' }[e];
+  if (kind) return `${kind}/${appTag}`;
+  const bad = [['iap-product-failed/', 'price'], ['checkout-end/failed', 'pay'], ['inv-load/failed', 'load']].find(([start]) => e.startsWith(start));
+  return bad ? `appv-fail/${appTag}-${bad[1]}` : '';
 }
 function sendEvent(e) {
   if (ANALYTICS_OFF || testDevice === true) return;
-  const body = JSON.stringify({ e, src: ATTRIB ? ATTRIB.src : '', cmp: ATTRIB ? ATTRIB.cmp : '', med: ATTRIB ? ATTRIB.med : '',
-    p: IS_NATIVE ? (IS_ANDROID ? 'android' : 'ios') : 'web', v: EVENTS_V });
-  if (testDevice === null) { if (heldEvents.length < 50) heldEvents.push(body); return; }
-  postEvent(body);
+  if (testDevice === null) { if (heldEvents.length < 50) heldEvents.push(e); return; }
+  for (const name of [e, appTagEvent(e)]) {
+    if (name) postEvent(JSON.stringify({ e: name, src: ATTRIB ? ATTRIB.src : '', cmp: ATTRIB ? ATTRIB.cmp : '', med: ATTRIB ? ATTRIB.med : '',
+      p: IS_NATIVE ? (IS_ANDROID ? 'android' : 'ios') : 'web', v: EVENTS_V }));
+  }
 }
 function postEvent(body) {
   // text/plain keeps it a "simple" request (no CORS preflight, works from sendBeacon).
@@ -7969,6 +7996,163 @@ function carSearchClearMatch(results) {
   return exact.length === 1 ? exact[0] : null;
 }
 
+/* ===== A PART TYPED INTO THE CAR SEARCH (2026-12-24) =====
+ * Owner, 12-13: "the obvious choice for anyone looking for parts or cars". The
+ * box sits on the first screen, and people come for a part: "tacoma tailgate"
+ * used to answer '"tailgate" is left out ... use the Parts tab'. It now offers
+ * that part there, for the car and year typed with it (or the car the list is
+ * narrowed to), and a tap opens the Parts tab filled in (startPartsLink).
+ * The words people use -> the Parts tab's category ids; the unit test holds
+ * this list and docs/data/interchange.json together. A word for two parts
+ * ("door") offers both. No fitment is decided here. */
+const CAR_SEARCH_PARTS = [
+  ['alternator', 'Alternator', 'alternator'],
+  ['starter', 'Starter', 'starter|starter motor'],
+  ['headlights', 'Headlights', 'headlight|headlamp'],
+  ['tail-lights', 'Tail lights', 'tail light|tail lamp'],
+  ['fog-lights', 'Fog lights', 'fog light|fog lamp'],
+  ['side-mirrors', 'Side mirrors', 'mirror|side mirror|side view mirror|door mirror'],
+  ['tow-mirrors', 'Tow mirrors', 'tow mirror|towing mirror'],
+  ['front-seats', 'Front seats', 'seat|front seat|bucket seat'],
+  ['third-row-seat', '3rd row seat', '3rd row|third row|3rd row seat|third row seat'],
+  ['tailgate', 'Tailgate', 'tailgate'],
+  ['door-front', 'Front door', 'door|front door|driver door|drivers door|passenger door|passengers door'],
+  ['door-rear', 'Rear door', 'door|rear door|back door'],
+  ['door-panel', 'Door panel', 'door panel|door card'],
+  ['fender', 'Fender', 'fender|front fender'],
+  ['hood', 'Hood', 'hood'],
+  ['bumper-front', 'Front bumper', 'bumper|front bumper|bumper cover|front bumper cover'],
+  ['bumper-rear', 'Rear bumper', 'bumper|rear bumper|back bumper|bumper cover|rear bumper cover'],
+  ['grille', 'Grille', 'grille|grill'],
+  ['trunk-lid', 'Trunk lid', 'trunk|trunk lid|deck lid'],
+  ['liftgate', 'Liftgate / hatch', 'liftgate|rear hatch|hatch lid'],
+  ['wheels', 'Wheels', 'wheel|rim|alloy|alloy wheel'],
+  ['gauge-cluster', 'Gauge cluster', 'gauge cluster|instrument cluster|cluster|gauge|speedometer'],
+  ['climate-control', 'Climate control panel', 'climate control|heater control|ac control|hvac control'],
+  ['radio', 'Radio', 'radio|stereo|head unit|infotainment'],
+  ['center-console', 'Center console', 'center console|console'],
+  ['window-regulator', 'Window regulator + motor', 'window regulator|window motor|window regulator motor|window motor regulator|regulator'],
+  ['window-switch', 'Power window switch', 'window switch|power window switch|master switch|master window switch'],
+  ['sunroof', 'Sunroof', 'sunroof|moonroof'],
+  ['engine-assembly', 'Engine assembly', 'engine|motor|engine assembly'],
+  ['transmission-auto', 'Automatic transmission', 'transmission|trans|tranny|automatic transmission|auto transmission|auto trans'],
+  ['ecm', 'ECM / PCM (engine computer)', 'ecm|ecu|pcm|engine computer|computer'],
+  ['ignition-coils', 'Ignition coils', 'coil|ignition coil|coil pack'],
+  ['throttle-body', 'Throttle body', 'throttle body'],
+  ['intake-manifold', 'Intake manifold', 'intake manifold|intake'],
+  ['airbox', 'Air intake / airbox', 'airbox|air intake|air cleaner|intake'],
+  ['fuel-pump-module', 'Fuel pump', 'fuel pump'],
+  ['radiator', 'Radiator', 'radiator'],
+  ['ac-compressor', 'A/C compressor', 'ac compressor|compressor'],
+  ['ac-condenser', 'A/C condenser', 'ac condenser|condenser'],
+  ['evaporator', 'A/C evaporator', 'ac evaporator|evaporator'],
+  ['heater-core', 'Heater core', 'heater core'],
+  ['blower-motor', 'Blower motor', 'blower motor|blower|heater fan|heater motor'],
+  ['wiper-motor', 'Wiper motor', 'wiper motor'],
+  ['cv-axle', 'CV axle', 'cv axle|cv shaft|cv joint|half shaft'],
+  ['strut', 'Strut / shock', 'strut|shock|shock absorber|front strut|rear strut|front shock|rear shock'],
+];
+// Words around a part that say nothing about the part or the car. Never "front",
+// "rear", "back" or "manual": a rear seat or a manual transmission is another part.
+const CAR_SEARCH_PART_ASIDE = /^(?:an?|the|for|from|off|of|on|my|need|want|find|used|oem|parts?|car|assembly|set|pair|both|left|right|drivers?|passengers?|side|lh|rh)$/;
+// Words about the car the Parts tab does not ask for: fine to leave out.
+const CAR_SEARCH_PART_PLAIN = /^(?:black|white|silver|gr[ae]y|red|blue|green|gold|tan|beige|brown|maroon|orange|yellow|4x[24]|[24fa]wd|rwd|v\d|crew|quad|mega|extended|ext|double|access|regular|cab|sedan|coupe|hatchback|wagon|convertible|pickup|truck|van|suv|limited|sport|base|power|heated|trd|sr5|gt|si|[deslx]x|exl|l[est]|ltz|xle|se[ls]?|sl[et]|xlt?|lariat|laramie|z71)$/;
+// With one of these it is another part: "engine mount", "seat cover", "radiator
+// cap" (and no Mountaineer, Discovery or Caprice).
+const CAR_SEARCH_PART_OTHER = /^(?:mounts?|covers?|caps?|pans?|bars?|rods?|arms?|lines?|hoses?|handles?|locks?|belts?|brackets?|motors?|switch(?:es)?|sensors?|bulbs?|glass|box|vents?|trim|nav|lids?|kits?)$/;
+/** Pure: the parts named in the text (the longest name first: "door panel" is
+ * no door) and the text without them. A name still being typed ("tailg", three
+ * letters or more, nothing after it) counts as not whole.
+ * -> { parts: [{ id, label }] (at most 3), rest, whole } or null. */
+function carSearchPart(text) {
+  const sq = carSearchSquash, one = (s) => s.replace(/(ch|sh|x)es$|s$/, '$1');
+  // "3rd gen Tacoma" is about the car; a Trans Am or a Trans Sport is one.
+  text = String(text || '').replace(/\b(?:[1-9](?:st|nd|rd|th)|first|second|third|fourth|fifth)[\s-]*gen(?:eration)?\b\.?/gi, ' ');
+  if (/\btrans[\s-]*(?:am|sport|cab)\b/i.test(text)) return null;
+  const words = text.trim().split(/\s+/).filter(Boolean).slice(0, 10);
+  const run =(i, k) => words.slice(i, i + k).map(sq).join('');
+  const named = (ok) => CAR_SEARCH_PARTS.filter(p => p[2].split('|').some(n => ok(one(sq(n))))).slice(0, 3);
+  let hit = null;
+  for (let k = Math.min(4, words.length); k && !hit; k--) {
+    for (let i = 0; i + k <= words.length && !hit; i++) {
+      const w = one(run(i, k)), parts = w ? named(n => n === w) : [];
+      if (parts.length) hit = { parts, i, k, whole: true };
+    }
+  }
+  if (!hit && !/\s$/.test(text)) {
+    for (let k = Math.min(3, words.length); k && !hit; k--) {
+      const w = run(words.length - k, k), parts = w.length > 2 ? named(n => n.startsWith(w)) : [];
+      if (parts.length) hit = { parts, i: words.length - k, k, whole: false };
+    }
+  }
+  return hit && { parts: hit.parts.map(([id, label]) => ({ id, label })), whole: hit.whole,
+    rest: [...words.slice(0, hit.i), ...words.slice(hit.i + hit.k)].filter(w => !CAR_SEARCH_PART_ASIDE.test(sq(w))).join(' ') };
+}
+/** Pure: the rows that open the Parts tab for the text, and what the box says
+ * about the car in it (a, as carSearchAnswer gives it; far: that car is only
+ * elsewhere in the scan). first: a part typed out goes above the cars. null when
+ * the text is a car's name, names no part, or holds words nobody knows ("civic
+ * steering wheel" is no wheel). o as in carSearchAnswer, and o.now: the car the
+ * list is narrowed to, for a part typed alone. */
+function carSearchPartRows(entries, text, o) {
+  const sq = carSearchSquash, q = String(text || '').trim(), p = q && carSearchPart(text);
+  if (!p || /^\d$/.test(p.rest)) return null;   // "2 door"
+  const words = (s) => s.split(/\s+/).filter(Boolean), plain = (s) => words(s).every(w => CAR_SEARCH_PART_PLAIN.test(sq(w)));
+  if (words(p.rest).some(w => CAR_SEARCH_PART_OTHER.test(sq(w)))) return null;
+  const said = (x, t) => (x.asked ? x.asked.rest : x.engine ? x.engine.rest : t);   // without the years and the engine
+  const top = (rows) => Math.min(9, ...rows.map(e => e.tier % 5));   // 5 and up: the same names, second in line
+  // A car's name is that car, and so is the start of one while it is typed ("trans"
+  // lists Transits above the part). A piece of a name is not: "rim" in Primo.
+  const all = carSearchAnswer(entries, q, o), alone = p.whole && !p.rest, car = all.dropped ? 9 : top(all.rows);
+  if (car < (alone ? 1 : 3)) return null;
+  if (!all.rows.length) {
+    const m = o.far(said(all, q));
+    if (!m.dropped && top(m.rows) < (alone ? 1 : 3)) return null;
+  }
+  let a = { rows: [], miss: null, asked: null, dropped: '', yearOnly: false }, cars = [], far = false;
+  if (p.rest) {
+    const r = carSearchAnswer(entries, p.rest, o), t = said(r, p.rest);
+    if (!plain(r.dropped)) return null;
+    // Named by the name, its start, or whole words of it ("super duty").
+    const names = (e) => e.tier % 5 < 3 || words(t).every(w => plain(w) || `${e.make} ${e.model}`.toLowerCase().split(/[^a-z0-9]+/).includes(sq(w)));
+    cars = r.rows.filter(names);
+    if (plain(t) && top(cars) > 0) cars = [];   // "heated seats": no car in it
+    else if (cars.length || r.yearOnly || r.engineOnly) a = { ...r, rows: cars };
+    else {
+      // Not near, but in the scan: other cars can still carry the part.
+      const m = o.far(t);
+      cars = m.rows.filter(names);
+      if (!cars.length || !plain(m.dropped)) return null;
+      a = { ...r, rows: [] };
+      far = true;
+    }
+  } else if (!all.dropped) a = all;
+  if (!cars.length && o.now) cars = [{ ...o.now, tier: 0 }];
+  const best = cars.filter(e => e.tier % 5 === 0), seen = new Set(), first = p.whole && car > 2;
+  cars = (best.length ? best : cars).filter(e => !seen.has(e.make + '|' + e.model) && seen.add(e.make + '|' + e.model))
+    .slice(0, p.parts.length > 2 ? 1 : p.parts.length > 1 ? 2 : 3);
+  const y = a.asked && a.asked.yrMin === a.asked.yrMax ? a.asked.yrMin : 0;
+  const rows = (cars.length ? cars : [{ make: '', model: '' }]).flatMap(c => p.parts.map(x =>
+    ({ part: x.id, label: x.label, make: c.make, model: c.model || '', year: c.model ? y : 0, tier: first ? 0 : 1 })));
+  return { rows, first, far, rest: p.rest, a: first ? { ...a, rows: a.rows.map(e => ({ ...e, tier: e.tier + 5 })) } : a };
+}
+function carSearchPartRowHtml(e, i) {
+  const car = [e.year || '', e.make, e.model].filter(Boolean).join(' ');
+  return `
+      <div class="compare-suggest-item" role="option" id="cs-opt-${i}" aria-selected="false" data-i="${i}">
+        <span><strong>${escapeHtml(e.label)}</strong>${car ? ` for your ${escapeHtml(car)}` : ''}</span>
+        <span class="csi-count">Parts tab</span>
+      </div>`;
+}
+function carSearchPickPart(e) {
+  carSearchNote('');
+  carSearchHide();
+  _csSyncKey = null;   // the box goes back to what the list shows
+  document.getElementById('car-search-input').blur();
+  try { sendEvent('pf-link/box'); } catch (err) { /* analytics must never break the app */ }
+  startPartsLink({ make: e.make, model: e.model, year: e.year, part: e.part });
+}
+
 /* The entry a #cars= link names (spelling-insensitive), or null. */
 function carSearchFind(entries, make, model) {
   const sq = carSearchSquash, mk = sq(make), md = sq(model);
@@ -8155,12 +8339,19 @@ function carSearchRender() {
   } else if (!liveLoaded || (_inv && !liveComplete && invViewPending())) {
     html = empty('Loading the cars near you&hellip;');
   } else {
-    const a = carSearchAnswer(carSearchIndex(), q, { count: carSearchCount, far: (t) => intentMatch(intentNationalIndex() || [], t, 1), engines: vehicleExtras && carSearchEngineRows });
-    _csResults = a.rows;
-    _csMiss = a.rows.length > 0 && a.rows.every(e => e.every || e.anyEng);
+    const mk = document.getElementById('live-filter-make').value;
+    const o = { count: carSearchCount, far: (t) => intentMatch(intentNationalIndex() || [], t, 1), engines: vehicleExtras && carSearchEngineRows,
+      now: mk ? { make: mk, model: selectedModels.size === 1 ? [...selectedModels][0] : '' } : null };
+    const p = carSearchPartRows(carSearchIndex(), input.value, o);   // A PART TYPED INTO THE CAR SEARCH
+    const a = p ? p.a : carSearchAnswer(carSearchIndex(), q, o);
+    // A part typed out comes first; one still being typed, after the cars.
+    _csResults = !p ? a.rows : p.first ? [...p.rows, ...a.rows] : [...a.rows, ...p.rows];
+    const none = a.rows.length > 0 && a.rows.every(e => e.every || e.anyEng);
+    _csMiss = none && !(p && p.first);
     const r = effectiveRadiusMi();
     const pro = isPro();   // counts are Pro intel, as in the Make/Model lists
-    if (a.yearOnly) html = empty('Now the make or model, e.g. &ldquo;2004 Xterra&rdquo;.');
+    if (p && !a.rows.length) html = p.far ? carSearchNoneHtml(p.rest, r, a.asked, a.engine) : '';
+    else if (a.yearOnly) html = empty('Now the make or model, e.g. &ldquo;2004 Xterra&rdquo;.');
     else if (a.engineOnly) html = empty('Now the make or model, e.g. &ldquo;Tacoma 2.7&rdquo;.');
     else if (!a.rows.length) html = carSearchNoneHtml(q, r, a.asked, a.engine);   // THE ALERT AT THE MOMENT OF INTENT
     else {
@@ -8168,10 +8359,14 @@ function carSearchRender() {
       const typing = /^(?:\d{1,3}\.?|[vil]-?|c|cy|cyl)$/i.test(a.dropped) && q.endsWith(a.dropped) && !/\s$/.test(input.value);
       html = (a.miss ? intentMissHtml(a.miss, r)
         : a.noEngine ? empty(carSearchNoEngineHtml(a.noEngine, r))
-        : _csMiss ? empty(`None of these from ${escapeHtml(yearsLabel(a.asked.yrMin, a.asked.yrMax))} ${r ? `within ${r}&nbsp;mi` : 'in the inventory'} right now.`) : '')
+        : none ? empty(`None of these from ${escapeHtml(yearsLabel(a.asked.yrMin, a.asked.yrMax))} ${r ? `within ${r}&nbsp;mi` : 'in the inventory'} right now.`) : '')
         + (a.dropped && !typing ? empty(`&ldquo;${escapeHtml(a.dropped)}&rdquo; is left out: this box finds cars by year, make, model and engine. For a part, use the Parts tab.`) : '')
-        + a.rows.map((e, i) => carSearchRowHtml(e, i, pro)).join('');
+        + a.rows.map(e => carSearchRowHtml(e, _csResults.indexOf(e), pro)).join('');
       if (a.dropped && !intentNationalIndex()) carSearchAgain(q);
+    }
+    if (p) {
+      const parts = p.rows.map(e => carSearchPartRowHtml(e, _csResults.indexOf(e))).join('');
+      html = p.first ? parts + html : html + parts;
     }
   }
   box.innerHTML = html;
@@ -8200,7 +8395,8 @@ function carSearchSetActive(i) {
 
 function carSearchPick(e) {
   if (!e) return;
-  const was = [yearVal('live-filter-year-min'), yearVal('live-filter-year-max')], had = _csYears;
+  if (e.part) { carSearchPickPart(e); return; }
+  const was =[yearVal('live-filter-year-min'), yearVal('live-filter-year-max')], had = _csYears;
   if (e.yrMin || e.yrMax || e.every) setYearRange(e.yrMin, e.yrMax); else carSearchDropYears();
   if (!carSearchSetFilter(e.make, e.model)) { setYearRange(...was); _csYears = had; return; }
   _csYears = e.yrMin || e.yrMax ? carSearchYearsNow() : '';

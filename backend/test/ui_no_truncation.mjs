@@ -691,6 +691,15 @@ const SCREENS = [
   }, carSearchOff],
   // Engines (2026-12-22): the longest row the box can offer ("<model> <engine>"),
   // and its answer when no car in range has that engine.
+  // A part in the text (2026-12-24): the longest names, over the car rows.
+  ['car-search-part', async (page) => {
+    await tab(page, 'live');
+    await page.click('#car-search-input');
+    await page.fill('#car-search-input', '2004 chevrolet silverado 1500 window regulator');
+    await settle(page, 200);
+    const row = await page.evaluate(() => (document.querySelector('#car-search-suggest .compare-suggest-item span') || {}).textContent || '');
+    if (!/^Window regulator \+ motor for your 2004 Chevrolet Silverado 1500$/.test(row)) throw new Error('no part row: ' + row);
+  }, carSearchOff],
   ['car-search-engine', async (page) => {
     await tab(page, 'live');
     const g = await engineCase(page);

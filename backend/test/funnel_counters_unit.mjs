@@ -18,6 +18,9 @@
  *              is a store test device (Google's Test Lab, TestFlight, App
  *              Review); events wait for the answer (4 s at most), then go
  *              out or are dropped; only a real "yes" silences a phone.
+ *   builds     the shell also names its version, build and install source:
+ *              open that day, first visit, Pro sheet and failures count a
+ *              second time under that tag (appv/..., appv-fail/...).
  *   narrowing  narrow/<kind> (search box, Filters model / make only, trim
  *              filter, #cars= link): at most once per device per UTC day per
  *              kind, kinds independent, a new day counts again, storage that
@@ -58,9 +61,9 @@ function konst(name) {
 const FNS = ['analyticsOff', 'sendEvent', 'track', 'zipEntryIsNew', 'pfSearchIsNew', 'paywallIsProspect',
   'pfSearchSignal', 'pfCountSearch', 'normalizePostal', 'setZipCenter', 'storeClickEvent', 'narrowDayIsNew', 'trackNarrow',
   'checkoutFailClass', 'checkoutOutcomeOf', 'webCheckoutFailClass', 'productLoadFailClass', 'checkoutBegin', 'checkoutResume', 'buzz', 'checkoutEnd', 'billingCodeTag',
-  'settleTestDevice', 'askTestDevice', 'postEvent'];
+  'settleTestDevice', 'askTestDevice', 'postEvent', 'appTagOf', 'appTagEvent'];
 const CONSTS = ['FUNNEL_EVENTS', 'REASON_EVENTS', 'ANALYTICS_OFF', 'EVENTS_V', '_pfCounted', 'PAYWALL_NOT_PROSPECT', 'NARROW_KINDS', '_narrowMem',
-  'CHECKOUT_OUTCOMES', 'CHECKOUT_FAIL_CLASSES', 'BUZZ_WEB_MS', '_buzzed', 'TEST_DEVICE_WAIT_MS', 'testDevice', 'heldEvents'];
+  'CHECKOUT_OUTCOMES', 'CHECKOUT_FAIL_CLASSES', 'BUZZ_WEB_MS', '_buzzed', 'TEST_DEVICE_WAIT_MS', 'testDevice', 'heldEvents', 'appTag'];
 const parts = {};
 for (const n of CONSTS) { parts[n] = konst(n); check(`app.js has const ${n}`, !!parts[n]); }
 for (const n of FNS) { parts[n] = fn(n); check(`app.js has function ${n}`, !!parts[n]); }
@@ -103,7 +106,7 @@ function boot({ hostname = 'yardscout.io', webdriver = false, native = false, an
   new vm.Script(prelude + [...CONSTS.slice(0, 2), 'analyticsOff', ...CONSTS.slice(2), ...FNS.filter(n => n !== 'analyticsOff')].map(n => parts[n]).join('\n')
     + '\nglobalThis.__api = { analyticsOff, sendEvent, track, zipEntryIsNew, pfSearchIsNew, paywallIsProspect, pfCountSearch, setZipCenter, storeClickEvent, narrowDayIsNew, trackNarrow, ANALYTICS_OFF, EVENTS_V,'
     + ' checkoutFailClass, checkoutOutcomeOf, webCheckoutFailClass, productLoadFailClass, checkoutBegin, checkoutResume, checkoutEnd, billingCodeTag, CHECKOUT_OUTCOMES, CHECKOUT_FAIL_CLASSES,'
-    + ' settleTestDevice, askTestDevice, TEST_DEVICE_WAIT_MS, testDevice: () => testDevice, held: () => heldEvents.length };',
+    + ' settleTestDevice, askTestDevice, TEST_DEVICE_WAIT_MS, testDevice: () => testDevice, held: () => heldEvents.length, appTagOf, appTagEvent };',
   { filename: 'app.js (extract)' }).runInContext(ctx);
   // An app shell's AppEnv answer: 'customer' settles it at once (what the
   // older checks below assume); 'manual' leaves it to the test.
@@ -226,6 +229,41 @@ function boot({ hostname = 'yardscout.io', webdriver = false, native = false, an
   const many = shell();
   for (let i = 0; i < 80; i++) many.api.track('zip-entered');
   check('test device: at most 50 events wait', many.api.held() === 50);
+
+  // Which build a count comes from (2026-12-24): the shell names its version,
+  // its build and where it was installed from; who is open, new or at the Pro
+  // sheet and what failed are counted a second time under that tag.
+  const says = (o) => plugin(() => Promise.resolve({ testDevice: false, ...o }));
+  const EVENT_RE = /^[a-z0-9][a-z0-9/_-]{0,47}$/;   // backend/src/attribution.js
+  const v = shell();
+  v.api.askTestDevice(says({ version: '1.13.9', build: '57', from: 'play' }));
+  v.api.track('first-visit'); v.api.track('active'); await tick();
+  check('build tag: events that waited get theirs too', JSON.stringify(v.events()) === JSON.stringify(['first-visit', 'appv-new/1-13-9-57-play', 'active', 'appv/1-13-9-57-play']), JSON.stringify(v.events()));
+  v.beacons.length = 0;
+  v.api.track('pro-lock/part-price'); v.api.track('iap-product-failed/network'); v.api.track('checkout-end/failed-store'); v.api.track('inv-load/failed-network');
+  check('build tag: the Pro sheet once, and each failure by what failed', JSON.stringify(v.events()) === JSON.stringify(['paywall', 'appv-sheet/1-13-9-57-play', 'paywall/part-price',
+    'iap-product-failed/network', 'appv-fail/1-13-9-57-play-price', 'checkout-end/failed-store', 'appv-fail/1-13-9-57-play-pay', 'inv-load/failed-network', 'appv-fail/1-13-9-57-play-load']), JSON.stringify(v.events()));
+  v.beacons.length = 0;
+  for (const e of ['checkout-end/trial', 'checkout-end/cancelled', 'inv-load/ok', 'zip-entered', 'iap-billing-code/product-12', 'narrow/search']) v.api.track(e);
+  check('build tag: nothing else is counted twice', v.events().every(e => !e.startsWith('appv')) && v.events().length === 6, JSON.stringify(v.events()));
+  const other = shell({ android: false });
+  other.api.askTestDevice(says({ version: '1.13.10', build: '61', from: 'store' })); await tick();
+  other.api.track('active');
+  check('build tag: an iPhone says "store"', JSON.stringify(other.events()) === JSON.stringify(['active', 'appv/1-13-10-61-store']) && other.beacons[1].p === 'ios', JSON.stringify(other.beacons));
+  check('build tag: the longest one still is an event name the server takes', EVENT_RE.test(v.api.appTagEvent('iap-product-failed/store')) && (() => {
+    const tag = v.api.appTagOf({ version: '1.13.1234567', build: '12345678901', from: 'unknown-installer' });
+    return EVENT_RE.test(`appv-fail/${tag}-price`) && tag.length <= 32;
+  })(), v.api.appTagOf({ version: '1.13.1234567', build: '12345678901', from: 'unknown-installer' }));
+  const old = shell();
+  old.api.askTestDevice(says({})); await tick();
+  old.api.track('active'); old.api.track('inv-load/failed-network');
+  check('build tag: a shell that names no version sends none', JSON.stringify(old.events()) === JSON.stringify(['active', 'inv-load/failed-network']), JSON.stringify(old.events()));
+  const webTag = boot(); webTag.api.track('active'); webTag.api.track('first-visit');
+  check('build tag: the web sends none', JSON.stringify(webTag.events()) === JSON.stringify(['active', 'first-visit']), JSON.stringify(webTag.events()));
+  const labTag = shell();
+  labTag.api.askTestDevice(plugin(() => Promise.resolve({ testDevice: true, version: '1.13.9', build: '57', from: 'none' })));
+  labTag.api.track('active'); await tick(); labTag.api.track('iap-product-failed/network');
+  check('build tag: a test device stays silent, tag or not', labTag.beacons.length === 0, JSON.stringify(labTag.events()));
 
   // Wiring in app.js: the shells ask once, at load, before the first count.
   const ask = src.indexOf('\nif (IS_NATIVE && !ANALYTICS_OFF) askTestDevice(window.Capacitor && window.Capacitor.Plugins);\n');
