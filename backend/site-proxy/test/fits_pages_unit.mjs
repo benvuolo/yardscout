@@ -96,7 +96,7 @@ check('canonical and og:url', canonical(page) === 'https://yardscout.io/fits/for
 check('indexable, cached 15 minutes, Last-Modified is the scan', meta(page, 'robots') === 'index,follow' && /max-age=900/.test(r.headers.get('cache-control')) && r.headers.get('last-modified') === 'Thu, 24 Dec 2026 05:17:41 GMT', r.headers.get('last-modified'));
 check('description: the year groups, at most 160 characters', meta(page, 'description') === 'Which Ford Escape years share a part. Headlights: 2001–2004, 2005–2007, 2008–2012, 2013–2016, 2017–2019. Tail lights: 2013–2016, 2017, 2018, 2019.' && meta(page, 'description').length <= 160, meta(page, 'description'));
 check('first sentence: the bodies on the lots', text(page).includes('Which Ford Escape years share a part, and which don’t. The ones on the lots come in three bodies: 2001–2007, 2008–2012 and 2013–2019.'));
-check('summary: what is the same in every year, and what goes by year groups', text(page).includes('On the 2013–2019 body the gauge cluster is the same part in every year. Headlights and side mirrors go by 2013–2016 and 2017–2019.'), (page.match(/id="summary">([^<]*)/) || [])[1]);
+check('summary: what fits across all years, and what goes by year groups', text(page).includes('On the 2013–2019 body the gauge cluster fits across all years. Headlights and side mirrors go by 2013–2016 and 2017–2019.'), (page.match(/id="summary">([^<]*)/) || [])[1]);
 const TAG = 'https://yardscout.io/?utm_source=page&amp;utm_medium=fits&amp;utm_campaign=ford-escape';
 check('a year group links to those cars in the app, with its count', block(page, 'headlights').includes(`<a href="${TAG}#cars=Ford|Escape|2001-2004" rel="nofollow" title="2001–2004 Ford Escape on the lots near you">2001–2004 <small>503 cars</small></a>`), block(page, 'headlights'));
 check('every group of a part, in order', [...block(page, 'headlights').matchAll(/title="([^"]+?) Ford/g)].map((m) => m[1]).join() === '2001–2004,2005–2007,2008–2012,2013–2016,2017–2019');
@@ -131,7 +131,8 @@ check('summary: a hole between the groups → nothing is claimed for that part',
 check('summary: a single year among the groups → nothing is claimed for that part', S([[2010, 2015, 50]], [['Headlights', [[2010, 2014, 20], [2015, 2015, 20]]]]) === '');
 check('summary: groups that do not reach the ends → nothing is claimed', S([[2010, 2015, 50]], [['Headlights', [[2011, 2012, 20], [2013, 2015, 20]]]]) === '');
 check('summary: splits alone name the body', S([[2010, 2015, 50]], [['Headlights', [[2010, 2012, 20], [2013, 2015, 20]]]]) === 'On the 2010–2015 body: Headlights go by 2010–2012 and 2013–2015.', S([[2010, 2015, 50]], [['Headlights', [[2010, 2012, 20], [2013, 2015, 20]]]]));
-check('summary: a group reaching into the next body counts for the whole of this one', S([[2010, 2015, 50], [2016, 2020, 9]], [['Window regulator and motor', [[2010, 2018, 20]]]]) === 'On the 2010–2015 body the window regulator is the same part in every year.');
+check('summary: a group reaching into the next body counts for the whole of this one', S([[2010, 2015, 50], [2016, 2020, 9]], [['Window regulator and motor', [[2010, 2018, 20]]]]) === 'On the 2010–2015 body the window regulator fits across all years.');
+check('summary: several parts take the plural', S([[2010, 2015, 50]], [['Headlights', [[2010, 2015, 9]]], ['Tailgate', [[2010, 2015, 9]]]]) === 'On the 2010–2015 body the headlights and tailgate fit across all years.');
 check('summary: the body with the most cars, not the newest', S([[2001, 2005, 90], [2006, 2010, 10]], [['Tailgate', [[2001, 2005, 90]]]]).startsWith('On the 2001–2005 body'));
 check('summary: a body of one year says nothing', S([[2006, 2006, 90]], [['Tailgate', [[2006, 2006, 90]]]]) === '' && S([], []) === '');
 

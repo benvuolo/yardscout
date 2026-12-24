@@ -1835,7 +1835,7 @@ const FIT_TIPS = {
   'Window regulator and motor': 'Left and right differ, and so do two- and four-door cars.',
   'Power window switch': 'Count the buttons and match the plug.',
   'Climate control panel': 'Manual and automatic panels don\u2019t swap. Match the plugs.',
-  'Gauge cluster': 'Match the plugs and the part number: some models got a new dash mid-generation.',
+  'Gauge cluster': 'Match the plugs and the part number. The mileage usually comes with the cluster, and newer ones may need programming.',
   'Third-row seat': 'Not every one was built with a third row. Match the color and how it folds.',
 };
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -1848,8 +1848,8 @@ const upFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const partWord = (p) => (p === 'Window regulator and motor' ? 'window regulator' : p.toLowerCase());
 
 /** What the parts say about the body with the most cars on the lots, in two
- * plain sentences: parts that are the same through all its years, and parts
- * that go by groups of at least two years which cover it without a hole. */
+ * plain sentences: parts that fit across all its years, and parts that go by
+ * groups of at least two years which cover it without a hole. */
 export function fitSummary(m) {
   const g = (m.gens || []).slice().sort((a, b) => b[2] - a[2])[0];
   if (!g || g[0] === g[1]) return '';
@@ -1865,7 +1865,7 @@ export function fitSummary(m) {
   }
   const many = (xs) => xs.length > 1 || /s$/.test(xs[0]);
   const out = [];
-  if (same.length) out.push(`On the ${yearsText(g)} body the ${andList(same)} ${many(same) ? 'are' : 'is'} the same part in every year.`);
+  if (same.length) out.push(`On the ${yearsText(g)} body the ${andList(same)} ${many(same) ? 'fit' : 'fits'} across all years.`);
   for (const [key, parts] of split) out.push(`${out.length ? '' : `On the ${yearsText(g)} body: `}${upFirst(andList(parts))} ${many(parts) ? 'go' : 'goes'} by ${key}.`);
   return out.join(' ');
 }
@@ -1950,8 +1950,7 @@ ${m.mixed && m.mixed.length ? `<p class="note">The old and the new body were bot
   const count = gens.length > 1 ? `The ones on the lots come in ${WORDS[gens.length] || gens.length} bodies: ${andList(gens.map(yearsText))}. Body and dash parts rarely carry over from one to the next.`
     : gens.length ? `Nearly all on the lots are one body, ${yearsText(gens[0])}.` : '';
   // The body with the most cars, when it comes in more than one body style:
-  // "the same part in every year" is about years, a coupe's mirror is not a
-  // sedan's.
+  // "fits across all years" is about years, a coupe's mirror is not a sedan's.
   const top = gens.slice().sort((a, b) => b[2] - a[2])[0];
   const kinds = top ? styles(top) : [];
   const summary = [fitSummary(m), kinds.length > 1 ? `The ${yearsText(top)} ${md} comes as ${andList(kinds)}: match the body style too, not only the year.` : ''].filter(Boolean).join(' ');
@@ -1963,7 +1962,7 @@ ${summary ? `<p class="share-sub" id="summary">${esc(summary)}</p>` : ''}
 ${cta}
 <h2 class="section">Years that share each part</h2>
 <div class="car-card">${m.parts.map(partBlock).join('\n')}</div>
-<p class="note">Years in one group share the part. Between two groups the part changed, or nothing we trust says it is the same. Tap a group to see those cars near you.</p>
+<p class="note">A part fits across the years of its group. Between two groups the part changed, or nothing we trust says it is the same. Tap a group to see those cars near you.</p>
 ${shared ? `<h2 class="section">The same part on other cars</h2>
 <div class="car-card">${shared}</div>` : ''}
 <h2 class="section">${esc(md)} bodies on the lots <span>· ${m.total.toLocaleString()} cars</span></h2>
