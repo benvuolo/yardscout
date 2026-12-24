@@ -1,0 +1,58 @@
+# Runs the scraper's own tests (offline, a few minutes at most) whenever the
+# scraper or one of its data files changes on main. The next scan publishes
+# what the scraper says to the site and every phone, so a broken change has to
+# show up before that. It changes nothing by itself: GitHub mails the person
+# who pushed when a run fails; the log names the test and its FAIL lines.
+# Only the scraper's Python tests: the app's and the Worker's tests need Node,
+# a browser or a local server and are run by hand (CLAUDE.md, "Layout").
+
+name: Scraper tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scraper/**"
+      - ".github/workflows/scraper-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scraper-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      # Same list as scan.yml.
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4 rich curl_cffi cryptography
+
+      - name: Run every scraper/test_*.py, four at a time
+        run: |
+          logs="$RUNNER_TEMP/logs"; mkdir -p "$logs"; export logs
+          ls scraper/test_*.py | xargs -P 4 -I{} sh -c '
+            n=$(basename "$1" .py)
+            timeout 300 python "$1" > "$logs/$n.log" 2>&1
+            echo "$? $n" >> "$logs/summary.txt"' _ {}
+          total=$(ls scraper/test_*.py | wc -l); ran=$(wc -l < "$logs/summary.txt")
+          bad=$(grep -v "^0 " "$logs/summary.txt" | cut -d" " -f2 || true)
+          echo "$ran of $total tests ran"
+          for n in $bad; do
+            echo "::error title=$n failed::see the log of this step"
+            grep "FAIL" "$logs/$n.log" | cut -c1-400 | head -20 || true
+            echo "--- last lines of $n"; tail -15 "$logs/$n.log" | cut -c1-400
+          done
+          [ -z "$bad" ] && [ "$ran" = "$total" ]

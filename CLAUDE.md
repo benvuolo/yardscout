@@ -39,7 +39,7 @@ answers start from that, never from "individual developer".
 |---|---|
 | `docs/` | the web app (GitHub Pages) and `docs/data/*.json` the scraper publishes; `docs/app.js` is the app; `docs/sw.js` cache name `jh-vNNN` must be bumped when the shell changes |
 | `scraper/junkyard_scraper.py` | scraper, VIN decode (vPIC), parts matching, gap curation, lifespan writer; `scraper/db.py` inventory history; `scraper/ebay_prices.py`; `scraper/coverage_sweep.py` |
-| `scraper/test_*.py` | offline tests, run each as `python3 scraper/test_x.py` |
+| `scraper/test_*.py` | offline tests, run each as `python3 scraper/test_x.py`; `scraper-tests.yml` runs all of them after a push to main that touches `scraper/` |
 | `backend/src/` | Cloudflare Worker API (entitlements, alerts, push, ops email `ops_monitor.js`); `backend/test/` e2e scripts (`e2e-*.sh`) |
 | `backend/site-proxy/` | yardscout.io edge worker (redirects, OG) |
 | `ios/`, `android/`, `native/` | Capacitor shells; plugins registered in `MainViewController.swift` / `MainActivity.java` |
