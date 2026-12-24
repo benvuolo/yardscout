@@ -18,8 +18,7 @@
  *     emulator has no Play Store account); "not implemented", an unknown
  *     method or no answer is a failure.
  *  4. The Firebase Test Lab setting is on, so AppEnv must answer
- *     testDevice: true, and nothing the app does here is counted. It also
- *     names the app's version, its build and where it was installed from.
+ *     testDevice: true, and nothing the app does here is counted.
  *  5. Permissions (granted with adb first, so no dialog): PushNotifications
  *     and Geolocation check and request must answer "granted", and a
  *     location must come back. In 1.13.7 build 50 R8 had removed Capacitor's
@@ -365,9 +364,6 @@ for (const [name, r] of Object.entries(p.calls)) {
 }
 const env = p.calls['AppEnv.testDevice'];
 if (!(env.ok && env.v && env.v.testDevice === true)) fail('AppEnv.testDevice did not say true on a Test Lab phone');
-// The build and where it was installed from, for the per-build counts (2026-12-24).
-if (!(env.ok && env.v && /^\d+\.\d+/.test(env.v.version || '') && /^\d+$/.test(env.v.build || ''))) fail('AppEnv.testDevice did not name the version and the build');
-if (!(env.ok && env.v && ['play', 'none', 'adb', 'other'].includes(env.v.from))) fail('AppEnv.testDevice did not say where the app was installed from');
 // Permissions, granted before launch. An empty answer means Capacitor could
 // not read the plugin's @CapacitorPlugin permission list: R8 removed it in
 // 1.13.7 build 50 (alerts and "Near me" could not ask for permission).

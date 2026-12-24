@@ -52,9 +52,7 @@ public class BuzzPlugin: CAPPlugin, CAPBridgedPlugin {
 /// phones). It lives in this file so the Xcode project needs no new entry.
 ///
 /// JS surface (window.Capacitor.Plugins.AppEnv):
-///   testDevice() -> { testDevice: Bool, version, build, from }
-/// version, build and from ("store", else "other") since 2026-12-24: the app
-/// counts failures under its build (see AppEnvPlugin.java).
+///   testDevice() -> { testDevice: Bool }
 @objc(AppEnvPlugin)
 public class AppEnvPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "AppEnvPlugin"
@@ -65,12 +63,6 @@ public class AppEnvPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func testDevice(_ call: CAPPluginCall) {
         let receipt = Bundle.main.appStoreReceiptURL?.lastPathComponent
-        let info = Bundle.main.infoDictionary
-        call.resolve([
-            "testDevice": receipt == "sandboxReceipt",
-            "version": info?["CFBundleShortVersionString"] as? String ?? "",
-            "build": info?["CFBundleVersion"] as? String ?? "",
-            "from": receipt == "receipt" ? "store" : "other"
-        ])
+        call.resolve(["testDevice": receipt == "sandboxReceipt"])
     }
 }

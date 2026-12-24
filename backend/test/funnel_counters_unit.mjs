@@ -18,7 +18,7 @@
  *              is a store test device (Google's Test Lab, TestFlight, App
  *              Review); events wait for the answer (4 s at most), then go
  *              out or are dropped; only a real "yes" silences a phone.
- *   builds     the shell also names its version, build and install source:
+ *   builds     the app names its version and build (Capacitor's App plugin):
  *              open that day, first visit, Pro sheet and failures count a
  *              second time under that tag (appv/..., appv-fail/...).
  *   narrowing  narrow/<kind> (search box, Filters model / make only, trim
@@ -230,38 +230,52 @@ function boot({ hostname = 'yardscout.io', webdriver = false, native = false, an
   for (let i = 0; i < 80; i++) many.api.track('zip-entered');
   check('test device: at most 50 events wait', many.api.held() === 50);
 
-  // Which build a count comes from (2026-12-24): the shell names its version,
-  // its build and where it was installed from; who is open, new or at the Pro
-  // sheet and what failed are counted a second time under that tag.
-  const says = (o) => plugin(() => Promise.resolve({ testDevice: false, ...o }));
+  // Which build a count comes from (2026-12-24): Capacitor's App plugin names
+  // the version and the build; who is open, new or at the Pro sheet and what
+  // failed are counted a second time under that tag.
+  const says = (info, answer = false) => ({ AppEnv: { testDevice: () => Promise.resolve({ testDevice: answer }) }, App: { getInfo: () => info } });
+  const app57 = { name: 'YardScout', id: 'x', version: '1.13.9', build: '57' };
   const EVENT_RE = /^[a-z0-9][a-z0-9/_-]{0,47}$/;   // backend/src/attribution.js
   const v = shell();
-  v.api.askTestDevice(says({ version: '1.13.9', build: '57', from: 'play' }));
+  v.api.askTestDevice(says(Promise.resolve(app57)));
   v.api.track('first-visit'); v.api.track('active'); await tick();
-  check('build tag: events that waited get theirs too', JSON.stringify(v.events()) === JSON.stringify(['first-visit', 'appv-new/1-13-9-57-play', 'active', 'appv/1-13-9-57-play']), JSON.stringify(v.events()));
+  check('build tag: events that waited get theirs too', JSON.stringify(v.events()) === JSON.stringify(['first-visit', 'appv-new/1-13-9-57', 'active', 'appv/1-13-9-57']), JSON.stringify(v.events()));
   v.beacons.length = 0;
   v.api.track('pro-lock/part-price'); v.api.track('iap-product-failed/network'); v.api.track('checkout-end/failed-store'); v.api.track('inv-load/failed-network');
-  check('build tag: the Pro sheet once, and each failure by what failed', JSON.stringify(v.events()) === JSON.stringify(['paywall', 'appv-sheet/1-13-9-57-play', 'paywall/part-price',
-    'iap-product-failed/network', 'appv-fail/1-13-9-57-play-price', 'checkout-end/failed-store', 'appv-fail/1-13-9-57-play-pay', 'inv-load/failed-network', 'appv-fail/1-13-9-57-play-load']), JSON.stringify(v.events()));
+  check('build tag: the Pro sheet once, and each failure by what failed', JSON.stringify(v.events()) === JSON.stringify(['paywall', 'appv-sheet/1-13-9-57', 'paywall/part-price',
+    'iap-product-failed/network', 'appv-fail/1-13-9-57-price', 'checkout-end/failed-store', 'appv-fail/1-13-9-57-pay', 'inv-load/failed-network', 'appv-fail/1-13-9-57-load']), JSON.stringify(v.events()));
   v.beacons.length = 0;
   for (const e of ['checkout-end/trial', 'checkout-end/cancelled', 'inv-load/ok', 'zip-entered', 'iap-billing-code/product-12', 'narrow/search']) v.api.track(e);
   check('build tag: nothing else is counted twice', v.events().every(e => !e.startsWith('appv')) && v.events().length === 6, JSON.stringify(v.events()));
   const other = shell({ android: false });
-  other.api.askTestDevice(says({ version: '1.13.10', build: '61', from: 'store' })); await tick();
+  other.api.askTestDevice(says({ version: '1.13.10', build: '61' })); await tick();
   other.api.track('active');
-  check('build tag: an iPhone says "store"', JSON.stringify(other.events()) === JSON.stringify(['active', 'appv/1-13-10-61-store']) && other.beacons[1].p === 'ios', JSON.stringify(other.beacons));
+  check('build tag: an iPhone names its own (an answer that is no promise works too)', JSON.stringify(other.events()) === JSON.stringify(['active', 'appv/1-13-10-61']) && other.beacons[1].p === 'ios', JSON.stringify(other.beacons));
   check('build tag: the longest one still is an event name the server takes', EVENT_RE.test(v.api.appTagEvent('iap-product-failed/store')) && (() => {
-    const tag = v.api.appTagOf({ version: '1.13.1234567', build: '12345678901', from: 'unknown-installer' });
-    return EVENT_RE.test(`appv-fail/${tag}-price`) && tag.length <= 32;
-  })(), v.api.appTagOf({ version: '1.13.1234567', build: '12345678901', from: 'unknown-installer' }));
-  const old = shell();
-  old.api.askTestDevice(says({})); await tick();
-  old.api.track('active'); old.api.track('inv-load/failed-network');
-  check('build tag: a shell that names no version sends none', JSON.stringify(old.events()) === JSON.stringify(['active', 'inv-load/failed-network']), JSON.stringify(old.events()));
+    const tag = v.api.appTagOf({ version: '1.13.1234567', build: '12345678901' });
+    return EVENT_RE.test(`appv-fail/${tag}-price`) && tag.length <= 21;
+  })(), v.api.appTagOf({ version: '1.13.1234567', build: '12345678901' }));
+  for (const [what, plugins] of [
+    ['no App plugin', plugin(() => Promise.resolve({ testDevice: false }))],
+    ['an App plugin that names no version', says(Promise.resolve({ name: 'YardScout' }))],
+    ['an App plugin that answers nothing', says(null)],
+    ['an App plugin that fails', { ...says(null), App: { getInfo: () => Promise.reject(new Error('no')) } }],
+    ['an App plugin that throws', { ...says(null), App: { getInfo: () => { throw new Error('no'); } } }],
+  ]) {
+    const s = shell();
+    s.api.askTestDevice(plugins); await tick();
+    s.api.track('active'); s.api.track('inv-load/failed-network');
+    check(`build tag: ${what}: counted as before, without a tag`, JSON.stringify(s.events()) === JSON.stringify(['active', 'inv-load/failed-network']), JSON.stringify(s.events()));
+  }
+  // The build number must not hold up the test-device answer.
+  const mute = shell();
+  mute.api.askTestDevice(says(new Promise(() => {}), true));
+  mute.api.track('active'); await tick(); mute.api.track('iap-product-failed/network');
+  check('build tag: a test phone is silenced at once, even when the App plugin never answers', mute.api.testDevice() === true && mute.beacons.length === 0, JSON.stringify(mute.events()));
   const webTag = boot(); webTag.api.track('active'); webTag.api.track('first-visit');
   check('build tag: the web sends none', JSON.stringify(webTag.events()) === JSON.stringify(['active', 'first-visit']), JSON.stringify(webTag.events()));
   const labTag = shell();
-  labTag.api.askTestDevice(plugin(() => Promise.resolve({ testDevice: true, version: '1.13.9', build: '57', from: 'none' })));
+  labTag.api.askTestDevice(says(Promise.resolve(app57), true));
   labTag.api.track('active'); await tick(); labTag.api.track('iap-product-failed/network');
   check('build tag: a test device stays silent, tag or not', labTag.beacons.length === 0, JSON.stringify(labTag.events()));
 

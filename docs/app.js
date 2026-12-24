@@ -193,27 +193,32 @@ function askTestDevice(plugins, wait = TEST_DEVICE_WAIT_MS) {
   try {
     const env = plugins && plugins.AppEnv;
     if (!env || typeof env.testDevice !== 'function') { settleTestDevice(false); return; }
-    Promise.resolve(env.testDevice()).then(r => { appTag = appTagOf(r); settleTestDevice(!!r && r.testDevice === true); }, () => settleTestDevice(false));
+    // Which build this is (below). A test phone's "yes" never waits for it.
+    const build = (async () => plugins.App.getInfo())().then(i => { appTag = appTagOf(i); }, () => {});
+    Promise.resolve(env.testDevice()).then(async r => {
+      const lab = !!r && r.testDevice === true;
+      if (!lab) await build;
+      settleTestDevice(lab);
+    }, () => settleTestDevice(false));
   } catch (e) { settleTestDevice(false); }
 }
 /* Which build of the app a count comes from (2026-12-24, app 1.13.9). Google's
  * phones do not all carry the Test Lab setting: since 11-28 the store price
  * failed to load 40 times on the 7 days with an upload to Play, and never on
  * the 20 days without one, so a new release's real failures drown in theirs.
- * The shell now also says its version, its build number and where it was
- * installed from (Android: play, none, adb, other; iPhone: store), and five
- * things are counted a second time under that tag, "1-13-9-57-play":
+ * The app now asks Capacitor's App plugin for its version and build number,
+ * and five things are counted a second time under that tag, "1-13-9-57":
  *   appv/<tag>        a phone the app was open on that day (with 'active')
  *   appv-new/<tag>    a first visit
  *   appv-sheet/<tag>  the Pro sheet opened
  *   appv-fail/<tag>-price | -pay | -load   the store price, a checkout or the
  *                     inventory failed
- * Still a +1 on the day, nothing about the phone. Older shells and the web
+ * Still a +1 on the day, nothing about the phone. Older builds and the web
  * have no tag and send none of these. */
 let appTag = '';
-function appTagOf(r) {
+function appTagOf(i) {
   const s = (v) => String(v == null ? '' : v).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 10);
-  return r && s(r.version) ? [r.version, r.build, r.from].map(s).filter(Boolean).join('-') : '';
+  return i && s(i.version) ? [i.version, i.build].map(s).filter(Boolean).join('-') : '';
 }
 function appTagEvent(e) {
   if (!appTag) return '';
