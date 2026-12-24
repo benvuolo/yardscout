@@ -60,7 +60,7 @@ export function yardPageName(loc) {
  * this internal "page" source replace an outside one it remembers (docs/app.js
  * ATTRIB). rel="nofollow" on every such button, and robots.txt, keep crawlers
  * off these address variants: they add no new crawlable page. */
-export const PAGE_MEDIA = ['yard', 'city', 'state', 'model', 'make', 'landed', 'prices', 'yards', 'car'];
+export const PAGE_MEDIA = ['yard', 'city', 'state', 'model', 'make', 'landed', 'prices', 'yards', 'car', 'fits'];
 export function appHref(medium, campaign, hash = '') {
   const m = PAGE_MEDIA.includes(medium) ? medium : 'page';
   const c = slugify(campaign).slice(0, 60).replace(/-+$/, '');
@@ -545,6 +545,17 @@ form button{margin-top:.9rem;cursor:pointer}
 .yardh a{color:var(--accent);text-decoration:none}
 .yardh span{color:var(--text-dim);font-weight:500}
 .trimw{font-family:var(--font-mono);font-size:.7rem;font-weight:600;color:var(--text-dim);letter-spacing:.04em}
+.section a{color:inherit;text-decoration:none}
+.fit{padding:.85rem 0;border-top:1px dashed var(--border)}
+.fit:first-child{border-top:0;padding-top:0}.fit:last-child{padding-bottom:0}
+.fit h3{font-size:.9375rem;font-weight:700;letter-spacing:-.01em;line-height:1.3;margin:0}
+.fit ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.25rem,1fr));gap:.4rem;list-style:none;margin:.5rem 0 0;padding:0}
+.fit li a{display:flex;flex-direction:column;justify-content:center;min-height:48px;padding:.4rem .7rem;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);text-decoration:none;font-weight:700;font-size:.875rem;line-height:1.3}
+.fit li a:hover{border-color:var(--accent);color:var(--accent)}
+.fit li small{font-family:var(--font-mono);font-size:.65rem;font-weight:500;color:var(--text-dim)}
+.fit p{color:var(--text-dim);font-size:.75rem;line-height:1.5;margin:.45rem 0 0}
+.fit p.fit-on{color:var(--text);font-size:.875rem}
+.fit p a{color:var(--accent);text-decoration:none;font-weight:600}
 `;
 
 const PIN = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
@@ -945,7 +956,7 @@ export async function renderSitemap() {
   if (!dir) return new Response('', { status: 503 });
   const iLoc = dir.yardFields.indexOf('location');
   const seen = new Set();
-  const [landed, idx, midx] = await Promise.all([dataJson('landed.json', 900), junkyardIndex().catch(() => null), modelIndex().catch(() => null)]);
+  const [landed, idx, midx, fidx] = await Promise.all([dataJson('landed.json', 900), junkyardIndex().catch(() => null), modelIndex().catch(() => null), fitsIndex().catch(() => null)]);
   const landedAt = landed && landed.scrapedAt;
   // The home page's own HTML changes with deploys, not scans: no lastmod.
   const urls = sitemapUrl('/')
@@ -953,6 +964,7 @@ export async function renderSitemap() {
     + sitemapUrl('/yards', landedAt) + sitemapUrl('/landed', landedAt)
     + (landed ? Object.entries(landed.makes).filter(([, m]) => m.total >= 20).map(([mk]) => sitemapUrl(`/landed/${slugify(mk)}`, landedAt)).join('') : '')
     + modelSitemapUrls(midx)
+    + fitsSitemapUrls(fidx)
     + dir.yards.map((y) => slugify(y[iLoc])).filter((s) => s && !seen.has(s) && seen.add(s))
       .map((s) => sitemapUrl(`/yard/${s}`, dir.scrapedAt)).join('')
     + await priceSitemapUrls(idx).catch(() => '');
@@ -1029,7 +1041,7 @@ catch(err){m.textContent='Could not send — try again.';m.className='err';}retu
 export async function renderLandedPage(slug) {
   // The model index only adds links (model pages), so a failed load never
   // fails the page.
-  const [landed, midx] = await Promise.all([dataJson('landed.json', 900), modelIndex().catch(() => null)]);
+  const [landed, midx, fidx] = await Promise.all([dataJson('landed.json', 900), modelIndex().catch(() => null), fitsIndex().catch(() => null)]);
   if (!landed) return layout({ title: 'What landed — YardScout', desc: '', canonical: SITE + '/landed', status: 503, robots: 'noindex', cache: 60, body: '<div class="car-card"><h1 class="car-name">Briefly unavailable</h1></div>' });
   const makes = Object.entries(landed.makes).filter(([, m]) => m.total >= 20);
   const stamp = esc(fmtStamp(landed.scrapedAt));
@@ -1067,7 +1079,7 @@ ${topBlock}<ul class="grid">${makes.map(([mk, m]) => `<li><a href="${SITE}/lande
 <div class="section">In the app</div>
 <p class="share-sub">YardScout reads every tracked yard's published list every 4 hours. Tell it the car you want and it can alert you when one is set out at a yard near you.</p>
 <div class="cta">${appBtn(appHref('landed', 'all', '#tab=alerts'), 'Get an alert when the car you want lands near you', true)}${appBtn(appHref('landed', 'all'), 'Search near your zip')}</div>
-<p class="links"><a href="${SITE}/junkyards">Junkyards by state and city</a> · <a href="${SITE}/yards">All covered yards</a></p>${storesLine()}`;
+<p class="links"><a href="${SITE}/junkyards">Junkyards by state and city</a> · <a href="${SITE}/yards">All covered yards</a>${fidx ? ` · <a href="${SITE}/fits">Which model years share a part</a>` : ''}</p>${storesLine()}`;
     return layout({ title: `Junkyard new arrivals this week: ${weekTotal.toLocaleString()} cars set out at ${plural(activeYards, 'self-service yard')}, by make — YardScout`, ogTitle: 'What landed in the junkyards this week', desc: `${weekTotal.toLocaleString()} cars set out at ${plural(activeYards, 'self-service junkyard')} in the last ${landed.days} days, by make, with row numbers and yards. As of ${fmtStamp(landed.scrapedAt)}.`, ogDesc: `New set-outs at ${plural(activeYards, 'self-service yard')} in the last ${landed.days} days, by make.`, canonical: SITE + '/landed', body, cache: 900, spec: `${weekTotal.toLocaleString()} NEW THIS WEEK`, lastModified: landed.scrapedAt, utm: ['landed', 'all'] });
   }
   slug = safeDecode(slug).toLowerCase();
@@ -1117,6 +1129,7 @@ ${statesBlock}
 <div class="section">In the app</div>
 <p class="share-sub">YardScout reads every tracked yard's published list every 4 hours. Pick the ${esc(mk)} model you want and it can alert you when one is set out at a yard near you.</p>
 <div class="cta">${appBtn(appHref('make', slug, '#watch=' + encodeURIComponent(mk)), `Get an alert when the ${esc(mk)} you want lands near you`, true)}${appBtn(appHref('make', slug, '#cars=' + encodeURIComponent(mk)), `See every ${esc(mk)} near you`)}</div>${storesLine()}
+${fidx && fidx.makes[mk] ? `<p class="links"><a href="${SITE}/fits/${fidx.makes[mk].slug}">${esc(mk)} parts by year: which model years share a part</a></p>` : ''}
 <p class="note">Straight from each yard's published list, refreshed every 4 hours (as of ${stamp}). Row numbers and dates are the yard's; call ahead before a long drive.</p>`;
   return layout({ title: `${mk} in junkyards: ${m.total.toLocaleString()} on self-service lots, ${m.recentCount.toLocaleString()} new this week — YardScout`, ogTitle: `${count} landed in junkyards this week`, desc, canonical, body, cache: 900, spec: `${m.recentCount.toLocaleString()} ${mk.toUpperCase()} THIS WEEK`, ld: [ldBreadcrumb([['What landed this week', SITE + '/landed'], [mk, canonical]])], lastModified: landed.scrapedAt, utm: ['make', slug], tail: landedCountScript(slug) });
 }
@@ -1201,11 +1214,12 @@ export async function renderLandedModelPage(makeArg, modelArg) {
 <ul class="grid">${sib.map(([md, s, total, week]) => `<li><a href="${makeUrl}/${s}">${esc(md)}<small>${week.toLocaleString()} this week · ${total.toLocaleString()} on lots</small></a></li>`).join('')}</ul>` : '';
   };
   if (!entry) return modelMissing('Model not found', `No ${mk} model page by that name`, `${esc(mk)} models with a page are listed below.`, 404, `<div class="cta"><a class="btn btn-primary" href="${makeUrl}">${esc(mk)} arrivals this week</a></div>${siblingGrid('')}`);
-  const fileRes = await dataFetch(`landed/${me.slug}.json`, 900);
+  const [fileRes, fidx] = await Promise.all([dataFetch(`landed/${me.slug}.json`, 900), fitsIndex().catch(() => null)]);
   const file = fileRes.data;
   const m = file && Array.isArray(file.models) && file.models.find((x) => x.slug === modelSlug);
   if (!m) return modelMissing('What landed', 'Briefly unavailable', 'The inventory data could not be read. Try again in a minute.', 503);
   const md = m.model, name = `${mk} ${md}`;
+  const fitsUrl = fitsPageUrl(fidx, me.slug, m.slug);
   const cmp = `${me.slug}-${m.slug}`;   // utm_campaign of this page's buttons
   const days = file.days || 7;
   const yards = file.yards || [];
@@ -1276,6 +1290,7 @@ export async function renderLandedModelPage(makeArg, modelArg) {
 <p class="share-sub">${lead}</p>
 <div class="stats-bar"><div class="stat-card"><span class="label">Set out this week</span><span class="value accent">${n.toLocaleString()}</span></div><div class="stat-card"><span class="label">On the lots now</span><span class="value">${total.toLocaleString()}</span></div><div class="stat-card"><span class="label">Yards this week</span><span class="value">${yardCount}</span></div></div>
 <div class="cta">${appBtn(carsLink(mk, md, cmp), `See every ${esc(md)} near you`, true)}${appBtn(watchLink(mk, md, cmp), `Alert me when the next ${esc(md)} sets out near me`)}</div>
+${fitsUrl ? `<p class="links">Need a part? <a href="${fitsUrl}">Which ${esc(md)} years share headlights, mirrors and more</a></p>` : ''}
 ${n ? `<div class="section">Set out this week, by state <span>· ${n.toLocaleString()}</span></div>${jump}${stateBlocks}` : `<div class="section">Set out this week <span>· none</span></div><div class="car-card"><p class="share-sub" style="margin:0">None in the last ${days} days at the yards we track. The ones on the lots now are below, and the app can alert you when the next one sets out near you.</p></div>`}
 ${lotsBlock}
 <p class="note">Yards move cars around and crush them to make room, so a car here may be gone or on another row: call the yard before a long drive. Drive (4x4, AWD or 2WD) and trim come from each car's VIN decode and are left out when the VIN does not say. Rows and set-out dates are each yard's own published list (as of ${esc(stamp)}).</p>
@@ -1801,6 +1816,184 @@ async function priceSitemapUrls(idx) {
     + (books[i] ? [...books[i].yards.keys()].filter((loc) => idx.byLoc.has(loc) && ownPriceList(books[i], loc)).map((loc) => sitemapUrl(`/prices/${c.slug}/${slugify(loc)}`)).join('') : '')).join('');
 }
 
+/* ---------- /fits, /fits/<make>, /fits/<make>/<model> (2026-12-24) ----------
+ * Which model years share a part. From docs/data/fits/ (scraper/fits_pages.py,
+ * every scan; the format is documented there):
+ *   index.json   {scrapedAt, makes: {make: {slug, models: [[model, slug, onLots, windows], ...]}}}
+ *   <make>.json  {scrapedAt, make, slug, models: [{model, slug, total, gens, mixed, parts, bodies, shared, more}]}
+ * Nothing is decided here: the years are the ones the app shows for free on a
+ * car's screen and in the Parts tab. Years in one group share the part. What
+ * lies between two groups is a changed part or one nothing we trust calls the
+ * same, and the page says so. A group of one year is a year without a known
+ * neighbour. No prices, no promise that a part fits. */
+const FIT_TIPS = {
+  'Headlights': 'Halogen, HID and LED lamps are different parts, even in the same year.',
+  'Coupe headlights': 'Halogen, HID and LED lamps are different parts, even in the same year.',
+  'Tail lights': 'Sedan, coupe, hatchback and wagon lamps usually differ: match the body style too.',
+  'Side mirrors': 'Match power, heat, turn signal and blind-spot features.',
+  'Tailgate': 'Match the lock and the camera. A stepside bed takes another one.',
+  'Window regulator and motor': 'Left and right differ, and so do two- and four-door cars.',
+  'Power window switch': 'Count the buttons and match the plug.',
+  'Climate control panel': 'Manual and automatic panels don\u2019t swap. Match the plugs.',
+  'Gauge cluster': 'Match the plugs and the part number: some models got a new dash mid-generation.',
+  'Third-row seat': 'Not every one was built with a third row. Match the color and how it folds.',
+};
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+/** [2008, 2012, ...] -> "2008\u20132012", one year -> "2008". */
+const yearsText = ([a, b]) => (a === b ? String(a) : `${a}\u2013${b}`);
+/** "a", "a and b", "a, b and c" */
+const andList = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] || '');
+const upFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+/** A part's name inside a sentence. */
+const partWord = (p) => (p === 'Window regulator and motor' ? 'window regulator' : p.toLowerCase());
+
+/** What the parts say about the body with the most cars on the lots, in two
+ * plain sentences: parts that are the same through all its years, and parts
+ * that go by groups of at least two years which cover it without a hole. */
+export function fitSummary(m) {
+  const g = (m.gens || []).slice().sort((a, b) => b[2] - a[2])[0];
+  if (!g || g[0] === g[1]) return '';
+  const same = [], split = new Map();
+  for (const [part, ws] of m.parts) {
+    if (ws.some((w) => w[0] <= g[0] && w[1] >= g[1])) { same.push(partWord(part)); continue; }
+    const inside = ws.filter((w) => w[1] >= g[0] && w[0] <= g[1]);
+    const whole = inside.length > 1 && inside[0][0] <= g[0] && inside[inside.length - 1][1] >= g[1]
+      && inside.every((w, i) => w[1] > w[0] && (!i || w[0] <= inside[i - 1][1] + 1));
+    if (!whole) continue;
+    const key = andList(inside.map(yearsText));
+    split.set(key, [...(split.get(key) || []), partWord(part)]);
+  }
+  const many = (xs) => xs.length > 1 || /s$/.test(xs[0]);
+  const out = [];
+  if (same.length) out.push(`On the ${yearsText(g)} body the ${andList(same)} ${many(same) ? 'are' : 'is'} the same part in every year.`);
+  for (const [key, parts] of split) out.push(`${out.length ? '' : `On the ${yearsText(g)} body: `}${upFirst(andList(parts))} ${many(parts) ? 'go' : 'goes'} by ${key}.`);
+  return out.join(' ');
+}
+
+/** The page's description: the year groups themselves, as many as fit. */
+function fitDescription(name, m) {
+  let d = `Which ${name} years share a part.`;
+  for (const [part, ws] of m.parts) {
+    const more = ` ${part}: ${ws.map(yearsText).join(', ')}.`;
+    if ((d + more).length <= 158) d += more;
+  }
+  return d;
+}
+
+const fitsMissing = (status, h1, msg, links = '') => modelMissing('Which years fit', h1, msg, status, `<div class="cta"><a class="btn btn-primary" href="${SITE}/fits">Every model</a></div>${links}`);
+
+export async function renderFitsPage(makeArg = '', modelArg = '') {
+  const makeSlug = safeDecode(makeArg).toLowerCase(), modelSlug = safeDecode(modelArg).toLowerCase();
+  const res = await dataFetch('fits/index.json', 900);
+  if (res.status === 404) return modelMissing('Which years fit', 'These pages are not built yet', 'They fill in with the next inventory scan (every 4 hours).', 503);
+  const idx = res.data;
+  if (!idx || !idx.makes) return modelMissing('Which years fit', 'Briefly unavailable', 'The data could not be read. Try again in a minute.', 503);
+  const makes = Object.entries(idx.makes).sort((a, b) => a[0].localeCompare(b[0]));
+  const hub = ['Which years fit', SITE + '/fits'];
+  const stamp = esc(fmtStamp(idx.scrapedAt));
+  const base = 'Match the number on the part before you pay: the years tell you where to look, the number tells you it fits.';
+  if (!makeArg) {
+    const n = makes.reduce((k, [, e]) => k + e.models.length, 0);
+    const canonical = SITE + '/fits';
+    const body = `<p class="kicker">Which years fit</p>
+<h1 class="share-h">Which model years share a part? ${n.toLocaleString()} models, year by year</h1>
+<p class="share-sub">A part from another year only helps if it is the same part. Pick your model to see which years share its headlights, tail lights, mirrors, window and dash parts, which other cars carry the same one, and how many are on self-service junkyard lots right now.</p>
+<p class="statenav">Jump to: ${makes.map(([mk, e]) => `<a href="#${esc(e.slug)}">${esc(mk)}</a>`).join(' · ')}</p>
+${makes.map(([mk, e]) => `<h2 class="section" id="${esc(e.slug)}"><a href="${SITE}/fits/${e.slug}">${esc(mk)}</a> <span>· ${plural(e.models.length, 'model')}</span></h2>
+<ul class="grid">${e.models.map(([md, s, total]) => `<li><a href="${SITE}/fits/${e.slug}/${s}">${esc(md)}<small>${total.toLocaleString()} on lots</small></a></li>`).join('')}</ul>`).join('\n')}
+<p class="note">${base} Cars on the lots as of ${stamp}, refreshed every 4 hours.</p>
+${storesLine()}${HUB_LINKS}`;
+    return layout({ title: 'Which years fit? Junkyard parts by model year — YardScout', desc: `Which model years share headlights, tail lights, mirrors, window and dash parts, for ${n.toLocaleString()} models, with the cars on self-service junkyard lots now.`, canonical, body, cache: 900, spec: `${n.toLocaleString()} MODELS BY YEAR`, ld: [ldBreadcrumb([hub])], lastModified: idx.scrapedAt, utm: ['fits', 'all'], tail: landedCountScript('fits') });
+  }
+  const hit = makes.find(([, e]) => e.slug === makeSlug);
+  if (!hit) return fitsMissing(404, 'No page by that name', 'These pages exist for models with enough cars on the lots.');
+  const [mk, me] = hit;
+  const makeUrl = `${SITE}/fits/${me.slug}`;
+  const entry = modelSlug && me.models.find(([, s]) => s === modelSlug);
+  const others = (except) => {
+    const sib = me.models.filter(([, s]) => s !== except);
+    return sib.length ? `<h2 class="section">Other ${esc(mk)} models <span>· ${sib.length}</span></h2>
+<ul class="grid">${sib.map(([md, s, total]) => `<li><a href="${makeUrl}/${s}">${esc(md)}<small>${total.toLocaleString()} on lots</small></a></li>`).join('')}</ul>` : '';
+  };
+  if (modelArg && !entry) return fitsMissing(404, `No ${mk} model by that name here`, `${esc(mk)} models with a page are listed below.`, others(''));
+  const file = (await dataFetch(`fits/${me.slug}.json`, 900)).data;
+  if (!file || !Array.isArray(file.models)) return fitsMissing(503, 'Briefly unavailable', 'The data could not be read. Try again in a minute.');
+
+  if (!entry) {
+    const total = file.models.reduce((k, m) => k + m.total, 0);
+    const body = `${crumbKicker([hub], mk)}
+<h1 class="share-h">${esc(mk)} parts by year: which model years share a part</h1>
+<p class="share-sub">Body and dash parts rarely carry over from one body of a model to the next. These are the bodies of each ${esc(mk)} on the lots we track, by model year. Pick a model for its headlights, mirrors, window and dash parts year by year.</p>
+<div class="car-card"><ul class="rowlist">${file.models.map((m) => `<li><a href="${makeUrl}/${m.slug}">${esc(m.model)}<span class="where">${esc(m.gens.map(yearsText).join(' · '))}</span></a><span class="meta">${m.total.toLocaleString()}<br>on lots</span></li>`).join('')}</ul></div>
+<p class="note">${base} Cars on the lots as of ${stamp}, refreshed every 4 hours.</p>
+${storesLine()}<p class="links"><a href="${SITE}/fits">Every make</a> · <a href="${SITE}/landed/${me.slug}">${esc(mk)} arrivals this week</a> · <a href="${SITE}/junkyards">Junkyards by state</a></p>`;
+    return layout({ title: fitTitle([`${mk} parts by year: which model years fit — YardScout`, `${mk} parts by year: which years fit`]), desc: `Which model years share a part, for ${plural(file.models.length, `${mk} model`)}: headlights, tail lights, mirrors, window and dash parts. ${total.toLocaleString()} on self-service lots now.`, canonical: makeUrl, body, cache: 900, spec: `${file.models.length} ${mk.toUpperCase()} MODELS`, ld: [ldBreadcrumb([hub, [mk, makeUrl]]), ldItemList(`${mk} models: which years share a part`, file.models.map((m) => [`${mk} ${m.model}`, `${makeUrl}/${m.slug}`]))], lastModified: file.scrapedAt, utm: ['fits', me.slug], tail: landedCountScript(`fits-${me.slug}`) });
+  }
+
+  const m = file.models.find((x) => x.slug === modelSlug);
+  if (!m) return fitsMissing(503, 'Briefly unavailable', 'The data could not be read. Try again in a minute.');
+  const md = m.model, name = `${mk} ${md}`, cmp = `${me.slug}-${m.slug}`, canonical = `${makeUrl}/${m.slug}`;
+  const cars = (w) => appHref('fits', cmp, `#cars=${encodeURIComponent(mk)}|${encodeURIComponent(md)}${w ? `|${w[0]}${w[1] > w[0] ? '-' + w[1] : ''}` : ''}`);
+  const chip = (w) => `<li><a href="${esc(cars(w))}" rel="nofollow" title="${esc(`${yearsText(w)} ${name} on the lots near you`)}">${yearsText(w)} <small>${plural(w[2], 'car')}</small></a></li>`;
+  const partBlock = ([part, ws]) => {
+    const groups = ws.filter((w) => w[1] > w[0]), alone = ws.filter((w) => w[1] === w[0]);
+    return `<div class="fit" id="${slugify(part)}"><h3>${esc(part)}</h3>${groups.length ? `<ul>${groups.map(chip).join('')}</ul>` : ''}
+${alone.length ? `<p>For ${andList(alone.map((w) => `<a href="${esc(cars(w))}" rel="nofollow">${w[0]}</a>`))} we can only confirm the same year.</p>` : ''}${FIT_TIPS[part] ? `<p>${FIT_TIPS[part]}</p>` : ''}</div>`;
+  };
+  const pageOf = (mk2, md2) => { const e = idx.makes[mk2]; const r = e && e.models.find(([x]) => x === md2); return r ? `<a href="${SITE}/fits/${e.slug}/${r[1]}">${esc(md2)}</a>` : esc(md2); };
+  const shared = (m.shared || []).map(([part, sure, w, cars2, note]) => `<div class="fit"><h3>${esc(part)}, ${yearsText(w)}</h3>
+<p class="fit-on">${sure ? 'Same part' : 'Likely the same part, check the number'}: ${cars2.map(([mk2, mds, a, b]) => `${esc(mk2)} ${andList(mds.map((x) => pageOf(mk2, x)))} ${yearsText([a, b])}`).join('; ')}.</p>${note ? `<p>${esc(upFirst(note))}.</p>` : ''}</div>`).join('');
+  const styles = (g) => [...new Set((m.bodies || []).filter(([a, b]) => a <= g[1] && b >= g[0]).flatMap((x) => x[2]))];
+  const gens = m.gens || [];
+  const bodies = `<div class="car-card"><ul class="rowlist">${gens.map((g) => `<li><a href="${esc(cars(g))}" rel="nofollow">${yearsText(g)} ${esc(name)}${styles(g).length > 1 ? `<span class="where">${esc(andList(styles(g)))}</span>` : ''}</a><span class="meta">${g[2].toLocaleString()}<br>on lots</span></li>`).join('')}</ul>
+${m.mixed && m.mixed.length ? `<p class="note">The old and the new body were both sold as ${andList(m.mixed)} models: go by the car, not only by the year.</p>` : ''}</div>`;
+  const count = gens.length > 1 ? `The ones on the lots come in ${WORDS[gens.length] || gens.length} bodies: ${andList(gens.map(yearsText))}. Body and dash parts rarely carry over from one to the next.`
+    : gens.length ? `Nearly all on the lots are one body, ${yearsText(gens[0])}.` : '';
+  // The body with the most cars, when it comes in more than one body style:
+  // "the same part in every year" is about years, a coupe's mirror is not a
+  // sedan's.
+  const top = gens.slice().sort((a, b) => b[2] - a[2])[0];
+  const kinds = top ? styles(top) : [];
+  const summary = [fitSummary(m), kinds.length > 1 ? `The ${yearsText(top)} ${md} comes as ${andList(kinds)}: match the body style too, not only the year.` : ''].filter(Boolean).join(' ');
+  const cta =`<div class="cta">${appBtn(cars(), `See every ${esc(md)} near you`, true)}${appBtn(appHref('fits', cmp, `#watch=${encodeURIComponent(mk)}|${encodeURIComponent(md)}`), `Alert me when the next ${esc(md)} sets out near me`)}</div>`;
+  const body = `${crumbKicker([hub, [mk, makeUrl]], md)}
+<h1 class="share-h">${esc(name)} parts interchange: which years fit</h1>
+<p class="share-sub">Which ${esc(name)} years share a part, and which don\u2019t. ${esc(count)}</p>
+${summary ? `<p class="share-sub" id="summary">${esc(summary)}</p>` : ''}
+${cta}
+<h2 class="section">Years that share each part</h2>
+<div class="car-card">${m.parts.map(partBlock).join('\n')}</div>
+<p class="note">Years in one group share the part. Between two groups the part changed, or nothing we trust says it is the same. Tap a group to see those cars near you.</p>
+${shared ? `<h2 class="section">The same part on other cars</h2>
+<div class="car-card">${shared}</div>` : ''}
+<h2 class="section">${esc(md)} bodies on the lots <span>· ${m.total.toLocaleString()} cars</span></h2>
+${bodies}
+<h2 class="section">Alternator, starter, engine computer</h2>
+<p class="share-sub">These go by the engine, not by the year alone. The Parts tab asks for your year and engine and lists the cars near you that carry the same part.${m.more && m.more.length ? ` It also has matches by part number with the ${esc(andList(m.more))}.` : ''}</p>
+<div class="cta">${appBtn(appHref('fits', cmp, '#tab=parts'), 'Open the Parts tab')}</div>
+<p class="note">${base} The years come from carmakers\u2019 part numbers, published model-change guides and the body each year shares. Cars on the lots as of ${stamp}, refreshed every 4 hours; yards crush cars to make room, so call before a long drive.</p>
+${storesLine()}
+${others(m.slug)}
+<p class="links"><a href="${SITE}/landed/${me.slug}/${m.slug}">${esc(name)} set out this week, by state</a> · <a href="${makeUrl}">${esc(mk)} by year</a> · <a href="${SITE}/fits">Every make</a> · <a href="${SITE}/prices">Yard price lists</a></p>`;
+  return layout({ title: fitTitle([`${name} parts interchange: which years fit — YardScout`, `${name} parts interchange: which years fit`, `${name} parts: which years fit`]), ogTitle: `${name}: which years share parts`, desc: fitDescription(name, m), canonical, body, cache: 900, spec: `${m.total.toLocaleString()} ${md.toUpperCase()} ON LOTS`, ld: [ldBreadcrumb([hub, [mk, makeUrl], [name, canonical]])], lastModified: file.scrapedAt, utm: ['fits', cmp], tail: landedCountScript(`fits-${cmp}`) });
+}
+
+/** The index of the /fits pages, or null (callers that only add links leave them out). */
+async function fitsIndex() {
+  const r = await dataFetch('fits/index.json', 900);
+  return r.data && r.data.makes ? r.data : null;
+}
+/** The /fits page of a model by its /landed slugs, '' when it has none. */
+function fitsPageUrl(idx, makeSlug, modelSlug) {
+  const e = idx && Object.values(idx.makes).find((x) => x.slug === makeSlug);
+  return e && e.models.some(([, s]) => s === modelSlug) ? `${SITE}/fits/${makeSlug}/${modelSlug}` : '';
+}
+function fitsSitemapUrls(idx) {
+  if (!idx) return '';
+  return sitemapUrl('/fits', idx.scrapedAt) + Object.values(idx.makes).map((e) => sitemapUrl(`/fits/${e.slug}`, idx.scrapedAt)
+    + e.models.map(([, s]) => sitemapUrl(`/fits/${e.slug}/${s}`, idx.scrapedAt)).join('')).join('');
+}
+
 /* ---------- /llms.txt (seo/answer-pages-1213) ----------
  * A plain-text summary for AI assistants and answer engines, in the
  * llmstxt.org shape: "# name", a "> " summary, short paragraphs, then "## "
@@ -1819,7 +2012,7 @@ export function chainsOf(yards) {
 const chainLabel = (b) => (b === 'Pick Your Part' ? 'LKQ Pick Your Part' : b);
 
 export async function renderLlmsTxt() {
-  const [idx, midx] = await Promise.all([junkyardIndex().catch(() => null), modelIndex().catch(() => null)]);
+  const [idx, midx, fidx] = await Promise.all([junkyardIndex().catch(() => null), modelIndex().catch(() => null), fitsIndex().catch(() => null)]);
   const txt = (body, status = 200, extra = {}) => new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': `public, max-age=${status === 200 ? 3600 : 60}`, ...extra } });
   if (!idx || !idx.all.length) return txt('# YardScout\n\n> Briefly unavailable: the inventory data could not be read. Try again in a minute.\n', 503);
   const states = [...idx.states.values()];
@@ -1864,6 +2057,11 @@ export async function renderLlmsTxt() {
   if (mk) L.push(`- [${mk} arrivals this week](${SITE}/landed/${me.slug}): a make page`);
   if (mrow) L.push(`- [${mk} ${mrow[0]} junkyard inventory](${SITE}/landed/${me.slug}/${mrow[1]}): a model page, every one set out this week by state and yard (${modelPages.toLocaleString()} model pages)`);
   if (srow && scode) L.push(`- [${mk} ${srow[0]} at junkyards in ${STATE_NAMES[scode]}](${SITE}/landed/${me.slug}/${srow[1]}/${scode.toLowerCase()}): a model in one state, on the lots and set out this week, by yard (${statePages.toLocaleString()} such pages)`);
+  if (fidx) {
+    const fits = Object.entries(fidx.makes).flatMap(([fmk, e]) => e.models.map(([md, s, total]) => ({ name: `${fmk} ${md}`, url: `${SITE}/fits/${e.slug}/${s}`, total }))).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+    L.push(`- [Which years fit](${SITE}/fits): which model years share headlights, tail lights, mirrors, window and dash parts, by model (${fits.length.toLocaleString()} model pages)`);
+    if (fits[0]) L.push(`- [${fits[0].name}: which years fit](${fits[0].url}): one model, the year groups of each part, the same part on other cars, and the cars on the lots`);
+  }
   L.push(`- [Yard price lists](${SITE}/prices): each chain's own published part prices`);
   if (priceChain) L.push(`- [${priceChain.label} price list](${SITE}/prices/${priceChain.slug}): a chain's price list`);
   L.push('', '## Optional', '');
