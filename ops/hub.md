@@ -1,10 +1,10 @@
-# Ops hub — status (this top part rewritten 2026-12-23 03:30 UTC)
+# Ops hub — status (this top part rewritten 2026-12-24 01:55 UTC)
 
 This workstream stays in the long-running session because the scheduled
 watches are bound to it. The log below is oldest first; the newest entries are
 at the end of the file.
 
-## Live state (2026-12-23)
+## Live state (2026-12-24)
 
 - **iPhone**: 1.13.7 is on sale (since 12-19); 1.13.8 (51) waits for Apple's
   review and releases itself on approval. Check: `asc-status.yml`;
@@ -13,9 +13,10 @@ at the end of the file.
   Check: `play-status.yml`; the rest with `play-rollout.yml` (RELEASING.md).
 - **Web**: a push to `main` deploys `docs/` to GitHub Pages; a push that touches
   `backend/` deploys the Workers. The service worker's cache name
-  (`docs/sw.js`) says which web version is out: `jh-v253` since 02:55 UTC on
-  12-23. What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
-  apps yet: that takes a new "ship".
+  (`docs/sw.js`) says which web version is out: `jh-v258` since 01:50 UTC on
+  12-24. What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
+  apps yet: that is 1.13.9 (`ops/release.md`, last section), and it takes a new
+  "ship".
 - **Scan**: `scan.yml` runs from GitHub's own timer (`0 */4`, often late or
   skipped) or from `scan-watchdog.yml`, once the last good scan started 3 h 45
   or more ago. About 60 to 90 minutes. Published at 05:08 UTC on 12-23:
@@ -25,10 +26,12 @@ at the end of the file.
 - **Daily ops email** 13:07 UTC (`backend/src/ops_monitor.js`); paid
   subscribers in both stores: `store-subscribers.yml`, 12:41 UTC.
 
-## Scheduled tasks bound to this session (2026-12-23)
+## Scheduled tasks bound to this session (2026-12-24)
 
-- `trig_012eNUjsFaBccJkxqr4QrHsu` 12-23 17:10 UTC: 1.13.8, Android to everyone,
-  Apple's review.
+- `trig_01A2VawBR9rdnLGQjNZF6G7f` 12-24 03:05 UTC: the first scan with the
+  parts work §40 to §44.
+- `trig_01HZhDNYKrfaYWATMvxn2xDM` 12-24 18:10 UTC: 1.13.8, Android to everyone,
+  Apple's review, Pick Your Part logs.
 - `trig_01LPU9du3byrcW9bM2x5UG4Y` 12-24 18:10 UTC: free-alert forecast line and
   Android checkout, two weeks on.
 - `trig_01JbpUB779bu1NGHYahi1csP` 12-29 17:10 UTC: New Year sale days at Pick
@@ -67,7 +70,7 @@ share link yardscout.io/app.
 
 ## Workstream sessions
 
-None running on 2026-12-22. The last ones and their branches: `ops/README.md`
+None running on 2026-12-24. The last ones and their branches: `ops/README.md`
 and the log below. Not opened: eBay (blocked on keys and Terapeak).
 
 ### 2026-11-05 02:55 UTC (usage reset; owner: "ensure everything is at speed")
@@ -6038,3 +6041,30 @@ it with the next release.
   review compares the table with the last audit by hand and asks no website.
 - **Waiting for the owner:** matching photos, alerts by engine, whether to keep reading
   Pick Your Part, the Play removal notice of 12-17.
+
+## 2026-12-24 01:55 UTC (hub) "Already have Pro?" was dead in both apps; a step after buying Pro; 1.13.9 test builds
+
+- **Owner, about 00:30 UTC, asked about the matching photos: "Yes, do what you want, push
+  new updates if needed".** Read as: website, data, server and test builds. It is not the
+  "ship" of rule 1; the stores still wait for that word.
+- **Live on the web.** `jh-v257` (01:14 UTC): in the Parts tab the photo that shows the
+  part. `jh-v258` (01:50 UTC): the step after Pro starts, and the regular part before the
+  optional one (a halogen headlight before HID "if equipped").
+- **Bug, fixed in the code, not on phones yet:** since 1.12.12 (2026-11-05) the "Already
+  have Pro?" form in the iPhone and Android apps did nothing when tapped. Who bought Pro on
+  the website or got it by email could not unlock the app. On 12-23 that was 1 website
+  subscriber and 6 people with free Pro. Reaches phones with 1.13.9.
+- **Alert emails:** one person with two browsers has one list now. Before, the browser that
+  synced last replaced the other one's watches (`backend/src/email_alerts.js`, `had`). A
+  browser that has not loaded the new app yet still replaces, as before.
+- **Daily mail:** two new lines, "New Pro: step offered" and "New Pro: step taken".
+- **Parts §45:** regular headlights and mirrors for cars that only had the optional kind
+  (`ops/parts.md`). Takes effect in the first scan started after 01:49 UTC.
+- **1.13.9 test builds started:** Play internal (run 51486347904) and TestFlight (run
+  51486387710, submit off). Nothing goes to a store.
+- **Dropped:** opening hours for Pick Your Part yards. Maps, one tap away, knows the holiday
+  hours; ours would be wrong at Christmas.
+- **Cache name** for `hub/engine-alerts-1223` when it is merged: `jh-v259`.
+- **Waiting for the owner:** the Play removal notice of 12-17; HID as a sure row on the cars
+  that all had it (Acura TL and RL, Infiniti M, G and FX), which rule 3 flags as an option
+  today; "ship" for 1.13.9 once Apple has decided on 1.13.8.
