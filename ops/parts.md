@@ -1237,5 +1237,20 @@ Scan 51544926111 (started 08:23 UTC, published 09:22); 326,508 cars are also in 
   it another part ("engine mount", "seat cover", "radiator cap").
 - Counted as `pf-link/box`; usage-stats "Parts tab per week", column `from_search_box`.
 - Tests: car_search_unit (203), car_search_e2e (79), layout at 320 px (`car-search-part`).
-- Seen on the way, not done: 14 cars carry a model name cut off by the yard's system ("Wrangler Unlimi", "Proteg",
-  "Contou", "Countryma", "Ramcharge") and so miss their alerts and part lists.
+- Seen on the way: 14 cars carry a model name cut off by the yard's system ("Wrangler Unlimi", "Proteg", "Contou",
+  "Countryma", "Ramcharge") and so miss their alerts and part lists. Done the same evening, next entry.
+
+## 2026-12-24 20:50 UTC (hub) Car names cut off, mistyped or with the trim behind them
+
+- 93 cars stood under 76 names nobody looks for: cut off ("Wrangler Unlimi"), mistyped ("Expedtion", "Sihlouette",
+  "Arcadia" for an Acadia), with the trim in the name ("Silverado 1500 Lt", "Accord Ex-L"), "Benz C-300", "Scion Scion tC".
+  61 are at Indian River in Vero Beach, 19 at Eichelberger's in Spring Grove. They missed searches and alerts, 15 had no
+  parts list.
+- Fixed in the name table of the scraper (`_MODEL_CANON_BY_MAKE`), so it shows with the next scan, on the site and in the
+  apps. Every published name was run through the old and the new code: exactly these change. Where a car has a VIN it agrees.
+- Left as they are, because the name says something or its VIN disagrees: "E320 4 matic", "Silverado C1500" (1998), a 1995
+  Ford "Granad", a Hyundai "K5" whose VIN says Elantra, a MINI "S".
+- Open: one car is a "Del Sol", 13 are "Civic Del Sol". The parts catalog's map knows "Del Sol" only
+  (`oem_fitment/model_map.json`), so the 13 get nothing from it: bring the map to "Civic Del Sol" with the next catalog build.
+- Tests: `test_model_normalization.py`. How to find new ones: names with up to five cars that look like a name with 25
+  or more of the same make (`difflib`, same digits). Worth a look once a month.

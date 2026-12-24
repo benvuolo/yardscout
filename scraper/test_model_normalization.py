@@ -543,6 +543,31 @@ for wmodel, cmodel in [("Rav-4 Sport", "RAV4"), ("Prius Awd-E", "Prius"), ("T100
     check(f"scan alert: watch Toyota/{wmodel!r} matches car {cmodel!r}",
           _scan_alert_matches("Toyota", wmodel, "Toyota", N(wmodel, "Toyota")))
 
+# 2026-12-24: a yard's slip or a trim word behind the name. 73 spellings, 88 cars, two thirds of
+# them at one yard that writes the trim into the model; nobody finds "Silverado 1500 Lt" in a list
+# of 3,187 Silverado 1500s. Where a car has a VIN, it agrees.
+for make, model, want in [
+        ("Buick", "Lacorsse", "LaCrosse"), ("Cadillac", "Escalaext", "Escalade EXT"), ("Chevrolet", "Silverado 1500 Lt", "Silverado 1500"),
+        ("Chevrolet", "Cruze Eco", "Cruze"), ("Chevrolet", "Express G1500", "Express 1500"), ("Chrysler", "200S", "200"),
+        ("Dodge", "Ram 1500 St", "Ram 1500"), ("Ford", "Expedtion", "Expedition"), ("Ford", "F-350 Super Duty Xl", "F-350 Super Duty"),
+        ("Ford", "Ranger XLT", "Ranger"), ("GMC", "Arcadia", "Acadia"), ("Honda", "Accord Ex-L", "Accord"),
+        ("Hummer", "H-3", "H3"), ("Jeep", "Wrangler Unlimi", "Wrangler Unlimited"), ("Kia", "Sorrento", "Sorento"), ("Mazda", "3 HB", "Mazda3"),
+        ("Mercedes-Benz", "Benz C-300", "C300"), ("Mercedes-Benz", "Benz E-Class", "E-Class"), ("Mercury", "Grand Marquis Ls", "Grand Marquis"),
+        ("Mitsubishi", "Endevour", "Endeavor"), ("Nissan", "Hard Body", "Pickup"), ("Oldsmobile", "Sihlouette", "Silhouette"),
+        ("Saab", "Aero 9.3", "9-3"), ("Subaru", "Tribeca B9", "B9 Tribeca"), ("Toyota", "Avalon Xl", "Avalon"),
+        ("Volkswagen", "Jetta 2.5", "Jetta"), ("Volvo", "S60T5", "S60"),
+        # and what stays, because the name says something or its VIN disagrees
+        ("Chevrolet", "Silverado C1500", "Silverado C1500"), ("Ford", "Granad", "Granad"), ("Ford", "F-150", "F-150"),
+        ("Honda", "Del Sol", "Del Sol"),   # the parts catalog's name (oem_fitment/model_map.json)
+        ("Hyundai", "K5", "K5"), ("Mercedes-Benz", "E320 4 matic", "E320 4 matic"), ("MINI", "S", "S"), ("Chevrolet", "Malibu Limited", "Malibu Limited"),
+        ("Chrysler", "300S", N("300S", "Chrysler")), ("Hummer", "H3T", "H3T")]:
+    got = N(model, make)
+    check(f"{make} {model!r} -> {want!r}, and stays there", got == want and N(got, make) == got, got)
+# The marque never stays in a Scion's model ("Scion Scion tC" on five cars).
+_sc = [{"id": 1, "vin": "", "year": 2007, "make": "Toyota", "model": "Scion tC"}, {"id": 2, "vin": "", "year": 2005, "make": "Scion", "model": "Scion xA"}]
+js.enrich_vehicles(_sc)
+check("enrich: 'Scion tC' under Toyota or Scion is Scion tC", [(c["make"], c["model"]) for c in _sc] == [("Scion", "tC"), ("Scion", "xA")], str([(c["make"], c["model"]) for c in _sc]))
+
 # end to end through enrich_vehicles: flag reaches the payload, models.json split
 cars = [{"id": i, "vin": "", "year": 2010, "make": "Acura", "model": "RL"} for i in range(3)] + [
     {"id": 10, "vin": "", "year": 2007, "make": "Acura", "model": "Bmw Rl"},

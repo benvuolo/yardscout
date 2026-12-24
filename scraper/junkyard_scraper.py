@@ -30958,12 +30958,16 @@ _MODEL_CANON_BY_MAKE: dict[str, dict[str, str]] = {
     "buick": {
         "lesabre": "LeSabre", "lacrosse": "LaCrosse", "encoregx": "Encore GX",
         "rendezvoussrv": "Rendezvous",  # SRV = chain body code, not a trim
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "lacorsse": "LaCrosse", "rendezvouscx": "Rendezvous",
     },
     "cadillac": {
         "deville": "DeVille", "coupedeville": "Coupe DeVille",
         "eldorado": "Eldorado",  # catches 'El Dorado'
         "sts": "STS", "xts": "XTS", "ctsv": "CTS-V", "elr": "ELR",
         "escaladeesv": "Escalade ESV", "ats": "ATS", "allante": "Allante",
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "escalaext": "Escalade EXT",
     },
     "chevrolet": {
         # 2026-11-08: Hollander twin name + body word -> the canon twin name
@@ -30993,6 +30997,11 @@ _MODEL_CANON_BY_MAKE: dict[str, dict[str, str]] = {
         "trailblazer": "Trailblazer", "blazers10": "Blazer S10",
         "ck10": "C/K 10", "ck20": "C/K 20", "ck30": "C/K 30",
         "1500extcab": "1500 Ext Cab",
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "blazere": "Blazer", "silverado1500ls": "Silverado 1500",
+        "silverado1500lt": "Silverado 1500", "cruzeeco": "Cruze",
+        "cruzelt": "Cruze", "sonicls": "Sonic", "sparklt": "Spark",
+        "suburbanltz": "Suburban", "expressg1500": "Express 1500",
     },
     "chrysler": {
         # 'TOWN &amp; COUNTRY' unescapes to 'Town & Country' whose squashed
@@ -31013,6 +31022,8 @@ _MODEL_CANON_BY_MAKE: dict[str, dict[str, str]] = {
         "tcbymaserati": "TC By Maserati", "tcmaserati": "TC By Maserati",
         "townecountry": "Town & Country",   # 'Towne' feed typo
         "newyorkerfwd": "New Yorker",       # '(Fwd)' is a chain body note
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "200s": "200", "fifthave": "Fifth Avenue",
     },
     "dodge": {
         "ram": "Ram",            # display casing for unresolved 'RAM' rows
@@ -31043,6 +31054,10 @@ _MODEL_CANON_BY_MAKE: dict[str, dict[str, str]] = {
         "w100": "W100", "w150": "W150", "w200": "W200", "w250": "W250",
         "w350": "W350", "coronet": "Coronet",
         "caravangrandcaravan": "Caravan/Grand Caravan",
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "ramcharge": "Ramcharger", "dakotatrx": "Dakota",
+        "ram1500st": "Ram 1500", "ram2500slt": "Ram 2500",
+        "stratussxt": "Stratus",
     },
     "ford": {
         "f250sd": "F-250 Super Duty", "f350sd": "F-350 Super Duty",
@@ -31057,6 +31072,11 @@ _MODEL_CANON_BY_MAKE: dict[str, dict[str, str]] = {
         "transit150": "Transit-150", "transit250": "Transit-250",
         "transit350": "Transit-350", "transit350hd": "Transit-350 HD",
         "f100truck": "F-100", "f100pickup": "F-100",
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "contou": "Contour", "expedtion": "Expedition", "f150xl": "F-150",
+        "f350superdutyxl": "F-350 Super Duty", "rangerxl": "Ranger",
+        "rangerxlt": "Ranger", "transitconnectxl": "Transit Connect",
+        "e150econolinexl": "E-150", "flexsel": "Flex",
     },
     "gmc": {
         # 2026-11-08: Hollander twin name + body word -> the canon twin name
@@ -31074,9 +31094,18 @@ _MODEL_CANON_BY_MAKE: dict[str, dict[str, str]] = {
         "blazers10jimmys15": "Blazer S10/Jimmy S15",
         "s10s15sonoma": "S10/S15/Sonoma",
         "yukonxl1500": "Yukon XL 1500", "yukonxl2500": "Yukon XL 2500",
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "arcadia": "Acadia", "sierra1500wt": "Sierra 1500",
     },
-    "honda": {"civiccrx": "CRX", "cbr600": "CBR600"},
-    "hyundai": {"kona": "Kona", "santafexl": "Santa Fe XL"},
+    "honda": {
+        "civiccrx": "CRX", "cbr600": "CBR600",
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "accordex": "Accord", "accordexl": "Accord", "accordlx": "Accord",
+        "civiclx": "Civic",
+    },
+    "hummer": {"h2": "H2", "h3": "H3"},   # 'H-3'
+    "hyundai": {"kona": "Kona", "santafexl": "Santa Fe XL",
+                "accentse": "Accent", "entouragegls": "Entourage"},   # trims, 2026-12-24
     "infiniti": {
         "qx41999": "QX4", "m35h": "M35h", "qx60hybrid": "QX60 Hybrid",
         "fxseries": "FX Series", "fx": "FX",
@@ -31094,10 +31123,15 @@ _MODEL_CANON_BY_MAKE: dict[str, dict[str, str]] = {
         "cherokeekl": "Cherokee", "cherokeexj": "Cherokee",
         "wranglerjk": "Wrangler", "cj7": "CJ7", "cj5": "CJ5", "cjseries": "CJ Series",
         "pucomanche": "Comanche", "j10pickup": "J10", "j10": "J10",   # 2026-11-10: feed "J-10" split the J10 key
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "wranglerunlimi": "Wrangler Unlimited", "cherokeesport": "Cherokee",
+        "grandcherokeelaredo": "Grand Cherokee",
     },
     "kia": {
         "niro": "Niro", "soulev": "Soul EV", "spectra5": "Spectra5",
         "rio5door": "Rio5", "riocinco": "Rio5", "forte5door": "Forte5",
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "sorrento": "Sorento", "sedonaex": "Sedona",
     },
     "landrover": {
         "rangesport": "Range Rover Sport",
@@ -31120,6 +31154,9 @@ _MODEL_CANON_BY_MAKE: dict[str, dict[str, str]] = {
         "miata": "MX-5 Miata", "mx5": "MX-5 Miata",
         "mazdaspeed6": "Mazdaspeed6",
         "tributelx": "Tribute", "tributedx": "Tribute", "tributees": "Tribute",
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "proteg": "Protege", "3itouring": "Mazda3", "3hb": "Mazda3",
+        "5sport": "Mazda5",
     },
     "mercedesbenz": {
         "aclass": "A-Class", "bclass": "B-Class", "cclass": "C-Class",
@@ -31131,21 +31168,30 @@ _MODEL_CANON_BY_MAKE: dict[str, dict[str, str]] = {
         "cla": "CLA", "gla": "GLA", "glc": "GLC", "gls": "GLS", "slc": "SLC",
         "smartsmart": "Smart",
     },
+    "mercury": {"grandmarquisls": "Grand Marquis"},   # trim, 2026-12-24
     "mini": {
         "minicooper": "Cooper",
         "cooperclubman": "Clubman", "coopercountryman": "Countryman",
         "cooperpaceman": "Paceman", "cooperconvertible": "Convertible",
         "cooperhardtop": "Hardtop",
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "countryma": "Countryman",
     },
     "mitsubishi": {
         "raidernm": "Raider", "expo": "Expo", "expolrv": "Expo LRV",
         "imiev": "i-MiEV", "lancersportback": "Lancer Sportback",
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "endevour": "Endeavor", "endeavorls": "Endeavor",
+        "endeavorxls": "Endeavor",
     },
     "nissan": {
         "nv200": "NV200", "nv1500": "NV1500", "nv3500": "NV3500",
         "nv2500hd": "NV2500 HD", "240sx": "240SX", "350z": "350Z",
         "370z": "370Z", "pathfinder19995": "Pathfinder", "xterra": "Xterra",
         "nx": "NX",
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "rogues": "Rogue", "sentras": "Sentra",
+        "hardbody": "Pickup",   # the one listed car's VIN says Pickup
     },
     "oldsmobile": {
         "ciera": "Cutlass Ciera", "culassciera": "Cutlass Ciera",  # feed typo
@@ -31154,6 +31200,8 @@ _MODEL_CANON_BY_MAKE: dict[str, dict[str, str]] = {
         "deltaeightyeightroyale": "Delta 88",
         "intriguegx": "Intrigue", "intriguegls": "Intrigue",
         "silhouetteapv": "Silhouette",
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "sihlouette": "Silhouette",
     },
     "pontiac": {
         "grandam": "Grand Am", "grandamse": "Grand Am", "grandamse1": "Grand Am",
@@ -31177,7 +31225,8 @@ _MODEL_CANON_BY_MAKE: dict[str, dict[str, str]] = {
     "plymouth": {"fury": "Fury"},
     "fiat": {"500l": "500L", "500x": "500X"},
     "merkur": {"xr4ti": "XR4Ti"},
-    "saab": {"92x": "9-2X", "97x": "9-7X", "93x": "9-3X"},
+    "saab": {"92x": "9-2X", "97x": "9-7X", "93x": "9-3X",
+             "93se": "9-3", "aero93": "9-3"},   # trims, 2026-12-24
     "mg": {"mgb": "MGB"},
     "triumph": {"tr7": "TR7", "tr6": "TR6"},
     "saturn": {
@@ -31188,7 +31237,8 @@ _MODEL_CANON_BY_MAKE: dict[str, dict[str, str]] = {
         "sl1": "SL1", "ls1": "LS1", "sc2": "SC2", "sky": "Sky",
     },
     "scion": {"iq": "iQ", "ia": "iA", "im": "iM", "frs": "FR-S"},
-    "subaru": {"xvcrosstrek": "XV Crosstrek", "legacyoutback": "Legacy Outback"},
+    "subaru": {"xvcrosstrek": "XV Crosstrek", "legacyoutback": "Legacy Outback",
+               "tribecab9": "B9 Tribeca"},
     "suzuki": {
         "sx4sedan": "SX4 Sport",   # the SX4 Sport IS the sedan body
         "sx4sport": "SX4 Sport", "grandvitaraxl7": "XL-7", "sx4": "SX4",
@@ -31208,6 +31258,8 @@ _MODEL_CANON_BY_MAKE: dict[str, dict[str, str]] = {
         # (2006-12), AWD-e a Prius trim (2019+; the cached VIN decode of the
         # one listed car says Prius), T100 was only ever a pickup.
         "rav4sport": "RAV4", "priusawde": "Prius", "t100pickup": "T100",
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "avalonxl": "Avalon", "camrysolarau": "Camry Solara",
     },
     "volkswagen": {
         "cc": "CC", "golfgti": "GTI",
@@ -31215,6 +31267,8 @@ _MODEL_CANON_BY_MAKE: dict[str, dict[str, str]] = {
         "taos": "Taos", "bus": "Bus",
         "cabrioletconvertible": "Cabriolet", "jettasportwagen": "Jetta SportWagen",
         "gti": "GTI", "jettatdi": "Jetta TDI",
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "jettase": "Jetta", "jetta25": "Jetta", "rabbits": "Rabbit",
     },
     "volvo": {
         "v70xc": "V70 XC",
@@ -31222,6 +31276,9 @@ _MODEL_CANON_BY_MAKE: dict[str, dict[str, str]] = {
         "740series": "740", "760series": "760",
         "850series": "850", "850series850": "850",
         "940series": "940", "940series940": "940", "960series": "960",
+        # 2026-12-24: a yard's slip or a trim word behind the name
+        "s60t5": "S60",
+        "s580": "S80",   # the listed car's VIN says S80
     },
 }
 
@@ -31232,7 +31289,7 @@ _MODEL_CANON_BY_MAKE: dict[str, dict[str, str]] = {
 # rather than silently changing meaning. Extra prefixes cover short forms and
 # parent brands of the same marque.
 _MODEL_STRIP_EXTRA = {
-    "mercedesbenz": ("mercedes",),
+    "mercedesbenz": ("mercedes", "benz"),   # 'Benz C-300' = C300
     "ram": ("dodge",),       # 'Dodge 1500 Pickup' under make Ram IS the Ram
     "scion": ("toyota",),    # Scion is Toyota; 'Toyota Xb' under Scion = xB
 }
@@ -32244,6 +32301,10 @@ def enrich_vehicles(
         if scion:
             v["make"] = scion
             FOREIGN_MAKE_STATS["scion_vin"] = FOREIGN_MAKE_STATS.get("scion_vin", 0) + 1
+        # 'Scion' + 'Scion tC' (NHTSA's own wording taken over): the marque is
+        # the make, the model is 'tC' like the other 636.
+        if v.get("make") == "Scion" and (v.get("model") or "").lower().startswith("scion "):
+            v["model"] = normalize_model(v["model"], "Scion")
         mismatch = _vpic_mismatch_msg(v, vin_dec, stats=True)
         if mismatch:
             v["_vpic_mismatch"] = mismatch
@@ -33705,6 +33766,8 @@ def _lifespan_canon_factory(db_mod):
                 mk, md, _pick, _rule = resolve_foreign_make_model(mk, md, dec)
             md = resolve_model_blob(md, mk, dec)
             mk = _scion_by_vin(mk, md, dec) or mk
+            if mk == "Scion":
+                md = normalize_model(md, mk)
         cache[k] = (mk, md)
         return mk, md
 
