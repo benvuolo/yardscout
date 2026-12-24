@@ -144,3 +144,12 @@ never in a code block; the plain-text version is only a fallback.
   Of their 21 Cherokees from 1990 to 1996, none had a clearly blue interior.
 - What a post brings (first visits on the web per day, about 15 on a normal
   day): XJ post 78, 67, 48, 26 (12-14 to 12-17); Tacoma post 43 on 12-22.
+
+## 2026-12-24 (hub) A post that is not a list: "Which body parts change at a facelift?"
+
+- Page: yardscout.io/fits/facelift. Picture for the post: `node tools/facelift_card.mjs <file.png>` (2160 x 2700).
+  The owner got both with a draft on 12-24; not posted yet as far as we know.
+- Where: r/dataisbeautiful as "[OC]" (as we know their rule: a comment by the poster names the data source and
+  the tool; the owner reads the rules first), or a big car subreddit. One place first, not several on one day.
+- Expect the question "where is the data from?": the carmakers' own part catalogs, 323 facelifts of 30 makes,
+  1993 to 2022, "same" means the same part number on both sides of the facelift.

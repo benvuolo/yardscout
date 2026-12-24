@@ -739,8 +739,8 @@ WEB; card `#free-alert` in `docs/index.html`; styles at the end of
 confirmation-token scheme, the signed browser token, masked addresses in
 logs, the same limits.
 - `POST /v1/free-alert/signup`: stores the address and the copy as PENDING
-  and sends ONE confirmation email ("Confirm your free YardScout email
-  alert", from `EMAIL_FROM`). The reply never says whether the address
+  and sends ONE confirmation email (subject since 2026-12-24: "Confirm your
+  Toyota Tacoma alert", from `EMAIL_FROM`). The reply never says whether the address
   already has an alert. With the token a browser holds after a confirmation
   click for the same address (this alert's or the Monday email's) the watch
   is set at once and no email goes out.
@@ -2177,3 +2177,41 @@ admin FUNNEL list in `attribution.js`.
   a small Worker endpoint), if the Android trials-to-paid number is wanted.
 - *Store release*: most opens are in the apps, so the sheet cannot be judged
   properly until the owner says "ship".
+
+## 2026-12-24 17:00 UTC (hub) Free email alert: people do not click the confirmation
+
+`usage-stats.yml` now prints this per week (weeks start on Monday):
+
+| Week | 46 | 47 | 48 | 49 | 50 | 51 (to Thu) |
+|---|---|---|---|---|---|---|
+| Offered | 94 | 61 | 47 | 59 | 153 | 69 |
+| Address given | 2 | 1 | 2 | 2 | 10 | 2 |
+| Confirmed | 3 | 0 | 2 | 0 | 4 | 1 |
+
+- Last 14 days: 260 offered, 13 addresses, 5 confirmed. 9 alerts are on.
+- Changed (live since 15:31 UTC, looked at 16:55): the subject names the car, the inbox preview says "One
+  tap turns it on. Nothing is sent until you do.", the page says "Not there? Look in spam." Compare after
+  two weeks.
+- Suggestion, not built: one reminder to an address that never clicked. It breaks "ONE confirmation email".
+
+## 2026-12-24 17:00 UTC (hub) The Parts tab on the web is hardly used; which parts people pick
+
+- Searches per week, weeks 45 to 51: web 20, 4, 5, 5, 2, 8, 0; iPhone 1, 24, 7, 25, 9, 9, 12; Android 12, 10,
+  6, 9, 18, 12, 7. First visits on the web in the same weeks: 100 to 257. The counter works. (Before the commit
+  of 11-12, ccb4957a9, it counted differently.)
+- So a link can open the Parts tab filled in: `#tab=parts&parts=<make>|<model>|<year>|<part>`, every field may
+  be empty; without a year the tab asks "Which year is your Focus?". The `/fits` pages use it ("Find one near
+  you"). Counted: `pf-link/asked`, `pf-link/searched`, `pf-link/opened`. Not in the daily mail yet.
+- Picked parts, 11-13 to 12-24, all platforms (306): alternator 41, front seats 35, side mirrors 31, headlights
+  28, engine assembly 20, automatic transmission 19, starter 19, gauge cluster 19, wheels 17, front bumper 16,
+  tail lights 11, front door 10, fender 7, rear door 7, window regulator 6, climate control 6, hood 3, center
+  console 2, rear bumper 2.
+
+## 2026-12-24 17:00 UTC (hub) A watch on "Miata (MX-5)" never rang
+
+- The app calls every Miata "Miata (MX-5)", the yards write "MX-5 Miata" (101 cars), and the server compared the
+  two as text. One stored alert was affected. Fixed in `backend/src/alerts.js` (`APP_MODEL_NAMES`): the name is
+  looked up when comparing, the stored watch is untouched (rule 6). Only new arrivals ring.
+- Tests: `e2e-devices.sh`, `e2e-email.sh`. The Subaru name "Impreza STI" is in the same table.
+- Suggestion: the daily mail's line "Naming no car right now" should warn when the name has cars under another
+  spelling.

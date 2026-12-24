@@ -1,4 +1,4 @@
-# Ops hub — status (this top part rewritten 2026-12-24 05:03 UTC)
+# Ops hub — status (this top part rewritten 2026-12-24 17:00 UTC)
 
 This workstream stays in the long-running session because the scheduled
 watches are bound to it. The log below is oldest first; the newest entries are
@@ -12,14 +12,17 @@ at the end of the file.
   Check: `play-status.yml`; the rest with `play-rollout.yml` (RELEASING.md).
 - **Web**: a push to `main` deploys `docs/` to GitHub Pages; a push that touches
   `backend/` deploys the Workers. The service worker's cache name
-  (`docs/sw.js`) says which web version is out: `jh-v260` since 10:25 UTC on
+  (`docs/sw.js`) says which web version is out: `jh-v263` since 15:50 UTC on
   12-24. What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
   apps yet: that is 1.13.9 (`ops/release.md`, last section). Its test builds are
   out (TestFlight 60, Play internal 56); the stores take a new "ship".
 - **Scan**: `scan.yml` runs from GitHub's own timer (`0 */4`, often late or
   skipped) or from `scan-watchdog.yml`, once the last good scan started 3 h 45
-  or more ago. About 60 to 110 minutes. Published at 09:22 UTC on 12-24:
-  327,784 cars at 302 yards.
+  or more ago. 60 to 93 minutes until 12-24; from the next scan on about 36 to
+  46 expected (`ops/yards.md`, 16:55 entry). Published at 16:43 UTC on 12-24:
+  327,843 cars at 302 yards.
+- **Tests on GitHub**: `scraper-tests.yml` runs every scraper test and every
+  parts-catalog test after a push that touches `scraper/`; a failure is mailed.
 - **Cloudflare free plan**: 100,000 Workers requests a day; the owner cannot pay
   for more (2026-11-14 entry). Check: `cf-usage.yml`.
 - **Daily ops email** 13:07 UTC (`backend/src/ops_monitor.js`); paid
@@ -40,6 +43,17 @@ at the end of the file.
 
 ## Waiting on the owner
 
+- **"Ship" for 1.13.9** (iPhone build 60 at once; Android after 1.13.8 is with
+  everyone). It carries the fix for "Already have Pro?" (`ops/release.md`).
+- **An OK for one refused test command** (six unit tests of the app,
+  `ops/parts.md` §48 entry). It holds back `hub/body-style-1224`: the body
+  style question, panel donors from the right side of a facelift, the engine
+  choice by size (PARTS_GAPS §56) and the truck names in search. Next free
+  cache name: `jh-v264`.
+- **Same tailgate across models?** The table in PARTS_GAPS §49.4.
+- IndexNow (tells Bing about new pages; sends the site's name to them).
+- Do whole transfer cases fall under rule 4? HID as a sure row on cars that
+  all had it (Acura TL and RL, Infiniti M, G and FX)?
 - Google Play removal notice of 12-17: is it gone in Play Console?
 - Indy U-Pull-It: the rule-2 question about their mirror address and the Mac
   snapshot job (12-14 22:33 entry).
@@ -6131,3 +6145,26 @@ live count once it has loaded).
   the 09:22 scan, the next scan overwrites them. The Parts tab gets one line each for bumpers, hood,
   trunk lid and liftgate with that scan; it still offers every donor of the body.
 - **1.13.9 test builds with the speed work:** TestFlight 60 and Play internal 56 (`ops/release.md`).
+
+## 2026-12-24 17:00 UTC (hub) What went live since 11:18 UTC
+
+| Time | What | Notes |
+|---|---|---|
+| 11:40 | GitHub runs all scraper tests after a push (since 16:49 also the 33 catalog tests; three of them had been broken since the morning and nobody saw it) | `scraper-tests.yml` |
+| 12:08 | Every public car page asks "Will a part from it fit yours?" and links to its model's `/fits` page | `ops/seo.md` |
+| 12:34 | Pick Your Part: section, row and space on the signs; rows in walking order (`jh-v261`) | `ops/yards.md` |
+| 13:29 | Scan with §51 to §54: dash-part years, mistyped VINs, last engine rows out, basics for 1,636 cars | `ops/parts.md` |
+| 15:13 | `/fits/facelift`; years with a new number beside an old one are two groups | `ops/seo.md`, §55 |
+| 15:26 | A watch on "Miata (MX-5)" rings for the yards' MX-5 Miatas | `ops/growth.md` |
+| 15:31 | The confirmation mail names the car (`jh-v262`) | `ops/growth.md` |
+| 15:50 | A link opens the Parts tab filled in; "Find one near you" on `/fits` (`jh-v263`) | `ops/seo.md` |
+| 16:49 | Engine groups of the Parts tab: one entry per engine, honest words | `ops/parts.md`, §56 |
+| 16:54 | A scan no longer waits for one yard | `ops/yards.md` |
+
+- All four scans of the day (05:18, 09:22, 13:29, 16:43) compared with the one before: no car lost its
+  list for a wrong reason.
+- **Refused by the privacy check and not repeated** (nothing in them ran): 12:34 file times of the app file;
+  15:23, 15:36 and 15:58 look-ups that named the app file next to other files. The app file is read with the
+  Read and Grep tools only.
+- **Not run:** the six unit tests above. The Miata fix is covered by the phone-alert and e-mail alert tests
+  instead, the Parts tab link by its own browser test.

@@ -602,3 +602,16 @@ mirrors, window and dash parts, the other cars that carry the same part, and how
 - Counted as `landed-view/fits-facelift`.
 - **For sharing:** `node tools/facelift_card.mjs <file.png>` draws the tall version of the chart.
 - Tests: `fits_pages_unit.mjs` (106 checks), `scraper/test_facelift_study.py`.
+
+## 2026-12-24 17:05 UTC (hub) "Find one near you" on the `/fits` pages (live since 15:50 UTC)
+
+- Next to every lamp, mirror, tailgate, window, dash and third-row part there is a link into the Parts tab with
+  car and part filled in (`#tab=parts&parts=<make>|<model>|<year>|<part>`). The tab asks for the year when the
+  page cannot know it, and for the zip when none is known. Looked at live on a phone screen at 15:52 UTC: Focus,
+  headlights, 2013 → 106 donor cars near Chicago.
+- Not next to body panels, "Hatchback / Coupe / Sedan tail lights" and "Coupe headlights": there the Parts tab
+  still offers more cars than the page allows. That changes with `hub/body-style-1224`; then add their ids to
+  `FIT_PART_ID` in `share.js` and change the test "body panels: no link into the Parts tab yet".
+- `llms.txt` has a line on the link's form, so an assistant can send someone straight to the cars.
+- The app opens only `/car/` links itself, so these stay on the web.
+- Pages now: 393 models, 41 makes, 350 with body panels (scan of 16:43 UTC).

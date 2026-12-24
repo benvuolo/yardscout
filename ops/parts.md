@@ -1200,3 +1200,22 @@ Scan 51544926111 (started 08:23 UTC, published 09:22); 326,508 cars are also in 
   Such years are two groups now and the page says why. 87 models. No parts list, price or donor changes.
 - `scraper/oem_fitment/facelift_study.py` counts what a facelift changes; public page in `ops/seo.md`.
 - Next, by value: as before; plus the caution of §55 for donors in the Parts tab.
+
+## 2026-12-24 17:05 UTC (hub) Engine groups of the Parts tab (PARTS_GAPS §56); scan of 16:43 checked
+
+- **A wrong promise is gone.** "Engine assembly" said "any donor in this family carries the same long block"
+  also where a group mixes sizes (54 of 184 groups, 89,536 cars). The text now says to match size and engine
+  code. It is data, so the installed apps have it too. Still open in the app: the "Verified" chip on a donor of
+  another size (with §48, needs the owner's OK for the refused test command).
+- **One entry per engine.** Owners of 22,765 cars had to choose between two entries that can hold the same
+  engine and saw only a part of the donors; 4,700 are left, all real questions (changeover years, turbo or not).
+- The 6.0 of the 2007-13 GM trucks has its own entry, so the hybrid caution no longer sits on every Tahoe.
+- About 2,900 cars whose name is spelled differently find their engine; the Miata under the app's own name too.
+- Near Chicago, before → after: 2009 Town & Country alternator 231 → 258 donors without a question, 2005 Acura TL
+  41 → 57, 2010 Tahoe starter 0 → 18 verified, 1996 Suburban 1500 starter 0 → 100.
+- Live and looked at on a phone screen at 16:55 UTC (182 entries, no error).
+- **Scan of 16:43 UTC:** 327,843 cars, 302 yards; 5 cars lost a list and 6 gained one (basics that depend on
+  sister cars on the lots, §54), 0 renamed. Without a list: 2,391 (521 from 1988 on).
+- Found on the way, not done: NHTSA reads 39 VW CCs as "2.5L 5-cyl", an engine the US car never had; a search for
+  "Ram 1500", "F-150" or "Silverado 1500" misses about 160 trucks that yards list as "1500 Pickup", "Pickup F150
+  Series" or "1500 Silverado Pickup" (needs the same entry in both name tables, with §48).
