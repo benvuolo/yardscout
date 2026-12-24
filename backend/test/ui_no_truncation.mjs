@@ -1406,6 +1406,14 @@ const SCREENS = [
     await settle(page, 400);
   }, async (page) => { await resetUi(page); await page.evaluate(() => { localStorage.removeItem('jh_pro'); applyProGates(); renderLive(); }); }],
   ['part-finder', async (page) => { await tab(page, 'parts'); }],
+  // A link from the "which years fit" pages: car and part filled in, the year asked for.
+  ['pf-ask-year', async (page) => {
+    await page.evaluate(() => { location.hash = '#tab=parts&parts=Chrysler|Town%20%26%20Country||climate-control'; });
+    await page.waitForFunction(() => /Which year is your Town & Country/.test(document.querySelector('#tab-parts .pf-car-note').textContent), null, { timeout: 15000 });
+    await settle(page, 300);
+  }, async (page) => {
+    await page.evaluate(() => { pfAskYear(''); document.getElementById('pf-make').value = ''; pfPopulateModels(); pfCat = null; pfSetPartText(''); pfRenderTiles(); window.scrollTo(0, 0); });
+  }],
   ['part-finder-likely', likelySearch],
   // Parts tab states (round 4): try chips run real searches near the zip.
   ...[['pf-fit', 'Alternator'], ['pf-hunt', 'Hunt'], ['pf-browse', 'Browse']].map(([name, label]) => [name, async (page) => {

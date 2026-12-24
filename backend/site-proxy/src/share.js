@@ -558,6 +558,9 @@ form button{margin-top:.9rem;cursor:pointer}
 .fit p.fit-on{color:var(--text);font-size:.875rem}
 .fit p a,.fit h3 a{color:var(--accent);text-decoration:none;font-weight:600}
 .fit h3 a{font-weight:700}
+.fit-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 .75rem}
+.fit-h a{display:inline-flex;align-items:center;min-height:32px;color:var(--accent);font-weight:600;font-size:.8125rem;text-decoration:none}
+.fit-h a:hover{text-decoration:underline}
 .fl,.fl-key{list-style:none;margin:0;padding:0}
 .fl-key{display:flex;flex-wrap:wrap;gap:.3rem 1rem;margin-bottom:.9rem;font-size:.75rem;color:var(--text-dim)}
 .fl-key li{display:flex;align-items:center;gap:.4rem}
@@ -1871,6 +1874,19 @@ const FIT_TIPS = {
   'Gauge cluster': 'Match the plugs and the part number. The mileage usually comes with the cluster, and newer ones may need programming.',
   'Third-row seat': 'Not every one was built with a third row. Match the color and how it folds.',
 };
+/* The Parts tab's own id of a part on these pages (docs/data/interchange.json
+ * "categories"; test/fits_pages_unit.mjs compares): "Find one near you" opens
+ * that tab with the car and the part filled in, and it asks only for the year.
+ * No link where the tab would answer with less than this page says: bumpers,
+ * hood, fenders, doors and lids (it still offers every year of the body) and
+ * the lamps of one body style (it doesn't ask for the style yet). */
+export const FIT_PART_ID = {
+  'Headlights': 'headlights', 'Tail lights': 'tail-lights', 'Side mirrors': 'side-mirrors', 'Tailgate': 'tailgate',
+  'Third-row seat': 'third-row-seat', 'Window regulator and motor': 'window-regulator', 'Power window switch': 'window-switch',
+  'Climate control panel': 'climate-control', 'Gauge cluster': 'gauge-cluster',
+};
+/** Part ids named in /llms.txt for a link into the Parts tab. */
+export const LINK_PARTS = [...Object.values(FIT_PART_ID), 'front-seats', 'radio', 'alternator', 'starter', 'ecm', 'wheels'];
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 /** [2008, 2012, ...] -> "2008\u20132012", one year -> "2008". */
 const yearsText = ([a, b]) => (a === b ? String(a) : `${a}\u2013${b}`);
@@ -2028,11 +2044,13 @@ ${storesLine()}<p class="links"><a href="${SITE}/fits">Every make</a> · <a href
   const md = m.model, name = `${mk} ${md}`, cmp = `${me.slug}-${m.slug}`, canonical = `${makeUrl}/${m.slug}`;
   const cars = (w) => appHref('fits', cmp, `#cars=${encodeURIComponent(mk)}|${encodeURIComponent(md)}${w ? `|${w[0]}${w[1] > w[0] ? '-' + w[1] : ''}` : ''}`);
   const chip = (w) => `<li><a href="${esc(cars(w))}" rel="nofollow" title="${esc(`${yearsText(w)} ${name} on the lots near you`)}">${yearsText(w)} <small>${plural(w[2], 'car')}</small></a></li>`;
+  const partsTab = (id = '') => esc(appHref('fits', cmp, `#tab=parts&parts=${encodeURIComponent(mk)}|${encodeURIComponent(md)}${id ? '||' + id : ''}`));
   const byBody = (m.bodies || []).some((b) => b[2].length > 1);
   const partBlock = ([part, ws]) => {
     const groups = ws.filter((w) => w[1] > w[0]), alone = ws.filter((w) => w[1] === w[0]);
     const tip = [FIT_TIPS[part], part === 'Tail lights' && byBody ? 'Sedan, coupe, hatchback and wagon ones usually differ too: match the body style.' : ''].filter(Boolean).join(' ');
-    return `<div class="fit" id="${slugify(part)}"><h3>${esc(part)}</h3>${groups.length ? `<ul>${groups.map(chip).join('')}</ul>` : ''}
+    const find = FIT_PART_ID[part] ? `<a href="${partsTab(FIT_PART_ID[part])}" rel="nofollow" aria-label="${esc(`Find one near you: ${name} ${partWord(part)}`)}">Find one near you</a>` : '';
+    return `<div class="fit" id="${slugify(part)}"><div class="fit-h"><h3>${esc(part)}</h3>${find}</div>${groups.length ? `<ul>${groups.map(chip).join('')}</ul>` : ''}
 ${alone.length ? `<p>For ${andList(alone.map((w) => `<a href="${esc(cars(w))}" rel="nofollow">${w[0]}</a>`))} we can only confirm the same year.</p>` : ''}${tip ? `<p>${tip}</p>` : ''}</div>`;
   };
   // A panel's group is covered by one part number; single years come in `open`,
@@ -2076,7 +2094,7 @@ ${shared ? `<h2 class="section">The same part on other cars</h2>
 ${bodies}
 <h2 class="section">Alternator, starter, engine computer</h2>
 <p class="share-sub">These go by the engine, not by the year alone. The Parts tab asks for your year and engine and lists the cars near you that carry the same part.${m.more && m.more.length ? ` It also has matches by part number with the ${esc(andList(m.more))}.` : ''}</p>
-<div class="cta">${appBtn(appHref('fits', cmp, '#tab=parts'), 'Open the Parts tab')}</div>
+<div class="cta"><a class="btn" href="${partsTab()}" rel="nofollow">Find ${esc(md)} parts near you</a></div>
 <p class="note">${base} The years come from carmakers\u2019 part numbers, published model-change guides and the body each year shares. Cars on the lots as of ${stamp}, refreshed every 4 hours; yards crush cars to make room, so call before a long drive.</p>
 ${storesLine()}
 ${others(m.slug)}
@@ -2159,6 +2177,7 @@ export async function renderLlmsTxt() {
   L.push(`Coverage as of ${stamp}: ${cars.toLocaleString()} cars on the lots, ${week.toLocaleString()} set out in the last ${idx.days} days, ${plural(idx.all.length, 'yard')} in ${where}. ${plural(chains.length, 'yard name')} ${chains.length === 1 ? 'is' : 'are each'} used by two or more tracked yards (${inChains.toLocaleString()} yards in all; mostly chains, though a shared name is not always one company). The other ${rest.toLocaleString()} ${rest === 1 ? 'yard has a name of its own' : 'yards each have a name of their own'}. Only yards that publish their inventory online can be listed.`, '');
   if (chains.length) L.push(`Shared yard names, by tracked yards: ${chains.map(([b, n]) => `${chainLabel(b)} ${n}`).join(', ')}.`, '');
   L.push(`Open a search in the app: ${SITE}/#cars=Make|Model${mrow ? ` (for example ${SITE}/#cars=${encodeURIComponent(mk)}|${encodeURIComponent(mrow[0])})` : ''}. ${SITE}/#watch=Make|Model opens an alert for that model.`, '');
+  L.push(`Find one part for one car: ${SITE}/#tab=parts&parts=Make|Model|Year|part (for example ${SITE}/#tab=parts&parts=Ford|Focus|2013|headlights) opens the app with the cars near the reader that carry a fitting one, nearest first, each marked with how sure the match is. The part is one of: ${LINK_PARTS.join(', ')}. Leave the year empty and the app asks for it.`, '');
   L.push('What it does not do: it does not guarantee that a part fits a given car (check the part number and the car before you pull), it does not sell or ship parts, and a car on a list may already be crushed or moved: call the yard before a long drive.', '');
   L.push('## Pages', '');
   L.push(`- [Junkyards by state](${SITE}/junkyards): every tracked yard in ${where}, with cars on each lot`);

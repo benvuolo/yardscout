@@ -17,7 +17,7 @@
  *     and /llms.txt only while the data is there
  * Run: node test/fits_pages_unit.mjs   (from backend/site-proxy/) */
 import worker from '../src/index.js';
-import { fitSummary, faceliftRows } from '../src/share.js';
+import { fitSummary, faceliftRows, FIT_PART_ID, LINK_PARTS } from '../src/share.js';
 import { FACELIFTS } from '../src/facelift_study.js';
 import fs from 'fs';
 
@@ -101,7 +101,14 @@ const canonical = (h) => (h.match(/<link rel="canonical" href="([^"]+)">/) || []
 const h1s = (h) => [...h.matchAll(/<h1[\s>][\s\S]*?<\/h1>/g)].map((m) => m[0].replace(/<[^>]+>/g, ''));
 const ld = (h) => [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 const text = (h) => h.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-const block = (h, id) => { const i = h.indexOf(`<div class="fit" id="${id}">`); return i < 0 ? '' : h.slice(i, h.indexOf('</div>', i)); };
+/** One part's block, up to the </div> that closes it. */
+const block = (h, id) => {
+  const i = h.indexOf(`<div class="fit" id="${id}">`);
+  if (i < 0) return '';
+  let depth = 0;
+  for (const m of h.slice(i).matchAll(/<(\/?)div\b/g)) { depth += m[1] ? -1 : 1; if (!depth) return h.slice(i, i + m.index); }
+  return '';
+};
 
 /* ---------- the model page ---------- */
 let r = await get('/fits/ford/escape');
@@ -126,7 +133,18 @@ check('same part on other cars: sure', text(page).includes('Same part: Mazda Tri
 check('same part on other cars: likely says so and asks for the number', text(page).includes('Tailgate, 2008–2012 Likely the same part, check the number: Mazda Tribute 2008–2011.'), text(page).slice(text(page).indexOf('Tailgate, '), text(page).indexOf('Tailgate, ') + 120));
 check('a car with its own page is a link, one without is not', page.includes('Mazda <a href="https://yardscout.io/fits/mazda/tribute">Tribute</a> 2001–2006') && page.includes('Mercury Mariner 2005–2007'));
 check('the note is escaped and starts with a capital', page.includes('Escape, Tribute &amp; Mariner share &lt;doors&gt;; match heated and signal type.') && !page.includes('<doors>'));
-check('engine parts: pointed to the Parts tab, with the names matched by part number', text(page).includes('These go by the engine, not by the year alone.') && text(page).includes('It also has matches by part number with the Mercury Mariner.') && page.includes(`${TAG}#tab=parts"`));
+check('engine parts: pointed to the Parts tab, with the names matched by part number', text(page).includes('These go by the engine, not by the year alone.') && text(page).includes('It also has matches by part number with the Mercury Mariner.'));
+check('... with a button that opens it with the car filled in', page.includes(`<a class="btn" href="${TAG}#tab=parts&amp;parts=Ford|Escape" rel="nofollow">Find Escape parts near you</a>`), (page.match(/<a class="btn"[^>]*#tab=parts[^>]*>[^<]*/g) || []).join());
+/* ---------- "Find one near you": the Parts tab with car and part filled in ---------- */
+const finds = (h) => [...h.matchAll(/<h3>([^<]+)<\/h3><a href="([^"]+)" rel="nofollow" aria-label="([^"]+)">Find one near you<\/a>/g)].map((x) => [x[1], x[2], x[3]]);
+check('every part has its link, with the part and without a year', JSON.stringify(finds(page).map(([p, h]) => [p, h.replace(TAG, '')])) === JSON.stringify([['Headlights', 'headlights'], ['Side mirrors', 'side-mirrors'], ['Tail lights', 'tail-lights'], ['Gauge cluster', 'gauge-cluster']].map(([p, id]) => [p, `#tab=parts&amp;parts=Ford|Escape||${id}`])), JSON.stringify(finds(page)));
+check('... named for a screen reader, starting with the words on it', finds(page)[0][2] === 'Find one near you: Ford Escape headlights', finds(page)[0][2]);
+{
+  const cats = JSON.parse(fs.readFileSync(new URL('../../../docs/data/interchange.json', import.meta.url), 'utf8')).categories;
+  const ids = cats.map((c) => c.id), bad = [...Object.values(FIT_PART_ID), ...LINK_PARTS].filter((id) => !ids.includes(id));
+  check('every id we link to is a part of the Parts tab', bad.length === 0, bad.join());
+  check('no engine or transmission among them', !LINK_PARTS.some((id) => /engine|transmission/.test(id)));
+}
 check('one body style: no sentence about it', !/comes as/.test(text(page)));
 check('says what it rests on and that the number decides', text(page).includes('Match the number on the part before you pay') && text(page).includes('The years come from carmakers’ part numbers, published model-change guides and the body each year shares.'));
 check('no prices', !/\$\s?\d/.test(text(page)));
@@ -149,6 +167,7 @@ check('body panels: a section of their own, named after what is in it', /<h2 cla
 check('body panels: every group one part number covers, one year too, with its cars', [...fb.matchAll(/title="([^"]+?) Mazda/g)].map((x) => x[1]).join() === '2001,2002–2004' && fb.includes(`<a href="${TT}#cars=Mazda|Tribute|2001" rel="nofollow" title="2001 Mazda Tribute on the lots near you">2001 <small>40 cars</small></a>`), fb);
 check('body panels: years without such a number are not a group', text(fb).includes('For 2005–2006 we can only confirm the same year.') && fb.includes(`${TT}#cars=Mazda|Tribute|2005-2006"`), text(fb));
 check('body panels: all years known → no such sentence', !text(block(sheet, 'hood')).includes('confirm') && [...block(sheet, 'hood').matchAll(/<li>/g)].length === 1);
+check('body panels: no link into the Parts tab yet (it still offers every year of the body)', finds(sheet).map((x) => x[0]).join() === 'Headlights,Tail lights,Power window switch', finds(sheet).map((x) => x[0]).join());
 check('body panels: each with its caution', text(fb).includes('Fog lamps, parking sensors and sport trims') && text(block(sheet, 'rear-door')).includes('Left and right differ.'));
 check('body panels: what fits across all years, and the body style', text(sheet).includes('On the 2001–2006 body the hood, front fender and rear door fit across all years. Match the body style too: a coupe’s panels are not a sedan’s.'), (sheet.match(/id="panel-summary">([^<]*)/) || [])[1]);
 check('body panels: the description names the bumper and the hood after the headlights', meta(sheet, 'description') === 'Which Mazda Tribute years share a part. Headlights: 2001–2004, 2005–2006. Front bumper: 2001, 2002–2004. Hood: 2001–2006. Tail lights: 2001–2004, 2005–2006.', meta(sheet, 'description'));

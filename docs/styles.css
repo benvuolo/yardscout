@@ -2923,6 +2923,9 @@ button.ps-slide:focus-visible::after { content: ''; position: absolute; inset: 0
 .pf-car { margin: 0; padding: var(--s4); border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); }
 .pf-car legend { padding: 0 var(--s1); font: 800 var(--t-md)/1.3 var(--font-ui); }
 .pf-car-note { font-weight: 400; font-size: var(--t-sm); color: var(--text-dim); }
+/* A link named the car but not its year (A LINK INTO THE PARTS TAB, app.js). */
+.pf-ask-year .pf-car-note { font-weight: 700; color: var(--accent); }
+.pf-ask-year #pf-year { border: 2px solid var(--accent); }
 .pf-car .pf-grid { padding-top: 0; }
 .pf-car-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7em), 1fr)); }
 .pf-part-block { margin-top: var(--s5); }

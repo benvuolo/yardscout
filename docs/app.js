@@ -5305,6 +5305,12 @@ window.addEventListener('hashchange', () => {
     startWatchIntent(watch);
     return;
   }
+  const parts = parsePartsHash(location.hash);
+  if (parts) {
+    history.replaceState(null, '', location.pathname + location.search);
+    startPartsLink(parts);
+    return;
+  }
   const cars = parseCarsHash(location.hash);
   // #yard= / #near= (with or without #cars=): a place for this visit.
   const placeHash = location.hash;
@@ -11425,9 +11431,12 @@ function pfPopulatePickers() {
       for (const a of f.apps) a[0].split('|').forEach(mk => makes.add(mk));
     }
   }
+  // The make already chosen is never dropped: a link can name one before the
+  // cars that have it are loaded.
+  if (prev) makes.add(prev);
   mSel.innerHTML = '<option value="">Make</option>' +
     [...makes].sort().map(m => `<option>${escapeHtml(m)}</option>`).join('');
-  if (prev && makes.has(prev)) mSel.value = prev;
+  if (prev) mSel.value = prev;
   pfPopulateModels();
 }
 function pfPopulateModels() {
@@ -11575,7 +11584,19 @@ function pfMaybeSearch() {
   // The car is OPTIONAL now: part + car runs the fitment search, part alone
   // runs browse mode (every nearby car carrying the part). Any change with a
   // part picked re-renders whichever mode the inputs imply.
-  if (pfCat) pfRunSearch();
+  if (pfCat) pfSearchSoon();
+}
+/* The search, once the first cars around the place are in: a link or a quick
+ * tap can ask before that, and an empty list would read as "none near you"
+ * (invViewPending() knows nothing before the first scan file is up). */
+function pfSearchSoon() {
+  if (activeZipCoords && !liveLoaded) {
+    _pfAwaitShards = true;   // afterInventoryChange() runs it
+    document.getElementById('pf-status').textContent = 'Loading the cars near you\u2026';
+    return;
+  }
+  pfRunSearch();
+  if (!activeZipCoords) pfRevealResults();   // it asks for a zip: show where
 }
 
 function pfTierChip(tier, src) {
@@ -12498,6 +12519,13 @@ function pfUpdateWhereSum() {
 function pfRevealResults() {
   const out = document.getElementById('pf-results');
   if (!out || !document.getElementById('tab-parts').classList.contains('active')) return;
+  // No place known and none on its way: open the box that sets it instead.
+  if (out.querySelector('[data-wait-place]') && !placePending()) {
+    const where = document.getElementById('pf-where-box');
+    where.open = true;
+    where.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return;
+  }
   const top = out.getBoundingClientRect().top;
   if (top > innerHeight * 0.6) window.scrollTo({ top: window.scrollY + top - 80, behavior: 'smooth' });
 }
@@ -13446,7 +13474,7 @@ function pfRerunIfPlaceArrived() {
   const out = document.getElementById('pf-results');
   if (!out || !out.querySelector('.pf-empty[data-wait-place]')) return;
   if (!activeZipCoords || !pfCat) return;
-  pfRunSearch();
+  pfSearchSoon();
 }
 
 /* ===== TRY-EXAMPLE CHIPS (owner request, 2026-10-23) =====================
@@ -13644,6 +13672,93 @@ function initPartsTab() {
     pfRenderTry();
   });
 }
+/* ===== A LINK INTO THE PARTS TAB (2026-12-24) ============================
+ * #tab=parts&parts=<make>|<model>|<year>|<part>: the tab with the car and the
+ * part filled in; every field may be empty. The "which years fit" pages
+ * (/fits) link here with car and part and no year: they show groups of
+ * years, only the reader knows theirs, so the form asks for it where it is
+ * picked. The year remembered for that same car answers it. With year and
+ * part the search runs at once. The part is a category's id ("tail-lights")
+ * or its name. A name we don't know is left out, never guessed. "#tab=parts"
+ * stands in front for builds from before this: they open the tab unfilled. */
+let _pfLink = null;   // a link's car and part, until they are filled in
+function parsePartsHash(hash) {
+  const m = /[#&]parts=([^&]*)/.exec(String(hash || ''));
+  if (!m) return null;
+  let raw = m[1];
+  try { raw = decodeURIComponent(raw.replace(/\+/g, ' ')); } catch (e) { /* keep as typed */ }
+  const [make, model, year, part] = raw.split('|').map(v => String(v || '').replace(/[\u0000-\u001f<>"]/g, '').trim().slice(0, 60));
+  if (!make && !part) return null;
+  const y = /^\d{4}$/.test(year || '') ? +year : 0;
+  return { make: make || '', model: make ? model || '' : '', year: make && y >= 1950 && y <= new Date().getFullYear() + 1 ? y : 0, part: part || '' };
+}
+function startPartsLink(link) {
+  _pfLink = link;
+  try { document.querySelector('.tab[data-tab="parts"]').click(); } catch (e) { /* boot race */ }
+  // The part names, and the model names: the loaded scan's, else models.json
+  // (a visitor without a location has no inventory). The tab's own first fill
+  // hangs on loadInterchange() too and runs before this.
+  Promise.all([loadInterchange(), modelYearSpans ? null : loadWatchNames()]).then(pfApplyLink);
+}
+/* The category a link's part names: its id or label, a plural or not. */
+function pfLinkPart(part) {
+  const one = (s) => pfSquash(s).replace(/s$/, ''), want = one(part);
+  return (want && interchangeData.categories.find(c => one(c.id) === want || one(c.label) === want)) || null;
+}
+function pfApplyLink() {
+  const l = _pfLink;
+  if (!l || !interchangeData) return;
+  _pfLink = null;
+  const el = (id) => document.getElementById(id);
+  const names = (id) => [...el(id).options].map(o => o.value).filter(Boolean);
+  const put = (id, v) => {
+    if (v && !names(id).includes(v)) el(id).add(new Option(v, v));
+    el(id).value = v;
+  };
+  pfPopulatePickers();
+  const want = pfSquash(canonicalMake(l.make));
+  const make = (want && [...names('pf-make'), ...Object.keys(modelYearSpans || {})].find(m => pfSquash(m) === want)) || '';
+  let model = '', year = l.year;
+  if (make) {
+    put('pf-year', '');
+    put('pf-make', make);
+    el('pf-model').value = '';
+    pfPopulateModels();
+    const key = (m) => pfSquashModel(canonicalModel(make, m), make), md = key(l.model), own = canonicalModel(make, l.model);
+    const known = [...names('pf-model'), ...Object.keys((modelYearSpans || {})[make] || {})
+      .filter(m => !isNoPickModel(make, m)).map(m => canonicalModel(make, m))];
+    model = (md && (known.find(m => m === own) || known.find(m => key(m) === md))) || '';
+    if (model && !year) {
+      try {
+        const saved = JSON.parse(localStorage.getItem('jh_pf') || 'null');
+        if (saved && saved.make === make && saved.model === model) year = +saved.year || 0;
+      } catch (e) { /* corrupt saved state: ask */ }
+    }
+    put('pf-model', model);
+    put('pf-year', model && year ? String(year) : '');
+    pfPopulateModels();
+  }
+  const cat = pfLinkPart(l.part);
+  pfCat = cat;
+  pfChosenFam = null;
+  pfSetPartText(cat ? cat.label : '');
+  pfRenderTiles();
+  const asks = !!model && !year;
+  try { sendEvent('pf-link/' + (asks ? 'asked' : cat ? 'searched' : 'opened')); } catch (e) { /* analytics must never break the app */ }
+  if (asks) pfAskYear(model);
+  else if (cat) pfSearchSoon();
+}
+/* "Which year is your Focus?" next to "Your car" with the year box marked,
+ * until a year is picked or the car changes. */
+function pfAskYear(model) {
+  const box = document.querySelector('#tab-parts .pf-car'), note = box.querySelector('.pf-car-note');
+  if (!note.dataset.was) note.dataset.was = note.textContent;
+  note.textContent = model ? `Which year is your ${model}?` : note.dataset.was;
+  box.classList.toggle('pf-ask-year', !!model);
+  if (model && matchMedia('(pointer: fine)').matches) document.getElementById('pf-year').focus({ preventScroll: true });
+}
+document.querySelector('#tab-parts .pf-car').addEventListener('change', () => pfAskYear(''));
+
 // Quiet hand-off to the Yards price comparison — the compare feature lives
 // there; we just carry the chosen part across and let its combobox resolve.
 document.getElementById('pf-compare-link').addEventListener('click', () => {
@@ -16556,9 +16671,15 @@ updateZipBanner();
 // referrer (see A WATCH FROM A SHARE PAGE).
 {
   const w = parseWatchHash(location.hash);
-  const t = w ? 'alerts' : (location.hash.match(/#tab=([a-z]+)/) || [])[1];
+  // #tab=parts&parts=<make>|<model>|<year>|<part> opens the Parts tab filled
+  // in (see A LINK INTO THE PARTS TAB).
+  const p = w ? null : parsePartsHash(location.hash);
+  const t = w ? 'alerts' : p ? 'parts' : (location.hash.match(/#tab=([a-z]+)/) || [])[1];
   const el = t && document.querySelector(`.tab[data-tab="${t}"]`);
-  if (el) { el.click(); history.replaceState(null, '', location.pathname + location.search); }
+  if (el) {
+    if (p) startPartsLink(p); else el.click();
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   if (el && t === 'alerts') startWatchIntent(w);
   handleRecapHash();
   handleFalertHash();
