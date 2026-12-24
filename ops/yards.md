@@ -1844,6 +1844,7 @@ The scans since the new reader went live:
 | 12-23 15:23 | 37 yards cut short: 22 timeouts, 15 HTTP 500; no refusal |
 | 12-23 19:23, 20:59 | all yards answered; 72,327 cars, 1,667 pages asked in the last one |
 | 12-24 01:23 | all 61 yards answered: 12 read whole, 49 newest pages; 72,224 cars, 1,704 pages, no refusal |
+| 12-24 04:18 | all 61 yards answered: 13 read whole, 48 newest pages; 71,803 cars, 1,700 pages, no refusal |
 
 - The reader did what it should: after three refusals in a row it asked nothing more
   in that scan. Nothing was written to get past the check, and nothing will be
@@ -1864,3 +1865,13 @@ The scans since the new reader went live:
   Recyc-Auto Napierville, Route 34 Auburn, Rupert's Fredericksburg, Sunshine Orangeburg.
 - Pick Your Part lists that answer but do not change: Grand Rapids since 12-18, Savannah since
   12-21, Riverside since 12-22. Look again after the holidays.
+
+## 2026-12-24 06:30 UTC (hub) 19 of the 20 yards are read again
+
+- The 04:18 UTC scan read all of them but one: Meeks Pic-N-Pull - Martinsville still comes from
+  an older copy (its last read was the scan of 03:12 UTC).
+- Pull-N-Save let the scan in without a bot check, asked in the ordinary way. Its eight yards
+  brought 1,301 cars we did not have (Phoenix South 245, Phoenix North 206, Salt Lake City 186
+  ...). Nothing was changed on our side. In the scan before it had answered with the check page.
+- The lists of the other eleven are nearly the same as before: those yards have changed little
+  or nothing.

@@ -18,8 +18,8 @@ at the end of the file.
   out (TestFlight 57, Play internal 55); the stores take a new "ship".
 - **Scan**: `scan.yml` runs from GitHub's own timer (`0 */4`, often late or
   skipped) or from `scan-watchdog.yml`, once the last good scan started 3 h 45
-  or more ago. About 60 to 110 minutes. Published at 03:12 UTC on 12-24:
-  328,373 cars at 302 yards, 20 of them from an older copy.
+  or more ago. About 60 to 110 minutes. Published at 05:18 UTC on 12-24:
+  329,404 cars at 302 yards, one of them from an older copy.
 - **Cloudflare free plan**: 100,000 Workers requests a day; the owner cannot pay
   for more (2026-11-14 entry). Check: `cf-usage.yml`.
 - **Daily ops email** 13:07 UTC (`backend/src/ops_monitor.js`); paid
@@ -27,9 +27,8 @@ at the end of the file.
 
 ## Scheduled tasks bound to this session (2026-12-24)
 
-- `trig_01GbENwtX2Parnm1u2hZ5uqw` 12-24 06:25 UTC: the first scan with the parts work §45 to §47.
 - `trig_01HZhDNYKrfaYWATMvxn2xDM` 12-24 18:10 UTC: 1.13.8, Android to everyone,
-  Apple's review, Pick Your Part logs.
+  Pick Your Part logs; also whether `inv/partsets.json` packs to about 250 kB.
 - `trig_01LPU9du3byrcW9bM2x5UG4Y` 12-24 18:10 UTC: free-alert forecast line and
   Android checkout, two weeks on.
 - `trig_01JbpUB779bu1NGHYahi1csP` 12-29 17:10 UTC: New Year sale days at Pick

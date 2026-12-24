@@ -1052,3 +1052,23 @@ Scan 51481977464 (started 01:23 UTC, published 03:12) against the one published 
     and FX)? Rule 3 flags HID as an option today.
   - "Geo Metro" has the rows "1.0L 3-Cylinder Engine Parts" and "XFi-Specific Parts": check
     them against rule 4.
+
+## 2026-12-24 06:30 UTC (hub) First scan with §45 to §47: checked
+
+Scan 51507838416 (started 04:18 UTC, published 05:18) against the one of 03:12 UTC; 326,460
+cars are in both.
+
+| Check | Result |
+|---|---|
+| Lists | no car lost its list; 49 renamed, at the yards that were read again |
+| §45 headlights | 18,882 cars have the regular pair next to an optional one, all certain |
+| §45 mirrors | 38,435 cars have regular ones next to an optional one: 10,773 certain, 1,057 confirmed, 26,605 "if equipped" |
+| §46 years | narrower on 20,239 headlight, 15,804 tail light and 12,843 mirror rows; a 2002 RAV4 says 2001-2003 |
+| §46 BMW E39 | all 84 cars of 1997-2000 have the plain headlights |
+| §47 own lamps | all 1,053 Focus hatchbacks of 2012-2018 list only the hatchback's tail lights |
+| Rows lost | 22 headlight rows (sealed beams) and 8 "power" mirror rows, all at yards that were on an older copy until now |
+
+- The rows that were left at those yards are gone: Versa CVT 0, Prius DC-DC converter 0,
+  Cherokee XJ headlights 0.
+- `docs/data/inv/partsets.json`: 5,103 lists, 603 kB packed. This scan had started before the
+  sorting went in; the next one should bring it to about 250 kB. Look on 12-24, 18:10 UTC.
