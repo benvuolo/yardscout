@@ -1842,6 +1842,7 @@ The seven scans since the new reader went live:
 | 12-23 08:23 | **HTTP 403, a Cloudflare page titled "Just a moment..."** (a bot check) on the yard list and the first yards |
 | 12-23 12:23 | all 61 yards answered |
 | 12-23 15:23 | 37 yards cut short: 22 timeouts, 15 HTTP 500; no refusal |
+| 12-23 19:23, 20:59 | all yards answered; 72,327 cars, 1,667 pages asked in the last one |
 
 - The reader did what it should: after three refusals in a row it asked nothing more
   in that scan. Nothing was written to get past the check, and nothing will be
