@@ -1,0 +1,194 @@
+/* Unit test for the public "which years fit" pages: /fits, /fits/<make>,
+ * /fits/<make>/<model> (src/share.js renderFitsPage), through the Worker's own
+ * router with fetch stubbed by fixture data. Nothing leaves the machine.
+ *   - 200/404/503, one <h1>, title length, canonical, Last-Modified = the scan
+ *   - every year group, count and sentence follows the data file
+ *   - a year without a known neighbour is "we can only confirm the same year",
+ *     never "only the same year fits"
+ *   - "Same part" only for groups the data calls sure, else "Likely ..."
+ *   - no prices; JSON-LD is BreadcrumbList and ItemList only
+ *   - every internal link answers 200; app buttons are tagged and nofollow
+ *   - links from /landed, the sitemap and /llms.txt only while the data is there
+ * Run: node test/fits_pages_unit.mjs   (from backend/site-proxy/) */
+import worker from '../src/index.js';
+import { fitSummary } from '../src/share.js';
+
+let failures = 0, passes = 0;
+const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : ' — ' + String(detail).slice(0, 400)}`); if (ok) passes++; else failures++; };
+
+const SCAN = '2026-12-24T05:17:41Z';
+const FITS_INDEX = { scrapedAt: SCAN, makes: {
+  Ford: { slug: 'ford', models: [['Escape', 'escape', 5118, 34], ['F-150', 'f-150', 9251, 40]] },
+  Mazda: { slug: 'mazda', models: [['Tribute', 'tribute', 520, 12]] },
+} };
+const FORD = { scrapedAt: SCAN, make: 'Ford', slug: 'ford', models: [
+  { model: 'Escape', slug: 'escape', total: 5118, lines: 7,
+    gens: [[2001, 2007, 1236], [2008, 2012, 1758], [2013, 2019, 2090]],
+    parts: [
+      ['Headlights', [[2001, 2004, 503], [2005, 2007, 733], [2008, 2012, 1758], [2013, 2016, 1686], [2017, 2019, 404]]],
+      ['Side mirrors', [[2001, 2007, 1236], [2008, 2012, 1758], [2013, 2016, 1686], [2017, 2019, 404]]],
+      ['Tail lights', [[2013, 2016, 1686], [2017, 2017, 200], [2018, 2018, 150], [2019, 2019, 54]]],
+      ['Gauge cluster', [[2001, 2007, 1236], [2008, 2012, 1758], [2013, 2019, 2090]]],
+    ],
+    shared: [
+      ['Side mirrors', 1, [2001, 2007], [['Mazda', ['Tribute'], 2001, 2006], ['Mercury', ['Mariner'], 2005, 2007]], 'Escape, Tribute & Mariner share <doors>; match heated and signal type'],
+      ['Tailgate', 0, [2008, 2012], [['Mazda', ['Tribute'], 2008, 2011]], ''],
+    ],
+    more: ['Mercury Mariner'] },
+  { model: 'F-150', slug: 'f-150', total: 9251, lines: 8, gens: [[1997, 2003, 1500], [2004, 2008, 1200]], mixed: [2004],
+    parts: [['Headlights', [[1997, 2003, 1500], [2004, 2008, 1200]]], ['Tailgate', [[1997, 2003, 1500], [2004, 2008, 1200]]]] },
+] };
+const MAZDA = { scrapedAt: SCAN, make: 'Mazda', slug: 'mazda', models: [
+  { model: 'Tribute', slug: 'tribute', total: 520, lines: 4, gens: [[2001, 2006, 420]],
+    bodies: [[2001, 2006, ['sedan', 'coupe', 'wagon']]],
+    parts: [['Headlights', [[2001, 2004, 300], [2005, 2006, 120]]], ['Power window switch', [[2003, 2003, 90]]]] },
+] };
+const LANDED = { scrapedAt: SCAN, days: 7, yards: [['Pick-n-Pull - Phoenix', 'Phoenix', 'AZ', 700, 20]], makes: {
+  Ford: { total: 30000, recentCount: 1, recent: [[2008, null, 'Escape', '12', '2026-12-22', '1FMCU03178KA00001', 0]] } } };
+const LANDED_INDEX = { scrapedAt: SCAN, days: 7, minOnLots: 100, minWeek: 10, stateMinOnLots: 25, stateMinWeek: 5, makes: {
+  Ford: { slug: 'ford', total: 30000, recentCount: 1, models: [['Escape', 'escape', 5118, 1], ['Fiesta', 'fiesta', 1274, 0]] } } };
+const LANDED_FORD = { scrapedAt: SCAN, days: 7, make: 'Ford', slug: 'ford', total: 30000, recentCount: 1, yards: [['Pick-n-Pull - Phoenix', 'Phoenix', 'AZ']], models: [
+  { model: 'Escape', slug: 'escape', total: 5118, recentCount: 1, states: [['AZ', 40, 1]], recent: [[2008, 'Limited', '', '12', '2026-12-22', '1FMCU03178KA00001', 0]] },
+  { model: 'Fiesta', slug: 'fiesta', total: 1274, recentCount: 0, states: [['AZ', 10, 0]], recent: [] },
+] };
+const JUNKYARDS = { scrapedAt: SCAN, days: 7, stateMakes: { AZ: [['Ford', 1]] }, yards: [['Pick-n-Pull - Phoenix', 'Phoenix', 'AZ', 33.4, -112, 700, 20]], newest: [[]] };
+const DIRECTORY = { scrapedAt: SCAN, yardFields: ['location', 'city', 'state', 'lat', 'lng'], yards: [['Pick-n-Pull - Phoenix', 'Phoenix', 'AZ', 33.4, -112]] };
+
+let mode = 'ok';   // the fits files: ok | down | none | half (index there, make file not)
+globalThis.fetch = async (u) => {
+  u = String(u);
+  const json = (o) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } });
+  const no = () => new Response('Not Found', { status: 404 });
+  if (u.includes('/data/fits/')) {
+    if (mode === 'down') return new Response('down', { status: 502 });
+    if (mode === 'none') return no();
+    if (u.endsWith('/index.json')) return json(FITS_INDEX);
+    if (mode === 'half') return new Response('down', { status: 502 });
+    return u.endsWith('/ford.json') ? json(FORD) : u.endsWith('/mazda.json') ? json(MAZDA) : no();
+  }
+  if (u.endsWith('/data/landed/index.json')) return json(LANDED_INDEX);
+  if (u.endsWith('/data/landed/ford.json')) return json(LANDED_FORD);
+  if (u.endsWith('/data/landed.json')) return json(LANDED);
+  if (u.endsWith('/data/junkyards.json')) return json(JUNKYARDS);
+  if (u.endsWith('/v1/yards')) return json(DIRECTORY);
+  return no();
+};
+const get = async (path) => {
+  const r = await worker.fetch(new Request(`https://yardscout.io${path}`, { redirect: 'manual' }), {});
+  return { status: r.status, headers: r.headers, html: await r.text() };
+};
+const unesc = (s) => String(s).replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+const titleOf = (h) => unesc((h.match(/<title>([^<]*)<\/title>/) || [])[1]);
+const meta = (h, name) => unesc((h.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`)) || [])[1]);
+const canonical = (h) => (h.match(/<link rel="canonical" href="([^"]+)">/) || [])[1];
+const h1s = (h) => [...h.matchAll(/<h1[\s>][\s\S]*?<\/h1>/g)].map((m) => m[0].replace(/<[^>]+>/g, ''));
+const ld = (h) => [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+const text = (h) => h.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+const block = (h, id) => { const i = h.indexOf(`<div class="fit" id="${id}">`); return i < 0 ? '' : h.slice(i, h.indexOf('</div>', i)); };
+
+/* ---------- the model page ---------- */
+let r = await get('/fits/ford/escape');
+const page = r.html;
+check('model page → 200', r.status === 200, r.status);
+check('one <h1> that says what the page is', JSON.stringify(h1s(page)) === '["Ford Escape parts interchange: which years fit"]', JSON.stringify(h1s(page)));
+check('title: with the brand, at most 65 characters', titleOf(page) === 'Ford Escape parts interchange: which years fit — YardScout' && titleOf(page).length <= 65, titleOf(page));
+check('canonical and og:url', canonical(page) === 'https://yardscout.io/fits/ford/escape' && meta(page, 'og:url') === canonical(page), canonical(page));
+check('indexable, cached 15 minutes, Last-Modified is the scan', meta(page, 'robots') === 'index,follow' && /max-age=900/.test(r.headers.get('cache-control')) && r.headers.get('last-modified') === 'Thu, 24 Dec 2026 05:17:41 GMT', r.headers.get('last-modified'));
+check('description: the year groups, at most 160 characters', meta(page, 'description') === 'Which Ford Escape years share a part. Headlights: 2001–2004, 2005–2007, 2008–2012, 2013–2016, 2017–2019. Tail lights: 2013–2016, 2017, 2018, 2019.' && meta(page, 'description').length <= 160, meta(page, 'description'));
+check('first sentence: the bodies on the lots', text(page).includes('Which Ford Escape years share a part, and which don’t. The ones on the lots come in three bodies: 2001–2007, 2008–2012 and 2013–2019.'));
+check('summary: what is the same in every year, and what goes by year groups', text(page).includes('On the 2013–2019 body the gauge cluster is the same part in every year. Headlights and side mirrors go by 2013–2016 and 2017–2019.'), (page.match(/id="summary">([^<]*)/) || [])[1]);
+const TAG = 'https://yardscout.io/?utm_source=page&amp;utm_medium=fits&amp;utm_campaign=ford-escape';
+check('a year group links to those cars in the app, with its count', block(page, 'headlights').includes(`<a href="${TAG}#cars=Ford|Escape|2001-2004" rel="nofollow" title="2001–2004 Ford Escape on the lots near you">2001–2004 <small>503 cars</small></a>`), block(page, 'headlights'));
+check('every group of a part, in order', [...block(page, 'headlights').matchAll(/title="([^"]+?) Ford/g)].map((m) => m[1]).join() === '2001–2004,2005–2007,2008–2012,2013–2016,2017–2019');
+const tail = block(page, 'tail-lights');
+check('single years: "we can only confirm the same year", each with its link', text(tail).includes('For 2017 , 2018 and 2019 we can only confirm the same year.') && tail.includes(`${TAG}#cars=Ford|Escape|2018"`), text(tail));
+check('single years are not drawn as groups', [...tail.matchAll(/<li>/g)].length === 1);
+check('never says that only the same year fits', !/only the same year for|only the same year fits/i.test(text(page)));
+check('each part carries its caution', text(block(page, 'headlights')).includes('Halogen, HID and LED lamps are different parts') && text(tail).includes('match the body style too'));
+check('same part on other cars: sure', text(page).includes('Same part: Mazda Tribute 2001–2006; Mercury Mariner 2005–2007.'));
+check('same part on other cars: likely says so and asks for the number', text(page).includes('Tailgate, 2008–2012 Likely the same part, check the number: Mazda Tribute 2008–2011.'), text(page).slice(text(page).indexOf('Tailgate, '), text(page).indexOf('Tailgate, ') + 120));
+check('a car with its own page is a link, one without is not', page.includes('Mazda <a href="https://yardscout.io/fits/mazda/tribute">Tribute</a> 2001–2006') && page.includes('Mercury Mariner 2005–2007'));
+check('the note is escaped and starts with a capital', page.includes('Escape, Tribute &amp; Mariner share &lt;doors&gt;; match heated and signal type.') && !page.includes('<doors>'));
+check('engine parts: pointed to the Parts tab, with the names matched by part number', text(page).includes('These go by the engine, not by the year alone.') && text(page).includes('It also has matches by part number with the Mercury Mariner.') && page.includes(`${TAG}#tab=parts"`));
+check('one body style: no sentence about it', !/comes as/.test(text(page)));
+check('says what it rests on and that the number decides', text(page).includes('Match the number on the part before you pay') && text(page).includes('The years come from carmakers’ part numbers, published model-change guides and the body each year shares.'));
+check('no prices', !/\$\s?\d/.test(text(page)));
+check('JSON-LD: BreadcrumbList only', ld(page).map((b) => b['@type']).join() === 'BreadcrumbList' && ld(page)[0].itemListElement.map((e) => e.item).join() === 'https://yardscout.io/fits,https://yardscout.io/fits/ford,https://yardscout.io/fits/ford/escape');
+check('app buttons: every car near you, alert', page.includes(`href="${TAG}#cars=Ford|Escape" rel="nofollow">See every Escape near you</a>`) && page.includes(`href="${TAG}#watch=Ford|Escape" rel="nofollow"`));
+check('every link into the app is tagged and nofollow', [...page.matchAll(/<a [^>]*href="https:\/\/yardscout\.io\/(?:[?#][^"]*)"[^>]*>/g)].every((m) => /utm_source=page/.test(m[0]) && /rel="nofollow"/.test(m[0])));
+check('counts views as fits-ford-escape', /"fits-ford-escape",S\.src\)/.test(page));
+r = await get('/fits/ford/f-150');
+check('a year with both bodies is named', text(r.html).includes('The old and the new body were both sold as 2004 models: go by the car, not only by the year.'));
+check('no "other cars" block without shared parts', !r.html.includes('The same part on other cars'));
+r = await get('/fits/mazda/tribute');
+check('one body: says so', text(r.html).includes('Nearly all on the lots are one body, 2001–2006.'));
+check('several body styles: named, and to be matched', text(r.html).includes('The 2001–2006 Tribute comes as sedan, coupe and wagon: match the body style too, not only the year.'), (r.html.match(/id="summary">([^<]*)/) || [])[1]);
+check('a part known for single years only', text(block(r.html, 'power-window-switch')).includes('For 2003 we can only confirm the same year.') && !block(r.html, 'power-window-switch').includes('<ul>'));
+
+/* ---------- the sentence about the most common body ---------- */
+const S = (gens, parts) => fitSummary({ gens, parts });
+check('summary: a hole between the groups → nothing is claimed for that part', S([[2010, 2015, 50]], [['Headlights', [[2010, 2012, 20], [2014, 2015, 20]]]]) === '', S([[2010, 2015, 50]], [['Headlights', [[2010, 2012, 20], [2014, 2015, 20]]]]));
+check('summary: a single year among the groups → nothing is claimed for that part', S([[2010, 2015, 50]], [['Headlights', [[2010, 2014, 20], [2015, 2015, 20]]]]) === '');
+check('summary: groups that do not reach the ends → nothing is claimed', S([[2010, 2015, 50]], [['Headlights', [[2011, 2012, 20], [2013, 2015, 20]]]]) === '');
+check('summary: splits alone name the body', S([[2010, 2015, 50]], [['Headlights', [[2010, 2012, 20], [2013, 2015, 20]]]]) === 'On the 2010–2015 body: Headlights go by 2010–2012 and 2013–2015.', S([[2010, 2015, 50]], [['Headlights', [[2010, 2012, 20], [2013, 2015, 20]]]]));
+check('summary: a group reaching into the next body counts for the whole of this one', S([[2010, 2015, 50], [2016, 2020, 9]], [['Window regulator and motor', [[2010, 2018, 20]]]]) === 'On the 2010–2015 body the window regulator is the same part in every year.');
+check('summary: the body with the most cars, not the newest', S([[2001, 2005, 90], [2006, 2010, 10]], [['Tailgate', [[2001, 2005, 90]]]]).startsWith('On the 2001–2005 body'));
+check('summary: a body of one year says nothing', S([[2006, 2006, 90]], [['Tailgate', [[2006, 2006, 90]]]]) === '' && S([], []) === '');
+
+/* ---------- make page and hub ---------- */
+r = await get('/fits/ford');
+check('make page → 200, one <h1>', r.status === 200 && JSON.stringify(h1s(r.html)) === '["Ford parts by year: which model years share a part"]', JSON.stringify(h1s(r.html)));
+check('make page: title and canonical', titleOf(r.html) === 'Ford parts by year: which model years fit — YardScout' && canonical(r.html) === 'https://yardscout.io/fits/ford', titleOf(r.html));
+check('make page: each model with its bodies and cars', r.html.includes('<a href="https://yardscout.io/fits/ford/escape">Escape<span class="where">2001–2007 · 2008–2012 · 2013–2019</span></a><span class="meta">5,118<br>on lots</span>'));
+check('make page: counts from the file', meta(r.html, 'description').includes('for 2 Ford models') && meta(r.html, 'description').includes('14,369 on self-service lots now'), meta(r.html, 'description'));
+check('make page: BreadcrumbList and ItemList', ld(r.html).map((b) => b['@type']).join() === 'BreadcrumbList,ItemList' && ld(r.html)[1].numberOfItems === 2);
+r = await get('/fits');
+check('hub → 200, one <h1> with the number of models', r.status === 200 && JSON.stringify(h1s(r.html)) === '["Which model years share a part? 3 models, year by year"]', JSON.stringify(h1s(r.html)));
+check('hub: every make and model linked', ['/fits/ford', '/fits/mazda', '/fits/ford/escape', '/fits/ford/f-150', '/fits/mazda/tribute'].every((p) => r.html.includes(`href="https://yardscout.io${p}"`)));
+check('hub: title, canonical, counted', titleOf(r.html).length <= 65 && canonical(r.html) === 'https://yardscout.io/fits' && /"fits",S\.src\)/.test(r.html), titleOf(r.html));
+check('trailing slash and upper case are accepted', (await get('/fits/')).status === 200 && (await get('/fits/Ford/Escape/')).status === 200);
+const pages = ['/fits', '/fits/ford', '/fits/mazda', '/fits/ford/escape', '/fits/ford/f-150', '/fits/mazda/tribute'];
+const broken = []; let links = 0;
+for (const p of pages) {
+  const h = (await get(p)).html;
+  if ((h.match(/<h1[\s>]/g) || []).length !== 1 || /\bundefined\b|\bNaN\b|\[object/.test(text(h))) broken.push(`${p}: h1 or text`);
+  const ids = new Set([...h.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+  for (const m of h.matchAll(/href="#([^"]+)"/g)) if (!ids.has(m[1])) broken.push(`${p}: #${m[1]}`);
+  for (const q of new Set([...h.matchAll(/href="https:\/\/yardscout\.io(\/[^"#?]*)"/g)].map((m) => m[1]))) {
+    if (q === '/' || /\.(css|png|ico|svg)$/.test(q) || q.startsWith('/open') || q === '/landed/mazda' || q.startsWith('/landed/mazda/') || q === '/landed/ford/f-150') continue;   // not in the /landed fixture
+    links++; const x = await get(q); if (x.status !== 200) broken.push(`${p} → ${q} ${x.status}`);
+  }
+}
+check(`every internal link of the ${pages.length} pages answers 200 (${links} checked)`, !broken.length && links > 30, broken.join(', '));
+
+/* ---------- links from the other pages ---------- */
+r = await get('/landed/ford/escape');
+check('/landed model page links to its /fits page', r.status === 200 && r.html.includes('<a href="https://yardscout.io/fits/ford/escape">Which Escape years share headlights, mirrors and more</a>'), r.status);
+check('/landed model page without a /fits page has no link', !(await get('/landed/ford/fiesta')).html.includes('/fits/'));
+check('/landed make page and /landed link too', (await get('/landed/ford')).html.includes('href="https://yardscout.io/fits/ford"') && (await get('/landed')).html.includes('href="https://yardscout.io/fits"'));
+const locs = async () => [...(await get('/sitemap.xml')).html.matchAll(/<url><loc>https:\/\/yardscout\.io([^<]*)<\/loc><lastmod>([^<]*)<\/lastmod>/g)].map((m) => m[1] + ' ' + m[2]);
+let sm = await locs();
+check('sitemap: all six pages, dated by the scan', pages.every((p) => sm.includes(`${p} ${SCAN}`)), sm.filter((x) => x.startsWith('/fits')).join(', '));
+r = await get('/llms.txt');
+check('llms.txt: the hub with the page count, and one model page', r.html.includes('- [Which years fit](https://yardscout.io/fits): which model years share headlights, tail lights, mirrors, window and dash parts, by model (3 model pages)') && r.html.includes('- [Ford F-150: which years fit](https://yardscout.io/fits/ford/f-150)'));
+
+/* ---------- not found, down, before the first scan ---------- */
+r = await get('/fits/ford/nope');
+check('unknown model → 404 noindex, lists the make\'s models', r.status === 404 && meta(r.html, 'robots') === 'noindex' && r.html.includes('https://yardscout.io/fits/ford/escape'), r.status);
+r = await get('/fits/yugo');
+check('unknown make → 404 noindex', r.status === 404 && meta(r.html, 'robots') === 'noindex', r.status);
+check('bad percent-encoding → 404, no crash', (await get('/fits/ford/%E0%A4%A')).status === 404 && (await get('/fits/%E0%A4%A')).status === 404);
+check('a deeper path is not one of these pages', (await get('/fits/ford/escape/2008')).status !== 200);
+mode = 'half';
+r = await get('/fits/ford/escape');
+check('make file unreadable → 503 noindex', r.status === 503 && meta(r.html, 'robots') === 'noindex' && r.html.includes('Briefly unavailable'), r.status);
+for (const how of ['down', 'none']) {
+  mode = how;
+  r = await get('/fits/ford/escape');
+  check(`${how}: 503 noindex, short cache`, r.status === 503 && meta(r.html, 'robots') === 'noindex' && /max-age=60/.test(r.headers.get('cache-control')) && r.html.includes(how === 'none' ? 'not built yet' : 'Briefly unavailable'), `${r.status} ${r.headers.get('cache-control')}`);
+  sm = await locs();
+  check(`${how}: sitemap, llms.txt and the /landed pages work without the links`, sm.length > 3 && !sm.some((x) => x.startsWith('/fits')) && !(await get('/llms.txt')).html.includes('/fits') && !(await get('/landed/ford/escape')).html.includes('/fits') && !(await get('/landed/ford')).html.includes('/fits') && !(await get('/landed')).html.includes('/fits') && (await get('/landed/ford/escape')).status === 200);
+}
+
+console.log(failures ? `\n${failures} FAILED` : `\nALL PASS (${passes})`);
+process.exit(failures ? 1 : 0);
