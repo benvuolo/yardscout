@@ -939,9 +939,10 @@ Everything the website got after 1.13.8 was built (12-22, `jh-v248`), up to `jh-
 - Search by year ("2002 tacoma") and by engine; a car's photos to swipe through; Parts tab:
   the photo that shows the part, donors from the other side of a facelift left out, the
   regular headlights before HID "if equipped".
-- **Notes, both stores** (no price words, 2.3.7): "Search by year or engine, like 2002 Tacoma
-  or 5.3 Silverado. Swipe through a car's photos. The Parts tab shows the photo with the part
-  you need. Bought Pro on our website? It now unlocks in the app."
+- **Notes, both stores** (no price words, 2.3.7; nothing about buying outside the app, 3.1.1):
+  "Search by year or engine, like 2002 Tacoma or 5.3 Silverado. Swipe through a car's photos.
+  The Parts tab shows the photo with the part you need. Already have Pro? Your emailed code
+  now unlocks the app."
 - **Order:** test builds first. iPhone: never submit while 1.13.8 waits in Apple's queue, the
   submit step would withdraw it. Android: 1.13.8 goes to everyone first. Stores only on the
   owner's "ship".
