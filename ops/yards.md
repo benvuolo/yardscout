@@ -1,4 +1,4 @@
-# Yards workstream — status (updated 2026-12-14, breadth pass; the newest sections are at the end)
+# Yards workstream — status (updated 2026-12-24; the newest sections are at the end)
 
 Owns: independent-yard adapters in `scraper/junkyard_scraper.py`
 (`INDEPENDENT_FETCHERS`), `scraper/independent_yards_registry.json`,
@@ -1875,3 +1875,39 @@ The scans since the new reader went live:
   ...). Nothing was changed on our side. In the scan before it had answered with the check page.
 - The lists of the other eleven are nearly the same as before: those yards have changed little
   or nothing.
+
+## 2026-12-24 16:55 UTC (hub) A scan no longer waits for one yard
+
+Scans took 60 to 65 min at night and 85 to 93 min in the US daytime (last 40 runs; two took 112 and
+124). Read from two logs, every other yard was in after 25 to 35 min. The rest was waiting:
+
+| What | Cost per scan | Now |
+|---|---|---|
+| BYOT's price list: 423 requests, one a second, with nothing else running | 8 min | read once a day, in the scan of 06-10 UTC. It changed on 5 days in two months |
+| Wilbert's (3 yards, 4,939 cars): 240 searches at 10 s; today 16 of them ended in HTTP 504 after 1 to 2 min | 8 min at 12:23, **43 min** at 15:16 | stops after 20 min and goes on there next scan (`WILBERTS_SWEEP_MAX_SEC`) |
+| Any chain that hangs | no limit | after 45 min the scan goes on without it, its yards keep their last copy (`INDEP_WAIT_MAX_SEC`, `INDEP_LATE`) |
+
+- Expected: 36 to 46 min a scan. New cars, the site and the alerts come 20 to 50 min earlier. Compare after the next scans.
+- The price: Wilbert's new cars still come with every scan (its "recent" list), but a car that was
+  crushed or moved is noticed within about 16 h instead of 6 to 8 h. Fewer requests for a server that is struggling.
+- Test: `scraper/test_scan_pace.py`. Next by length: Weller (137 pages at 10 s, 25 min), Fenix photos
+  (up to 150 look-ups, 35 min on a day with many new cars).
+
+## 2026-12-24 16:55 UTC (hub) Section and space, order of the rows, scans of the day
+
+- **Pick Your Part signs** (live since the 13:29 UTC scan, looked at 14:57): 71,243 of 71,582 cars name their
+  space, in all 60 yards: "Trucks / ROW / DD / Space 1". The pull sheet and "Walk the yard" follow the
+  order of a walk. Before, 91 of 292 yards with letters or sections in their rows were sorted by the digits
+  alone ("Mix2-25" counted as 225).
+- **Pull-N-Save's bot check comes and goes.** Read by the scans of 04:18, 08:23 and 12:23 UTC, refused in the one of
+  15:16: the eight yards show the copy of 12:23. In that scan 19 yards came from the last copy (the eight,
+  Bevell's Goldsboro, Budget Winter Garden, C&C Greenwood, Chuck & Eddie's Southington, DIY Denmark, Midwest
+  Tulsa, Parts Galore Detroit, Recyc-Auto Napierville, Route 34 Auburn, Rupert's Fredericksburg, Sunshine
+  Orangeburg): the same group as on 12-24 at 01:23. Their hosts answer HTTP 202 with a check page. Rule 2: we ask in the ordinary way
+  each scan, nothing else.
+- **Lists that stand still** although they answer: Colorado Auto Englewood since 10-28, S&S Lebanon 12-04, M&M Buffalo
+  12-05, Wrench-A-Part Holland 12-10, Youngstown 12-11, Standard Auto Wreckers Toronto 12-12, Meeks Martinsville
+  12-16, CP's Dalton, U-Pick-It Flagstaff and Pick Your Part Grand Rapids 12-18. Eighty-six more since 12-23: the
+  holidays. The app says so there ("This yard's list has not changed since ..."). Look again after 01-04.
+- **Sale days:** in 437 data versions since 10-15 the badges had nothing to show. Pick-n-Pull's event feed answers
+  but announces nothing; the other chains publish nothing we may read. Next look 12-29 (scheduled).

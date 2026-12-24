@@ -28364,6 +28364,9 @@ def refresh_polkpickpay_pricing_file() -> Path:
 # yards except sales tax) -> ONE chain-wide byot_pricing.json walked over
 # /search/parts?year=&make=&model= (423 part types, 1 s apart, ~7 min).
 # robots.txt: allow all (Yoast), no crawl-delay. 3 requests/scan.
+# The price list is read once a day (2026-12-24): it changed on 5 days in two
+# months, and with nothing else running beside it every scan waited 8 minutes.
+BYOT_PRICING_HOURS_UTC = range(6, 10)  # scans start about every 4 h: one falls in here
 BYOT_API = "https://api.byotautoparts.com"
 BYOT_DELAY_SEC = 1.0
 BYOT_LIMIT = 10000  # per-yard row cap on the recent-arrivals call (warns when hit)
@@ -28509,6 +28512,10 @@ def refresh_byot_pricing_file() -> Path:
     Location header returns that type's price group (variants, 'standard'
     price_type); variants are deduped by name across groups."""
     path = DATA_DIR / "byot_pricing.json"
+    if path.exists() and datetime.now(timezone.utc).hour not in BYOT_PRICING_HOURS_UTC:
+        print("  [BYOT pricing] read once a day (scan of 06-10 UTC) — keeping existing file",
+              file=sys.stderr)
+        return path
     try:
         parts = _byot_get("/search/parts?year=&make=&model=")
     except Exception as e:
@@ -28617,7 +28624,12 @@ def _wilberts_photo_code(v: dict) -> str:
     first = urls[0] if isinstance(urls, list) and urls and isinstance(urls[0], str) else ""
     m = _WILBERTS_IMG_RE.match(first.strip())
     return f"l{m.group(1)}/{m.group(2)}" if m else ""
-WILBERTS_PAIR_BUDGET = 240  # pair searches per scan (40 min at crawl-delay pacing)
+WILBERTS_PAIR_BUDGET = 240  # pair searches per scan, if the time allows
+# 2026-12-24: every other yard is in after 25-35 min, and the whole country's
+# scan waited up to 43 min longer for this sweep (slow answers and time-outs in
+# their daytime). New cars come with the "recent" feed of every scan; the sweep
+# finds what left or moved, and goes on next scan where it stopped.
+WILBERTS_SWEEP_MAX_SEC = 20 * 60
 WILBERTS_STALE_DAYS = 14    # drop a cached car its pair sweep hasn't confirmed in this long
 WILBERTS_YARDS = {  # keyed by the feed's lower-case Location value
     # 4936 NY-104, Williamson NY 14589 (exact OSM POI; the site calls this
@@ -28721,7 +28733,11 @@ def fetch_wilberts_inventory() -> list[dict]:
     empty_pairs: list[str] = []
     if order:
         cursor %= len(order)
+        started, tried = time.monotonic(), 0
         for i in range(n_sweep):
+            if time.monotonic() - started >= WILBERTS_SWEEP_MAX_SEC:
+                break
+            tried += 1
             key = order[(cursor + i) % len(order)]
             mk, md = pairs[key]
             res = _wilberts_post(session, {
@@ -28737,7 +28753,7 @@ def fetch_wilberts_inventory() -> list[dict]:
                 del cached[stock]
             if not got:
                 empty_pairs.append(key)
-        cursor = (cursor + n_sweep) % len(order)
+        cursor = (cursor + tried) % len(order)
     for key in empty_pairs:
         pairs.pop(key, None)
 
@@ -30533,8 +30549,8 @@ INDEPENDENT_FETCHERS: list = [
     ("Robertson's", fetch_robertsons_inventory),
     ("Genesis Metal Recycling", fetch_genesis_inventory),
     ("BYOT Auto Parts", fetch_byot_inventory),
-    # Wilbert's is slow by design (10 s crawl-delay, ~40 min of pair
-    # sweeps) but overlaps the other hosts like everything else here.
+    # Wilbert's is slow by design (10 s crawl-delay, WILBERTS_SWEEP_MAX_SEC
+    # of pair sweeps) but overlaps the other hosts like everything else here.
     ("Wilbert's U-Pull-It", fetch_wilberts_inventory),
     # iis-pro-upull tenants (2026-10-28; same config-driven adapter as
     # Pick-A-Part VA above, IIS_UPULL_SITES): one entry per host.
@@ -30583,6 +30599,13 @@ INDEPENDENT_FETCHERS: list = [
 ]
 
 
+# The adapters are done after 25-35 min. One that still waits for a slow server
+# then would hold up every other yard's new cars and alerts: after this long the
+# scan goes on without it, and its yards keep their last copy (STALE-KEEP).
+INDEP_WAIT_MAX_SEC = 45 * 60
+INDEP_LATE: list[str] = []  # adapters left running; see the end of this file
+
+
 def fetch_independent_inventory() -> list[dict]:
     """All enabled independent-yard adapters (registry status: adapter-built).
 
@@ -30602,11 +30625,22 @@ def fetch_independent_inventory() -> list[dict]:
     workers = max(1, int(os.environ.get(
         "INDEP_FETCH_WORKERS", str(len(INDEPENDENT_FETCHERS)))))
     results: list[list[dict] | None] = [None] * len(INDEPENDENT_FETCHERS)
-    with concurrent.futures.ThreadPoolExecutor(
-            max_workers=workers, thread_name_prefix="indep") as pool:
-        futs = {pool.submit(fn): i for i, (_label, fn) in enumerate(INDEPENDENT_FETCHERS)}
-        for fut in concurrent.futures.as_completed(futs):
-            results[futs[fut]] = fut.result()
+    pool = concurrent.futures.ThreadPoolExecutor(
+        max_workers=workers, thread_name_prefix="indep")
+    futs = {pool.submit(fn): i for i, (_label, fn) in enumerate(INDEPENDENT_FETCHERS)}
+    INDEP_LATE.clear()
+    try:
+        done, late = concurrent.futures.wait(
+            futs, timeout=INDEP_WAIT_MAX_SEC, return_when=concurrent.futures.FIRST_EXCEPTION)
+        for fut in done:
+            results[futs[fut]] = fut.result()  # raises what the adapter raised
+        INDEP_LATE.extend(sorted(INDEPENDENT_FETCHERS[futs[fut]][0] for fut in late))
+    finally:
+        pool.shutdown(wait=not INDEP_LATE, cancel_futures=True)
+    if INDEP_LATE:
+        print(f"  WARNING: not waiting any longer for {', '.join(INDEP_LATE)} "
+              f"({INDEP_WAIT_MAX_SEC // 60} min): the scan goes on, their yards keep the last copy",
+              file=sys.stderr)
     vehicles: list[dict] = []
     for rows in results:
         vehicles += rows or []
@@ -35432,3 +35466,9 @@ def main():
 
 if __name__ == "__main__":
     main()
+    if INDEP_LATE:
+        # Their threads still wait for a server, and a normal exit would wait
+        # for the threads. Everything is written by now.
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os._exit(0)
