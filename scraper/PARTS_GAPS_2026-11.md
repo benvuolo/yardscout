@@ -5064,3 +5064,21 @@ owner that the donor is a coupe.
 All 328,461 cars of the 20:59 UTC scan, §46 against this: 1,967 cars lose the other body's
 lamps (Focus 1,050, Accent 352, Altima 298 with both lamps, Rio 119, Forte 74, Spectra 49,
 Elantra 25). No car was renamed, no list lost, no best part changed.
+
+## 48. Names sold in several body styles (2026-12-24, hub)
+
+The Parts tab offered every car of the same name and generation as a "Likely fit". For a body
+part that is wrong when the name was sold in several bodies: a 2009 Accord sedan is no donor for
+a coupe's tail lights, doors or trunk lid. 206 lines (223 names and years, 67,002 of 328,461
+listed cars, one in five) carry such a name: Focus, Civic, Accord, Altima, Cobalt, Mustang,
+Versa, Sonic, Fiesta, Mazda3 ...
+
+`scraper/body_styles.txt` lists them, picked by hand from the bodies in the VIN decodes of the
+listed cars (its head has the rules and what was left out because the decode is wrong, such as
+the 2005-07 Audi A6, whose sedans all read as wagons). It is published as `bodyStyles` in
+interchange.json. It says nothing about a fit; the app uses it to ask which body yours is, to
+name each donor's, and to list the others last as "part may differ". Parts on the cars (names,
+rows, prices) do not change.
+
+Open: two- and four-door SUVs (Cherokee, Blazer, Explorer Sport, Tahoe 1995-99) have the same
+problem with doors and glass, and pickups with their cabs; no decode gives the doors.

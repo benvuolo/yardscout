@@ -9952,6 +9952,54 @@ def _read_model_generations(text: str) -> list[tuple[str, str, tuple, str]]:
 MODEL_GENERATIONS += [r[:3] for r in _read_model_generations(
     MODEL_GENERATIONS_FILE.read_text(encoding="utf-8"))]
 
+# Body styles (PARTS_GAPS §48, 2026-12-24): one name, several bodies. The
+# Accord coupe's tail lights, doors and trunk lid are not the sedan's, and a
+# fifth of the cars listed carry such a name. One line per car in
+# body_styles.txt; the app's Parts tab asks which body yours is when the part
+# depends on it, says what each donor is and lists other bodies last. Never a
+# claim that a part fits.
+BODY_STYLES_FILE = SCRIPT_DIR / "body_styles.txt"
+BODY_STYLE_WORDS = ("sedan", "coupe", "hatchback", "wagon", "convertible")
+
+
+def _read_body_styles(text: str) -> list[tuple[str, str, int, int, list[dict]]]:
+    """[(make, name, first year, last year, styles)] of "make | names | years |
+    styles | basis" lines; "#" lines are comments. A style is {"b": word} plus
+    what stands in parentheses after it: "vin" the word the VIN decode has for
+    it, "doors" "3" or "3/5" of a hatchback, "own" "front" or "all". Raises on
+    a line it cannot read."""
+    rows = []
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        cells = [c.strip() for c in line.split(" | ")]
+        years = re.fullmatch(r"(\d{4})-(\d{4})", cells[2]) if len(cells) == 5 else None
+        if not years or not all(cells):
+            raise ValueError(f"body_styles.txt line {n}: want "
+                             f"'make | names | years | styles | basis': {line!r}")
+        styles = []
+        for part in re.split(r",\s*(?![^()]*\))", cells[3]):
+            m = re.fullmatch(r"(\w+)(?: \(([^()]*)\))?", part)
+            if not m or m.group(1) not in BODY_STYLE_WORDS:
+                raise ValueError(f"body_styles.txt line {n}: bad style {part!r}")
+            st = {"b": m.group(1)}
+            for note in filter(None, (x.strip() for x in (m.group(2) or "").split(";"))):
+                if note.startswith("VIN: "):
+                    st["vin"] = note[5:]
+                elif note in ("3 doors", "3 or 5 doors"):
+                    st["doors"] = "3" if note == "3 doors" else "3/5"
+                elif note in ("own front", "another car"):
+                    st["own"] = "front" if note == "own front" else "all"
+                else:
+                    raise ValueError(f"body_styles.txt line {n}: cannot read {note!r}")
+            styles.append(st)
+        for name in cells[1].split(";"):
+            rows.append((cells[0], name.strip(), int(years[1]), int(years[2]), styles))
+    return rows
+
+
+BODY_STYLES = _read_body_styles(BODY_STYLES_FILE.read_text(encoding="utf-8"))
+
 
 def _lint_model_generations() -> list[str]:
     probs = []
@@ -15712,6 +15760,8 @@ def build_interchange_payload(lazy_out: dict | None = None) -> dict:
         # donor years share ONE window. [make, model, [[lo, hi], ...]]
         "modelGenerations": [[mk, md, [list(w) for w in wins]]
                              for mk, md, wins in MODEL_GENERATIONS],
+        # §48 names sold in several bodies: [make, model, lo, hi, styles]
+        "bodyStyles": [list(r) for r in BODY_STYLES],
     }
     _attach_oem_layer(payload, lazy_out)
     if lazy_out is not None:

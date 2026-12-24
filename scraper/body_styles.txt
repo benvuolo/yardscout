@@ -1,0 +1,236 @@
+# Names sold in more than one body style in the same years (PARTS_GAPS §48).
+#
+#     make | names | years | body styles | basis
+#
+# Read by junkyard_scraper.py into BODY_STYLES and published in interchange.json
+# (bodyStyles). The app's Parts tab uses a line for parts that go by the body
+# (tail lights, trunk lid, doors, glass, mirrors ...): it asks which body yours
+# is, says what each donor is and lists cars of another body last, as "part may
+# differ". A line never says that a part fits. Rules:
+#  - names separated by ";" share the line; years stay inside one generation of
+#    model_generations.txt / MODEL_GENERATIONS;
+#  - styles: sedan, coupe, hatchback, wagon, convertible, the common one first.
+#    In parentheses, separated by ";":
+#      VIN: suv        the word our VIN decode has for that body, when it is
+#                      another one than people use (an Eclipse is a "hatchback")
+#      3 doors         a hatchback with two passenger doors; "3 or 5 doors" when
+#                      both were sold (no decode tells them apart). None = 5
+#      own front       its nose is not the sedan's (Yaris, 2001-05 Civic Si)
+#      another car     shares the name and little else (the Mitsubishi-built
+#                      Sebring and Stratus coupes; coupes of the older body)
+#  - basis: the bodies in the VIN decodes of the cars listed on 2026-12-24. A
+#    style is here only when at least one listed car's VIN says it.
+# Left out because the decode is wrong or says too little: Audi A6 2005-2011
+# (every 2005-07 sedan reads as a wagon), BMW 525i and 545i 2004-2010 (sedans
+# that read as wagons), BMW 428i (its Gran Coupe reads as a sedan), Lincoln
+# Mark VII/VIII, Nissan 200SX, 300ZX, Pontiac Firebird 1982-92, Mercedes CLS
+# (one body under two words), Toyota Matrix (one body, three words).
+# Doors, windows and mirrors of two- and four-door SUVs (Cherokee, Blazer,
+# Explorer Sport) and pickup cabs are not covered: no decode gives the doors.
+
+Acura | Integra | 1990-1993 | hatchback (3 doors), sedan | 12 hatchbacks, 2 sedans
+Acura | Integra | 1994-2001 | sedan, hatchback (3 doors) | 41 sedans, 30 hatchbacks
+Acura | Legend | 1991-1995 | sedan, coupe | 11 sedans, 2 coupes
+Audi | A4 | 1996-2001 | sedan, wagon | 37 sedans, 2 wagons
+Audi | A4; A4 Quattro | 2002-2005 | sedan, wagon, convertible | 121 sedans, 14 wagons, 36 convertibles
+Audi | A4; A4 Quattro | 2006-2008 | sedan, wagon, convertible | 200 sedans, 18 wagons, 25 convertibles
+Audi | A4; A4 Quattro | 2009-2016 | sedan, wagon | 318 sedans, 15 wagons
+Audi | S4 | 2004-2005 | sedan, convertible | 5 sedans, 3 convertibles
+Audi | A5; A5 Quattro | 2008-2017 | coupe, convertible | 60 coupes, 16 convertibles
+Audi | A6; A6 Quattro | 1998-2004 | sedan, wagon | 66 sedans, 8 wagons
+Audi | TT; TT Quattro | 2000-2006 | coupe, convertible | 24 coupes, 9 convertibles
+Audi | TT | 2008-2015 | coupe, convertible | 2 coupes, 2 convertibles
+BMW | 128i | 2008-2013 | coupe, convertible | 15 coupes, 15 convertibles
+BMW | 135i | 2008-2013 | coupe, convertible | 2 coupes, 5 convertibles
+BMW | 323i | 1999-2000 | sedan, convertible | 41 sedans, 2 convertibles
+BMW | 325ci | 2000-2006 | coupe, convertible | 29 coupes, 50 convertibles
+BMW | 325i | 2001-2005 | sedan, wagon, coupe, convertible | 207 sedans, 7 wagons, 2 coupes, 7 convertibles
+BMW | 325xi | 2001-2005 | sedan, wagon | 48 sedans, 7 wagons
+BMW | 325xi | 2006-2006 | sedan, wagon | 11 sedans, 2 wagons
+BMW | 328i | 2007-2011 | sedan, coupe, convertible, wagon | 528 sedans, 77 coupes, 29 convertibles, 2 wagons
+BMW | 328i | 2013-2013 | sedan, coupe (another car), convertible (another car) | 68 sedans, 3 coupes, 7 convertibles
+BMW | 328xi | 2007-2011 | sedan, coupe, wagon | 46 sedans, 19 coupes, 6 wagons
+BMW | 328i xDrive | 2007-2011 | sedan, coupe | 49 sedans, 2 coupes
+BMW | 330ci | 2001-2006 | coupe, convertible | 26 coupes, 45 convertibles
+BMW | 330i | 2001-2005 | sedan, coupe, convertible | 44 sedans, 3 coupes, 3 convertibles
+BMW | 335i | 2007-2011 | sedan, coupe, convertible | 79 sedans, 26 coupes, 19 convertibles
+BMW | 335xi | 2007-2011 | sedan, coupe | 11 sedans, 2 coupes
+BMW | 525i | 1996-2003 | sedan, wagon | 54 sedans, 4 wagons
+BMW | 530xi | 2006-2007 | sedan, wagon | 22 sedans, 5 wagons
+BMW | 535i | 2008-2010 | sedan, wagon | 59 sedans, 3 wagons
+BMW | 535xi | 2008-2010 | sedan, wagon | 15 sedans, 2 wagons
+BMW | 645ci | 2004-2005 | coupe, convertible | 11 coupes, 9 convertibles
+BMW | 650i | 2004-2010 | coupe, convertible | 12 coupes, 12 convertibles
+Buick | Century | 1982-1996 | sedan, wagon | 53 sedans, 5 wagons
+Buick | LeSabre | 1986-1991 | sedan, coupe | 21 sedans, 3 coupes
+Buick | Regal | 1988-1996 | sedan, coupe | 45 sedans, 12 coupes
+Buick | Roadmaster | 1991-1996 | sedan, wagon | 24 sedans, 7 wagons
+Cadillac | ATS | 2013-2019 | sedan, coupe | 112 sedans, 5 coupes
+Cadillac | CTS | 2008-2013 | sedan, coupe, wagon | 501 sedans, 23 coupes, 5 wagons
+Cadillac | DeVille | 1985-1988 | sedan, coupe | 11 sedans, 9 coupes
+Cadillac | DeVille | 1989-1993 | sedan, coupe | 50 sedans, 7 coupes
+Chevrolet | Camaro | 1982-1992 | coupe, convertible | 51 coupes, 4 convertibles
+Chevrolet | Camaro | 1993-2002 | coupe, convertible | 151 coupes, 25 convertibles
+Chevrolet | Camaro | 2010-2015 | coupe, convertible | 181 coupes, 15 convertibles
+Chevrolet | Camaro | 2016-2024 | coupe, convertible | 19 coupes, 2 convertibles
+Chevrolet | Caprice | 1977-1990 | sedan, wagon | 19 sedans, 2 wagons
+Chevrolet | Caprice | 1991-1996 | sedan, wagon | 43 sedans, 5 wagons
+Chevrolet | Cavalier | 1988-1994 | sedan, coupe, convertible, wagon | 7 sedans, 9 coupes, 3 convertibles, 2 wagons
+Chevrolet | Cavalier | 1995-2005 | sedan, coupe, convertible | 342 sedans, 208 coupes, 4 convertibles
+Chevrolet | Cobalt | 2005-2010 | sedan, coupe | 889 sedans, 397 coupes
+Chevrolet | Corvette | 1984-1996 | coupe, convertible | 38 coupes, 4 convertibles
+Chevrolet | Cruze | 2016-2019 | sedan, hatchback | 332 sedans, 34 hatchbacks
+Chevrolet | Lumina | 1990-1994 | sedan, coupe | 18 sedans, 4 coupes
+Chevrolet | Malibu | 2004-2007 | sedan, hatchback | 570 sedans, 46 hatchbacks
+Chevrolet | Metro | 1995-2001 | hatchback (3 doors), sedan | 18 hatchbacks, 9 sedans
+Chevrolet | Sonic | 2012-2020 | sedan, hatchback | 819 sedans, 212 hatchbacks
+Chrysler | 200 | 2011-2014 | sedan, convertible | 868 sedans, 44 convertibles
+Chrysler | Crossfire | 2004-2008 | coupe, convertible | 31 coupes, 6 convertibles
+Chrysler | PT Cruiser | 2001-2010 | wagon (VIN: suv), convertible | 903 wagons, 83 convertibles
+Chrysler | Sebring | 1995-2000 | convertible, coupe (another car) | 79 convertibles, 10 coupes
+Chrysler | Sebring | 2001-2006 | sedan, convertible, coupe (another car) | 136 sedans, 160 convertibles, 4 coupes
+Chrysler | Sebring | 2007-2010 | sedan, convertible | 287 sedans, 112 convertibles
+Dodge | Neon | 1995-1999 | sedan, coupe | 12 sedans, 3 coupes
+Dodge | Stratus | 2001-2006 | sedan, coupe (another car) | 182 sedans, 4 coupes
+Plymouth | Neon | 1995-1999 | sedan, coupe | 11 sedans, 4 coupes
+Fiat | 500 | 2012-2019 | hatchback (3 doors), convertible | 165 hatchbacks, 12 convertibles
+Ford | Escort | 1991-1996 | sedan, hatchback (3 or 5 doors), wagon | 9 sedans, 25 hatchbacks, 19 wagons
+Ford | Escort | 1997-2003 | sedan, wagon | 93 sedans, 17 wagons
+Ford | Fiesta | 2011-2019 | sedan, hatchback | 608 sedans, 430 hatchbacks
+Ford | Focus | 2000-2004 | sedan, hatchback (3 or 5 doors), wagon | 282 sedans, 144 hatchbacks, 71 wagons
+Ford | Focus | 2005-2007 | sedan, hatchback (3 or 5 doors), wagon | 500 sedans, 187 hatchbacks, 42 wagons
+Ford | Focus | 2008-2011 | sedan, coupe | 882 sedans, 73 coupes
+Ford | Focus | 2012-2018 | sedan, hatchback | 2,028 sedans, 1,060 hatchbacks
+Ford | LTD Crown Victoria | 1979-1991 | sedan, wagon | 7 sedans, 2 wagons
+Ford | Mustang | 1979-1993 | coupe (VIN: sedan), hatchback (3 doors), convertible | 3 coupes, 19 hatchbacks, 21 convertibles
+Ford | Mustang | 1994-1998 | coupe, convertible | 132 coupes, 74 convertibles
+Ford | Mustang | 1999-2004 | coupe, convertible | 447 coupes, 190 convertibles
+Ford | Mustang | 2005-2009 | coupe, convertible | 351 coupes, 98 convertibles
+Ford | Mustang | 2010-2014 | coupe, convertible | 139 coupes, 53 convertibles
+Ford | Mustang | 2015-2023 | coupe, convertible | 25 coupes, 9 convertibles
+Ford | Taurus | 1992-1995 | sedan, wagon | 46 sedans, 4 wagons
+Ford | Taurus | 1996-1999 | sedan, wagon | 147 sedans, 16 wagons
+Ford | Taurus | 2000-2007 | sedan, wagon | 975 sedans, 42 wagons
+Geo | Metro | 1989-1994 | hatchback (3 or 5 doors), convertible | 26 hatchbacks, 4 convertibles
+Geo | Metro | 1995-2001 | hatchback (3 doors), sedan | 16 hatchbacks, 2 sedans
+Geo | Prizm | 1990-1992 | sedan, hatchback | 6 sedans, 2 hatchbacks
+Honda | Accord | 1986-1989 | sedan, hatchback (3 doors), coupe | 23 sedans, 5 hatchbacks, 4 coupes
+Honda | Accord | 1990-1993 | sedan, coupe, wagon | 130 sedans, 30 coupes, 6 wagons
+Honda | Accord | 1994-1997 | sedan, coupe, wagon | 326 sedans, 51 coupes, 8 wagons
+Honda | Accord | 1998-2002 | sedan, coupe | 1,532 sedans, 293 coupes
+Honda | Accord | 2003-2007 | sedan, coupe | 2,534 sedans, 380 coupes
+Honda | Accord | 2008-2012 | sedan, coupe | 1,454 sedans, 243 coupes
+Honda | Accord | 2013-2017 | sedan, coupe | 290 sedans, 41 coupes
+Honda | Civic | 1984-1987 | hatchback (3 doors), sedan | 8 hatchbacks, 2 sedans
+Honda | Civic | 1988-1991 | hatchback (3 doors), sedan, wagon | 16 hatchbacks, 13 sedans, 3 wagons
+Honda | Civic | 1992-1995 | sedan, coupe, hatchback (3 doors) | 71 sedans, 45 coupes, 6 hatchbacks
+Honda | Civic | 1996-2000 | sedan, coupe, hatchback (3 doors) | 408 sedans, 189 coupes, 19 hatchbacks
+Honda | Civic | 2001-2005 | sedan, coupe, hatchback (3 doors; own front) | 1,248 sedans, 613 coupes, 8 hatchbacks
+Honda | Civic | 2006-2011 | sedan, coupe | 1,571 sedans, 536 coupes
+Honda | Civic | 2012-2015 | sedan, coupe | 399 sedans, 112 coupes
+Honda | Civic | 2016-2021 | sedan, coupe, hatchback | 73 sedans, 8 coupes, 8 hatchbacks
+Hyundai | Accent | 2006-2011 | sedan, hatchback (3 doors) | 227 sedans, 165 hatchbacks
+Hyundai | Accent | 2012-2017 | sedan, hatchback | 373 sedans, 185 hatchbacks
+Hyundai | Elantra | 1996-2000 | sedan, wagon | 21 sedans, 8 wagons
+Hyundai | Elantra | 2001-2006 | sedan, hatchback | 368 sedans, 27 hatchbacks
+Infiniti | G35 | 2003-2006 | sedan, coupe | 299 sedans, 170 coupes
+Infiniti | G35 | 2007-2007 | sedan, coupe (another car) | 104 sedans, 10 coupes
+Infiniti | G37 | 2008-2013 | sedan, coupe, convertible | 226 sedans, 75 coupes, 18 convertibles
+Infiniti | Q60 | 2014-2015 | coupe, convertible | 4 coupes, 2 convertibles
+Jaguar | XJS | 1976-1991 | coupe, convertible | 11 coupes, 2 convertibles
+Jaguar | XK8 | 1997-2006 | coupe, convertible | 3 coupes, 19 convertibles
+Kia | Forte | 2010-2013 | sedan, coupe, hatchback | 353 sedans, 32 coupes, 29 hatchbacks
+Kia | Forte | 2014-2018 | sedan, coupe, hatchback | 489 sedans, 7 coupes, 4 hatchbacks
+Kia | Rio | 2001-2005 | sedan, hatchback | 39 sedans, 10 hatchbacks
+Kia | Rio | 2006-2011 | sedan, hatchback | 226 sedans, 15 hatchbacks
+Kia | Rio | 2012-2017 | sedan, hatchback | 212 sedans, 72 hatchbacks
+Kia | Rio | 2018-2023 | sedan, hatchback | 29 sedans, 7 hatchbacks
+Kia | Spectra | 2000-2003 | sedan, hatchback | 19 sedans, 17 hatchbacks
+Kia | Spectra | 2005-2009 | sedan, hatchback | 268 sedans, 24 hatchbacks
+MINI | Cooper | 2002-2006 | hatchback (3 doors), convertible | 222 hatchbacks, 42 convertibles
+MINI | Cooper | 2007-2013 | hatchback (3 doors), convertible | 339 hatchbacks, 35 convertibles
+MINI | Cooper | 2014-2024 | hatchback (3 or 5 doors), convertible | 40 hatchbacks, 5 convertibles
+Mazda | Mazda3 | 2004-2009 | sedan, hatchback | 613 sedans, 220 hatchbacks
+Mazda | Mazda3 | 2010-2013 | sedan, hatchback | 656 sedans, 149 hatchbacks
+Mazda | Mazda3 | 2014-2018 | sedan, hatchback | 85 sedans, 32 hatchbacks
+Mazda | Mazda6 | 2003-2008 | sedan, hatchback, wagon | 337 sedans, 71 hatchbacks, 23 wagons
+Mazda | Protege | 1999-2003 | sedan, hatchback | 143 sedans, 23 hatchbacks
+Mercedes-Benz | C-Class | 2001-2007 | sedan, coupe, wagon | 261 sedans, 23 coupes, 12 wagons
+Mercedes-Benz | C-Class | 2008-2014 | sedan, coupe | 294 sedans, 19 coupes
+Mercedes-Benz | C230 | 2001-2007 | sedan, coupe | 93 sedans, 9 coupes
+Mercedes-Benz | C240 | 2001-2007 | sedan, wagon | 40 sedans, 2 wagons
+Mercedes-Benz | C250 | 2012-2015 | sedan, coupe | 76 sedans, 16 coupes
+Mercedes-Benz | C320 | 2001-2007 | sedan, coupe, wagon | 24 sedans, 3 coupes, 3 wagons
+Mercedes-Benz | CLK; CLK-Class; CLK320; CLK430 | 1998-2002 | coupe, convertible | 45 coupes, 41 convertibles
+Mercedes-Benz | CLK; CLK-Class; CLK320; CLK350; CLK500 | 2004-2009 | coupe, convertible | 50 coupes, 52 convertibles
+Mercedes-Benz | E-Class; E320 | 1996-2002 | sedan, wagon | 186 sedans, 26 wagons
+Mercedes-Benz | E-Class; E320 | 2003-2009 | sedan, wagon | 283 sedans, 13 wagons
+Mercedes-Benz | E-Class; E350 | 2010-2016 | sedan, wagon, coupe (another car), convertible (another car) | 91 sedans, 2 wagons, 17 coupes, 2 convertibles
+Mercury | Sable | 1996-1999 | sedan, wagon | 40 sedans, 6 wagons
+Mercury | Sable | 2000-2005 | sedan, wagon | 165 sedans, 17 wagons
+Mercury | Tracer | 1991-1996 | sedan, wagon | 3 sedans, 3 wagons
+Mitsubishi | Eclipse | 1995-1999 | coupe (VIN: hatchback), convertible | 33 coupes, 8 convertibles
+Mitsubishi | Eclipse | 2000-2005 | coupe (VIN: hatchback), convertible | 107 coupes, 52 convertibles
+Mitsubishi | Eclipse | 2006-2012 | coupe (VIN: hatchback), convertible | 143 coupes, 20 convertibles
+Mitsubishi | Lancer | 2002-2007 | sedan, wagon | 201 sedans, 2 wagons
+Mitsubishi | Lancer | 2008-2017 | sedan, hatchback | 301 sedans, 10 hatchbacks
+Mitsubishi | Mirage | 2017-2024 | hatchback, sedan | 51 hatchbacks, 7 sedans
+Nissan | 350Z | 2003-2009 | coupe, convertible | 56 coupes, 34 convertibles
+Nissan | Altima | 2007-2012 | sedan, coupe | 3,005 sedans, 281 coupes
+Nissan | Altima | 2013-2013 | sedan, coupe (another car) | 709 sedans, 23 coupes
+Nissan | Versa | 2007-2011 | hatchback, sedan | 539 hatchbacks, 192 sedans
+Oldsmobile | Alero | 1999-2004 | sedan, coupe | 127 sedans, 23 coupes
+Oldsmobile | Cutlass Ciera | 1982-1996 | sedan, wagon, coupe | 50 sedans, 5 wagons, 2 coupes
+Oldsmobile | Cutlass Supreme | 1989-1997 | sedan, coupe, convertible | 20 sedans, 6 coupes, 3 convertibles
+Pontiac | Firebird | 1993-2002 | coupe (VIN: hatchback), convertible | 85 coupes, 12 convertibles
+Pontiac | G5 | 2007-2010 | sedan, coupe | 15 sedans, 113 coupes
+Pontiac | Pursuit | 2005-2006 | sedan, coupe | 8 sedans, 2 coupes
+Pontiac | G6 | 2005-2010 | sedan, coupe, convertible | 779 sedans, 67 coupes, 54 convertibles
+Pontiac | Grand Am | 1992-1998 | sedan, coupe | 26 sedans, 10 coupes
+Pontiac | Grand Am | 1999-2005 | sedan, coupe | 260 sedans, 52 coupes
+Pontiac | Grand Prix | 1988-1996 | sedan, coupe | 9 sedans, 11 coupes
+Pontiac | Grand Prix | 1997-2003 | sedan, coupe | 159 sedans, 27 coupes
+Pontiac | Sunfire | 1995-2005 | coupe, sedan, convertible | 114 coupes, 56 sedans, 4 convertibles
+Saab | 9-3 | 1999-2002 | hatchback (3 or 5 doors), convertible | 11 hatchbacks, 22 convertibles
+Saab | 9-3 | 2004-2011 | sedan, convertible, wagon (VIN: hatchback) | 94 sedans, 36 convertibles, 8 wagons
+Saab | 9-5 | 1999-2009 | sedan, wagon | 31 sedans, 12 wagons
+Saab | 900 | 1979-1993 | hatchback (3 or 5 doors), sedan, convertible | 6 hatchbacks, 2 sedans, 1 convertible
+Saab | 900 | 1994-1998 | hatchback (3 or 5 doors), convertible | 4 hatchbacks, 8 convertibles
+Saturn | ION | 2003-2007 | sedan, coupe | 376 sedans, 74 coupes
+Smart | Fortwo | 2008-2015 | coupe, convertible | 41 coupes, 16 convertibles
+Subaru | Impreza | 1993-2001 | wagon, sedan | 44 wagons, 12 sedans
+Subaru | Impreza | 2002-2007 | wagon, sedan | 119 wagons, 81 sedans
+Subaru | Impreza | 2008-2011 | hatchback, sedan | 171 hatchbacks, 145 sedans
+Subaru | Impreza | 2012-2016 | hatchback (VIN: wagon), sedan | 178 hatchbacks, 102 sedans
+Subaru | Impreza | 2017-2023 | hatchback, sedan | 17 hatchbacks, 12 sedans
+Subaru | Legacy | 1990-1994 | sedan, wagon | 13 sedans, 13 wagons
+Subaru | Legacy | 1995-1999 | sedan, wagon | 20 sedans, 165 wagons
+Subaru | Legacy | 2000-2004 | sedan, wagon | 45 sedans, 107 wagons
+Subaru | Legacy | 2005-2009 | sedan, wagon | 152 sedans, 21 wagons
+Subaru | Outback | 2000-2004 | wagon, sedan | 241 wagons, 18 sedans
+Suzuki | Aerio | 2002-2007 | hatchback, sedan | 24 hatchbacks, 10 sedans
+Suzuki | Esteem | 1995-2002 | sedan, wagon | 9 sedans, 5 wagons
+Suzuki | Forenza | 2004-2008 | sedan, wagon | 40 sedans, 7 wagons
+Suzuki | SX4 | 2007-2013 | hatchback, sedan | 36 hatchbacks, 34 sedans
+Toyota | Camry | 1987-1991 | sedan, wagon | 38 sedans, 6 wagons
+Toyota | Camry | 1992-1996 | sedan, coupe, wagon | 293 sedans, 19 coupes, 11 wagons
+Toyota | Camry Solara | 1999-2003 | coupe, convertible | 181 coupes, 33 convertibles
+Toyota | Camry Solara | 2004-2008 | coupe, convertible | 138 coupes, 89 convertibles
+Toyota | Celica | 1986-1989 | coupe, hatchback (3 doors), convertible | 2 coupes, 4 hatchbacks, 2 convertibles
+Toyota | Celica | 1990-1993 | coupe, hatchback (3 doors), convertible | 14 coupes, 12 hatchbacks, 5 convertibles
+Toyota | Celica | 1994-1999 | hatchback (3 doors), coupe, convertible | 15 hatchbacks, 1 coupe, 10 convertibles
+Toyota | Corolla | 1988-1992 | sedan, wagon | 48 sedans, 5 wagons
+Toyota | Corolla | 1993-1997 | sedan, wagon | 234 sedans, 4 wagons
+Toyota | Yaris | 2006-2011 | sedan, hatchback (3 or 5 doors; own front) | 134 sedans, 129 hatchbacks
+Volkswagen | Beetle; New Beetle | 1998-2010 | hatchback (3 doors), convertible | 398 hatchbacks, 108 convertibles
+Volkswagen | Beetle | 2012-2019 | hatchback (3 doors), convertible | 28 hatchbacks, 5 convertibles
+Volkswagen | Jetta | 2000-2004 | sedan, wagon | 303 sedans, 19 wagons
+Volkswagen | Passat | 1990-1997 | sedan, wagon | 7 sedans, 2 wagons
+Volkswagen | Passat | 1998-2005 | sedan, wagon | 164 sedans, 59 wagons
+Volkswagen | Passat | 2006-2010 | sedan, wagon | 206 sedans, 33 wagons
+Volvo | 240 | 1975-1993 | sedan, wagon | 14 sedans, 15 wagons
+Volvo | 740 | 1985-1992 | sedan, wagon | 9 sedans, 4 wagons
+Volvo | 850 | 1993-1997 | sedan, wagon | 19 sedans, 19 wagons
+Volvo | 940 | 1991-1995 | sedan, wagon | 14 sedans, 7 wagons
+Volvo | 960 | 1995-1997 | sedan, wagon | 7 sedans, 2 wagons
+Volvo | C70 | 1998-2004 | convertible, coupe | 22 convertibles, 7 coupes
