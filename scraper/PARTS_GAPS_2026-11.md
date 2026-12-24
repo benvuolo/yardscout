@@ -4811,3 +4811,116 @@ other list calls the rows certain before 2000.
   2016+, Sonata and Elantra after the last page (nothing read says otherwise).
 - The same lists name leather, sunroof, alloys and navigation by trim. Those rows are
   "if equipped" on every car today; the trim could confirm them.
+
+## 44. Headlights, tail lights and side mirrors (2026-12-24, hub)
+
+Of 328,461 cars, 121,535 had no headlight row, 199,194 no tail light row and 173,011 no
+mirror row: the 2011 Avenger, the 2002 Ranger, most trucks and vans. The parts were always on
+the car; what was missing were the years one lamp fits.
+
+- `scraper/lamp_years.txt` names those years: 347 parts lists, 769 lines, one line per list
+  and part. `_apply_lamp_rows()` reads it at import and stops on a line it cannot read, on
+  years named twice and on a list that does not exist. **The scan does not start without
+  this file**: commit it together with the scraper.
+- A year in which a list already has a row of the kind keeps that row; the new one fills only
+  the other years. Names and prices are the three rows of `_GENERIC_LAMP_ROWS` (headlights
+  $40-110, tail lights and mirrors $35-100).
+- Mirrors: whether they were power follows `standard_equipment.txt` (443 new items, read by
+  the rules of 43.1). A year it does not name says "if equipped".
+- The Parts tab now names the body style for tail lights too: sedan, coupe, hatch and wagon
+  differ, and so do stepside and fleetside beds (data in `interchange.json`).
+
+### 44.1 When two years count as one lamp
+
+Only with a source. In the order used:
+
+1. **A carmaker's part number** whose catalog years span the whole run (our crawl, branch
+   `oem-raw`; the number stands on the line). Bulbs, sockets and brackets do not count.
+2. **guide:** a consumerguide.com page goes through these years one by one and names no
+   change of the lamps.
+3. **facelifts §17:** our table of facelift years looked at this body.
+4. **shop listings:** aftermarket fitment, links in 44.3.
+5. **body**, mirrors only: one body, cut where the mirrors changed inside it (signals in the
+   housing, another shape). This is the weakest basis; 14,300 cars rest on it alone.
+6. **one year:** nothing found, so the row names the car's own year and claims no more.
+
+A window also ends at every facelift year the table knows and never crosses a new body. When
+in doubt it ends: a short window hides a donor, a long one would name a wrong one.
+
+### 44.2 Sealed beams
+
+An all-glass sealed beam is a bulb, there is no lamp to pull. Until June 1983 the US allowed
+nothing else ([NHTSA](https://www.nhtsa.gov/interpretations/1984-13)). Cars that kept them
+later have no headlight line. Where only the base trim had them the line says "some trims"
+and the row "if equipped": S-10 and Sonoma 1994-97, Blazer and Jimmy 1995-97, Astro and
+Safari 1995-2005, C/K, Tahoe, Yukon and Suburban to 1999, the carry-over 2000 trucks, Express,
+Savana and Econoline, Super Duty 1999-2007 ([Ford-Trucks](https://www.ford-trucks.com/forums/1428282-headlights.html),
+[Go-Parts](https://www.go-parts.com/ford-f-450-super-duty-headlights.html)), Dakota 1991-96, Saturn SC 1993-96.
+
+Nine lists had a plain headlight row in sealed-beam years. It is gone from 392 cars, and on the
+later years its "fits" now starts with the first replaceable bulb (`_SEALED_BEAMS`):
+
+| List | Sealed beams until | Source |
+|---|---|---|
+| Jeep Cherokee (XJ) | 2001 (never changed) | Mopar L00H6054, "Sealed Beam ... XJ, MJ Series"; [Go-Parts](https://www.go-parts.com/garage/headlight-assembly-jeep-cherokee-1997-2001), [Quadratec](https://www.quadratec.com/products/97000_101.htm) |
+| Ford Ranger | 1988 | Ford F1TZ13008C begins with 1989 |
+| Ford Mustang | 1986 | [LMR, 1979-86 sealed beam](https://lmr.com/item/LRS-13007E/79-86-Mustang-Low-Beam-Headlight), [AmericanMuscle, 1987-93 kit](https://www.americanmuscle.com/oe-stock-headlight-kit-8793.html) |
+| Chevrolet Caprice | 1986 | [Go-Parts, 1987-90 lamp](https://www.go-parts.com/garage/headlight-assembly-chevrolet-caprice-1987-1990) |
+| Cadillac Eldorado | 1985 | [GM number 16513910 from 1986](https://www.gmpartsgiant.com/oem-1986-cadillac-eldorado-headlight.html) |
+| Ford Thunderbird | 1986 | [Ford number E7SZ-13007-A from 1987](https://FordPartsGiant.com/oem-1987-ford-thunderbird-headlight.html) |
+| Buick Century | 1988 | [1988 sealed beam](https://www.autopartsprime.com/p/1988-buick-century-headlight), [1989 lamp](https://autopartsprime.com/p/1989-buick-century-headlight) |
+| Oldsmobile Cutlass Ciera | 1988 | [1986 sealed beam](https://www.gmpartswarehouse.com/v-1986-oldsmobile-cutlass-ciera--ls--2-5l-l4-gas/electrical--headlamp-components), [1989 lamp](https://autopartsprime.com/p/1989-oldsmobile-cutlass-ciera-headlight); 1987-88 not settled, so no row |
+| Toyota Tercel | 1990 | Toyota 81110-16410, "Sealed Beam", 1987-90 |
+
+The Blazer and Jimmy of 1995-97 came with either kind:
+[GM's list for the 1997 Jimmy](https://www.gmpartsdirect.com/v-1997-gmc-jimmy--sle--4-3l-v6-gas/electrical--headlamp-components).
+
+### 44.3 Shop listings
+
+Read as search excerpts, not opened one by one. Our windows can be shorter than the listing.
+
+| Lamp | The listing fits | Listing |
+|---|---|---|
+| Econoline tail lights | 1992-94, 1995-2002 | [Go-Parts](https://www.go-parts.com/ford-e-150-econoline-tail-lights.html) |
+| Express, Savana | 1996-2002 | facelift of 2003: [Savana](https://www.wikipedia.org/wiki/GMC_Savana), [eBay](https://www.ebay.com/itm/115758977348) |
+| Fiesta | 2014-19 | [Walmart](https://www.walmart.com/ip/363407907), [eBay](https://ebay.com/itm/306111757152) |
+| Lancer | 2008-17 | [eBay](https://www.ebay.com/itm/257233106983), [Walmart](https://www.walmart.com/ip/697200856) |
+| Enclave headlights | 2013-17 | [eBay](https://www.ebay.com/itm/336459557281) |
+| Flex headlights | 2013-19 | [eBay](https://www.ebay.com/itm/168263663243) |
+| S-10, Sonoma tail lights | second design from 2002 | [Go-Parts](https://www.go-parts.com/chevrolet-s10-tail-lights.html), [Dorman 1610000](https://www.summitracing.com/parts/rnb-1610000), [Anzo](https://realtruck.com/p/anzo-black-led-tail-lights/anz-311015/) |
+| Yukon, Tahoe, Suburban tail lights | 2000-06 | [1A Auto](https://www.1aauto.com/chevy-gmc-passenger-side-tail-light/i/1altl00610), [Dorman 1610122](https://www.walmart.com/ip/110596385) |
+| Nissan Hardbody tail lights | 1986-97 | [1A Auto](https://content.1aauto.com/nissan-d21-hardbody-pickup-pickup-driver-and-passenger-side-2-piece-tail-light-set-diy-solutions-lht07296/i/1altp00025/262377/1986) |
+| Charger tail lights | 2015-23 | [Mopar 68213144AD](https://www.americanmuscle.com/mopar-charger-tail-light-assembly-68213144ad.html), [Walmart](https://www.walmart.com/ip/395507528) |
+
+### 44.4 Before and after
+
+All 328,461 cars of the 20:59 UTC scan, §43 (36d378865) against this:
+
+| Row | Cars without it before | after | new: certain | confirmed | "if equipped" |
+|---|---|---|---|---|---|
+| Headlights | 121,535 | 14,024 | 99,610 | 0 | 8,293 |
+| Tail lights | 199,194 | 11,753 | 187,441 | 0 | 0 |
+| Side mirrors | 173,011 | 15,748 | 112,648 | 7,060 | 37,555 |
+
+No car was renamed or lost its list, and no other row changed. The best confirmed part is
+worth the same on every car but 24, which had none ($0 to $75).
+
+The app loads all part lists at launch (`docs/data/inv/partsets.json`). They grow by a third
+(about 330 to 450 KB on the wire): the file no longer carries `sell_notes`, which no version
+of the app shows and which made up a quarter of it. `sell_at` and `rarity` are not read
+either (a fifth of the file); versions before 2026-11-30 were not checked for them.
+
+`scraper/test_lamp_rows.py` holds the reader's rules and sample cars.
+
+### 44.5 Open
+
+- Still without a row: 4,201 cars that match no parts list; cars with sealed beams or pop-up
+  headlights; Sierra 1500 before 1999, EcoSport, Leaf, SX4, Amanti, MKT, ILX, Aztek and other
+  lists nobody has read lamp years for.
+- 19,077 cars have only an HID or LED headlight "if equipped" (Acura TL, DeVille, Dart, SRX,
+  G35, MINI) and many trucks only tow mirrors "if equipped". Each kind counts as a row, so
+  the regular lamp or mirror is still missing there.
+- Lamp rows that were there before keep their years. The same windows could cut them where
+  they run over a facelift.
+- Tail lights of the Grand Am differ by trim (SE, GT); the Escort wagon of 1997-99 has lamps
+  of its own.

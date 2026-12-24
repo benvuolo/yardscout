@@ -936,3 +936,27 @@ store version.
   - Altima coupes show the sedan's lamps next to the coupe's.
   - "Geo Metro" has the rows "1.0L 3-Cylinder Engine Parts" and "XFi-Specific Parts": check
     them against rule 4.
+
+## 2026-12-24 00:30 UTC (hub) Headlight, tail light and mirror rows (§44)
+
+Takes effect with the first scan started after the push. Basis, sources and numbers:
+`PARTS_GAPS_2026-11.md` §44.
+
+- `scraper/lamp_years.txt` names the years one lamp fits, with the source on every window.
+  **The scraper reads it at import: never push `junkyard_scraper.py` without it.**
+- New rows: headlights on 107,903 cars, tail lights on 187,441, side mirrors on 157,263.
+  392 cars with sealed-beam headlights (Cherokee XJ, Ranger to 1988, Mustang to 1986 ...) lose
+  a headlight row that was wrong.
+- A better source for a "one year" window: replace the single years by one window with the
+  part number, add a car to `scraper/test_lamp_rows.py`, run all 66 `scraper/test_*.py`.
+- `docs/data/inv/partsets.json` no longer carries `sell_notes` (nobody reads them).
+- **Next, by value** (replaces the list of 12-23 23:40):
+  - Regular headlight and mirror rows for cars whose only row is an option (HID, tow mirrors):
+    19,077 cars for headlights, tens of thousands of trucks for mirrors.
+  - Cut the lamp rows that were there before by the same windows.
+  - Names on one line of `model_generations.txt` are one car: publish the groups, so the
+    Parts tab counts them as donors.
+  - Altima coupes show the sedan's lamps next to the coupe's.
+  - Leather, sunroof, alloys and navigation confirmed by trim, from the equipment lists.
+  - "Geo Metro" has the rows "1.0L 3-Cylinder Engine Parts" and "XFi-Specific Parts": check
+    them against rule 4.

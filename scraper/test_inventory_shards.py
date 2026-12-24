@@ -48,7 +48,8 @@ def roundtrip(payload, extras, out_root, k=None, buckets=None, label=""):
           and m["vehicles"] == len(payload["vehicles"]) and sum(m["shards"]) == m["vehicles"])
     check(f"{label}yards table identical", m["yards"] == payload["yards"])
     ps = json.loads((d / "partsets.json").read_text())
-    check(f"{label}partSets identical", ps["partSets"] == payload["partSets"] and ps["scrapedAt"] == payload["scrapedAt"])
+    check(f"{label}partSets identical, sell_notes emptied (no app version shows them)", ps["scrapedAt"] == payload["scrapedAt"]
+          and ps["partSets"] == [[{**p, "sell_notes": ""} if "sell_notes" in p else p for p in l] for l in payload["partSets"]])
 
     rebuilt = [None] * m["vehicles"]
     vpic, ex = {}, {}

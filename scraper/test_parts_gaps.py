@@ -167,8 +167,9 @@ check("Accent 2010: one row per name", len(js.match_vehicle(2010, "Hyundai", "Ac
 l97, l03 = parts(1997, "Buick", "LeSabre", FWD), parts(2003, "Buick", "LeSabre", FWD)
 check("LeSabre 1997/2003: mechanical rows in their generation", MECH3 <= set(l97) and MECH3 <= set(l03)
       and l97["Fuel Pump Module (in-tank, test before listing)"]["fits"] == "1992–1999" and l03["A/C Compressor (clutch spins free)"]["fits"] == "2000–2005")
-check("LeSabre 2003: tail lights + sunroof; 1997: neither", {"Tail Lights (pair, uncracked)", "Sunroof Glass + Motor"} <= set(l03)
-      and not ({"Tail Lights (pair, uncracked)", "Sunroof Glass + Motor"} & set(l97)))
+check("LeSabre 2003: tail lights + sunroof; 1997: no sunroof, tail lights by their own GM number (§44)",
+      {"Tail Lights (pair, uncracked)", "Sunroof Glass + Motor"} <= set(l03)
+      and "Sunroof Glass + Motor" not in l97 and l97["Tail Lights (pair, uncracked)"]["fits"] == "1997–1999")
 check("LeSabre: Limited seat and wheels are 'if equipped'", all(l03[n]["trim_status"] == "unconfirmed" for n in ("Leather Power Driver Seat (Limited)", "Alloy Wheels (set of 4, straight)", "Sunroof Glass + Motor")))
 
 c07, c12 = parts(2007, "Buick", "LaCrosse", FWD), parts(2012, "Buick", "LaCrosse", FWD)
@@ -518,14 +519,14 @@ check("§21 Mariner: rows per generation (new 2008 break); PTU on AWD decodes; s
       and r09["A/C Compressor (clutch spins free)"]["fits"] == "2008–2011" and r06["AWD Power Transfer Unit (PTU)"]["trim_status"] == "vin"
       and "AWD Power Transfer Unit (PTU)" not in r09 and "Sunroof Glass + Motor" not in r09 and r06["Tail Lights (pair, uncracked)"]["fits"] == "2005–2007")
 
-check("§21 Fiat: 500L/500X get their own entries (evergreens only, own runs); 500e matches nothing; 500/Abarth/500C stay on the 500",
+check("§21 Fiat: 500L/500X get their own entries (own runs; lamps by the car's own year, §44, never the 500's); 500e matches nothing; 500/Abarth/500C stay on the 500",
       [m["display"] for m in js.match_vehicle(2015, "Fiat", "500L")] == ["Fiat 500L"]
       and [m["display"] for m in js.match_vehicle(2017, "Fiat", "500X")] == ["Fiat 500X"]
       and js.match_vehicle(2014, "Fiat", "500E") == []
       and [m["display"] for m in js.match_vehicle(2014, "Fiat", "500 Abarth")] == ["Fiat 500"]
       and [m["display"] for m in js.match_vehicle(2013, "Fiat", "500C")] == ["Fiat 500"]
       and parts(2015, "Fiat", "500L")["Alternator (spin-test at yard)"]["fits"] == "2014–2020"
-      and "Headlights (clear, non-hazed)" not in parts(2015, "Fiat", "500L"))
+      and parts(2015, "Fiat", "500L")["Headlights (clear, non-hazed)"]["fits"] == "2015–2015")
 f12, f16 = parts(2012, "Fiat", "500", FWD), parts(2016, "Fiat", "500", FWD)
 check("§21 Fiat 500: pump/fan 2012-19; A/C plain 2012, 'if equipped' 2016; list-parts ceiling safe on empty entries",
       MECH3 <= set(f12) and f12["Fuel Pump Module (in-tank, test before listing)"]["fits"] == "2012–2019"
@@ -706,12 +707,12 @@ for _y in range(1999, 2025):
 check("§23.6 Silverado/Sierra 2500/3500/HD get only the HD entry, never 1500-only rows", not _bad, str(_bad[:5]))
 check("§23.6 HD headlight windows follow the cited GM catalog numbers",
       _fits(2005, "Chevrolet", "Silverado 2500HD", "Headlights (clear, non-hazed)") == "2003–2006"
-      and "Headlights (clear, non-hazed)" not in parts(2002, "Chevrolet", "Silverado 2500HD")
+      and _fits(2002, "Chevrolet", "Silverado 2500HD", "Headlights (clear, non-hazed)") == "2001–2002"   # §44: cut at the 2003 facelift
       and _fits(2002, "GMC", "Sierra 2500HD", "Headlights (clear, non-hazed)") == "2001–2002"
       and _fits(2014, "Chevrolet", "Silverado 2500HD", "Headlights (clear, non-hazed)") == "2007–2014"
       and _fits(2007, "Chevrolet", "Silverado 2500HD Classic", "Headlights (clear, non-hazed)") == "2003–2007"
-      and "Headlights (clear, non-hazed)" not in parts(2016, "Chevrolet", "Silverado 2500HD")
-      and "Headlights (clear, non-hazed)" not in parts(2000, "Chevrolet", "Silverado 2500"))
+      and _fits(2016, "Chevrolet", "Silverado 2500HD", "Headlights (clear, non-hazed)") == "2016–2016"   # §44: no number, own year only
+      and parts(2000, "Chevrolet", "Silverado 2500")["Headlights (clear, non-hazed)"]["trim_status"] == "unconfirmed")   # sealed beams on base trucks
 check("§23.6 2007 Classic 1500 gets GMT800 rows (manual tow mirrors), not GMT900 power-fold mirrors",
       "Tow Mirrors (manual, pair)" in parts(2007, "Chevrolet", "Silverado 1500 Classic")
       and "Power-Fold Tow Mirrors (pair)" not in parts(2007, "Chevrolet", "Silverado 1500 Classic")
@@ -730,6 +731,7 @@ check("§23.6 1500s keep their own entry",
 # gen rows; the C/V names PnP's VINs give reach the C/V entry.
 _EVER = {p["name"] for p, _t in js._EVERGREEN_PARTS}
 _VWIN = {"Window Regulator + Motor (front)", "Power Window Master Switch"}
+_LAMPS44 = {r["name"] for r in js._GENERIC_LAMP_ROWS}   # §44: with windows of their own
 _bad = []
 for _mo, (_lo, _hi), _disp in (("ProMaster 1500", (2014, 2021), "Ram ProMaster (van)"),
                                ("ProMaster 2500", (2014, 2021), "Ram ProMaster (van)"),
@@ -742,9 +744,9 @@ for _mo, (_lo, _hi), _disp in (("ProMaster 1500", (2014, 2021), "Ram ProMaster (
             _p = parts(_y, "Ram", _mo, _dec)
             if any("Ram Truck" in c for c in _c) or set(_p) & _PICKUP_ONLY:
                 _bad.append((_y, _mo, "pickup", _c))
-            elif _lo <= _y <= _hi and (_c != [_disp] or set(_p) != _EVER
+            elif _lo <= _y <= _hi and (_c != [_disp] or set(_p) != _EVER | _LAMPS44
                                        or any(_p[n].get("trim_status") != "unconfirmed" for n in _VWIN)
-                                       or any(_p[n].get("fits") != f"{_lo}–{_hi}" for n in _p)):
+                                       or any(_p[n].get("fits") != f"{_lo}–{_hi}" for n in set(_p) - _LAMPS44)):
                 _bad.append((_y, _mo, "rows", _c, sorted(_p)))
             elif not _lo <= _y <= _hi and _p:
                 _bad.append((_y, _mo, "suppressor", sorted(_p)))
@@ -777,11 +779,11 @@ check("§22 Escort: rows per generation (new 1997 break); A/C 'if equipped'; sun
       MECH3 <= set(o94) and MECH3 <= set(o99) and o94["Fuel Pump Module (in-tank, test before listing)"]["fits"] == "1991–1996"
       and o99["A/C Compressor (clutch spins free)"]["trim_status"] == "unconfirmed" and "Sunroof Glass + Motor" not in o99
       and o99["Tail Lights (pair, uncracked)"]["fits"] == "1999–2002")
-check("§22 ZX2: 'ZX2' and 'Escort ZX2' listings get the ZX2 entry (mech + moonroof + evergreens), not the sedan lamps",
+check("§22 ZX2: 'ZX2' and 'Escort ZX2' listings get the ZX2 entry (mech + moonroof + evergreens), its own lamps (§44), not the sedan's 1999–2002",
       [m["display"] for m in js.match_vehicle(2001, "Ford", "ZX2")] == ["Ford Escort ZX2"]
       and [m["display"] for m in js.match_vehicle(2002, "Ford", "Escort ZX2")] == ["Ford Escort ZX2"]
       and parts(2001, "Ford", "ZX2")["Fuel Pump Module (in-tank, test before listing)"]["fits"] == "1998–2003"
-      and "Alternator (spin-test at yard)" in parts(2001, "Ford", "ZX2") and "Tail Lights (pair, uncracked)" not in parts(2001, "Ford", "ZX2"))
+      and "Alternator (spin-test at yard)" in parts(2001, "Ford", "ZX2") and parts(2001, "Ford", "ZX2")["Tail Lights (pair, uncracked)"]["fits"] == "1998–2002")
 
 # §22.10 hybrid gate
 _G = js._HYBRID_GAS_ONLY_ROWS
@@ -864,7 +866,8 @@ _X27_1 = {"Fuel Pump Module (in-tank, test before listing)": "2000–2004", "A/C
           "Side Mirrors (pair, match part #)": "2000–2004", "Window Regulator + Motor (front)": "2000–2004",
           "Power Window Master Switch": "2000–2004"}
 _HL27, _RF27 = "Headlights (pair, clear, match part #)", "Rockford Fosgate Amp + Subwoofer"
-_X1_27 = {y: {**_X1[y], **_X27_1, _HL27: "2000–2001" if y <= 2001 else "2002–2004", **({_RF27: "2003–2004"} if y >= 2003 else {})} for y in _X1}
+_X1_27 = {y: {**_X1[y], **({"Tail Lights (pair, uncracked)": "2000–2000"} if y == 2000 else {}), **_X27_1,   # §44: the 2001 number starts later
+               _HL27: "2000–2001" if y <= 2001 else "2002–2004", **({_RF27: "2003–2004"} if y >= 2003 else {})} for y in _X1}
 check("§25.1 1st gen Xterra years get exactly their cited rows (no diff-lock switch); §27 rows added, §25 rows unchanged",
       all(_x1bad[y] == _X1_27[y] for y in _X1), str(_x1bad))
 _x00, _x03, _x05, _x06, _x09 = (parts(y, "Nissan", "Xterra") for y in (2000, 2003, 2005, 2006, 2009))
@@ -918,13 +921,15 @@ check("§26.2 Saturn SL: pump rows follow the GM numbers (1991-96, 1997, 1998-20
       and _sl99["Headlights (clear, non-hazed)"]["fits"] == "1996–1999" and _AC not in _sl99 and _FAN not in _sl99)
 check("§26.2 Saturn S-Series: power-window and power-mirror rows are 'if equipped'",
       all(_sl99[n]["trim_status"] == "unconfirmed" for n in ("Window Regulator + Motor (front)", "Power Window Master Switch", "Side Mirrors (power, pair)")))
-check("§26.2 Saturn SC / SW / S-Series listings get their own entries: pump + evergreens, no lamp rows; SL listings stay on the SL",
+check("§26.2 Saturn SC / SW / S-Series listings get their own entries: pump + evergreens, their own lamps (§44); SL listings stay on the SL",
       _cards(1998, "Saturn", "SC2") == ["Saturn SC (coupe)"] and _cards(1994, "Saturn", "SC") == ["Saturn SC (coupe)"]
       and _cards(1997, "Saturn", "SW1") == ["Saturn SW (wagon)"] and _cards(2000, "Saturn", "S-Series") == ["Saturn S-Series"]
       and _cards(1999, "Saturn", "SL1") == ["Saturn SL"] and _cards(1999, "Saturn", "SL") == ["Saturn SL"]
       and parts(1998, "Saturn", "SC2")[_PUMP]["fits"] == "1998–2000" and parts(2001, "Saturn", "SC1")[_PUMP]["fits"] == "2001–2002"
       and parts(1997, "Saturn", "SW2")[_PUMP]["fits"] == "1997–1997" and parts(2000, "Saturn", "S-Series")[_PUMP]["fits"] == "2000–2000"
-      and not any("Light" in n or "Mirror" in n for n in parts(1998, "Saturn", "SC2"))
+      and parts(1998, "Saturn", "SC2")["Headlights (clear, non-hazed)"]["fits"] == "1997–1999"     # GM 21111170
+      and parts(1998, "Saturn", "S-Series")["Headlights (clear, non-hazed)"]["fits"] == "1998–1998"   # coupe or sedan: the name does not say
+      and not any("Mirror" in n for n in parts(1998, "Saturn", "SC2"))
       and not _cards(2002, "Saturn", "SW2") and _cards(2008, "Saturn", "Sky") == [])
 
 x16, x19, x22 = parts(2016, "Chevrolet", "Trax", AWD), parts(2019, "Chevrolet", "Trax", FWD), parts(2022, "Chevrolet", "Trax", FWD)

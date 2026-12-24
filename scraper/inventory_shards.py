@@ -14,7 +14,7 @@ scrapedAt differs from the manifest it is loading against):
   inv/manifest.json   scan metadata + the yards table (same rows and order as
                       inventory_live.json) + yardShard[i] (which shard holds
                       yard i) + yardCount[i] + per-shard vehicle counts.
-  inv/partsets.json   the partSets table, unchanged (rows keep their global
+  inv/partsets.json   the partSets table, sell_notes emptied (rows keep their global
                       partSet index, so identical part lists stay shared).
   inv/shard-NN.json   vehicles of the yards in shard NN, rows byte-identical
                       to inventory_live.json (global yard / partSet indices),
@@ -218,7 +218,11 @@ def write_inventory_shards(payload: dict, extras: dict | None, data_dir: Path,
             "s": {str(s): " ".join(_b36(h) for h in sorted(keys_by[b][s]))
                   for s in range(shard_count) if keys_by[b][s]},
         })
-    _dump(out_dir / "partsets.json", {"scrapedAt": scraped_at, "partSets": payload.get("partSets") or []})
+    # Every launch loads this file and no app version shows sell_notes, a quarter
+    # of its bytes. Emptied, not dropped: rows without a note have always been "".
+    part_sets = [[{**p, "sell_notes": ""} if p.get("sell_notes") else p for p in ps]
+                 for ps in payload.get("partSets") or []]
+    _dump(out_dir / "partsets.json", {"scrapedAt": scraped_at, "partSets": part_sets})
 
     # Files from an older layout (different shard/bucket count) must not
     # linger next to the new ones.

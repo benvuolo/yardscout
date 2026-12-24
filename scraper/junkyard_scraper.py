@@ -10026,7 +10026,9 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
         "priceTokens": ["tail light", "taillight", "tail lamp", "taillamp"],
         "notes": ["Mid-generation facelifts usually restyle the lenses — "
                   "match the donor to your car's pre- or post-facelift years, "
-                  "not just the generation."]},
+                  "not just the generation.",
+                  "Sedan, coupe, hatch and wagon lenses differ, and so do "
+                  "stepside and fleetside beds — match the body style too."]},
     "headlights": {
         "label": "Headlights", "kind": "body",
         "tokens": ["headlight"],
@@ -17677,6 +17679,104 @@ _apply_some_cars_rows()
 
 
 # ---------------------------------------------------------------------------
+# §44: headlights, tail lights and side mirrors for the parts lists that had
+# none. lamp_years.txt says which model years one lamp fits and what says so.
+# A window never adds to a list that already has such a row in that year, so
+# the hand-made rows stay as they are. The mirrors go in as "if equipped"; the
+# equipment table (§43), which runs next, makes them sure on the trims it names.
+# ---------------------------------------------------------------------------
+LAMP_YEARS_FILE = SCRIPT_DIR / "lamp_years.txt"
+_LAMP_PARTS = {     # part in the file: (row, what an existing row of the kind is called)
+    "headlights": (_GENERIC_LAMP_ROWS[0], re.compile(r"head ?(?:light|lamp)", re.I)),
+    "mirrors": (_GENERIC_LAMP_ROWS[1], re.compile(r"mirror", re.I)),
+    "tail lights": (_GENERIC_LAMP_ROWS[2], re.compile(r"tail ?(?:light|lamp)", re.I)),
+}
+
+# Last model year with sealed beams: all glass, nothing to pull. The plain
+# headlight row of these lists starts the year after (PARTS_GAPS §44.4).
+_SEALED_BEAMS = {
+    "Buick Century": 1988, "Cadillac Eldorado": 1985, "Chevrolet Caprice": 1986, "Ford Mustang (Fox body)": 1986,
+    "Ford Ranger": 1988, "Ford Thunderbird": 1986, "Jeep Cherokee (XJ)": 2001, "Oldsmobile Cutlass Ciera": 1988,
+    "Toyota Tercel": 1990,
+}
+_PLAIN_HEADLIGHTS_RE = re.compile(r"^Headlights \((?:clear|composite)", re.I)
+
+
+def _read_lamp_years(text: str) -> dict[tuple[str, str], list[tuple[int, int, bool]]]:
+    """{(parts list, part): [(first year, last year, only some trims)]} of
+    "parts list | part | years basis, years basis" lines; "#" lines are
+    comments. Raises on a line it cannot read and on years named twice."""
+    table: dict[tuple[str, str], list[tuple[int, int, bool]]] = {}
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        cells = [c.strip() for c in line.split(" | ")]
+        part, some = (cells[1].removesuffix(", some trims"), cells[1].endswith(", some trims")) if len(cells) == 3 else ("", False)
+        if part not in _LAMP_PARTS or not cells[0]:
+            raise ValueError(f"lamp_years.txt line {n}: want 'parts list | part | years basis, ...': {line!r}")
+        windows = table.setdefault((cells[0], part), [])
+        for cell in cells[2].split(", "):
+            m = re.fullmatch(r"(\d{4})(?:-(\d{4}))? (\S.*)", cell)
+            if not m or int(m[1]) > int(m[2] or m[1]) or (m[2] and m[3] == "one year"):
+                raise ValueError(f"lamp_years.txt line {n}: {cell!r}")
+            first, last = int(m[1]), int(m[2] or m[1])
+            if any(a <= last and b >= first for a, b, _ in windows):
+                raise ValueError(f"lamp_years.txt line {n}: years named twice: {cell!r}")
+            windows.append((first, last, some))
+    return table
+
+
+def _apply_lamp_rows() -> None:
+    """Take the headlight rows off the sealed-beam years, then add the rows of
+    lamp_years.txt. A parts list that does not exist fails loud."""
+    table = _read_lamp_years(LAMP_YEARS_FILE.read_text(encoding="utf-8"))
+    left = {display for display, _ in table} | set(_SEALED_BEAMS)
+    seen: set[int] = set()
+    for info in UNOBTANIUM_DB.values():
+        if id(info) in seen:
+            continue
+        seen.add(id(info))
+        if not info["top_parts"]:
+            continue        # an entry that only keeps other rows off its years
+        lo, hi = info["year_range"]
+        if sealed := _SEALED_BEAMS.get(info["display"]):
+            left.discard(info["display"])
+            kept = []
+            for p in info["top_parts"]:
+                if _PLAIN_HEADLIGHTS_RE.match(p["name"]) and p.get("yr_min", lo) <= sealed:
+                    if min(hi, p.get("yr_max", hi)) <= sealed:
+                        continue
+                    q = {**p, "yr_min": sealed + 1}     # a copy: lists share row objects
+                    if _is_gap_row(p):
+                        _GAP_BLOCK_IDS[id(q)] = q
+                    p = q
+                kept.append(p)
+            info["top_parts"] = kept
+        rows = []
+        for part, (row, kind) in _LAMP_PARTS.items():
+            windows = table.get((info.get("display"), part), ())
+            if not windows:
+                continue
+            left.discard(info["display"])
+            has = {y for p in info["top_parts"] if kind.search(p["name"])
+                   for y in range(max(lo, p.get("yr_min", lo)), min(hi, p.get("yr_max", hi)) + 1)}
+            for first, last, some in windows:
+                years = [y for y in range(max(first, lo), min(last, hi) + 1) if y not in has]
+                # the years of one lamp stay one row unless a row of the list lies between them
+                for y in (y for y in years if y - 1 not in years):
+                    end = next(e for e in range(y, hi + 1) if e in years and e + 1 not in years)
+                    rows.append({**row, "yr_min": y, "yr_max": end,
+                                 **({"option": True} if some or part == "mirrors" else {})})
+        if rows:
+            info["top_parts"] = [*info["top_parts"], *rows]
+    if left:
+        raise ValueError(f"lamp_years.txt: no such parts list {sorted(left)}")
+
+
+_apply_lamp_rows()
+
+
+# ---------------------------------------------------------------------------
 # §43: power windows, power mirrors and A/C were not on every car. The base
 # trim often had cranks, manual mirrors or only a heater, and a crank door has
 # no window motor to pull. standard_equipment.txt says, per parts list and
@@ -17986,6 +18086,7 @@ VERIFY_HINTS = [
     ("window master switch", "Window buttons in the driver's door, no cranks."),
     ("side mirrors (power", "A mirror knob or buttons near the driver's door handle. No small lever inside at the mirror."),
     ("a/c compressor", "An A/C button on the dash."),
+    ("headlights (clear, non-hazed", "A plastic lens with a small bulb that twists out at the back. An all-glass lamp is a sealed beam, nothing to pull."),
     ("xenon", "A round lens in the lamp and a ballast box on it. The bulb is marked D1S, D2S or D3S."),
     ("hid head", "A round lens in the lamp and a ballast box on it. The bulb is marked D1S, D2S or D3S."),
     ("bsm", "A warning symbol in the mirror glass."),
