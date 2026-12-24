@@ -1012,3 +1012,20 @@ count next to five of its own, with its version and build (from Capacitor's App 
   build number). That native part is out again: the Android release's own check (`tools/test_android_app_env.py`) holds
   the plugin to its one answer, and version and build were in the App plugin all along.
 - The code: `askTestDevice`, `appTagOf`, `appTagEvent` in the app file. Said on the privacy page.
+
+## 1.13.9, third pair of test builds (hub, 2026-12-24 21:00 UTC)
+
+- **Android: versionCode 57** on Play internal, completed (run 51665016163, play-status 51665685226). From `main` at
+  `jh-v266`. The first build whose counts carry a tag (`appv/1-13-9-57`).
+- **iPhone: build 63**, run 51665019486, waiting for a free Mac at GitHub at 21:00 UTC. It takes `main` when it starts, so
+  `jh-v267` (the right Settings path for the location on iPhones). State of it: see the line below.
+- New since the builds of 11:18 UTC: a car or a part in one search box, the first screen (cars higher up, nothing moves),
+  honest engine entries on the Parts tab, links that open the Parts tab filled in, counts per build.
+- **Notes, both stores** (replaces the text above): "Type a car or a part, like 2004 Tacoma tailgate. Search by year or
+  engine, like 5.3 Silverado. The first cars show up faster. Swipe through a car's photos. The Parts tab shows the photo
+  with the part you need. Already have Pro? Your emailed code now unlocks the app."
+- **Before an Android build, run its three own checks here:** `tools/test_android_billing_sim.py`,
+  `tools/test_android_app_env.py`, `tools/test_play_rollout.py`. Run 51658312952 (20:05 UTC) stopped at the second one;
+  nothing was uploaded.
+- **On the owner's "ship":** iPhone with `submit_only` for the newest confirmed build; Android after 1.13.8 is with
+  everyone (next look 12-26 16:10 UTC).
