@@ -638,7 +638,9 @@ tables + one fetcher (`BYOT_YARDS` / `fetch_byot_inventory`, `WILBERTS_YARDS`
 / `fetch_wilberts_inventory`); both price lists are wired production-side
 (`refresh_byot_pricing_file`, `refresh_wilberts_pricing_file` →
 `docs/data/{byot,wilberts}_pricing.json`, in the `--refresh-chain-pricing`
-tuple).
+tuple). Since 2026-12-24 BYOT's list (423 requests, one a second) is read once a
+day, in the scan of 06-10 UTC, and Wilbert's search stops after 20 minutes and
+goes on there in the next scan (`ops/yards.md`, 16:55 and 20:35 entries).
 
 | Yard | Source | Live count | VIN | Newest dateAdded | Price list |
 |---|---|---|---|---|---|

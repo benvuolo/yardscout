@@ -2231,3 +2231,29 @@ usage-stats 51641148206, 14 days to 12-24, against the 14 days before (reading o
 - Tests: `e2e-devices.sh`, `e2e-email.sh`. The Subaru name "Impreza STI" is in the same table.
 - Suggestion: the daily mail's line "Naming no car right now" should warn when the name has cars under another
   spelling.
+
+## 2026-12-24 20:15 UTC (hub) From first visit to first alert, week by week
+
+First visits → watches made (alerts turned on). Weeks run Monday to Sunday, 51 began on 12-21. Android's visits
+include Google's own test phones; alerts can only be turned on in the apps.
+
+| Week | Web | iPhone | Android |
+|---|---|---|---|
+| 45 | 148 → 3 | 17 → 4 (1) | 40 → 12 (3) |
+| 46 | 183 → 8 | 46 → 17 (4) | 71 → 24 (6) |
+| 47 | 110 → 4 | 45 → 18 (2) | 20 → 9 (4) |
+| 48 | 100 → 4 | 44 → 5 (1) | 50 → 5 (1) |
+| 49 | 108 → 3 | 36 → 9 (1) | 30 → 6 (3) |
+| 50 | 257 → 15 | 51 → 9 (0) | 32 → 15 (3) |
+| 51 (to 12-24) | 123 → 5 | 21 → 9 (2) | 41 → 10 (4) |
+| Watches per 100 first visits | 4 | 27 | 28 |
+
+- One person can set several watches, so these are not shares of people. Still: 27 and 28 watches per 100 first visits in the apps,
+  4 on the website. **The website is where people are lost.**
+- Zips typed on the web fell from 567 (week 43, when the zip was demanded first) to 24 to 73 a week since the list opens
+  on a guess. That is the price of showing cars at once; the guess is replaced by 21% (112 of 528 guesses, 14 days to
+  12-24). **Baseline for the new first screen** (`ops/design.md`, live 12-24): compare `guess-replaced` with
+  `first-view-guess`, and watches per first visit, around 2027-01-07.
+- The table comes from `usage-stats.yml`, section "from first visit to first alert, per week and platform".
+- Next ideas for the website, by value: an "Open Gmail" button after someone gives an address (8 of 13 never
+  confirm); Apple's own app banner in Safari; a shorter "How to read this".

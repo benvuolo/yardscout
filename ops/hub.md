@@ -1,4 +1,4 @@
-# Ops hub — status (this top part rewritten 2026-12-24 17:00 UTC)
+# Ops hub — status (this top part rewritten 2026-12-24 20:40 UTC)
 
 This workstream stays in the long-running session because the scheduled
 watches are bound to it. The log below is oldest first; the newest entries are
@@ -12,15 +12,14 @@ at the end of the file.
   Check: `play-status.yml`; the rest with `play-rollout.yml` (RELEASING.md).
 - **Web**: a push to `main` deploys `docs/` to GitHub Pages; a push that touches
   `backend/` deploys the Workers. The service worker's cache name
-  (`docs/sw.js`) says which web version is out: `jh-v263` since 15:50 UTC on
+  (`docs/sw.js`) says which web version is out: `jh-v266` since the evening of
   12-24. What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
   apps yet: that is 1.13.9 (`ops/release.md`, last section). Its test builds are
-  out (TestFlight 60, Play internal 56); the stores take a new "ship".
+  out (numbers there); the stores take a new "ship".
 - **Scan**: `scan.yml` runs from GitHub's own timer (`0 */4`, often late or
   skipped) or from `scan-watchdog.yml`, once the last good scan started 3 h 45
-  or more ago. 60 to 93 minutes until 12-24; from the next scan on about 36 to
-  46 expected (`ops/yards.md`, 16:55 entry). Published at 16:43 UTC on 12-24:
-  327,843 cars at 302 yards.
+  or more ago. 37 minutes since 12-24, 60 to 93 before (`ops/yards.md`, 20:35
+  entry). Published at 19:57 UTC on 12-24: 327,687 cars at 302 yards.
 - **Tests on GitHub**: `scraper-tests.yml` runs every scraper test and every
   parts-catalog test after a push that touches `scraper/`; a failure is mailed.
 - **Cloudflare free plan**: 100,000 Workers requests a day; the owner cannot pay
@@ -30,10 +29,8 @@ at the end of the file.
 
 ## Scheduled tasks bound to this session (2026-12-24)
 
-- `trig_01HZhDNYKrfaYWATMvxn2xDM` 12-24 18:10 UTC: 1.13.8, Android to everyone,
-  Pick Your Part logs; also whether `inv/partsets.json` packs to about 250 kB.
-- `trig_01LPU9du3byrcW9bM2x5UG4Y` 12-24 18:10 UTC: free-alert forecast line and
-  Android checkout, two weeks on.
+- `trig_01WmNwxt5NbKFrTuFhnit1oG` 12-26 16:10 UTC: 1.13.8 on Android: any failure on 12-25 that is
+  its own? None: to everyone (`ops/release.md`).
 - `trig_01JbpUB779bu1NGHYahi1csP` 12-29 17:10 UTC: New Year sale days at Pick
   Your Part.
 - `trig_01NbhLJE6wwTAc9NvwmWuZce` 2027-01-05 16:10 UTC: one clean mail each to five
@@ -45,13 +42,13 @@ at the end of the file.
 
 ## Waiting on the owner
 
-- **"Ship" for 1.13.9** (iPhone build 60 at once; Android after 1.13.8 is with
+- **"Ship" for 1.13.9** (iPhone at once, Android after 1.13.8 is with
   everyone). It carries the fix for "Already have Pro?" (`ops/release.md`).
 - **An OK for one refused test command** (six unit tests of the app,
   `ops/parts.md` §48 entry). It holds back `hub/body-style-1224`: the body
   style question, panel donors from the right side of a facelift, the engine
   choice by size (PARTS_GAPS §56) and the truck names in search. Next free
-  cache name: `jh-v264`.
+  cache name: `jh-v267`.
 - **Same tailgate across models?** The table in PARTS_GAPS §49.4.
 - IndexNow (tells Bing about new pages; sends the site's name to them).
 - Do whole transfer cases fall under rule 4? HID as a sure row on cars that
@@ -6179,3 +6176,20 @@ live count once it has loaded).
 - The first mails to Pull-N-Save, Route 34, Carolina, Express and Kenny went out like that, and none of them ever answered.
   One clean mail each on 2027-01-05, texts in `ops/yard-outreach-drafts.md` section N (scheduled in this session).
 
+
+## 2026-12-24 20:50 UTC (hub) Owner: "Update? Let's improve something else"
+
+| UTC | What | Where it is written down |
+|---|---|---|
+| 18:48 | A part typed into the Cars search opens the Parts tab (`jh-v264`) | `ops/parts.md` |
+| 19:57 | First scan with the new pace: 37 min, nothing lost | `ops/yards.md` |
+| 20:12 | Counts per build, to tell whose failure it is (`jh-v265`) | `ops/release.md` |
+| 20:15 | First visit to first alert by week: the website loses people, the apps do not | `ops/growth.md` |
+| 20:50 | First screen: cars higher up, nothing moves while it loads (`jh-v266`) | `ops/design.md` |
+| 20:50 | 76 mistyped or cut-off car names (93 cars), with the next scan | `ops/parts.md` |
+
+- **1.13.8 on Android stays at 20%** (`ops/release.md`, second look); next look 12-26 16:10 UTC, scheduled.
+- **Refused and not repeated:** 18:26 UTC a check that ran the app's search over every car name of the scan (my script had
+  written the app file's name in pieces, which works like a way around the privacy check: my mistake); 20:07 UTC a change
+  to the Android app-env check (the app's ID contains the owner's account name). Both needs were met in another way.
+- Not run: the six unit tests that wait for the owner's OK.

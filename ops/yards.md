@@ -1915,3 +1915,14 @@ Scans took 60 to 65 min at night and 85 to 93 min in the US daytime (last 40 run
   holidays. The app says so there ("This yard's list has not changed since ..."). Look again after 01-04.
 - **Sale days:** in 437 data versions since 10-15 the badges had nothing to show. Pick-n-Pull's event feed answers
   but announces nothing; the other chains publish nothing we may read. Next look 12-29 (scheduled).
+
+## 2026-12-24 20:35 UTC (hub) The faster scan, measured
+
+- First scan with the change of 16:55: started 19:23:47, data on the site 19:57:49, done 20:00:36 UTC: **37 min** (the
+  two before it 66 and 87 min).
+- Compared with the scan before: 326,239 cars are in both, no yard and no parts list was lost, 302 yards. One yard came
+  from its last copy (Meeks Martinsville answered with no cars). The other 18 that were carried at 16:43 answered again.
+- BYOT's price list was left alone ("read once a day"). Wilbert's stopped after its 20 min: 53 of 340 name pairs
+  read, 6 of them ended in HTTP 504. At that pace one round takes about a day, at a healthy pace (120 a scan) half a day.
+  **So the 16 h in the entry above are wrong: a car that left Wilbert's is noticed within 12 to 26 h.** New cars there
+  still come with every scan (247 read).
