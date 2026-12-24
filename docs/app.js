@@ -6670,6 +6670,13 @@ function feedChipsRender(show) {
   }
   box.innerHTML = html;
   box.hidden = false;
+  // A tablet or a desktop wraps the row instead of scrolling it. Makes that
+  // would start a second line are left out (Filters has them all): the row
+  // stays the one line that was kept for it while the cars loaded.
+  if (!make && window.matchMedia && matchMedia('(min-width: 721px)').matches) {
+    const chips = [...box.children], cut = chips.findIndex(c => c.offsetTop > chips[0].offsetTop + 4);
+    if (cut > 2) chips.slice(cut).forEach(c => c.remove());
+  }
 }
 /* Back to every make, the way the search box's clear does it (a tagged
  * change: not a Filters choice). */
@@ -7157,13 +7164,13 @@ document.getElementById('live-grid').addEventListener('click', (e) => {
 });
 
 /* ---- First visit (CARS FEED item 9) ----
- * While "How to read this" is not acknowledged (jh_honesty_ack), a phone
- * shows it after the first row of tiles instead of above the first car, so
- * the first screen is cars. Same element, same words, same "Got it". With an
- * empty list, no location, or a wider screen it stays where index.html puts
- * it (after the zip card). While the cars load, a phone does not show it yet
- * (feedNoteWait): it used to stand above the list for those seconds and take
- * the search box and everything under it down and up again (2026-12-24). */
+ * While "How to read this" is not acknowledged (jh_honesty_ack), it stands
+ * after the first row of tiles instead of above the first car, so the first
+ * screen is cars (phones first, every width since 2026-12-24). Same
+ * element, same words, same "Got it". With an empty list or no location it
+ * stays where index.html puts it (after the zip card). While the cars load it
+ * is not shown yet (feedNoteWait): it used to stand above the list for those
+ * seconds and take the search box and everything under it down and up again. */
 function feedNoteWait(on) {
   const note = document.getElementById('first-run-note');
   if (note) note.classList.toggle('is-waiting', on);
@@ -7178,7 +7185,6 @@ function feedNoteHome() {
 function feedPlaceNote() {
   const note = document.getElementById('first-run-note');
   if (!note || note.style.display === 'none' || !activeZipCoords || focusedCarKey) return;
-  if (!(window.matchMedia && matchMedia('(max-width: 720px)').matches)) return;
   const grid = document.getElementById('live-grid');
   const tiles = grid.querySelectorAll(':scope > .car-tile');
   if (!tiles.length) return;

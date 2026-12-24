@@ -16,6 +16,9 @@
  *   - the header is as tall with every headline as with the first one;
  *   - "Loading the rest of the inventory" only where the rest matters: a Pro
  *     list with any distance, the Alerts tab with a watch;
+ *   - a tablet and a desktop (768 to 1600 px): the same, with a new visitor's
+ *     note after the first row, and the chips on the one line kept for them
+ *     (found on the live site an hour after the phones were done);
  *   - no inventory at all: no chips over the message.
  *   - the same button in both app shells, with real taps (a control can be
  *     dead in the apps only: "Already have Pro?" was, 2026-11-05 to 12-23):
@@ -138,6 +141,36 @@ try {
     check(`${w}: saved zip: the cars arrive, nothing above them moves`, same(d.at, e.at), [d.at, e.at, e.sum]);
     check(`${w}: the summary still says when the list was updated`, /near you/.test(e.sum) && /new this week/.test(e.sum) && /updated/.test(e.sum), e.sum);
     await o.ctx.close();
+  }));
+
+  /* ---------- a new visitor on a tablet and on a desktop ---------- */
+  await Promise.all([768, 1024, 1280, 1600].map(async (w) => {
+    const geo = gate(), near = gate();
+    const v = await visit(browser, { w, h: w === 768 ? 1024 : 1100, geo, near });
+    await v.page.waitForTimeout(500);
+    const a = await v.where();
+    geo.open();
+    await v.page.waitForFunction(() => !!_tempPlace);
+    await v.page.waitForTimeout(150);
+    const b = await v.where();
+    check(`${w}: the place arrives: nothing moves, the note waits for the cars`, same(a.at, b.at) && !a.note && !b.note, [a, b]);
+    const foot = await v.page.evaluate(() => [document.querySelector('.app-footer').getBoundingClientRect().top, window.innerHeight, document.querySelector('#live-grid .skel-card').offsetHeight].map(Math.round));
+    check(`${w}: the footer waits below the screen, the loading tiles keep their height`, foot[0] >= foot[1] && foot[2] < 330, foot);
+    near.open();
+    await v.cars();
+    await v.page.waitForTimeout(250);
+    const c = await v.where();
+    const g = await v.page.evaluate(() => {
+      const chips = [...document.querySelectorAll('#feed-chips .fchip')], box = document.getElementById('feed-chips').getBoundingClientRect(), grid = document.getElementById('live-grid');
+      const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
+      return { cols, list: Math.round(grid.getBoundingClientRect().top + window.scrollY), chips: chips.length, tall: Math.round(box.height), out: chips.filter((x) => x.getBoundingClientRect().right > box.right + 1).length,
+        after: [...grid.querySelectorAll(':scope > .car-tile')].indexOf(document.getElementById('first-run-note').previousElementSibling) };
+    });
+    check(`${w}: the cars arrive: every row above them stays where it was, first car at ${c.tile} px`, same(b.at, c.at) && c.tile <= (w < 1100 ? 365 : 310) && Math.abs(c.tile - g.list) <= 1, [b.at, c.at, g]);
+    check(`${w}: the chips stand on one line (${g.chips}), none cut`, g.tall <= 46 && g.chips >= 7 && !g.out, g);
+    check(`${w}: the note after the first row of ${g.cols}`, c.note && g.after === g.cols - 1, g);
+    check(`${w}: no page errors`, !v.errors.length, v.errors);
+    await v.ctx.close();
   }));
 
   /* ---------- the same row in both app shells ---------- */

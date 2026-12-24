@@ -1124,10 +1124,21 @@ Owner: "Update? Let's improve something else". Chosen because the website loses 
 | New visitor (place guessed), 390 px wide | 402 | 279 |
 | Saved zip, 390 px wide | 318 | 279 |
 | New visitor, 320 px wide | not measured | 329 |
-| New visitor, 1280 px wide | 410 | 305 |
+| New visitor, tablet, 768 px wide | 622 | 361 |
+| New visitor, desktop, 1280 px wide | 495 | 305 |
+| The same with "How to read this" dismissed, 1280 px wide | 410 | 305 |
 
 Movement while loading (the browser's own layout shift score, slow phone, under 0.1 counts as good): new visitor 0.670
 before, 0.050 now; saved zip 0.288 and 0.073.
+
+**Tablets and desktops (21:10 UTC, `jh-v268`).** The first live look on a wide screen, an hour after the phones were done,
+showed what the local checks had missed because they ran with the note dismissed: for a new visitor the note still came in
+above the list and pushed everything down by 84 to 103 px, and on a tablet the chips grew to a second line with the cars.
+Now, at every width: the note stands after the first row of cars; the chips are as many makes as fit on one line (Filters
+has them all); up to 1099 px the place fills its row and Filters keeps its spot at the right end, as on phones; the footer
+waits below the screen while the cars load. Movement, new visitor: 1280 px 1.131 before, 0.108 now; 768 px 1.232 and 0.28,
+the rest being tiles whose photo the local copy cannot load. **Lesson: check a layout as a new visitor at every width, not
+only on phones.**
 
 **In the apps (20:56 UTC, `jh-v267`).** The place button, its zip field and "Use my location" are tapped in both app shells
 by `first_screen_e2e.mjs` (rule of 12-23: a new control in the apps gets a click in both shells). An iPhone whose owner had
@@ -1144,7 +1155,7 @@ Privacy & Security > Location Services.
 - **Headline:** each fact has shorter wordings; the longest that fits on one line is taken (`headTickerLines`), and a fact
   that fits in none is left out. Phones to 400 px drop "SELF-SERVICE" from the first one.
 - **Summary:** whole facts wrap, not half of one; phones to 400 px read "17,939 near you" (a screen reader still hears "cars").
-- Tests: `first_screen_e2e.mjs` (new, 53 checks at 390, 375, 360 and 320 px and three wide sizes), `no_gate_e2e` 80,
+- Tests: `first_screen_e2e.mjs` (new, 93 checks: 390, 375, 360 and 320 px, 768 to 1600 px, both app shells), `no_gate_e2e` 80,
   `strip_guess_e2e`, `app_card_e2e`, `cars_feed_e2e`, `ui_no_truncation` place screens. The tests that described the old box say
   the new one now.
 - What stays: a tile whose photo cannot be loaded gets its colour band late and moves by a few px.

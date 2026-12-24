@@ -2742,9 +2742,10 @@ details[open] > summary .chev-r { transform: rotate(45deg); }
 .toolbar { flex-wrap: wrap; }
 .toolbar .zip-chip { flex: 0 1 auto; border-radius: var(--r-sm); }
 .toolbar .filter-toggle { flex: 1 1 8em; }
-/* Phones: the place takes the room Filters leaves, whatever it says, so both
-   buttons keep their place while it changes. */
-@media (max-width: 720px) {
+/* Phones and tablets: the place takes the room Filters leaves, whatever it
+   says, so both buttons keep their place while it changes. (From 1100 px the
+   two stand at the right end of the search box's row.) */
+@media (max-width: 1099px) {
   .toolbar .zip-chip { flex: 1 1 0; min-width: min(10rem, 100%); justify-content: flex-start; }
   .toolbar .filter-toggle { flex: 0 1 auto; }
 }
@@ -3891,9 +3892,12 @@ select { white-space: normal; height: auto; }
 .fchip-x { font-size: 1.1em; line-height: 1; }
 @media (min-width: 721px) { .feed-chips { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; flex-wrap: wrap; overflow-x: visible; } }
 
-/* First visit on a phone: "How to read this" after the first row of tiles. */
+/* First visit: "How to read this" after the first row of tiles, and only once there are tiles. */
 .first-run-note.in-feed { grid-column: 1 / -1; margin: 0; }
-@media (max-width: 720px) { .first-run-note.is-waiting { display: none; } }
+.first-run-note.is-waiting { display: none; }
+/* The loading tiles are fewer than a tall screen holds: the footer waits below
+   the fold instead of standing there and jumping away with the cars. */
+#live-grid:has(> .skel-card) { min-height: 100vh; align-content: start; }
 /* The watch strip with the Monday email (web, free, a location set). */
 .watch-strip.strip-mail { align-items: flex-start; }
 .watch-strip.strip-mail > .ico { margin-top: 3px; }

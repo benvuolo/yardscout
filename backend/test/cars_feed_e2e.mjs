@@ -866,7 +866,7 @@ try {
     await T2.ctx.close();
   }
 
-  console.log('9. First visit: the note after the first row on a phone');
+  console.log('9. First visit: the note after the first row');
   {
     const want = fs.readFileSync(path.join(DOCS, 'index.html'), 'utf8').match(/<div class="first-run-note"[\s\S]*?<\/div>/)[0].replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, '').replace(/&mdash;/g, '—').replace(/\s+/g, ' ').trim();
     const F = await open({ ack: false });
@@ -882,7 +882,8 @@ try {
     ok(await F2.page.evaluate(() => document.getElementById('first-run-note').parentElement.id === 'tab-live'), 'no location: the note stays where it is');
     await F2.ctx.close();
     const F3 = await open({ ack: false, w: 1280, h: 900 });
-    ok(await F3.page.evaluate(() => document.getElementById('first-run-note').parentElement.id === 'tab-live'), 'desktop: the note stays where it is');
+    ok(await F3.page.evaluate(() => { const g = document.getElementById('live-grid'), cols = getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length;
+      return cols > 3 && [...g.querySelectorAll(':scope > .car-tile')].indexOf(document.getElementById('first-run-note').previousElementSibling) === cols - 1; }), 'desktop: after the first row too, not over the cars');
     await F3.ctx.close();
   }
 
