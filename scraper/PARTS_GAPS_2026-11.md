@@ -4962,3 +4962,88 @@ ones have it no longer), and the best confirmed part is worth the same on every 
 Open: where HID was standard on every trim (Acura TL and RL, Infiniti M, G and FX), our row
 still says "if equipped". Rule 3 names HID as an option, so making it certain by model is the
 owner's call; §32.3 did it for the TSX and the 2009-13 FX.
+
+## 46. Lamp and mirror rows end where the lamp changed (2026-12-24, hub)
+
+Rows that were there before §44 ran over facelifts: the 2001-2005 RAV4 headlights are two
+different lamps (2001-03, 2004-05), the 2013-2019 Escape mirrors two different mirrors. The
+Parts tab then called a car of the other half a likely donor.
+
+127 cuts on 87 rows of 58 lists went into `PART_NUMBER_BREAKS`, each with its basis in the
+line's comment. A cut needs two things that agree:
+
+1. the carmakers' numbers change there (our catalog crawl, branch `oem-raw`): one number ends
+   and another one starts, or
+2. the buying guide (consumerguide.com) names the facelift, and a number starts or stops in
+   that year, or
+3. shops list two parts (46.1).
+
+The guide alone was enough only where it names the lamps or a new nose and we hold no number
+for the body: CR-V 2015, RAV4 2016, Kia Rio 2003, RL headlights 2009, Impreza 2004 and 2006.
+
+A cut only narrows. Too narrow hides a donor, too wide names a wrong one, so a year that is
+split between two lamps ("2001.5" Passat, production-year labels at Toyota and Nissan) stands
+alone.
+
+**Not cut, because one number runs across the year the guide names:** F-150 1997-2003 and
+2009-12, Focus headlights 2006 and 2014, Escape and Mariner mirrors 2010, Taurus 2004 and
+2013-19, Cruze 2014, Malibu, Journey, Patriot, G6, Versa 2010, Mazda3 2007, Equinox 2007,
+Jetta 2010, Mustang 2000, CR-V 2010, Sebring 2010, Grand Prix, FX, X5, Outback and others.
+Nor where our numbers merely stop in the middle of a body and nothing else says why: the
+crawl has holes (Cruze 2011/12).
+
+**BMW 5 Series (E39):** "Headlights (E39 halo, pair)" ran from 1997, but the halo rings came
+with the facelift of 2001. It now starts there; 1997-2000 cars get the plain headlight row.
+
+### 46.1 Shop listings
+
+Read as search excerpts, not opened one by one.
+
+| Lamp | Years apart | Listing |
+|---|---|---|
+| BMW E39 halo headlights | 2001-03 | [BimmerWorld](https://www.bimmerworld.com/Lighting/Headlamps/Headlight-Xenon-Right-E39-525i-530i-540i-M5-2001-2003-BMW-63126912434.html), [Hella](https://dm-autoteile.de/OEM-Facelift-Hella-headlights-Left-Celis-fits-on-BMW-E39-00-03-H7-H7-Saloon-Estate) |
+| Accord headlights | 2013-15, 2016-17 | [2013-15](https://www.go-parts.com/1315-honda-accord-headlight-assembly-left-driver-p-266986.html), [2016-17](https://www.go-parts.com/1617-honda-accord-headlight-assembly-right-passenger-p-900183829.html) |
+| Cavalier headlights | 1995-99, 2000-02, 2003-05 | [Go-Parts](https://www.go-parts.com/chevrolet-cavalier-headlights.html), [GM Parts Giant](https://gmpartsgiant.com/oem-chevrolet-cavalier-headlight.html) |
+| Cherokee (XJ) tail lights | to 1996, 1997-2001 | [Quadratec](https://www.quadratec.com/p/crown-automotive/tail-light-assembly-late-cherokee-xj) |
+| Civic tail lights | 2012, 2013-15 | [2012](https://hondapartsnow.com/oem-2012-honda-civic-tail_light.html), [2013-15](https://www.ebay.com/itm/315020928014) |
+| Corolla tail lights | 1993, 1996-97 | [81550-02050](https://www.toyotapartsdeal.com/oem-1993-toyota-corolla-tail_light.html), [81550-02060](https://www.toyotapartsdeal.com/oem-1996-toyota-corolla-tail_light.html) |
+| Explorer tail lights | 1998-2001 | [Vivid Racing](https://www.vividracing.com/spyder-auto-altezza-black-tail-lights-for-ford-explorer-19982001-except-sport-sport-trac-p-147857.html), [Go-Parts](https://www.go-parts.com/0101-ford-explorer-tail-light-rear-lamp-left-driver-p-15223.html) |
+| Focus tail lights | 2008, 2009-11 | [Auto Parts Prime](https://www.autopartsprime.com/p/2008-ford-focus-tail-light) |
+| Impreza headlights | 2012-13, 2015-16 | [2012-13](https://www.go-parts.com/12-13-subaru-impreza-headlight-assembly-left-driver-p-260736.html), [2015-16](https://www.go-parts.com/1516-subaru-impreza-headlight-assembly-right-passenger-p-900183899.html) |
+| LaCrosse headlights | 2005-07, 2008-09 | [Go-Parts](https://www.go-parts.com/buick-lacrosse-headlights.html) |
+| Mazda6 headlights | 2003-05, 2006-08 | [Go-Parts](https://www.go-parts.com/mazda-6-headlights.html) |
+| Passat headlights | 2012-15, 2016-19 | [561-941-005](https://oemwolf.com/oem-parts/561941005.html), [561-941-005-F](https://www.rareelectrical.com/i-26968464-left-driver-side-headlight-assembly-compatible-with-2016-2019-volkswagen-passat-sedan-s-se.html) |
+| RAV4 tail lights | 2006-08, 2009-12 | [2006-08](https://www.go-parts.com/0608-toyota-rav4-tail-light-rear-lamp-right-passenger-p-15989.html), [2009-12](https://www.go-parts.com/0911-toyota-rav4-tail-light-rear-lamp-right-passenger-p-41855.html) |
+| Saab 9-3 headlights | 2003-07, 2008-11 | [Walmart](https://www.walmart.com/ip/243226796), [Go-Parts](https://www.go-parts.com/saab-9-3-headlights.html) |
+| Sentra headlights | 2004-06 | [Walmart](https://www.walmart.com/ip/178081916), [26060-5M026](https://parts.nissanusa.com/parts/nissan-headlight-assembly-260605m026) |
+| Soul tail lights | 2010-11, 2012-13 | [2010-11](https://www.ebay.com/itm/191928901380), [2012-13](https://www.go-parts.com/1213-kia-soul-tail-light-rear-lamp-left-driver-p-53206.html) |
+| 4Runner headlights | 2003-05 | [81130-35420](https://www.toyotapartsdeal.com/oem/toyota~unit~assy~headlamp~rh~81130-35420.html) |
+
+### 46.2 Before and after
+
+All 328,461 cars of the 20:59 UTC scan, §45 (691305e9d) against this:
+
+| Row | Rows with narrower years |
+|---|---|
+| Headlights | 20,090 |
+| Tail lights | 15,713 |
+| Side mirrors | 12,448 |
+
+They sit on 40,626 cars of 65 lists (Focus 4,915, Equinox 3,340, Accord 2,091, Escape 2,081,
+Elantra 1,502, Civic 1,241, PT Cruiser 1,224, Terrain 1,167 ...). No car was renamed, lost a
+list or was left without a lamp or mirror row it had. 88 BMW E39 of 1997-2000 have the plain
+headlights instead of the halo pair, which makes their best part worth $10 less; on every other
+car it is worth the same.
+
+`scraper/test_lamp_rows.py` checks for every lamp and mirror cut that no row crosses it and that
+the year before and the year itself both have a row, plus 28 sample cars.
+
+### 46.3 Open
+
+- Numbers that start or stop inside a body with nothing else to confirm a change, so the rows
+  stay whole: Accord 1990-93 lamps (33100-SM4-A04 and 33500-SM4-A03 are 1992-93, the guide
+  names no change), Insight 2010-14 lamps (numbers to 2011), Mazda6 2009-13 headlights
+  (GS3L-51-0K0G to 2010, while one tail light number runs 2009-13), RAV4 2006-12 mirrors
+  (87910-42870 to 2008).
+- A hatchback or coupe whose body the VIN names still shows the sedan's lamps next to its own
+  (Focus 2012-18, Altima).

@@ -2,7 +2,7 @@
 """Offline test: headlight, tail light and mirror rows for the parts lists that
 had none (lamp_years.txt, PARTS_GAPS §44) or only an HID, LED or tow mirror one
 (§45): every window has a basis, no window adds to a row that is there, none
-crosses a body or facelift we know.
+crosses a body or facelift we know, and a row ends where the lamp changed (§46).
 Run: python3 scraper/test_lamp_rows.py"""
 import contextlib
 import io
@@ -160,6 +160,41 @@ for (y, mk, md, trim, special, part), (want, window) in {
     dec = {"trim": trim} if trim else {}
     got = (status(y, mk, md, part, **dec), fits(y, mk, md, part, **dec), status(y, mk, md, special, **dec))
     check(f"{y} {md} {trim}: {part.split(' (')[0]} {want} {window} next to the {special}", got == (want, window, "unconfirmed"), str(got))
+
+# §46: a row ends where the lamp changed, and the car on either side keeps one
+_kinds = ("headlight", "tail light", "side mirrors")
+_gaps = []
+for (base, kind), years in js.PART_NUMBER_BREAKS.items():
+    if kind not in _kinds:
+        continue
+    spans = [(max(e["year_range"][0], p.get("yr_min", 0)), min(e["year_range"][1], p.get("yr_max", 9999)))
+             for k, e in js.UNOBTANIUM_DB.items() if re.sub(r" \d{4}-\d{4}$", "", k) == base
+             for p in e["top_parts"] if kind in p["name"].lower()]
+    for y in years:
+        if any(a < y <= b for a, b in spans):
+            _gaps.append((base, kind, y, "crosses"))
+        _gaps += [(base, kind, yy, "no row") for yy in (y - 1, y) if not any(a <= yy <= b for a, b in spans)]
+check("lamp cuts: no row crosses one, the year before and the year itself both have a row", not _gaps, str(_gaps[:6]))
+for (y, mk, md, part), want in {
+    (2000, "Honda", "Accord", HEAD): "1998–2000", (2002, "Honda", "Accord", HEAD): "2001–2002",
+    (1995, "Honda", "Accord", TAIL): "1994–1995", (1997, "Honda", "Accord", TAIL): "1996–1997",
+    (2002, "Honda", "Civic", TAIL): "2001–2002", (2012, "Honda", "Civic", TAIL): "2012–2012", (2014, "Honda", "Civic", TAIL): "2013–2015",
+    (2008, "Ford", "Focus", TAIL): "2008–2008", (2010, "Ford", "Focus", TAIL): "2009–2011",
+    (2013, "Ford", "Focus", MIR): "2012–2014", (2016, "Ford", "Focus", MIR): "2015–2018",
+    (2014, "Ford", "Escape", MIR): "2013–2016", (2018, "Ford", "Escape", MIR): "2017–2019",
+    (2012, "Chevrolet", "Equinox", MIR): "2010–2014", (2016, "GMC", "Terrain", "Side Mirrors (pair)"): "2015–2017",
+    (1996, "Ford", "Explorer", TAIL): "1995–1997", (2000, "Ford", "Explorer", TAIL): "1998–2001",
+    (1995, "Jeep", "Cherokee", TAIL): "1984–1996", (1999, "Jeep", "Cherokee", TAIL): "1997–2001",
+    (2003, "Toyota", "4Runner", HEAD): "2003–2005", (2008, "Toyota", "4Runner", HEAD): "2006–2009",
+    (2007, "Toyota", "RAV4", TAIL): "2006–2008", (2011, "Toyota", "RAV4", TAIL): "2009–2012",
+    (2004, "Chrysler", "PT Cruiser", "Headlights (clear pair)"): "2001–2005",
+    (2004, "Volkswagen", "Passat", "Headlights (clear, OEM)"): "2002–2005", (2014, "Volkswagen", "Passat", "Headlights (clear, OEM)"): "2012–2015",
+    (1999, "BMW", "528i", HEAD): "1997–2000", (2002, "BMW", "530i", "Headlights (E39 halo, pair)"): "2001–2003",
+    (2015, "Ford", "Taurus", HEAD): "2013–2019", (2004, "Ford", "F-150", HEAD): "2004–2008",   # one lamp all along: not cut
+}.items():
+    got = fits(y, mk, md, part)
+    check(f"{y} {md}: {part.split(' (')[0]} {want}", got == want, str(got))
+check("a 1999 BMW 528i has no halo headlights", "Headlights (E39 halo, pair)" not in rows(1999, "BMW", "528i"))
 
 check("a model nobody sold that year gets no lamps through the entry that keeps it empty",
       not js.match_vehicle(2012, "Ram", "ProMaster 1500"))

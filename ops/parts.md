@@ -972,11 +972,23 @@ Takes effect with the first scan started after the push. Basis and numbers:
 - The Parts tab takes the row every such car has before an optional one (`pfPartRow`, live on
   the website with `jh-v258`; the phone apps with 1.13.9).
 - Tests: all 66 `scraper/test_*.py`; `pf_guards_unit.mjs` for the app side.
-- **Next, by value** (replaces the list of 00:30):
-  - Cut the lamp rows that were there before §44 by the same windows.
+
+## 2026-12-24 02:12 UTC (hub) Lamp and mirror rows end where the lamp changed (§46)
+
+Takes effect with the first scan started after the push. Basis and numbers:
+`PARTS_GAPS_2026-11.md` §46.
+
+- 127 cuts on 87 headlight, tail light and mirror rows of 58 lists: a 2002 RAV4's headlights
+  now say 2001-2003, not 2001-2005. 40,626 cars have a row with narrower years, no car lost
+  one.
+- "Headlights (E39 halo, pair)" starts with the 2001 facelift; 1997-2000 BMW 5 Series get the
+  plain pair (88 cars).
+- Tests: all 66 `scraper/test_*.py`; `test_lamp_rows.py` now checks both sides of every cut.
+- **Next, by value** (replaces the list of 01:45):
   - Names on one line of `model_generations.txt` are one car: publish the groups, so the
     Parts tab counts them as donors.
-  - Altima coupes show the sedan's lamps next to the coupe's.
+  - A coupe or hatchback whose body the VIN names shows the sedan's lamps next to its own
+    (Altima, Focus 2012-18 and others): being done, §47.
   - Leather, sunroof, alloys and navigation confirmed by trim, from the equipment lists.
   - For the owner: HID as a sure row on cars that all had it (Acura TL and RL, Infiniti M, G
     and FX)? Rule 3 flags HID as an option today.

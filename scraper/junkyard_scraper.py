@@ -1974,7 +1974,8 @@ UNOBTANIUM_DB = {
         # E39 1997-2003, E60 2004-2010, F10 2011-2016, G30 2017-2023 (+G60 '24).
         "top_parts": [
             # E39 (1997-2003) — angel-eye halogen/xenon pairs sell steadily to the enthusiast crowd
-            {"name": "Headlights (E39 halo, pair)", "rarity": "Rare", "low": 100, "high": 280, "cost": 30, "yr_max": 2003},
+            # The halo rings came with the 2001 facelift (§46); 1997-2000 cars get the plain lamp row (lamp_years.txt).
+            {"name": "Headlights (E39 halo, pair)", "rarity": "Rare", "low": 100, "high": 280, "cost": 30, "yr_min": 2001, "yr_max": 2003},
             {"name": "Instrument Cluster (E39, pixel-perfect worth more)", "rarity": "Rare", "low": 60, "high": 160, "cost": 20, "yr_max": 2003},
             {"name": "DSP Amp + Speakers (E39)", "rarity": "Uncommon", "low": 60, "high": 150, "cost": 25, "yr_max": 2003, "option": True},
             {"name": "Comfort Seats (E39, pair)", "rarity": "Rare", "low": 200, "high": 500, "cost": 50, "yr_max": 2003, "trim": ["540", "530", "M Sport"]},
@@ -7316,6 +7317,102 @@ PART_NUMBER_BREAKS: dict[tuple[str, str], list[int]] = {
     # §31: Volvo S80 headlamps: none listed before 2003 (30698xxx pairs list
     # 2003-2006 / 2004-2006); 2nd-gen numbers list to 2014 or from 2015.
     ("volvo s80", "headlight"): [2003, 2015],
+    # §46: headlight, tail light and mirror rows that ran across a change of the
+    # lamp. A cut needs two things that agree: the carmakers' numbers change
+    # there (our catalog crawl), or the buying guide names the facelift and a
+    # number starts or stops in that year, or shops list two parts (links in
+    # PARTS_GAPS §46). The guide alone was enough only where it names the lamps
+    # or a new nose and we hold no number for the body: CR-V 2015, RAV4 2016,
+    # Rio 2003, RL headlights 2009, Impreza 2004 and 2006. A guide remark is no
+    # reason while one number runs across the year (Cruze 2014, CR-V 2010,
+    # Taurus 2004 ... stay whole).
+    ("focus", "side mirrors"): [2015],                      # CP9Z-17682-AA 2012-14 / F1EZ-17682-L 2015-18
+    ("focus", "tail light"): [2009],                        # 8S4Z-13404-D / 9S4Z-13404-C, -D 2009-11
+    ("equinox", "side mirrors"): [2015],                    # 22818267 2010-14 / 23467282 2015-17
+    ("equinox", "headlight"): [2022],                       # ten numbers, all to 2021
+    ("equinox", "tail light"): [2022],                      # eight numbers, all to 2021
+    ("terrain", "side mirrors"): [2015],                    # 22818267 2010-14 / 23467282 2015-17
+    ("escape", "side mirrors"): [2017],                     # CJ5Z-17682-BA 2013-16 / GJ5Z-17682-AA 2017-19
+    ("elantra", "side mirrors"): [2014],                    # 87610-3Y000 2011-13 / 87610-3Y500 2014-15; guide 2014
+    ("new beetle", "headlight"): [2006],                    # 1C0-941-029-K 1998-05 / -N 2006-10
+    ("new beetle", "tail light"): [2006],                   # 1C0-945-172-D 1998-05 / -171-G 2006-10
+    ("monte carlo", "tail light"): [2006],                  # 10326669 2000-05 / 15913298 2006-07
+    ("solara", "headlight"): [2002, 2007],                  # 81110-06050 1999-01 / -AA050 2002-03; -AA080 2004-06 / -06422 2007-08
+    ("volvo s60", "side mirrors"): [2004, 2007],            # 30634917 2001-03 / 30745245, 30634090 2004-06; guide 2007
+    ("volvo v70", "side mirrors"): [2007],                  # 30634911, 30634098 to 2006 / 31278174 2007
+    ("volvo v70", "headlight"): [2005],                     # guide 2005 "revised headlamps, taillamps"; 31276831 2005-07
+    ("volvo v70", "tail light"): [2005],                    # 9474848 2001-04 / 30655374 2005-07; guide 2005
+    ("xc70", "headlight"): [2005],                          # guide 2005, as the V70
+    ("xc70", "tail light"): [2005, 2014],                   # as the V70; 31395068 2008-13, guide 2014
+    ("volvo xc60", "headlight"): [2014],                    # 31395470 2010-13; guide 2014
+    ("mercedes clk-class", "tail light"): [2006],           # 209-820-01-64 2003-05 / -13-64 2006-09
+    ("m-class", "tail light"): [2002],                      # 163-820-03-64 1998-01 / -23-64 2002-05; guide 2002
+    ("outlander", "headlight"): [2010, 2016],               # 8301A917 2007-09, guide 2010; 8301C661 2014-15
+    ("outlander", "tail light"): [2005, 2016],              # MN126229 2003-04, guide 2005; 8330B107 2014-15 / 8330B177 2016-
+    ("endeavor", "tail light"): [2006],                     # MN150666 2004-05; guide 2006
+    ("civic", "headlight"): [1999],                         # 33101-S01-A02 1999-00; guide 1999
+    ("civic", "tail light"): [1999, 2003, 2013],            # 33501-S04-A51 1999-00; 33501-S5D-A01 2001-02 / S5B 2003-05; 33500-TR0-A01 2012 / -A51 2013-
+    ("accord", "headlight"): [2001, 2016],                  # 33101-S84-A02 2001-02, guide 2001; 33100-T2A-A01 2013-15 / -A61 2016-17
+    ("accord", "tail light"): [1996, 2001, 2016],           # 33501-SV4-A03 1996-97, guide 1996; 33501-S84-A11 2001-02; 33500-T2A-A01 2013-15
+    ("sunfire", "headlight"): [2003],                       # 16530151 1995-02 / 22713667 2003-05; guide 2003
+    ("sunfire", "tail light"): [2000, 2003],                # 5977947 1995-99 / 19299094 2003-05; guide 2000, 2003
+    ("cavalier", "headlight"): [2000, 2003],                # shops 1995-99 / 2000-02 / 2003-05; 22707273 2003-05; guide 2000, 2003
+    ("pt cruiser", "headlight"): [2006],                    # 5116042AF 2006-10; guide 2006
+    ("soul", "headlight"): [2012],                          # 92101-2K540 2012-13; guide 2012
+    ("soul", "tail light"): [2012],                         # shops 92410-2K000 2010-11 / -2K510 2012-13; guide 2012
+    ("corolla", "headlight"): [2001],                       # 81110-02110 2001-02; guide 2001
+    ("corolla", "tail light"): [1996],                      # shops 81550-02050 1993 / -02060 1996-97
+    ("camry", "headlight"): [1995],                         # 81110-06032 "1994-96" (production years); guide 1995
+    ("compass", "tail light"): [2014],                      # 5272908AB 2014-17; guide 2014
+    ("lacrosse", "headlight"): [2008],                      # 25942066 2005-07; shops 2005-07 / 2008-09; guide 2008
+    ("lacrosse", "tail light"): [2014],                     # 22891782 2010-13; guide 2014
+    ("lesabre", "headlight"): [1997],                       # 16525997 1997-99; guide 1997
+    ("vue", "headlight"): [2006],                           # 15877671 2006-07; guide 2006
+    ("vibe", "headlight"): [2005],                          # 88973539 2005-08; guide 2005
+    ("camaro", "headlight"): [2014],                        # 19433605 2010-13; guide 2014
+    ("camaro", "tail light"): [1997],                       # 5976011 1993-96; guide 1997
+    ("forester", "headlight"): [2001],                      # 84001-FC220 2001-02; guide 2001 "reshaped headlights"
+    ("forester", "tail light"): [2001, 2006],               # 84201-FC080 2001; 84201-SA020 2003-05; guide 2001, 2006
+    ("impreza", "headlight"): [1997, 2004, 2006, 2014, 2015],  # 84001-FA320 1997-98; guide 1997, 2004, 2006; 84001-FJ090 2012-14 (built to 9/2013)
+    ("legacy", "headlight"): [2008],                        # 84001-AG10A 2005 / -AG50A, -AG50B 2008-09
+    ("rav4", "headlight"): [1998, 2004, 2009, 2016],        # 81110-42090 1998-00; -42190 2001-03; 81130-42331 2006-08; guide each year
+    ("rav4", "tail light"): [1998, 2004, 2009, 2016],       # 81550-42050 1998-00; 81551-42070 2001-03; -42100 2006-08 / -42130 2009-12; guide
+    ("cx-7", "headlight"): [2010],                          # EH44-51-0K0G 2010-12; guide 2010
+    ("mazda 6", "headlight"): [2006],                       # GK2A-51-0K0E 2003-05 / GP7A-51-0K0B 2006-08
+    ("mazda 6", "tail light"): [2006],                      # GP7A-51-170 2006-08, the same facelift
+    ("mazda6", "headlight"): [2006],
+    ("mazda6", "tail light"): [2006],
+    ("protege", "headlight"): [2001],                       # BL8D-51-0K0D 2001-03; guide 2001
+    ("tiguan", "headlight"): [2012],                        # 5N0-941-753-B 2012-17; guide 2012
+    ("tiguan", "tail light"): [2012],                       # 5N0-945-093-J 2012-18; guide 2012
+    ("passat", "headlight"): [2001, 2002, 2016],            # 3B0-941-017-Q 1998-01 / -015-AQ 2001-05 ("2001.5"); 561-941-005-D 2012-15 / -F 2016-19
+    ("passat", "tail light"): [2001, 2002, 2016],           # the same two facelifts; 561-945-095-H 2012-15
+    ("4runner", "headlight"): [1999, 2006],                 # 81110-35231 1996-98, guide 1999; 81130-35420 2003-05 / -35470 2006-
+    ("4runner", "tail light"): [2001],                      # 81550-35120 1996-00; guide 2001
+    ("tacoma", "headlight"): [1997, 1998, 2001, 2012],      # 81110-89155 "1995-97", -04090 "1997-00", guide 2001; -04163 2005-11, guide 2012
+    ("tundra", "headlight"): [2004, 2005],                  # 81110-0C010 2000-04 / -0C030 2004-06 (Double Cab), -0C031 2005-06
+    ("echo", "headlight"): [2003],                          # 81110-52190 2000-02; guide 2003
+    ("lexus es", "headlight"): [2010, 2011],                # 81130-33670 "2007-10" (production years); guide 2010
+    ("ridgeline", "headlight"): [2009],                     # 33101-SJC-A02 2006-08; guide 2009
+    ("acura rl", "headlight"): [2009],                      # guide 2009, as the tail lights
+    ("acura rl", "tail light"): [1999, 2003, 2009],         # 33501-SZ3-A02 1999-02, guide 2003 "clear-lens"; 33501-SJA-A01 2005-08, guide 2009
+    ("altima", "headlight"): [2000],                        # 26060-0Z825 "1999-01" (production years); guide 2000
+    ("altima", "tail light"): [2000],                       # 26555-0Z825 "1999-01" (production years); guide 2000
+    ("frontier", "headlight"): [2001, 2009],                # 26060-3S525 1998-00, guide 2001; 26010-EA525 / -ZL40A, guide 2009
+    ("sentra", "headlight"): [2004],                        # 26010-6Z525 "2003-06" (production years); shops 2004-06; guide 2004
+    ("sebring", "headlight"): [1997, 2003, 2004],           # coupe MR485677 1997-00, MN133281 2003-05; sedan 4805820 2001-03 / 4806036AF 2004-06
+    ("9-3", "headlight"): [2008],                           # shops 12799352 2003-07 / 12843639 2008-; guide 2008
+    ("cherokee", "headlight"): [2019],                      # 16 numbers, all to 2018
+    ("cherokee", "tail light"): [1997, 2019],               # 4720498 1984-96 / 4897398AA 1997-01; four numbers to 2018
+    ("cherokee", "side mirrors"): [1997],                   # 55154948AC 1997-01: new doors in 1997
+    ("explorer", "tail light"): [1998],                     # F87Z-13404-AB 1998-01; shops 1998-01
+    ("thunderbird", "headlight"): [1994, 1996],             # guide 1994, 1996 "clear-lens headlights"; F6SZ-13008 1996-97
+    ("cr-v", "headlight"): [2015],                          # guide 2015 "new styling"
+    ("cr-v", "tail light"): [2015],
+    ("crv", "headlight"): [2015],
+    ("crv", "tail light"): [2015],
+    ("kia rio", "headlight"): [2003],                       # guide 2003 "freshened styling"
+    ("kia rio", "tail light"): [2003],
 }
 
 # §37.3: first model year of a new dashboard inside one generation. Cuts the

@@ -194,7 +194,7 @@ check("Corolla 1991: still outside the entry", not names(1991, "Toyota", "Coroll
 
 k12, k16 = parts(2012, "Kia", "Soul", FWD), parts(2016, "Kia", "Soul", FWD)
 check("Soul 2012/2016: mechanical rows, tail lights, mirrors in their generation", MECH3 <= set(k12) and MECH3 <= set(k16)
-      and k12["Tail Lights (pair, uncracked)"]["fits"] == "2010–2013" and k16["Side Mirrors (pair)"]["fits"] == "2014–2019")
+      and k12["Tail Lights (pair, uncracked)"]["fits"] == "2012–2013" and k16["Side Mirrors (pair)"]["fits"] == "2014–2019")
 check("Soul 2012: sunroof + wheels 'if equipped'; 2016 keeps the panoramic row, not the plain sunroof",
       k12["Sunroof Glass + Motor"]["trim_status"] == "unconfirmed" and "Panoramic Sunroof Assembly" in k16 and "Sunroof Glass + Motor" not in k16)
 check("Soul 2021: none of the new rows", not (MECH3 & names(2021, "Kia", "Soul", FWD)))
@@ -281,9 +281,9 @@ check("§16 Explorer 1999: 4WD decode confirms the shift motor; RWD decode exclu
 check("§16 Explorer 2004: none of the 1991-2001 rows", "Leather Power Driver Seat (Eddie Bauer/Limited)" not in names(2004, "Ford", "Explorer", FOUR))
 
 j09, j14 = parts(2009, "Jeep", "Compass", AWD), parts(2014, "Jeep", "Compass", FWD)
-check("§16 Compass: pump/fan/A-C 2007-16; tail lights split at the 2011 facelift", MECH3 <= set(j09) and MECH3 <= set(j14)
+check("§16 Compass: pump/fan/A-C 2007-16; tail lights split at the 2011 and 2014 (§46) facelifts", MECH3 <= set(j09) and MECH3 <= set(j14)
       and j14["Radiator Fan Assembly"]["fits"] == "2007–2016" and j09["Tail Lights (pair, uncracked)"]["fits"] == "2007–2010"
-      and j14["Tail Lights (pair, uncracked)"]["fits"] == "2011–2016")
+      and j14["Tail Lights (pair, uncracked)"]["fits"] == "2014–2016")
 check("§16 Compass: AWD decode confirms rear unit, FWD excludes; 2018 none", j09["AWD Rear Differential / Transfer Unit"]["trim_status"] == "vin"
       and "AWD Rear Differential / Transfer Unit" not in j14 and not (MECH3 & names(2018, "Jeep", "Compass", FWD)))
 
@@ -891,7 +891,9 @@ check("§25.2 2024 Tacoma (4th gen) gets no 3rd-gen rows", not parts(2024, "Toyo
 check("§25.2 2023 Tacoma keeps its 3rd-gen rows", "TRD Pro Grille" in parts(2023, "Toyota", "Tacoma"))
 check("§25.3 Ranger 1998-2011 pieces say fits 1998-2011; 2024 Ranger (P703) gets none",
       parts(2005, "Ford", "Ranger")["Tailgate (clean)"]["fits"] == "1998–2011" and not parts(2024, "Ford", "Ranger"))
-check("§25.4 Cherokee KL rows end at 2023", parts(2016, "Jeep", "Cherokee")["Tail Lights (pair, uncracked)"]["fits"] == "2014–2023")
+check("§25.4 Cherokee KL rows end at 2023 (lamps cut at the 2019 facelift, §46)",
+      parts(2016, "Jeep", "Cherokee")["Tail Lights (pair, uncracked)"]["fits"] == "2014–2018"
+      and parts(2020, "Jeep", "Cherokee")["Tail Lights (pair, uncracked)"]["fits"] == "2019–2023")
 
 # §26 (PARTS_GAPS §26): mechanical rows only where a catalog part number
 # lists the window; "match part #" where two or more numbers share it.
