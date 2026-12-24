@@ -1438,7 +1438,7 @@
   .watch-toast-head > span { flex: 1; min-width: 0; }
   .watch-toast-x { background: none; border: none; color: var(--text-dim); font-size: 1.25rem; line-height: 1; padding: 0 0.15rem; cursor: pointer; }
   .watch-toast-next { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.45rem; color: var(--text-dim); font-size: 0.8125rem; }
-  .watch-toast-next > span { flex: 1; min-width: 0; }
+  .watch-toast-next > span { flex: 1 1 8rem; min-width: 0; }   /* narrower than that: the button gets its own line */
   .watch-toast-next .btn { flex-shrink: 0; padding: 0.4rem 0.85rem; font-size: 0.8125rem; text-decoration: none; }
   @media (max-width: 720px) { .watch-toast { bottom: calc(4.6rem + env(safe-area-inset-bottom, 0px)); } }
   /* Update check (native): the "available" card reuses the watch toast; the

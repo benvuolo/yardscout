@@ -1984,6 +1984,49 @@ const SCREENS = [
     });
     await settle(page, 300);
   }, async (page) => { await resetUi(page); await page.evaluate(() => { localStorage.removeItem('jh_pro'); localStorage.removeItem('jh_pro_source'); applyProGates(); renderLive(); }); }],
+  // The one step after Pro starts (2026-12-24): in the Pro sheet on the web
+  // and as the card in the apps, each with what comes of the tap. The longest
+  // model name in the scan, with its years, and a long address.
+  ...[['pro-setup-sheet', 'step'], ['pro-setup-sheet-done', 'on'], ['pro-setup-card', 'step'], ['pro-setup-card-refused', 'refused']].map(([name, mode]) => [name, async (page) => {
+    await tab(page, 'live');
+    await page.evaluate(({ card, mode }) => {
+      const KEYS = ['jh_pro', 'jh_pro_source', 'ys_ent_email', 'yardscout_watchlist', 'ys_pro_setup'];
+      window.__setupWas = { known: window.ysEmailAlertsKnown, store: KEYS.map(k => [k, localStorage.getItem(k)]) };
+      const email = 'christopher.longname@example.com', label = '2007\u20132018 Mercedes-Benz Sprinter 2500 Cargo Van';
+      for (const [k, v] of [['jh_pro', '1'], ['jh_pro_source', 'account'], ['ys_ent_email', email], ['yardscout_watchlist', '[]']]) localStorage.setItem(k, v);
+      window.ysEmailAlertsKnown = () => ({ on: false, synced: false, elsewhere: 0 });
+      applyProGates(); renderLive();
+      const car = { make: 'Mercedes-Benz', model: 'Sprinter 2500 Cargo Van', yrMin: 2007, yrMax: 2018, label };
+      const note = proSetupResultText(mode, { native: card, android: true, car: label + ' within 100\u00a0mi', email });
+      let el;
+      if (card) {
+        _proCar = car;
+        if (mode === 'step') showProSetup('bought'); else showWatchToast('', { message: note, ms: 14000 });
+        clearTimeout(_watchToastTimer);
+        el = document.getElementById('watch-toast');
+      } else {
+        openUpgradeSheet('header-pill');
+        _proCar = car;
+        renderProSetup(mode === 'step' ? { fresh: true } : { note });
+        el = document.getElementById('pro-setup');
+      }
+      if (!el.textContent.includes(label)) throw new Error('the step does not name the car: ' + el.textContent);
+      const go = el.querySelector('#pro-setup-go, [data-act="setup"]');
+      if (!!go !== (mode === 'step')) throw new Error(go ? 'a button although nothing is left to do' : 'no button for the step');
+    }, { card: /card/.test(name), mode });
+    await settle(page, 300);
+  }, async (page) => {
+    await page.evaluate(() => {
+      clearTimeout(_watchToastTimer);
+      document.getElementById('watch-toast').classList.remove('show');
+      closeUpgradeSheet();
+      _proCar = null;
+      window.ysEmailAlertsKnown = window.__setupWas.known;
+      for (const [k, v] of window.__setupWas.store) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }
+      const el = document.getElementById('pro-setup'); el.innerHTML = ''; el.style.display = 'none';
+      applyProGates(); renderLive();
+    });
+  }]),
   // Notable trims (2026-11-13): a card carrying three badges (trim, Manual,
   // New / Leaving soon) and the Filters panel with Trim picked and its
   // "no single trim" note.
