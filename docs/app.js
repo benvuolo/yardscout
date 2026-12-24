@@ -1728,6 +1728,7 @@ function loadVehicleExtrasFile() {
       vehicleExtras = d.extras;
       photoEpochBump();
       if (liveTrimKey()) renderLiveQuiet();   // one model: its engines are known now
+      if (document.querySelector('#pf-results .pf-body-ask')) pfRunSearch();   // and each donor's body style
       hydratePhotos();
     })
     .catch(() => { /* enrichment is optional */ });
@@ -11211,6 +11212,105 @@ function pfGenWindow(make, model, year) {
   return null;
 }
 
+/* ===== BODY STYLE (2026-12-24) =====
+ * One name, several bodies: an Accord coupe's tail lights, doors and trunk lid
+ * are not the sedan's, and one car in five on the lots has such a name. The
+ * table is interchange.json bodyStyles (scraper/body_styles.txt): [make,
+ * model, first year, last year, styles], a style being {b: 'coupe'} plus what
+ * the file's head explains (vin, doors, own). When the part goes by the body,
+ * the tab asks which one yours is, each card says what its car is, cars with no
+ * body listed come after yours as "check it first", and cars of another body go
+ * last as "part may differ". It never says that such a part fits, or that it
+ * does not: some cross over.
+ * What a part goes by (one not named here goes by the car, whatever its body,
+ * except where one body is another car under the same name: the Sebring coupe):
+ *   rear   each body has its own
+ *   side   two-door cars against four-door ones; convertibles on their own
+ *   front  the nose: coupes and convertibles against the others, as many
+ *          coupes have one of their own
+ * backend/test/pf_body_unit.mjs lists the parts left out: a new part category
+ * goes in there or in here. */
+const PF_BODY_PART = {
+  rear: ['tail-lights', 'trunk-lid', 'liftgate', 'bumper-rear', 'door-rear'],
+  side: ['door-front', 'door-panel', 'window-regulator', 'window-switch', 'side-mirrors', 'front-seats', 'sunroof'],
+  front: ['headlights', 'fender', 'hood', 'bumper-front', 'grille', 'fog-lights'],
+};
+let pfMyBody = '';   // the style the seeker chose ('' = not said); kept with the car in jh_pf
+let _pfBodyMap = null;
+/* The styles a name was sold in that year, [] when it was one body. */
+function pfBodies(make, model, year) {
+  if (!interchangeData || !Array.isArray(interchangeData.bodyStyles)) return [];
+  const key = (mk, md) => pfSquash(mk) + '|' + pfSquashModel(md, mk);
+  if (!_pfBodyMap) {
+    _pfBodyMap = new Map();
+    for (const r of interchangeData.bodyStyles) {
+      const k = key(r[0], r[1]);
+      _pfBodyMap.set(k, [...(_pfBodyMap.get(k) || []), r]);
+    }
+  }
+  const row = (_pfBodyMap.get(key(make, model)) || []).find(r => year >= r[2] && year <= r[3]);
+  return row ? row[4] : [];
+}
+/* A listed car's body, from its VIN, as one of those styles. One its name was
+ * never sold in is another car filed under it (a Fiat 500L as a "500"). null =
+ * not known: about one car in six, at yards that list no VIN. */
+function pfCarBody(v) {
+  const ex = extrasFor(v), read = (ex && ex[extraIdx.body]) || '';
+  if (!read) return null;
+  const styles = pfBodies(canonicalMake(v.make), canonicalModel(v.make, v.model), v.year);
+  return styles.find(x => x.vin === read) || styles.find(x => x.b === read)
+    || { b: read, ...(styles.length ? { own: 'all' } : {}) };
+}
+function pfBodyName(st) { return st.b === 'suv' ? 'SUV' : st.b.charAt(0).toUpperCase() + st.b.slice(1); }
+/* Whether a part that goes by `part` (rear, side, front, or '') may differ
+ * between two styles of one name. */
+function pfBodyDiffers(part, a, b) {
+  if (a.b === b.b) return false;
+  if (a.own === 'all' || b.own === 'all' || part === 'rear') return true;
+  if (part === 'side') {
+    const kind = x => (x.b === 'convertible' ? 'open' : x.b === 'coupe' || x.doors === '3' ? 'two' : x.doors ? '' : 'four');
+    return !kind(a) || kind(a) !== kind(b);
+  }
+  if (part === 'front') {
+    if (a.own === 'front' || b.own === 'front') return true;
+    const two = x => x.b === 'coupe' || x.b === 'convertible';
+    return two(a) !== two(b) && a.doors !== '3' && b.doors !== '3';
+  }
+  return false;
+}
+/* For the search on screen: what the part goes by, the styles to ask about ([]
+ * when the part is the same in all of them) and the seeker's own (or null). */
+function pfBodyAsk(s) {
+  const part = Object.keys(PF_BODY_PART).find(k => PF_BODY_PART[k].includes(pfCat.id)) || '';
+  const all = pfCat.kind === 'body' ? pfBodies(s.make, s.model, s.year) : [];
+  const styles = all.some(a => all.some(b => pfBodyDiffers(part, a, b))) ? all : [];
+  return { part, styles, mine: styles.find(x => x.b === pfMyBody) || null };
+}
+/* The question, at the top of the list it changes. The list shows without an
+ * answer too; with one, "Any" takes it back. */
+function pfBodyAskHtml(ask) {
+  if (!ask || !ask.styles.length) return '';
+  const names = ask.styles.map(x => pfBodyName(x).toLowerCase());
+  const chip = (b, label) => { const on = !!b && !!ask.mine && b === ask.mine.b; return `<button type="button" class="pf-chip${on ? ' active' : ''}" data-body="${b}" aria-pressed="${on}">${label}</button>`; };
+  return `<div class="pf-engine pf-body-ask" role="group" aria-label="Body style of your car"><span class="pf-engine-label">Sold as a ${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}, and this part can differ between them. Which one is yours?</span>`
+    + ask.styles.map(x => chip(x.b, pfBodyName(x))).join('') + (ask.mine ? chip('', 'Any') : '') + '</div>';
+}
+function pfBodyPick(body) {
+  pfMyBody = body;
+  track('pf-body/' + (body || 'any'));
+  pfRunSearch();
+  const now = document.querySelector('#pf-results .pf-body-ask .active') || document.querySelector('#pf-results .pf-body-ask .pf-chip');
+  if (now) now.focus({ preventScroll: true });   // the list was drawn again
+}
+/* The words after "17 donor cars in range" once a body is chosen: nMine cars
+ * of it, nNone with none listed, nOther of another (never counted as donors). */
+function pfBodyHead(body, fits, nMine, nNone, nOther) {
+  const n = nMine + nNone, own = !nNone ? fits
+    : nMine ? `${nMine.toLocaleString()} ${nMine === 1 ? `is a ${body}` : `are ${body}s`} like yours. The other ${nNone === 1 ? 'one lists no body style: check it' : `${nNone.toLocaleString()} list no body style: check them`} first.`
+      : `${n === 1 ? 'It lists' : 'They list'} no body style: check for a ${body} first.`;
+  return own + (nOther ? ` ${nOther.toLocaleString()} of another body style follow${nOther === 1 ? 's' : ''}.` : '');
+}
+
 /* Engine-assembly yard quotes are cylinder-tiered on most price lists
  * ("ENGINE 4 CYL", "ENGINE (NO ACC) 8-10", "ENGINE - 8CYL & UP") — prefer
  * the row matching the chosen family's cylinder count before the generic
@@ -11357,7 +11457,7 @@ function pfSaveState() {
     localStorage.setItem('jh_pf', JSON.stringify({
       cat: pfCat ? pfCat.id : '', year: document.getElementById('pf-year').value,
       make: document.getElementById('pf-make').value,
-      model: document.getElementById('pf-model').value,
+      model: document.getElementById('pf-model').value, body: pfMyBody,
     }));
   } catch (e) { /* storage full/blocked — state restore is a nicety */ }
 }
@@ -11555,6 +11655,12 @@ function pfTierChip(tier, src) {
     // the engine matches, the accessory on it often doesn't.
     return '<span class="pf-tier pf-tier-same" title="Same engine, different model. No part-number list we have covers both cars, and accessories often differ between models (bracket, pulley, amperage, plug). Match the part number on both cars before you pull it.">Same engine &mdash; part may differ</span>';
   }
+  if (src === 'other-body') {
+    return '<span class="pf-tier pf-tier-same" title="Same model and generation, another body style. This part often differs between them. Compare the part numbers of both cars before you pull it.">Other body style &mdash; part may differ</span>';
+  }
+  if (src === 'no-body') {
+    return '<span class="pf-tier pf-tier-same" title="Same model and generation, but no body style is listed for this car, and this part often differs between them. Look at the car, or call the yard, before you count on it.">No body style listed &mdash; check first</span>';
+  }
   return '<span class="pf-tier pf-tier-likely" title="Same model and generation, or the same engine in the same model, but this exact pairing is not in a published part-number list. Trim and options vary. Check the part number before you pull it.">Likely fit &mdash; verify part #</span>';
 }
 
@@ -11568,14 +11674,17 @@ function pfTierChip(tier, src) {
  * the session (a view preference), and when a later search has zero verified
  * rows the explicit "flip the toggle off" note keeps that state honest. */
 let pfVerifiedOnly = false;
-function pfVonlyRowHtml(nVer, nOther, vocab, nSame = 0) {
+function pfVonlyRowHtml(nVer, nOther, vocab, nSame = 0, bodies = []) {
   // vocab: 'vin' = engine browse; 'engine' = engine-assembly fit search,
   // whose Verified is a confirming VIN decode (no catalog lists engine
   // assemblies); 'fit' = everything else (published part-number lists).
+  // Of the nOther, the weaker groups are counted apart: same engine, and
+  // bodies ([[12, 'no body style listed'], ...]).
   const verWord = vocab === 'vin' ? 'VIN-confirmed' : 'verified';
   const otherWord = vocab === 'vin' ? 'unconfirmed' : 'likely';
+  const weak = [[nSame, 'same engine'], ...bodies].filter(([n]) => n), nWeak = weak.reduce((k, [n]) => k + n, 0);
   return `<div class="pf-vonly-row">
-      <span class="pf-tier-counts"><strong>${nVer.toLocaleString()}</strong> ${verWord} &middot; <strong>${(nOther - nSame).toLocaleString()}</strong> ${otherWord}${nSame ? ` &middot; <strong>${nSame.toLocaleString()}</strong> same engine` : ''}</span>
+      <span class="pf-tier-counts"><strong>${nVer.toLocaleString()}</strong> ${verWord} &middot; <strong>${(nOther - nWeak).toLocaleString()}</strong> ${otherWord}${weak.map(([n, label]) => ` &middot; <strong>${n.toLocaleString()}</strong> ${label}`).join('')}</span>
       <label class="pf-vonly"><input type="checkbox" id="pf-vonly-cb"${pfVerifiedOnly ? ' checked' : ''}> ${vocab === 'vin' ? 'VIN-confirmed only' : 'Verified fits only'}</label>
     </div>`
     // What 'verified' means, said out loud (honesty audit, 2026-10-23): the
@@ -11586,7 +11695,7 @@ function pfVonlyRowHtml(nVer, nOther, vocab, nSame = 0) {
           ? 'Verified = the donor\u2019s VIN decode shows an engine in this family (no catalog lists engine assemblies), not a physical inspection &mdash; match the displacement and check under the hood at the yard.'
           : 'Verified = published catalog fitment data, not a physical inspection &mdash; match the part number at the yard.'}</div>`
     + (nVer === 0
-      ? `<div class="pf-vonly-none pf-empty">No ${verWord} donors in range right now &mdash; flip the toggle off to see the ${nOther.toLocaleString()} ${nSame ? 'other' : otherWord} one${nOther === 1 ? '' : 's'}.</div>`
+      ? `<div class="pf-vonly-none pf-empty">No ${verWord} donors in range right now &mdash; flip the toggle off to see the ${nOther.toLocaleString()} ${nWeak ? 'other' : otherWord} one${nOther === 1 ? '' : 's'}.</div>`
       : '');
 }
 document.getElementById('pf-results').addEventListener('change', e => {
@@ -12349,8 +12458,9 @@ function pfSortRows(rows) {
   const byDist = (a, b) => (a.d ?? 1e9) - (b.d ?? 1e9);
   const tierRk = r => (r.tier === 'verified' ? 0 : 1);
   // "Same engine — part may differ" rows list below Verified and below
-  // part-number-backed Likely rows, in either sort order.
-  const grpRk = r => (r.src === 'same-engine' ? 1 : 0);
+  // part-number-backed Likely rows, in either sort order. So do cars of
+  // another body style, with those that list none in between.
+  const grpRk = r => (r.src === 'same-engine' || r.src === 'other-body' ? 2 : r.src === 'no-body' ? 1 : 0);
   return rows.sort(pfSort === 'new'
     ? (a, b) => (grpRk(a) - grpRk(b)) || (yardDateMs(b.v.dateAdded) - yardDateMs(a.v.dateAdded)) || byDist(a, b)
     : (a, b) => (grpRk(a) - grpRk(b)) || byDist(a, b) || (tierRk(a) - tierRk(b)));
@@ -12408,7 +12518,7 @@ function pfDonorCardHtml(r, cls, chip, valueHtml) {
         <div class="cc-id">
           <div class="pf-car-line"><span class="pf-car-name">${pfDonorName(v)}</span></div>
           ${chip ? `<div class="pf-chip-line">${chip}</div>` : ''}
-          <div class="pf-meta">${escapeHtml(v.location)}${r.d != null ? ` &middot; <span class="dist">${Math.round(r.d)}\u00a0mi</span>` : ''}${dateLbl ? ` &middot; set out <span class="pf-day">${dateLbl}</span>` : ' &middot; set-out date unknown'}${lot.longListed ? ' ' + longListedChipHtml(lot.daysOn) : ''}${saleBadgeHtml(v.location)}</div>
+          <div class="pf-meta">${r.body ? `<span class="pf-body-style">${escapeHtml(r.body)}</span> &middot; ` : ''}${escapeHtml(v.location)}${r.d != null ? ` &middot; <span class="dist">${Math.round(r.d)}\u00a0mi</span>` : ''}${dateLbl ? ` &middot; set out <span class="pf-day">${dateLbl}</span>` : ' &middot; set-out date unknown'}${lot.longListed ? ' ' + longListedChipHtml(lot.daysOn) : ''}${saleBadgeHtml(v.location)}</div>
         </div>
         ${trimBadge ? `<div class="car-badges">${trimBadge}</div>` : ''}
       </div>
@@ -12425,8 +12535,9 @@ function pfWatchHtml(s, compact) {
   if (!s || !s.make || !s.model) return '';
   const w = s.fitWin || pfGenWindow(s.make, s.model, s.year);
   const yrs = w ? `${yearsLabel(w[0], w[1])} ` : '';
-  return `<div class="pf-watch${compact ? ' pf-watch-compact' : ''}"><p>${compact ? 'Want the next one? Get pinged when' : 'Yards set out new cars every day. Get told when'} another ${escapeHtml(yrs + s.make + ' ' + s.model)} lands near you.${isPro() ? '' : ` <span class="watch-strip-note">${freeDeliveryNote()}</span>`}</p>
-    <button type="button" class="btn btn-line pf-watch-btn" data-make="${escapeHtml(s.make)}" data-model="${escapeHtml(s.model)}" data-ymin="${w ? w[0] : ''}" data-ymax="${w ? w[1] : ''}">${ICON.bell} Watch for another ${escapeHtml(s.model)}</button>${proBoxHtml(PRO_PUSH_LINE, 'watch-toast', '', 'strip-pro')}</div>`;
+  const model = s.watchModel || s.model;   // "Civic Coupe" when the part goes by the body
+  return `<div class="pf-watch${compact ? ' pf-watch-compact' : ''}"><p>${compact ? 'Want the next one? Get pinged when' : 'Yards set out new cars every day. Get told when'} another ${escapeHtml(yrs + s.make + ' ' + model)} lands near you.${isPro() ? '' : ` <span class="watch-strip-note">${freeDeliveryNote()}</span>`}</p>
+    <button type="button" class="btn btn-line pf-watch-btn" data-make="${escapeHtml(s.make)}" data-model="${escapeHtml(model)}" data-ymin="${w ? w[0] : ''}" data-ymax="${w ? w[1] : ''}">${ICON.bell} Watch for another ${escapeHtml(model)}</button>${proBoxHtml(PRO_PUSH_LINE, 'watch-toast', '', 'strip-pro')}</div>`;
 }
 function pfWatchClick(btn) {
   const { make, model, ymin, ymax } = btn.dataset;
@@ -12463,6 +12574,8 @@ document.getElementById('pf-results').addEventListener('click', e => {
   if (pfPlanClick(e)) return;
   const sort = e.target.closest('.pf-sort-btn');
   if (sort) { pfSort = sort.dataset.sort; track('pf-sort/' + pfSort); pfRunSearch(); return; }
+  const body = e.target.closest('.pf-body-ask .pf-chip');
+  if (body) { pfBodyPick(body.dataset.body); return; }
   const watch = e.target.closest('.pf-watch-btn');
   if (watch) { pfWatchClick(watch); return; }
   const heart = e.target.closest('.heart-btn');
@@ -12485,7 +12598,10 @@ document.getElementById('pf-tiles').addEventListener('click', e => {
   pfMaybeSearch();
   pfRevealResults();
 });
-['pf-year', 'pf-make', 'pf-model'].forEach(id => document.getElementById(id).addEventListener('change', () => pfSaveState()));
+['pf-year', 'pf-make', 'pf-model'].forEach(id => document.getElementById(id).addEventListener('change', () => {
+  if (id !== 'pf-year') pfMyBody = '';   // another car: its body style is asked again; another year keeps the answer
+  pfSaveState();
+}));
 
 /* ===== BEST YARDS FOR THIS PART (game plan, 2026-11-19) ==================
  * A card above the fit search's donor list that says which yard to drive
@@ -12493,7 +12609,7 @@ document.getElementById('pf-tiles').addEventListener('click', e => {
  * same radius and gates: the first CAP (120) rows, and only Verified rows while
  * "Verified fits only" is on), grouped by yard. Facts only, per yard:
  *   - "N donor cars", and "M to check first" for rows that carry the list's
- *     own "if equipped" line;
+ *     own "if equipped" line or list no body style;
  *   - the newest set-out among the yard's donors (nothing when unknown);
  *   - the yard's own published price for this part (yardPartQuote, the same
  *     lookup the rows use; nothing when the list has none, never estimated);
@@ -12520,9 +12636,10 @@ function pfPlanYards(items, order) {
   for (const it of items || []) {
     if (!it || !it.yard) continue;
     let y = by.get(it.yard);
-    if (!y) { y = { yard: it.yard, n: 0, nCheck: 0, d: null, newestMs: 0, price: null, fast: false, fastNote: '', held: false }; by.set(it.yard, y); }
+    if (!y) { y = { yard: it.yard, n: 0, nCheck: 0, nNoBody: 0, d: null, newestMs: 0, price: null, fast: false, fastNote: '', held: false }; by.set(it.yard, y); }
     y.n++;
     if (it.check) y.nCheck++;
+    if (it.noBody) y.nNoBody++;
     if (it.d != null && Number.isFinite(it.d) && (y.d == null || it.d < y.d)) y.d = it.d;
     if (it.dateMs > y.newestMs) y.newestMs = it.dateMs;
     if (it.price != null && Number.isFinite(it.price) && (y.price == null || it.price < y.price)) y.price = it.price;
@@ -12530,7 +12647,9 @@ function pfPlanYards(items, order) {
     if (it.held) y.held = true;
   }
   const near = (a, b) => (a.d ?? 1e9) - (b.d ?? 1e9);
-  const most = (a, b) => (b.n - a.n) || near(a, b);
+  // Cars that list no body style (BODY STYLE) only decide between yards with
+  // as many of the seeker's own.
+  const most = (a, b) => ((b.n - b.nNoBody) - (a.n - a.nNoBody)) || (b.n - a.n) || near(a, b);
   const cmp = {
     most,
     near: (a, b) => near(a, b) || (b.n - a.n),
@@ -12539,13 +12658,15 @@ function pfPlanYards(items, order) {
   }[order] || most;
   return [...by.values()].sort((a, b) => ((a.held ? 1 : 0) - (b.held ? 1 : 0)) || cmp(a, b) || (a.yard < b.yard ? -1 : a.yard > b.yard ? 1 : 0));
 }
-/** Pure: the line under the title, saying how the yards are ordered. */
-function pfPlanRuleText(order, anyHeld) {
+/** Pure: the line under the title, saying how the yards are ordered. body: the
+ * seeker's, when some donors list none. */
+function pfPlanRuleText(order, anyHeld, body) {
   const rule = {
     near: 'Closest yard first.',
     new: 'Yard with the newest donor set out first; yards with no set-out dates last.',
     price: 'Lowest published yard price for this part first; yards that publish no price last.',
-  }[order] || 'Yard with the most donor cars first; ties go to the closer yard.';
+  }[order] || (body ? `Yard with the most ${body}s first, then the most cars to check; ties go to the closer yard.`
+    : 'Yard with the most donor cars first; ties go to the closer yard.');
   return rule + (anyHeld ? ' Yards whose list has stopped changing go last.' : '');
 }
 /** Pure: "newest set out today / yesterday / 3 days ago / Nov 2"; '' when unknown. */
@@ -12579,7 +12700,8 @@ function pfPlanItems(rows) {
     const ls = lifespanFor(v);
     return {
       yard: v.location, d: r.d, dateMs: yardDateMs(v.dateAdded),
-      check: (r.warns || []).some(w => /if equipped/i.test(String(w))),
+      noBody: r.src === 'no-body',
+      check: r.src === 'no-body' || (r.warns || []).some(w => /if equipped/i.test(String(w))),
       price: q && q.status === 'priced' ? q.price : null,
       fast: !!(ls && ls.fast),
       fastNote: ls && ls.fast ? `${v.make} ${v.model}s leave this yard in ~${ls.avg} days against ~${ls.typical} for the yard as a whole: they get picked over and pulled fast. Get there early.` : '',
@@ -12589,7 +12711,7 @@ function pfPlanItems(rows) {
 }
 /** Start a card for this render: rows = exactly the rows the list renders. */
 function pfPlanStart(rows, s, radius, variants, famId, total, specs, allRows) {
-  const key = [pfCat && pfCat.id, s.year, s.make, s.model, famId || '', radius || ''].join('|');
+  const key = [pfCat && pfCat.id, s.year, s.make, s.model, famId || '', radius || '', s.body || ''].join('|');
   if (pfPlanView.key !== key) pfPlanView = { key, order: 'most', yard: '', all: false };
   const w = s.fitWin || pfGenWindow(s.make, s.model, s.year);
   pfPlan = {
@@ -12598,7 +12720,7 @@ function pfPlanStart(rows, s, radius, variants, famId, total, specs, allRows) {
     allRows: Array.isArray(allRows) ? allRows : rows,   // every row before the 120 cap (the lot line)
     ctx: { make: s.make, model: s.model, year: s.year, yrMin: w ? w[0] : null, yrMax: w ? w[1] : null,
       lat: activeZipCoords ? activeZipCoords.lat : null, lng: activeZipCoords ? activeZipCoords.lng : null,
-      radiusMi: radius || null, where: 'parts' },
+      radiusMi: radius || null, where: 'parts', body: s.body || '' },
   };
   return `<section class="pf-plan" aria-label="Best yards for this part"><div class="pf-plan-body">${pfPlanBodyHtml()}</div><div class="pf-forecast"></div></section>`;
 }
@@ -12618,7 +12740,7 @@ function pfPlanBodyHtml() {
   const now = Date.now();
   const row = (y, i) => {
     const facts = [y.d != null ? `${Math.round(y.d)} mi` : '', `${y.n.toLocaleString()} donor car${y.n === 1 ? '' : 's'}`,
-      y.nCheck ? `<span title="These donors carry an “if equipped” line: check the car has it before you pull">${y.nCheck.toLocaleString()} to check first</span>` : ''].filter(Boolean);
+      y.nCheck ? `<span title="${y.nNoBody ? 'These donors list no body style, or carry an “if equipped” line: check the car before you pull' : 'These donors carry an “if equipped” line: check the car has it before you pull'}">${y.nCheck.toLocaleString()} to check first</span>` : ''].filter(Boolean);
     const set = pfPlanSetOutText(y.newestMs, now);
     const price = y.price != null ? `yard price${pfPlan.perEach ? ' from' : ''} $${y.price.toFixed(2)}${pfPlan.perEach ? ' each' : ''}` : '';
     const more = [set, price ? `<span title="From the yard’s own published price list">${price}</span>` : '',
@@ -12642,7 +12764,7 @@ function pfPlanBodyHtml() {
   const toggle = yards.length > PF_PLAN_TOP
     ? `<button type="button" class="linklike pf-plan-all">${pfPlanView.all ? `Show the top ${PF_PLAN_TOP}` : `Show all ${yards.length.toLocaleString()} yards`}</button>`
     : '';
-  return title + headline + `<p class="pf-plan-rule">${escapeHtml(pfPlanRuleText(pfPlanView.order, anyHeld))}</p>` + chips
+  return title + headline + `<p class="pf-plan-rule">${escapeHtml(pfPlanRuleText(pfPlanView.order, anyHeld, yards.some(y => y.nNoBody) ? pfPlan.ctx.body : ''))}</p>` + chips
     + `<ol class="pf-plan-yards">${list.map(row).join('')}</ol>` + toggle;
 }
 /** The "Showing <yard> only" bar above the rows, and which rows show. */
@@ -12654,6 +12776,8 @@ function pfPlanApplyFilter() {
   out.querySelectorAll('.pf-row-card[data-vkey]').forEach(c => {
     c.classList.toggle('pf-yard-out', !!yard && locOf.get(c.dataset.vkey) !== yard);
   });
+  // Cars of another body style are not among the yards' donors: one yard's view drops them.
+  out.querySelectorAll('.pf-body-split').forEach(h => { h.hidden = !!yard; });
   const bar = out.querySelector('.pf-yard-only');
   if (!bar) return;
   if (!yard) { bar.hidden = true; bar.innerHTML = ''; return; }
@@ -12823,6 +12947,7 @@ function pfRunSearch() {
   let famNote = '';
   let groupNotes = [];
   let leftOut = '';           // "Left out: 12 cars from 2007–2009. ..." (pfLeftOutText)
+  let ask = null;             // the body styles this part may differ between, and the seeker's own (pfBodyAsk)
 
   if (pfCat.kind === 'engine') {
     // A family offers the part to this seeker only when the part's own
@@ -13011,6 +13136,12 @@ function pfRunSearch() {
     } else {
       pfRenderEngineChips(null);
     }
+    ask = pfBodyAsk(s);
+    const mine = ask.mine;
+    if (mine) {
+      s.body = pfBodyName(mine).toLowerCase();
+      if (!mine.vin) s.watchModel = `${s.model} ${pfBodyName(mine)}`;   // the server reads such a watch from the same VIN word
+    }
     // Category row caveat (paint code, sensor cutouts…): every donor row of
     // the category carries it, platform-group rows included (P0.3).
     const rowWarn = pfCat.rowWarn ? escapeHtml(pfCat.rowWarn) : '';
@@ -13128,7 +13259,9 @@ function pfRunSearch() {
     const sWin = pfGenWindow(s.make, s.model, s.year);
     const ownCars = liveInventory.filter(v => canonicalMake(v.make) === s.make
       && pfSquashModel(canonicalModel(v.make, v.model), v.make) === sKey);
-    s.fitWin = pfFitWindow(ownCars, pfCat, s.year, sWin);   // the watch and the forecast name these years
+    const otherBody = v => { const st = mine && pfCarBody(v); return !!st && pfBodyDiffers(ask.part, mine, st); };
+    // the watch and the forecast name these years: those of the seeker's own body
+    s.fitWin = pfFitWindow(mine ? ownCars.filter(v => !otherBody(v)) : ownCars, pfCat, s.year, sWin);
     // DONOR MODELS: the seeker's own generation (Likely, as its rows)
     if (s.fitWin) specs.push({ make: s.make, model: s.model, yrMin: s.fitWin[0], yrMax: s.fitWin[1], tier: 'likely' });
     const otherYears = [];
@@ -13150,7 +13283,7 @@ function pfRunSearch() {
       if (win && s.year >= win[0] && s.year <= win[1]) {
         warns.push(`same ${escapeHtml(s.make)} ${escapeHtml(s.model)} generation (${row.fits}) — trim and options still vary, verify part number`);
       } else if (win && v.year >= win[0] && v.year <= win[1]) {
-        if (sWin && v.year >= sWin[0] && v.year <= sWin[1]) otherYears.push(v.year);
+        if (sWin && v.year >= sWin[0] && v.year <= sWin[1] && !otherBody(v)) otherYears.push(v.year);
         continue;  // its own row covers this car but not the seeker's year
       } else if (sWin && v.year >= sWin[0] && v.year <= sWin[1]) {
         warns.push(`same ${escapeHtml(s.make)} ${escapeHtml(s.model)} generation (${sWin[0]}\u2013${sWin[1]}) — trim and options still vary`);
@@ -13163,13 +13296,35 @@ function pfRunSearch() {
     if (!groupNotes.length) famNote = 'Same-generation donors of your own model' + (pfCat ? ` — ${pfCat.label.toLowerCase().replace(/s?$/, 's')} rarely cross model lines without a verified platform group` : '');
     leftOut = pfLeftOutText(otherYears);
     if (leftOut) groupNotes.push(leftOut);
+    // BODY STYLE: every card names its car's; another one than the seeker's,
+    // or none listed, is no "fits" of any kind, whichever list above the row
+    // came from.
+    if (ask.styles.length) {
+      for (const r of results.values()) {
+        const st = pfCarBody(r.v);
+        r.body = st ? pfBodyName(st) : '';
+        if (!mine) continue;
+        if (st && !pfBodyDiffers(ask.part, mine, st)) {
+          if (ask.part === 'side' && st.doors === '3/5') r.warns.unshift('this hatchback came with two or four side doors: match yours');
+          continue;
+        }
+        r.tier = 'likely';
+        r.src = st ? 'other-body' : 'no-body';
+        if (r.srcLine) { r.warns.push(r.srcLine); delete r.srcLine; }   // the catalog's number to compare, not "Why it fits"
+        r.warns.unshift(st ? `this one is ${st.b === 'suv' ? 'an SUV' : 'a ' + pfBodyName(st).toLowerCase()}, yours is a ${s.body}: compare the part numbers`
+          : `no body style listed for this car: check that it is a ${s.body}`);
+      }
+    }
   }
 
-  const rows = pfSortRows([...results.values()]);
+  const all = pfSortRows([...results.values()]);
+  const others = all.filter(r => r.src === 'other-body');   // the end of the list, never counted as donors
+  const rows = all.slice(0, all.length - others.length);
+  const noBody = rows.filter(r => r.src === 'no-body');     // the end of the donors, "to check first"
   const nVer = rows.filter(r => r.tier === 'verified').length;
   const nSame = rows.filter(r => r.src === 'same-engine').length;
-  if (!rows.length) {
-    out.innerHTML = `<div class="pf-empty">No donor cars for a ${s.year} ${escapeHtml(s.make)} ${escapeHtml(s.model)} ${escapeHtml(pfCat.label.toLowerCase())} within ${radius ? radius + ' mi' : 'range'} right now. Yards rotate stock weekly &mdash; widen the search area, or watch for one below.</div>${leftOut ? `<div class="pf-caveat">${escapeHtml(leftOut)}</div>` : ''}${pfPlanStart([], s, radius, [], pfChosenFam, 0, specs)}${pfNoneAskHtml(s, specs, radius)}`;
+  if (!all.length) {
+    out.innerHTML = `<div class="pf-empty">No donor cars for a ${s.year} ${escapeHtml(s.make)} ${escapeHtml(s.model)}${s.body ? ' ' + s.body : ''} ${escapeHtml(pfCat.label.toLowerCase())} within ${radius ? radius + ' mi' : 'range'} right now. Yards rotate stock weekly &mdash; widen the search area, or watch for one below.</div>${leftOut ? `<div class="pf-caveat">${escapeHtml(leftOut)}</div>` : ''}${pfPlanStart([], s, radius, [], pfChosenFam, 0, specs)}${pfNoneAskHtml(s, specs, radius)}`;
     pfPlanAfterRender();
     pfRenderTiles(); pfRevealResults();
     return;
@@ -13184,12 +13339,19 @@ function pfRunSearch() {
     const qFam = interchangeData.engineFamilies.find(f => f.id === pfChosenFam);
     if (qFam) quoteVariants = pfEngineQuoteVariants(qFam.cyl).concat(quoteVariants);
   }
-  const head = `<div class="pf-results-head"><strong>${rows.length.toLocaleString()} donor car${rows.length === 1 ? '' : 's'} in range</strong> ${rows.length === 1 ? 'It carries' : 'They carry'} ${/s$/.test(pfCat.label) ? '' : 'a '}fitting ${escapeHtml(pfCat.label.toLowerCase())} for a ${s.year} ${escapeHtml(s.make)} ${escapeHtml(s.model)}. ${pfSort === 'new' ? 'Newest arrivals first' : 'Nearest first, then confidence'}. Yards track cars, not parts left on them — a long-sitting donor may be picked over.<span class="pf-shot-note"></span></div>${(!unlocked && !pfCat.noValue) ? proBoxHtml('See what the same used part goes for online', 'pf-value', '', 'pf-pro-box') : ''}`
+  const seeker = `a ${s.year} ${escapeHtml(s.make)} ${escapeHtml(s.model)}`;
+  const fits = `${rows.length === 1 ? 'It carries' : 'They carry'} ${/s$/.test(pfCat.label) ? '' : 'a '}fitting ${escapeHtml(pfCat.label.toLowerCase())} for ${seeker}`;
+  const headline = !rows.length
+    ? `<strong>No ${escapeHtml(s.model)} ${s.body} in range right now</strong> ${others.length === 1 ? 'The car below is another body style, and this part may differ on it.' : `The ${others.length.toLocaleString()} cars below are another body style, and this part may differ on them.`}`
+    : `<strong>${rows.length.toLocaleString()} donor car${rows.length === 1 ? '' : 's'} in range</strong> ${s.body ? pfBodyHead(s.body, `${fits} ${s.body}.`, rows.length - noBody.length, noBody.length, others.length)
+      : ask && ask.styles.length ? `${rows.length === 1 ? 'It matches' : 'They match'} ${seeker}, whatever its body style.` : `${fits}.`}`;
+  const head = `<div class="pf-results-head">${headline} ${pfSort === 'new' ? 'Newest arrivals first' : 'Nearest first, then confidence'}. Yards track cars, not parts left on them — a long-sitting donor may be picked over.<span class="pf-shot-note"></span></div>${pfBodyAskHtml(ask)}${(!unlocked && !pfCat.noValue) ? proBoxHtml('See what the same used part goes for online', 'pf-value', '', 'pf-pro-box') : ''}`
     // Best yards for this part: the rows rendered below, by yard.
     + pfPlanStart(rows.slice(0, CAP), s, radius, quoteVariants, pfChosenFam, rows.length, specs, rows)
     + pfWatchHtml(s, true)
     + pfSortRowHtml()
-    + pfVonlyRowHtml(nVer, rows.length - nVer, pfCat.id === 'engine-assembly' ? 'engine' : 'fit', nSame)
+    + pfVonlyRowHtml(nVer, all.length - nVer, pfCat.id === 'engine-assembly' ? 'engine' : 'fit', nSame,
+      [[noBody.length, 'no body style listed'], [others.length, 'other body style']])
     + (famNote ? `<div class="pf-caveat">${escapeHtml(famNote)}</div>` : '')
     // Header notes carry data strings (ambig notes, group labels/notes):
     // escaped like every row warning (P0.2).
@@ -13198,7 +13360,7 @@ function pfRunSearch() {
     // caveat, unknown mileage, pull logistics, VIN-lock, airbag handling…).
     + (pfCat.notes || []).map(n => `<div class="pf-caveat">${escapeHtml(n)}</div>`).join('')
     + '<div class="pf-yard-only" role="status" hidden></div>';
-  out.innerHTML = head + rows.slice(0, CAP).map(r => {
+  out.innerHTML = head + all.slice(0, CAP).map(r => {
     const v = r.v;
     const quote = yardPartQuote(v.location, quoteVariants);
     const priceHtml = quote.status === 'priced'
@@ -13219,9 +13381,12 @@ function pfRunSearch() {
     const saveHtml = (unlocked && partRow && !pfCat.perEach && quote.status === 'priced' && partRow.high - quote.price > 0)
       ? `<span class="pf-save" title="What you\u2019d save over buying this part used online — if the part on this car is good">Save ~${formatPrice(Math.max(0, Math.round(partRow.low - quote.price)))}&ndash;${formatPrice(Math.round(partRow.high - quote.price))}</span>`
       : '';
-    return pfDonorCardHtml(r, r.tier === 'verified' ? 'pf-verified' : (r.src === 'same-engine' ? 'pf-likely pf-same-engine' : 'pf-likely'), pfTierChip(r.tier, r.src), `${ebayHtml}${priceHtml}${saveHtml}`);
-  }).join('') + (rows.length > CAP
-    ? `<div class="pf-more">Showing the first ${CAP} of ${rows.length.toLocaleString()} donors — tighten the radius to narrow.</div>`
+    const cls = r.tier === 'verified' ? 'pf-verified' : 'pf-likely' + (['same-engine', 'other-body', 'no-body'].includes(r.src) ? ' pf-' + r.src : '');
+    const split = r === noBody[0] && noBody.length < rows.length ? 'No body style listed: check first'
+      : r === others[0] && rows.length ? 'Another body style: this part may differ' : '';
+    return (split ? `<h4 class="pf-body-split">${split}</h4>` : '') + pfDonorCardHtml(r, cls, pfTierChip(r.tier, r.src), `${ebayHtml}${priceHtml}${saveHtml}`);
+  }).join('') + (all.length > CAP
+    ? `<div class="pf-more">Showing the first ${CAP} of ${all.length.toLocaleString()} ${others.length ? 'cars' : 'donors'} — tighten the radius to narrow.</div>`
     : '');
   pfShotNote();
   pfPlanAfterRender();
@@ -13544,6 +13709,7 @@ function pfTryRun(cat, car, famId) {
   pfCat = cat;
   pfSetPartText(cat.label);
   pfChosenFam = famId || null;
+  pfMyBody = '';
   document.getElementById('pf-year').value = car ? String(car.year) : '';
   document.getElementById('pf-make').value = car ? car.make : '';
   pfPopulateModels();
@@ -13596,6 +13762,7 @@ function initPartsTab() {
         if (saved.year) document.getElementById('pf-year').value = saved.year;
         if (saved.make) { document.getElementById('pf-make').value = saved.make; pfPopulateModels(); }
         if (saved.model) document.getElementById('pf-model').value = saved.model;
+        if (typeof saved.body === 'string') pfMyBody = saved.body;
       }
     } catch (e) { /* corrupt saved state — start clean */ }
     pfRenderTiles();

@@ -243,7 +243,7 @@
     return yrs + ' ' + sp.model.replace(/\s*\*$/, '');
   }
   var MODELS_SHOWN = 3;
-  var CAVEAT = 'The 8-week counts include every car of these models and years, whatever its engine or options.';
+  var CAVEAT = 'The 8-week counts include every car of these models and years, whatever its engine, body style or options.';
   /* The calibration line (hub, 2026-11-19): today's lot, counted by the app
    * with its own matching. lot = { donors, cars }: cars = lot cars in range
    * of the specs in use, each once; donors = the rows the list shows among
@@ -295,6 +295,8 @@
     }
     var alt = 'Arrivals per week, oldest to newest: ' + s.weeks.join(', ');
     var w = { subject: subject(q), headline: headline, facts: facts, most: most, label: LABEL, alt: alt };
+    // The history has no body styles: the Parts tab passes the one it lists for.
+    if (q.body) w.caveat = 'The 8-week counts include every body style, not just ' + q.body + 's.';
     if (s.specs) {
       var ord = s.specs.slice().sort(function (a, b) {
         var la = specLabel(a), lb = specLabel(b);
@@ -304,7 +306,7 @@
       w.lot = lotLine(q.lotNow, r !== null && r !== undefined ? within : 'in range');
       w.models = ord.slice(0, MODELS_SHOWN);
       w.modelsMore = ord.slice(MODELS_SHOWN);
-      w.caveat = CAVEAT;
+      w.caveat = CAVEAT;   // names the body style too
     }
     return w;
   }
