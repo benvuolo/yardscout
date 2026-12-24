@@ -59,6 +59,28 @@ check("no decode, plain listing: coupe lamps are 'if equipped'", p.get("Coupe Ta
 check("no decode: unconfirmed coupe lamps add $0 to the ranking value",
       max(m["max_value"] for m in js.match_vehicle(2010, "Nissan", "Altima")) == max(m["max_value"] for m in js.match_vehicle(2010, "Nissan", "Altima", vin_decode=SEDAN)))
 
+# §47: a car known to be the coupe or the hatchback does not list the sedan's lamps next to its own
+def lamps(*car):
+    return sorted(n for n in parts(*car) if "headlight" in n.lower() or "tail light" in n.lower())
+
+
+HATCHB = {**SEDAN, "bodyClass": "Hatchback/Liftback/Notchback"}
+_CL, _CT, _ST = "Coupe Headlights (pair, clear)", "Coupe Tail Lights (pair, uncracked)", "ST3/RS HID Headlights (pair)"
+_HL, _TL, _HT = "Headlights (clear, non-hazed)", "Tail Lights (pair, uncracked)", "Hatchback Tail Lights (pair, uncracked)"
+for car, want in {
+    (2010, "Nissan", "Altima", "coupe"): [_CL, _CT],
+    (2010, "Nissan", "Altima Coupe", ""): [_CL, _CT],
+    (2010, "Nissan", "Altima", "sedan"): ["HID Xenon Headlights (pair)", _HL, _TL],
+    (2010, "Nissan", "Altima", ""): [_CL, _CT, "HID Xenon Headlights (pair)", _HL, _TL],
+    (2014, "Ford", "Focus", "hatch"): [_HT, _HL, _ST],       # one headlight for both bodies
+    (2014, "Ford", "Focus", "sedan"): [_HL, _ST, _TL],
+    (2014, "Hyundai", "Accent", "hatch"): ["Headlights (clear pair)", _HT],
+    (2011, "Kia", "Forte", "coupe"): [_HL, "Koup Tail Lights (pair, uncracked)"],
+}.items():
+    y, mk, md, body = car
+    got = lamps(y, mk, md, {"coupe": COUPE, "sedan": SEDAN, "hatch": HATCHB, "": None}[body])
+    check(f"§47 {y} {md} {body or 'body unknown'}: its own lamps", got == sorted(want), str(got))
+
 # 2. Altima rows by year
 p08 = parts(2008, "Nissan", "Altima", SEDAN)
 for n in ("Electronic Steering Column Lock (ESCL)", "Fuel Pump Module (in-tank, test before listing)",

@@ -5046,4 +5046,21 @@ the year before and the year itself both have a row, plus 28 sample cars.
   (GS3L-51-0K0G to 2010, while one tail light number runs 2009-13), RAV4 2006-12 mirrors
   (87910-42870 to 2008).
 - A hatchback or coupe whose body the VIN names still shows the sedan's lamps next to its own
-  (Focus 2012-18, Altima).
+  (Focus 2012-18, Altima): done in §47.
+
+## 47. A coupe or hatchback lists only its own lamps (2026-12-24, hub)
+
+Eight lists have a lamp row for one body style: "Coupe Headlights" and "Coupe Tail Lights"
+(Altima), "Koup Tail Lights" (Forte), "Hatchback Tail Lights" (Focus, Accent, Elantra, Rio,
+Spectra, Sonic). A car whose VIN says it is that body listed the sedan's lamps as well, as
+certain, with years that make a sedan owner drive out for them.
+
+`_own_body_lamps()`: once the VIN or the yard's own name confirms the body's row, the plain row
+of the same kind goes, HID ones included (the coupe's are its own). With the body unknown every
+row stays, the body's own "if equipped". A list without such a row does not change: a Civic
+coupe still says "Tail Lights", which is true of the car; the Parts tab has to tell a sedan
+owner that the donor is a coupe.
+
+All 328,461 cars of the 20:59 UTC scan, §46 against this: 1,967 cars lose the other body's
+lamps (Focus 1,050, Accent 352, Altima 298 with both lamps, Rio 119, Forte 74, Spectra 49,
+Elantra 25). No car was renamed, no list lost, no best part changed.

@@ -18332,6 +18332,24 @@ def _matched_entries(year: int, hits: list[tuple[str, dict]]) -> list[tuple[str,
             if not any(kw != other and kw in other for other in matched_kws)]
 
 
+# §47: lamps that one body style of a model has to itself ("Coupe Headlights",
+# "Hatchback Tail Lights"). The plain row next to them is the sedan's.
+_BODY_LAMP_RE = re.compile(r"^(?:Coupe|Koup|Hatchback|Sedan) (Head|Tail) ?lights?\b", re.IGNORECASE)
+_LAMP_KIND_RE = re.compile(r"\b(Head|Tail) ?lights?\b", re.IGNORECASE)
+
+
+def _own_body_lamps(rows: list[dict]) -> list[dict]:
+    """A car known to be the coupe or the hatchback has only its own lamps:
+    drop the sedan's (HID ones too). Unknown body: every row stays, the body's
+    own "if equipped"."""
+    own = {m.group(1).lower() for r in rows if r.get("trim_status") in ("vin", "listing")
+           for m in [_BODY_LAMP_RE.match(r["name"])] if m}
+    if not own:
+        return rows
+    return [r for r in rows if "body" in r
+            or not (m := _LAMP_KIND_RE.search(r["name"])) or m.group(1).lower() not in own]
+
+
 def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = None,
                   vin: str = "", engine: str = "",
                   _entries: list[tuple[str, dict]] | None = None) -> list[dict]:
@@ -18629,6 +18647,7 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
                 if hint:
                     enriched["verify"] = hint
             filtered_parts.append(enriched)
+        filtered_parts = _own_body_lamps(filtered_parts)  # §47
         if filtered_parts:
             # Ranking value counts only parts we can stand behind: ungated,
             # VIN-confirmed, or named by the listing. "If equipped" parts

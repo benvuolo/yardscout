@@ -973,7 +973,7 @@ Takes effect with the first scan started after the push. Basis and numbers:
   the website with `jh-v258`; the phone apps with 1.13.9).
 - Tests: all 66 `scraper/test_*.py`; `pf_guards_unit.mjs` for the app side.
 
-## 2026-12-24 02:12 UTC (hub) Lamp and mirror rows end where the lamp changed (§46)
+## 2026-12-24 02:10 UTC (hub) Lamp and mirror rows end where the lamp changed (§46)
 
 Takes effect with the first scan started after the push. Basis and numbers:
 `PARTS_GAPS_2026-11.md` §46.
@@ -984,11 +984,17 @@ Takes effect with the first scan started after the push. Basis and numbers:
 - "Headlights (E39 halo, pair)" starts with the 2001 facelift; 1997-2000 BMW 5 Series get the
   plain pair (88 cars).
 - Tests: all 66 `scraper/test_*.py`; `test_lamp_rows.py` now checks both sides of every cut.
-- **Next, by value** (replaces the list of 01:45):
+
+## 2026-12-24 02:16 UTC (hub) A coupe or hatchback lists only its own lamps (§47)
+
+- 1,967 cars lose the sedan's headlights or tail lights that stood next to their own (Focus
+  hatchback 1,050, Accent 352, Altima coupe 298 ...). Body unknown: as before.
+- Tests: all 66 `scraper/test_*.py`, eight new sample cars in `test_parts_gaps.py`.
+- For the Parts tab: 139 names with 63,274 cars came in two or more body styles (Accord, Focus,
+  Civic, Versa, Mazda3, Cobalt ...), and it does not say which one a donor is.
+- **Next, by value** (replaces the list of 02:10):
   - Names on one line of `model_generations.txt` are one car: publish the groups, so the
     Parts tab counts them as donors.
-  - A coupe or hatchback whose body the VIN names shows the sedan's lamps next to its own
-    (Altima, Focus 2012-18 and others): being done, §47.
   - Leather, sunroof, alloys and navigation confirmed by trim, from the equipment lists.
   - For the owner: HID as a sure row on cars that all had it (Acura TL and RL, Infiniti M, G
     and FX)? Rule 3 flags HID as an option today.
