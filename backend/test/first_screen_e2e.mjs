@@ -38,7 +38,12 @@ let bad = 0, good = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : ' — ' + String(typeof detail === 'string' ? detail : JSON.stringify(detail)).slice(0, 500)}`); if (ok) good++; else bad++; };
 const gate = () => { let open; const p = new Promise((r) => { open = r; }); return { p, open }; };
 
-async function visit(browser, { w, h = 700, storage = {}, near = null, far = null, geo = null, broken = false, native = '', gps = null }) {
+const SPOTS = {
+  95814: { latitude: '38.5816', longitude: '-121.4944', 'place name': 'Sacramento', 'state abbreviation': 'CA' },
+  94103: { latitude: '37.7725', longitude: '-122.4147', 'place name': 'San Francisco', 'state abbreviation': 'CA' },
+};
+
+async function visit(browser, { w, h = 700, storage = {}, near = null, far = null, geo = null, broken = false, native = '', gps = null, zips = {} }) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: w < 700, hasTouch: w < 700, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errors = [];
@@ -46,7 +51,13 @@ async function visit(browser, { w, h = 700, storage = {}, near = null, far = nul
   let shards = 0;
   await page.route('**/*', async (route) => {
     const u = new URL(route.request().url());
-    if (/zippopotam\.us\/us\/95814/.test(u.href)) return route.fulfill({ json: { 'post code': '95814', places: [{ latitude: '38.5816', longitude: '-121.4944', 'place name': 'Sacramento', 'state abbreviation': 'CA' }] } });
+    const z = u.href.match(/zippopotam\.us\/us\/(\d{5})/);
+    if (z && SPOTS[z[1]]) {
+      const q = zips[z[1]] || {};
+      if (q.gate) await q.gate.p;
+      if (q.status) return route.fulfill({ status: q.status, body: '{}' }).catch(() => {});
+      return route.fulfill({ json: { 'post code': z[1], places: [SPOTS[z[1]]] } }).catch(() => {});
+    }
     if (u.hostname !== 'yardscout.io') return route.abort();
     if (u.pathname === '/geo') {
       if (geo) await geo.p;
@@ -65,6 +76,8 @@ async function visit(browser, { w, h = 700, storage = {}, near = null, far = nul
     return route.fulfill({ path: f, contentType: TYPES[path.extname(f)] || 'application/octet-stream' }).catch(() => {});
   });
   await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) if (localStorage.getItem(k) == null) localStorage.setItem(k, v); }, storage);
+  // Every message that ever stood in the list instead of cars, also for a blink.
+  await page.addInitScript(() => { window.__said = []; document.addEventListener('DOMContentLoaded', () => { const g = document.getElementById('live-grid'); new MutationObserver(() => { const h = g.querySelector('.empty-state h3'); if (h && window.__said.at(-1) !== h.textContent) window.__said.push(h.textContent); }).observe(g, { childList: true, subtree: true }); }); });
   if (native) await page.addInitScript(({ native, gps }) => {
     window.__asked = 0;
     const none = { addListener: () => ({ remove() {} }) };
@@ -142,6 +155,63 @@ try {
     check(`${w}: the summary still says when the list was updated`, /near you/.test(e.sum) && /new this week/.test(e.sum) && /updated/.test(e.sum), e.sum);
     await o.ctx.close();
   }));
+
+  /* ---------- a saved zip whose spot on the map has to be looked up again ---------- */
+  await Promise.all([
+    (async () => {
+      const spot = gate();
+      const v = await visit(browser, { w: 390, storage: { jh_zip: '95814', jh_honesty_ack: '1' }, zips: { 95814: { gate: spot } } });
+      await v.page.waitForFunction(() => liveLoaded, null, { timeout: 60000 });
+      await v.page.waitForTimeout(700);
+      const a = await v.where();
+      check('saved zip, spot unknown: its button stands and the list waits', a.pill === '95814 · 100 mi' && !a.waiting && a.at.chips > 0 && await v.page.evaluate(() => !!document.querySelector('#live-grid .skel-card')), a);
+      spot.open();
+      await v.cars();
+      await v.page.waitForTimeout(250);
+      const b = await v.where();
+      check('saved zip, spot unknown: the cars arrive, nothing above them moves', same(a.at, b.at) && /near you/.test(b.sum), [a.at, b.at, b.sum]);
+      check('saved zip, spot unknown: it never asks for a zip, not even for a blink', await v.page.evaluate(() => !window.__said.length), await v.page.evaluate(() => window.__said));
+      check('saved zip, spot unknown: no page errors', !v.errors.length, v.errors);
+      await v.ctx.close();
+    })(),
+    (async () => {
+      const v = await visit(browser, { w: 390, storage: { jh_zip: '95814', jh_honesty_ack: '1' }, zips: { 95814: { status: 503 } } });
+      await v.page.waitForFunction(() => window.__said.length > 0, null, { timeout: 60000 });
+      const a = await v.where();
+      check('the look-up fails: the list says so, the saved zip stays on its button', a.pill === '95814 · 100 mi' && await v.page.evaluate(() => /Enter your zip/.test(window.__said.at(-1))), a);
+      await v.page.tap('#zip-chip');
+      check('the look-up fails: the button opens the zip field', await v.page.evaluate(() => document.activeElement && document.activeElement.id === 'live-zip' && document.getElementById('live-zip').value === '95814'), await v.page.evaluate(() => document.activeElement && document.activeElement.id));
+      await v.ctx.close();
+    })(),
+    (async () => {
+      // Two places asked for: the last one wins, whichever look-up answers first.
+      const slow = gate();
+      const v = await visit(browser, { w: 390, storage: { jh_zip: '95814', jh_honesty_ack: '1' }, zips: { 95814: { gate: slow } } });
+      await v.page.waitForFunction(() => liveLoaded, null, { timeout: 60000 });
+      await v.page.tap('#zip-chip');
+      await v.page.fill('#live-zip', '94103');
+      await v.page.waitForFunction(() => !!activeZipCoords, null, { timeout: 20000 });
+      slow.open();
+      await v.cars();
+      await v.page.waitForTimeout(500);
+      const got = await v.page.evaluate(() => [localStorage.getItem('jh_zip'), Math.round(activeZipCoords.lat * 10) / 10, document.getElementById('zip-chip').innerText.replace(/\s+/g, ' ').trim()]);
+      check('a newer zip typed while the older one is looked up: the newer one stays', got[0] === '94103' && got[1] === 37.8 && got[2] === '94103 · 100 mi', got);
+      await v.ctx.close();
+    })(),
+    (async () => {
+      const slow = gate();
+      const v = await visit(browser, { w: 390, storage: { jh_zip: '95814', jh_honesty_ack: '1' }, native: 'ios', gps: { latitude: 37.77, longitude: -122.41 }, zips: { 95814: { gate: slow } } });
+      await v.page.waitForFunction(() => liveLoaded, null, { timeout: 60000 });
+      await v.page.tap('#zip-chip');
+      await v.page.tap('#live-gps');
+      await v.page.waitForFunction(() => !!activeZipCoords, null, { timeout: 20000 });
+      slow.open();
+      await v.page.waitForTimeout(500);
+      const got = await v.page.evaluate(() => [localStorage.getItem('jh_zip'), !!localStorage.getItem('jh_gps'), Math.round(activeZipCoords.lat * 10) / 10]);
+      check('"Use my location" while a zip is looked up: the position stays', got[0] === null && got[1] && got[2] === 37.8, got);
+      await v.ctx.close();
+    })(),
+  ]);
 
   /* ---------- a new visitor on a tablet and on a desktop ---------- */
   await Promise.all([768, 1024, 1280, 1600].map(async (w) => {

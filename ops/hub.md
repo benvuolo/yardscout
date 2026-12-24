@@ -12,7 +12,7 @@ at the end of the file.
   Check: `play-status.yml`; the rest with `play-rollout.yml` (RELEASING.md).
 - **Web**: a push to `main` deploys `docs/` to GitHub Pages; a push that touches
   `backend/` deploys the Workers. The service worker's cache name
-  (`docs/sw.js`) says which web version is out: `jh-v268` since the evening of
+  (`docs/sw.js`) says which web version is out: `jh-v269` since the evening of
   12-24. What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
   apps yet: that is 1.13.9 (`ops/release.md`, last section). Its test builds are
   out (numbers there); the stores take a new "ship".
@@ -48,7 +48,7 @@ at the end of the file.
   `ops/parts.md` §48 entry). It holds back `hub/body-style-1224`: the body
   style question, panel donors from the right side of a facelift, the engine
   choice by size (PARTS_GAPS §56) and the truck names in search. Next free
-  cache name: `jh-v269`.
+  cache name: `jh-v270`.
 - **Same tailgate across models?** The table in PARTS_GAPS §49.4.
 - IndexNow (tells Bing about new pages; sends the site's name to them).
 - Do whole transfer cases fall under rule 4? HID as a sure row on cars that
@@ -6187,6 +6187,7 @@ live count once it has loaded).
 | 20:15 | First visit to first alert by week: the website loses people, the apps do not | `ops/growth.md` |
 | 20:50 | First screen: cars higher up, nothing moves while it loads (`jh-v266`) | `ops/design.md` |
 | 21:10 | The same on tablets and desktops (`jh-v268`), the location hint on iPhones (`jh-v267`) | `ops/design.md` |
+| 21:30 | A saved zip is never asked for again while its spot is looked up; the place asked for last wins (`jh-v269`) | `ops/design.md` |
 | 20:50 | 76 mistyped or cut-off car names (93 cars), with the next scan | `ops/parts.md` |
 
 - **1.13.8 on Android stays at 20%** (`ops/release.md`, second look); next look 12-26 16:10 UTC, scheduled.

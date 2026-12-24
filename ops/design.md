@@ -1140,6 +1140,13 @@ waits below the screen while the cars load. Movement, new visitor: 1280 px 1.131
 the rest being tiles whose photo the local copy cannot load. **Lesson: check a layout as a new visitor at every width, not
 only on phones.**
 
+**A saved zip whose spot on the map is gone (`jh-v269`).** The zip and its spot are stored together, but when only the zip
+is left (seen on the live look: two of four visits) the list said "Enter your zip to see cars near you" for a blink and
+jumped by 52 px while the spot was looked up again. Now the list waits (6 s at most), the button with the saved zip stands
+from the start, also when the look-up fails (before, that message pointed to a zip box that was not on screen), and the
+place asked for last wins: a newer zip, a cleared field or "Use my location" is no longer undone by an older look-up that
+answers late.
+
 **In the apps (20:56 UTC, `jh-v267`).** The place button, its zip field and "Use my location" are tapped in both app shells
 by `first_screen_e2e.mjs` (rule of 12-23: a new control in the apps gets a click in both shells). An iPhone whose owner had
 refused the location was sent to Settings > Apps > YardScout > Permissions, a page only Android has; it now names
@@ -1155,7 +1162,7 @@ Privacy & Security > Location Services.
 - **Headline:** each fact has shorter wordings; the longest that fits on one line is taken (`headTickerLines`), and a fact
   that fits in none is left out. Phones to 400 px drop "SELF-SERVICE" from the first one.
 - **Summary:** whole facts wrap, not half of one; phones to 400 px read "17,939 near you" (a screen reader still hears "cars").
-- Tests: `first_screen_e2e.mjs` (new, 93 checks: 390, 375, 360 and 320 px, 768 to 1600 px, both app shells), `no_gate_e2e` 80,
+- Tests: `first_screen_e2e.mjs` (new, 101 checks: 390, 375, 360 and 320 px, 768 to 1600 px, both app shells, a saved zip without its spot), `no_gate_e2e` 80,
   `strip_guess_e2e`, `app_card_e2e`, `cars_feed_e2e`, `ui_no_truncation` place screens. The tests that described the old box say
   the new one now.
 - What stays: a tile whose photo cannot be loaded gets its colour band late and moves by a few px.

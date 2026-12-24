@@ -3747,6 +3747,13 @@ function applyPostalInputs() {
   }
 }
 
+/* The place asked for last wins, whichever look-up answers first: a zip typed
+ * while an older one is still being looked up, the field cleared, or GPS. */
+let _zipTurn = 0;
+/* The saved zip's spot on the map is being looked up again (it is stored with
+ * the zip, so only when that copy is gone). Its cars are on their way: the
+ * list waits instead of asking for a zip it already has. */
+let _zipPending = false;
 /* restore: the launch putting the saved zip back. When a link's place is on
  * screen for this visit, the saved zip only becomes the "back to" place. */
 async function setZipCenter(zip, restore = false) {
@@ -3754,7 +3761,10 @@ async function setZipCenter(zip, restore = false) {
   // A half-typed zip clears today's location, but never a place on screen
   // for this visit (a guess or a link's place stays until a zip replaces it).
   if (!pc) { if (!_tempPlace) activeZipCoords = null; renderLive(); return; }
-  const cacheKey = pc.key || pc.code;
+  const cacheKey = pc.key || pc.code, turn = ++_zipTurn;
+  _zipPending = restore && !zipCoordsCache[cacheKey];
+  // No answer for long: say what we would say without a place.
+  if (_zipPending) setTimeout(() => { if (_zipPending && turn === _zipTurn) { _zipPending = false; updateZipBanner(); renderLive(); } }, 6000);
   try {
     if (!zipCoordsCache[cacheKey]) {
       const r = await fetch('https://api.zippopotam.us/' + pc.path);
@@ -3763,6 +3773,7 @@ async function setZipCenter(zip, restore = false) {
       zipCoordsCache[cacheKey] = { lat: parseFloat(p.latitude), lng: parseFloat(p.longitude) };
       localStorage.setItem('jh_zip_coords', JSON.stringify(zipCoordsCache));
     }
+    if (turn !== _zipTurn) return;
     if (restore && _tempPlace) _tempPlace.own = zipCoordsCache[cacheKey];
     else {
       if (_tempPlace) placeReplaced();   // the visitor's own zip replaces the guess for good
@@ -3775,10 +3786,12 @@ async function setZipCenter(zip, restore = false) {
     document.getElementById('live-zip').placeholder = 'e.g. 84101';
     if (!restore) updateZipBanner();
   } catch (e) {
+    if (turn !== _zipTurn) return;
     if (!_tempPlace) activeZipCoords = null;
     document.getElementById('live-zip').style.borderColor = 'var(--red)';
     setTimeout(() => { document.getElementById('live-zip').style.borderColor = ''; }, 1500);
   }
+  if (_zipPending) { _zipPending = false; updateZipBanner(); }   // the button beside Filters follows
   pfSyncWhere();   // keep the Parts-tab mirror current (skips a focused input)
   renderLive();
 }
@@ -3835,7 +3848,7 @@ function locationIsGuess() { return !!_tempPlace && !_tempPlace.saved; }
 function ownCenter() { return _tempPlace ? (_tempPlace.own || null) : activeZipCoords; }
 /** A watch made now would need the visitor's zip first. */
 function needOwnZip() { return locationIsGuess() || (!ownCenter() && !isPro()); }
-function placePending() { return _placePending > 0; }
+function placePending() { return _placePending > 0 || (_zipPending && !_tempPlace); }
 function hasSavedPlace() {
   try { return !!(localStorage.getItem('jh_zip') || localStorage.getItem('jh_gps')); } catch (e) { return false; }
 }
@@ -4076,6 +4089,7 @@ async function useMyLocation() {
   });
   const onPos = (lat, lng) => {
     if (_tempPlace) placeReplaced();   // the visitor's own position replaces the guess for good
+    _zipTurn++; _zipPending = false;   // a zip still being looked up no longer counts
     activeZipCoords = { lat, lng };
     track('gps-used');
     localStorage.setItem('jh_gps', JSON.stringify(activeZipCoords));
@@ -4876,8 +4890,9 @@ function updateZipChip() {
   const gps = localStorage.getItem('jh_gps');
   const temp = !!_tempPlace;
   const wait = !temp && !zip && !gps && placePending();
-  // One shared car on screen: a guess has nothing to say about it.
-  const show = temp || wait ? !focusedCarKey : !!(activeZipCoords && (zip || gps));
+  // One shared car on screen: a guess has nothing to say about it. A saved zip
+  // stands here even while (or if) its spot cannot be looked up: the way back in.
+  const show = temp || wait ? !focusedCarKey : !!(zip || (gps && activeZipCoords));
   chip.classList.toggle('place-temp', temp);
   chip.classList.toggle('place-wait', wait);
   chip.disabled = wait;
@@ -8945,6 +8960,7 @@ document.getElementById('live-zip').addEventListener('input', e => {
     // Cleared on purpose: forget the stored zip too, or it quietly comes
     // back on the next launch while the field shows nothing.
     localStorage.removeItem('jh_zip');
+    _zipTurn++; _zipPending = false;   // and a look-up on its way does not bring it back
     activeZipCoords = null;
     _tempPlace = null;   // a link's place on screen goes too: nothing to go back to
     updateZipBanner();

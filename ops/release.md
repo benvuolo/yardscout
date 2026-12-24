@@ -1017,8 +1017,10 @@ count next to five of its own, with its version and build (from Capacitor's App 
 
 - **Android: versionCode 57** on Play internal, completed (run 51665016163, play-status 51665685226). From `main` at
   `jh-v266`. The first build whose counts carry a tag (`appv/1-13-9-57`).
-- **iPhone: build 63**, run 51665019486, waiting for a free Mac at GitHub at 21:00 UTC. It takes `main` when it starts, so
-  `jh-v267` (the right Settings path for the location on iPhones). State of it: see the line below.
+- **iPhone: build 63** (run 51665019486, 13 minutes, 12 of them waiting for a Mac): VALID, internal testing, group "Main
+  Tester" (asc-status 51667495180, 21:10 UTC). From `main` at `jh-v267`: the right Settings path for the location on iPhones.
+- Run 51667837186 (from `jh-v268`) was withdrawn while it waited for a Mac; the next iPhone build comes from `jh-v269`
+  (the calm first screen on wide layouts, which an iPhone held sideways gets too, and the saved-zip fix). See below.
 - New since the builds of 11:18 UTC: a car or a part in one search box, the first screen (cars higher up, nothing moves),
   honest engine entries on the Parts tab, links that open the Parts tab filled in, counts per build.
 - **Notes, both stores** (replaces the text above): "Type a car or a part, like 2004 Tacoma tailgate. Search by year or
