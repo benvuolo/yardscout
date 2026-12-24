@@ -224,6 +224,65 @@ finally:
     js.VIN_MODEL_NAMES_FILE = real
     js._VIN_MODEL_TABLE = None
 
+# ---- a VIN typed wrong decides nothing (PARTS_GAPS §53) ----
+OKD, WY = js._vin_check_digit_ok, js._vin_year_wrong
+check("check digit: the standard's example, and one character changed", OKD("1M8GDM9AXKP042788") is True and OKD("1M8GDM9A1KP042788") is False)
+check("check digit: not a 17-character VIN", OKD("J123") is None and OKD("") is None and OKD("1M8GDM9AXKPO42788") is None)
+GOOD, BAD = "1M8GDM9AXKP042788", "1M8GDM9A1KP042788"
+vc = lambda y, mk, md, vin: {"year": y, "make": mk, "model": md, "vin": vin}
+check("typo: the check digit is wrong and NHTSA knows no model: the yard's year stands, the flag says why",
+      WY(vc(2024, "GMC", "Terrain", BAD), dec("GMC", "", 1994)) == js.VIN_TYPO_MSG)
+check("typo: the check digit is wrong and the VIN reads as another model (Cruze / Cavalier)",
+      WY(vc(2014, "Chevrolet", "Cruze", BAD), dec("CHEVROLET", "Cavalier", 1984)) == js.VIN_TYPO_MSG)
+check("read 30 years off: same year letter, no model known: no flag at all",
+      WY(vc(1984, "Mitsubishi", "SP", GOOD), dec("MITSUBISHI", "", 2014)) == "" and WY(vc(1991, "Toyota", "Camry", GOOD), dec("TOYOTA", "", 2021)) == "")
+check("a VIN that names the listed model keeps its year, check digit right or wrong",
+      WY(vc(1987, "Chevrolet", "Camaro", GOOD), dec("CHEVROLET", "Camaro", 2017)) is None
+      and WY(vc(2010, "Chrysler", "PT Cruiser", BAD), dec("CHRYSLER", "PT Cruiser", 2003)) is None
+      and WY(vc(1981, "Chevrolet", "S10/S15/Sonoma", BAD), dec("CHEVROLET", "S-10 Pickup", 1998)) is None)
+check("a listed year the model was never sold in: the VIN's year stands (a 1995 Z3)",
+      WY(vc(1995, "BMW", "Z3", BAD), dec("BMW", "", 2000)) is None and WY(vc(1997, "BMW", "Z3", BAD), dec("BMW", "", 2000)) == js.VIN_TYPO_MSG)
+check("a sister make is no typo (Chevrolet C2500 / GMC Sierra)", WY(vc(1998, "Chevrolet", "C2500", BAD), dec("GMC", "Sierra", 1995)) is None)
+check("a sound VIN of another model keeps its year too", WY(vc(2000, "Chevrolet", "Silverado 1500", GOOD), dec("CHEVROLET", "Suburban", 2002)) is None)
+check("same year, no year, no decode: nothing to decide",
+      WY(vc(2014, "Chevrolet", "Cruze", BAD), dec("CHEVROLET", "", 2014)) is None and WY(vc(2014, "Chevrolet", "Cruze", BAD), dec("CHEVROLET", "", None)) is None
+      and WY(vc(2014, "Chevrolet", "Cruze", BAD), None) is None and WY(vc(2008, "BMW", "745i", GOOD), dec("BMW", "", 2005)) is None)
+
+T_VIN, C_VIN, F_VIN, M_VIN = "2GKALREK7R6000001", "1G1FF2LFXHL000001", "1FAHP35N88W000001", "4T1SV2UE0MU000001"
+fixd = lambda x: next(x[:8] + c + x[9:] for c in "0123456789X" if OKD(x[:8] + c + x[9:]))
+C_VIN, F_VIN, M_VIN = fixd(C_VIN), fixd(F_VIN), fixd(M_VIN)
+T_VIN = next(T_VIN[:8] + c + T_VIN[9:] for c in "0123456789X" if not OKD(T_VIN[:8] + c + T_VIN[9:]))
+DEC3 = {T_VIN: dec("GMC", "", 1994, trim="SLE", series="", driveType="", trimQuality="usable", bodyClass="Pickup", engine="2.4L 4-cyl"),
+        C_VIN: dec("CHEVROLET", "Camaro", 2017, trim="LT", series="", driveType="RWD", trimQuality="usable", bodyClass="Coupe"),
+        F_VIN: dec("FORD", "Focus", 2008, trim="SE", series="", driveType="FWD", trimQuality="usable", bodyClass="Sedan/Saloon"),
+        M_VIN: dec("TOYOTA", "", 2021, trim="", series="", driveType="", trimQuality="empty", bodyClass="")}
+saved = (js._decode_vpic_unique_parallel, js.fetch_vpic_decode)
+js._decode_vpic_unique_parallel = lambda vins: [DEC3.get(x) for x in vins]
+js.fetch_vpic_decode = lambda vin: DEC3.get(vin)
+try:
+    cars = [{"id": "x-1", "vin": T_VIN, "year": 2024, "make": "GMC", "model": "Terrain"},
+            {"id": "x-2", "vin": C_VIN, "year": 1987, "make": "Chevrolet", "model": "Camaro"},
+            {"id": "x-3", "vin": F_VIN, "year": 1901, "make": "Ford", "model": "Focus"},
+            {"id": "x-4", "vin": M_VIN, "year": 1991, "make": "Toyota", "model": "Camry"}]
+    with contextlib.redirect_stderr(io.StringIO()):
+        js.enrich_vehicles(cars, decode_vins=True)
+    rows = lambda v: [p["name"] for p in v["_top_parts"]]
+    fits = lambda v: {p.get("fits") for p in v["_top_parts"] if p.get("fits")}
+    out = {e["id"]: e for e in js.output_json(cars, only_matches=False)}
+    check("enrich: a mistyped Terrain VIN: the parts of a 2024, none of the VIN's specs, the flag says typo",
+          rows(cars[0]) == [p["name"] for p in (js.match_vehicle(2024, "GMC", "Terrain") or [{"top_parts": []}])[0]["top_parts"]]
+          and out["x-1"].get("vpicMismatch") == js.VIN_TYPO_MSG and not out["x-1"].get("body") and not out["x-1"].get("engine")
+          and not out["x-1"].get("vpicTrim") and cars[0]["_spanYear"] == 2024, str((rows(cars[0]), out["x-1"].get("vpicMismatch"), out["x-1"].get("body"))))
+    check("enrich: a sound 2017 Camaro VIN listed as 1987 keeps the 2017's parts and its flag",
+          cars[1]["_spanYear"] == 2017 and out["x-2"].get("vpicMismatch") == "VIN decodes as 2017 (listed 1987)" and out["x-2"]["year"] == 1987)
+    check("enrich: a car without a year (1901) takes the VIN's, unflagged",
+          out["x-3"]["year"] == 2008 and not out["x-3"].get("vpicMismatch") and rows(cars[2]) == [p["name"] for p in js.match_vehicle(2008, "Ford", "Focus", vin_decode=cars[2]["_vpic"])[0]["top_parts"]],
+          str((out["x-3"]["year"], out["x-3"].get("vpicMismatch"))))
+    check("enrich: a 1991 Camry read as a 2021: nothing of a 2021, no flag",
+          cars[3]["_spanYear"] == 1991 and not [w for w in fits(cars[3]) if int(w[:4]) > 1991] and not out["x-4"].get("vpicMismatch"), str(fits(cars[3])))
+finally:
+    js._decode_vpic_unique_parallel, js.fetch_vpic_decode = saved
+
 # ---- a VIN of another maker's vehicle steers nothing (hub 2026-11-19) ----
 YAM_VIN, GMC_VIN = "JYARN23E1FA000001", "1GTGC24K0PE500001"
 DEC2 = {YAM_VIN: dec("YAMAHA", "YZF-R1", 2015, trim="R1", series="", driveType="RWD", trimQuality="usable",

@@ -1053,8 +1053,7 @@ Scan 51481977464 (started 01:23 UTC, published 03:12) against the one published 
   - Leather, sunroof, alloys and navigation confirmed by trim, from the equipment lists.
   - For the owner: HID as a sure row on cars that all had it (Acura TL and RL, Infiniti M, G
     and FX)? Rule 3 flags HID as an option today.
-  - "Geo Metro" has the rows "1.0L 3-Cylinder Engine Parts" and "XFi-Specific Parts": check
-    them against rule 4.
+  - ~~"Geo Metro" rows against rule 4~~ done in §53.
 
 ## 2026-12-24 06:30 UTC (hub) First scan with §45 to §47: checked
 
@@ -1168,5 +1167,18 @@ Scan 51544926111 (started 08:23 UTC, published 09:22); 326,508 cars are also in 
   changes. In the Parts tab only the caveat lines of bumpers, hood, trunk lid and liftgate say what a
   facelift does to them, with the next scan, also in the apps people have.
 - Checked: all 71 scraper tests, the pages of all 392 models, the 160 most common bodies by eye.
-- **Next:** let the Parts tab use the groups (§52.3). An app change on the same lines as the body
-  style question (`hub/body-style-1224`), so it goes there, after the owner's OK for that one.
+- **The Parts tab's half (11:29 UTC).** The data is on main: `docs/data/oem/<panel>.json` carries `cuts`
+  (sure changes only) from the next scan on; apps in the field ignore it. The app part is built on
+  `hub/body-style-1224` and waits with the body style question for the owner's OK (`pf_cuts_e2e.mjs`,
+  29 checks, and the neighbouring browser tests pass). Effect near Chicago: 2009 Edge front bumper 278 →
+  145 donors, 2008 Camry 150 → 114, 2005 Silverado 1500 grille 221 → 113, 2002 Civic hood 160 → 89.
+
+## 2026-12-24 11:40 UTC (hub) A mistyped VIN decides nothing; the last engine rows are out (PARTS_GAPS §53)
+
+- 139 cars have a VIN that names another year than the yard. In 33 the VIN was mistyped or misread and
+  gave the car the parts of another generation, or none (2024 Terrain, four Cruzes, 2016 Malibu, 2012
+  Caravan …). The check digit tells which side is wrong. 41 cars changed, 8 got a list they lacked.
+- Eight cars with a placeholder year (0, 1901) and a sound VIN take the VIN's year.
+- Rule 4: "1.0L 3-Cylinder Engine Parts" out; the turbo rows of the Neon SRT-4, Lancer Ralliart and
+  Eclipse no longer name a drivetrain or gearbox. 181 cars, no list lost.
+- In the data with the scan of about 12:23 UTC; check it together with §51.

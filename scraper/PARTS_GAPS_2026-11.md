@@ -5444,3 +5444,39 @@ hood and fender 99-02, 03-06; F-150 front bumper 97-98, 99-03; Civic 01-03, 04-0
   Smart, Geo; and 42 page models without a proven group (Chrysler 200 2011-14 front end, Kia Sorento
   2011-15, Buick Century and other cars whose numbers are gone from the books).
 - Run it again after a new crawl or when `model_generations.txt` or the lamp years change.
+
+## 53. A mistyped VIN decides nothing, and the last engine rows are out (2026-12-24)
+
+### 53.1 The VIN against the yard's year
+
+The VIN's model year beats the yard's when parts are matched, because lot signs are often off by a year.
+139 of 264,152 decoded cars disagree on the year. In 33 of them the VIN was wrong, not the yard: a 2024
+Terrain with a wrong seventh character read as a 1994 and had no list, four Cruzes likewise, a 2016 Malibu
+showed the parts of a 2008-12, a 1991 Camry those of a 2021.
+
+How they tell apart (`_vin_year_wrong` in `junkyard_scraper.py`; every one of the 139 read by eye):
+
+| The VIN | Then |
+|---|---|
+| check digit (position 9, computed from the other 16) wrong, and NHTSA knows no model for it or reads another model of the make | the yard's year; none of the VIN's specs; flag "VIN has a typo, so we go by the yard's year" |
+| no model known, the year exactly 30 years off (same letter) | the yard's year; no specs; no flag |
+| it names the listed model | the VIN's year, as before (a "1987" Camaro is a 2017; four cars listed as 1980 are newer) |
+| the model was not sold in the yard's year (a 1995 Z3) | the VIN's year, as before |
+
+A car whose yard gives no year (0 or 1901; 27 cars, 8 of them with a sound VIN) takes the VIN's year, on its card too,
+so a search by year finds it.
+
+Result over the 139: 41 cars changed, 8 got a list they did not have, 1 lost one (the Camry: nothing in the
+table reaches 1991 without a decode). All other cars are not touched: the rule only looks at a VIN that
+names another year. Test: `scraper/test_vin_model_mismatch.py`.
+
+### 53.2 Rule 4: engine and drivetrain rows
+
+"1.0L 3-Cylinder Engine Parts" (56 Geo Metros) sold parts of the engine itself: out. Three turbo rows named
+the drivetrain or the gearbox and now name what the other turbo rows name, at their value ($200-500): "SRT-4
+Turbo / Intercooler Parts" (58 Neons; was $300-800), "Ralliart Turbo / Intercooler Parts" (48 Lancers; was
+"TC-SST", a gearbox), "4G63T Turbo / Intercooler Parts (1G/2G DSM)" (19 Eclipses; was $200-600). All 327,784
+cars compared: 181 changed, no list lost. `test_some_cars_rows.py` covers these words now.
+
+Left as they are: manifolds, injectors and "engine accessories" (bolted to an engine, not the engine), pedals
+and shifters. Whole transfer cases wait for the owner (§40.1).

@@ -403,7 +403,10 @@ Every scheduled scan runs `--decode-vins-incremental`:
   VIN is trusted for matching but the discrepancy is flagged on the card
   (&#9888; "VIN decodes as 2005 (listed 2004)") — the lot sign is what a
   visitor sees, so it's never silently overridden. Sub-brands that NHTSA
-  reports under the parent make (Scion→Toyota etc.) are not flagged.
+  reports under the parent make (Scion→Toyota etc.) are not flagged. A VIN
+  with a typing error (its check digit is wrong and it names no model, or
+  another one) decides nothing: the yard's year stands, flagged "VIN has a
+  typo, so we go by the yard's year" (`scraper/PARTS_GAPS_2026-11.md` §53).
 
 ## Pro waitlist (fake door — no payments yet)
 

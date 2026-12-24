@@ -30509,6 +30509,60 @@ def _vin_rematch_model(v: dict, vin_dec: dict | None) -> tuple[str, str] | None:
     return (_vin_make(v, vin_dec), hit[1]) if hit and hit[0] == "different" else None
 
 
+_VIN_VALUE = {**{str(n): n for n in range(10)}, **dict(zip("ABCDEFGH", range(1, 9))),
+              **dict(zip("JKLMNPR", (1, 2, 3, 4, 5, 7, 9))), **dict(zip("STUVWXYZ", range(2, 10)))}
+_VIN_WEIGHT = (8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2)
+VIN_TYPO_MSG = "VIN has a typo, so we go by the yard's year"
+
+
+def _vin_check_digit_ok(vin: str) -> bool | None:
+    """Position 9 of a VIN is computed from the other 16 characters (49 CFR
+    565.15): wrong means a character was mistyped. None: not a 17-character
+    VIN. A letter and its own number (U and 4) look alike to it."""
+    vin = (vin or "").strip().upper()
+    if len(vin) != 17 or any(c not in _VIN_VALUE for c in vin):
+        return None
+    rest = sum(_VIN_VALUE[c] * w for c, w in zip(vin, _VIN_WEIGHT)) % 11
+    return vin[8] == ("X" if rest == 10 else str(rest))
+
+
+def _vin_year_wrong(v: dict, vin_dec: dict | None) -> str | None:
+    """Not None when the VIN names another model year than the yard and the
+    VIN's reading is what is wrong (PARTS_GAPS §53); then the VIN decides
+    nothing. The value is the flag to show:
+      VIN_TYPO_MSG  the check digit does not add up, and NHTSA knows no model
+                    for it or reads another one of the same make (a 2024
+                    Terrain with a wrong seventh character reads as a 1994);
+      ""            the year letter agrees with the yard, NHTSA took it for
+                    the same letter 30 years away and knows no model for it.
+    A VIN that names the listed model keeps its year: there the yard's year
+    is the mistake (a "1987" Camaro is a 2017)."""
+    try:
+        listed_year, vin_year = int(v.get("year") or 0), int((vin_dec or {}).get("modelYear") or 0)
+    except (TypeError, ValueError):
+        return None
+    gap = vin_year - listed_year
+    if not gap or not vin_year:
+        return None
+    sold = [any(a <= y <= b for a, b in _BODY_WINDOWS.get(_body_key(v.get("make") or "", v.get("model") or "")) or ())
+            for y in (listed_year, vin_year)]
+    if sold == [False, True]:
+        return None     # no such model in the yard's year (a 1995 Z3)
+    decoded = (vin_dec.get("model") or "").strip()
+    typo = _vin_check_digit_ok(v.get("vin") or "") is False
+    if not decoded:
+        return VIN_TYPO_MSG if typo else "" if abs(gap) == 30 else None
+    decoded, listed = normalize_model(decoded, v.get("make") or ""), v.get("model") or ""
+    if not typo or not _model_words_disjoint(listed, decoded):
+        return None
+    if _vpic_mismatch_msg({**v, "year": 0}, vin_dec, check_model=False):
+        return None     # a sister make: a Chevrolet C2500 and a GMC Sierra are one truck
+    if _vin_model_table().get(_vin_model_key(v.get("make") or "", listed, decoded), ("",))[0] == "same":
+        return None
+    whole = _squash_model_key(decoded)      # 'S10/S15/Sonoma' and 'S-10 Pickup' are one name
+    return None if any(len(w) > 1 and w in whole for w in re.split(r"[^a-z0-9]+", listed.lower())) else VIN_TYPO_MSG
+
+
 def _vpic_mismatch_msg(v: dict, vin_dec: dict | None, check_model: bool = True,
                        stats: bool = False) -> str | None:
     """Cross-check the VIN's factory decode against the yard listing.
@@ -31871,6 +31925,13 @@ def enrich_vehicles(
             model_owners.setdefault(k[1], set()).add(k[0])
 
     def _apply_match(v: dict, vin_dec: dict | None) -> None:
+        # 0 or 1901 is no year (27 cars, 8 with a sound VIN on 2026-12-24):
+        # the VIN's year is the car's.
+        if vin_dec and (v.get("year") or 0) < 1910 and (vin_dec.get("model") or "").strip():
+            vy = str(vin_dec.get("modelYear") or "")
+            if vy.isdigit() and _vin_check_digit_ok(v.get("vin") or ""):
+                v["year"] = int(vy)
+                MODEL_MISMATCH_STATS["vin_year"] += 1
         # Cross-family make in the model ('Toyota' + 'Audi A3'): VIN decode,
         # else a known-model strip, else flag not-pickable (see
         # resolve_foreign_make_model).
@@ -31934,6 +31995,14 @@ def enrich_vehicles(
         if vin_dec and _trans_make_conflict(v, vin_dec):
             v["_vin_other_vehicle"] = True
             MODEL_MISMATCH_STATS["vin_other_vehicle"] += 1
+            vin_dec = None
+        elif (typo := _vin_year_wrong(v, vin_dec)) is not None:
+            # Same treatment for a VIN that was mistyped or read 30 years off.
+            v["_vin_other_vehicle"] = True
+            v.pop("_vpic_mismatch", None)
+            if typo:
+                v["_vpic_mismatch"] = typo
+            MODEL_MISMATCH_STATS["vin_typo"] += 1
             vin_dec = None
         match_year = v.get("year", 0)
         if vin_dec:
@@ -32162,6 +32231,7 @@ def _log_model_mismatch_stats() -> None:
         print(f"  [vin model] {s.get('different', 0)} car(s) flagged: VIN decodes as another model "
               f"({s.get('rematched', 0)} matched on the VIN's model); "
               f"{s.get('vin_other_vehicle', 0)} VIN(s) of another maker's vehicle ignored for matching and specs; "
+              f"{s.get('vin_typo', 0)} mistyped or misread VIN(s) too; {s.get('vin_year', 0)} car(s) without a year took the VIN's; "
               f"{s.get('body_named', 0)} named by their VIN's body (two bodies in one model year); "
               f"not flagged: same name {s.get('same', 0)}, unsure {s.get('unsure', 0)}, "
               f"decode wrong {s.get('decode_wrong', 0)}, unclassified {s.get('unclassified', 0)} "
