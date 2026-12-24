@@ -713,7 +713,7 @@ check("§23.6 Ram Van rows: A/C and power-window rows option-flagged; no tailgat
       and _fits(2000, "Dodge", "Ram Van", "Headlights (clear, non-hazed)") == "1998–2003"
       and _fits(1995, "Dodge", "Ram Wagon", "Headlights (clear, non-hazed)") == "1994–1997")
 
-_HD_ONLY_1500 = {"Tailgate (straight)", "Tow Mirrors (manual, pair)", "Power-Fold Tow Mirrors (pair)", "Power Fold Tow Mirrors (pair)",
+_HD_ONLY_1500 = {"Tow Mirrors (manual, pair)", "Power-Fold Tow Mirrors (pair)", "Power Fold Tow Mirrors (pair)",
                  "Power Retractable Running Boards", "OEM LED Headlights", "Multi-Flex Tailgate Steps", "MultiPro Tailgate Steps",
                  "Bose Amp + Speakers", "Denali Grille / Trim", "Tailgate (w/ camera)"}
 _bad = []

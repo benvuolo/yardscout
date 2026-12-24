@@ -386,7 +386,50 @@ check("every trim platform group carries a caveat note",
       all(len(g["note"]) >= 15 for g in _trim_groups))
 check("legacy platform groups still ship tier=verified",
       all(g["tier"] == "verified" for g in _payload2["platformGroups"]
-          if g["id"].split("#")[0] not in _trim_ids))
+          if g["id"].split("#")[0] not in _trim_ids and g["id"] not in js.SERIES_GROUPS))
+
+# =========================================================================
+# §49: a truck under every name the yards use, and one tailgate number across
+# the series of one model line.
+# =========================================================================
+def _tiers(cat, year, make, model, donor):
+    """Tiers of the groups that hold both cars, best first."""
+    return sorted({g["tier"] for g in _payload2["platformGroups"] if g["cat"] == cat
+                   and any(js._app_matches(tuple(a), year, make, model) for a in g["apps"])
+                   and any(js._app_matches(tuple(a), *donor) for a in g["apps"])}, reverse=True)
+
+
+for (cat, y, mk, md, donor), want in {
+    ("tailgate", 2005, "Chevrolet", "Silverado 1500", (2003, "GMC", "Sierra 1500")): ["verified"],
+    ("tailgate", 2005, "Chevrolet", "Silverado 1500", (2003, "GMC", "Sierra")): ["verified"],
+    ("tailgate", 2007, "Chevrolet", "Silverado 1500 Classic", (2003, "GMC", "Sierra 1500")): ["verified"],
+    ("tailgate", 2010, "GMC", "Sierra 1500", (2012, "Chevrolet", "Silverado 1500")): ["verified"],
+    ("tailgate", 2007, "Chevrolet", "Silverado 1500", (2003, "GMC", "Sierra 1500")): [],          # another body
+    ("tow-mirrors", 2004, "Chevrolet", "Silverado 1500", (2003, "GMC", "Sierra 1500")): ["verified"],
+    ("tailgate", 1990, "Chevrolet", "S-10", (1989, "GMC", "S-15")): ["verified"],
+    ("tailgate", 1998, "GMC", "Sonoma", (2002, "Chevrolet", "S10/S15/Sonoma")): ["verified"],
+    ("tailgate", 1998, "GMC", "Sonoma", (1989, "GMC", "S-15")): [],
+    ("tailgate", 1995, "Chevrolet", "C1500", (1990, "Chevrolet", "K2500")): ["verified"],
+    ("tailgate", 1995, "Chevrolet", "C1500", (1993, "Chevrolet", "1500 Pickup")): ["verified"],
+    ("tailgate", 1995, "Chevrolet", "C1500", (1995, "Chevrolet", "K1500 Suburban")): [],          # no pickup
+    ("tailgate", 2012, "Ford", "F-250 Super Duty", (2010, "Ford", "F-350 Super Duty")): ["verified"],
+    ("headlights", 2006, "Subaru", "Legacy", (2005, "Subaru", "Legacy Outback")): ["verified"],
+    # one number across the series of a line: Likely
+    ("tailgate", 2005, "Chevrolet", "Silverado 1500", (2004, "Chevrolet", "Silverado 2500HD")): ["likely"],
+    ("tailgate", 2010, "GMC", "Sierra 1500", (2014, "GMC", "Sierra 2500HD")): ["likely"],
+    ("tailgate", 2005, "Dodge", "Ram 1500", (2009, "Dodge", "Ram 2500")): ["likely"],
+    ("tailgate", 2009, "Dodge", "Ram 1500", (2009, "Dodge", "Ram 2500")): [],                     # the new 1500
+    ("tailgate", 2000, "Chevrolet", "Silverado 1500", (2000, "Chevrolet", "Silverado 2500")): [],  # may be the old body
+    # one number too, but another model: waits for the owner
+    ("tailgate", 2005, "Chevrolet", "Silverado 2500HD", (2004, "GMC", "Sierra 2500HD")): [],
+    ("tailgate", 2005, "Ford", "F-250 Super Duty", (2004, "Ford", "F-350 Super Duty")): [],
+    ("tailgate", 1995, "Chevrolet", "C1500", (1995, "GMC", "Sierra 1500")): [],
+}.items():
+    got = _tiers(cat, y, mk, md, donor)
+    check(f"{cat}: {y} {md} and {donor[0]} {donor[2]}: {want[0] if want else 'no claim'}", got == want, str(got))
+check("a series group never leaves its model line, and says which number it rests on",
+      all(len({(a[0], a[1].split()[0]) for a in g["apps"]}) == 1 and re.search(r"\d{7,8}", g["note"])
+          for g in js.SERIES_GROUPS.values()))
 _ten = _payload2["trimEngineNotes"]
 check("trimEngineNotes shipped for unique-engine trims", len(_ten) >= 10)
 check("E46 M3 2002 hits a trim engine note (S54 honesty)",

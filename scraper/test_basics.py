@@ -45,11 +45,13 @@ bad = []
 for key in js._BASICS_KEYS:
     e = js.UNOBTANIUM_DB[key]
     for p in e["top_parts"]:
+        if p["name"].startswith("Tailgate ("):
+            continue        # §49: every pickup had one, whatever the year
         if p.get("no_span") and p["name"] not in BASICS:
             bad.append((key, p["name"]))
         if p.get("no_span") and p["yr_min"] < js._BASICS_FIRST_YEAR:
             bad.append((key, p["name"], p["yr_min"]))
-check("only the seven basics go without years, none before 1988", not bad, str(bad[:5]))
+check("only the seven basics and a pickup's tailgate go without years, the basics never before 1988", not bad, str(bad[:5]))
 r = rows(2015, "Chevrolet", "Sonic")
 check("a basic of §37 ships no 'fits'; the model's own rows keep theirs",
       "fits" not in r[ALT] and "fits" not in r[CLUSTER] and r["Headlights (clear, non-hazed)"].get("fits"), str(r[ALT]))

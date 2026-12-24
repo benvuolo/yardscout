@@ -5082,3 +5082,103 @@ rows, prices) do not change.
 
 Open: two- and four-door SUVs (Cherokee, Blazer, Explorer Sport, Tahoe 1995-99) have the same
 problem with doors and glass, and pickups with their cabs; no decode gives the doors.
+
+## 49. Truck tailgates (2026-12-24, hub)
+
+Every pickup has a tailgate, but 4,626 of the 27,018 pickups on the lots (by VIN decode, scan of
+04:18 UTC) had no sure one on their list: all Super Duty and older F-250/F-350, Frontier, Tundra,
+Sport Trac, Canyon, the 2500/3500 Silverado and Sierra, Mazda B-Series, trucks without a list.
+At the same time 114 trucks sold as a bare chassis listed one, and the Ram 2500 listed it twice.
+
+### 49.1 The rows
+
+- `lamp_years.txt` takes a fourth part, "tailgate". A window needs a carmaker's part number whose
+  catalog years span it (the crawl on `oem-raw`). Where no number was found the line says **"no
+  years claimed"**: the truck has one, nothing says which years share it, so the row shows no
+  "fits". That basis is refused for lamps and mirrors.
+
+| Truck | Years | Number |
+|---|---|---|
+| Silverado, Sierra 2500/3500/HD | 2001-06, Classic to 2007 | 15231877 |
+| the same | 2007-14 | 20885079 (with a lock), 20885080 (without) |
+| F-250, F-350 | 1992-97 / 1999-2007 / 2008-10 / 2011-16 | F2TZ-9940700-A / F65Z-9940700-AX / 8C3Z-9940700-A / DC3Z-9940700-A |
+| F-150 | 2015-17 | FL3Z-9940700-A |
+| Explorer Sport Trac | 2001-05 | 1L5Z-9940700-CA |
+| Mazda B-Series | 1994-2009 | 1F70-65-600 |
+| Frontier | 1998-99 / 2002-04 / 2005-07 | 93400-8B430 / 9Z430 / EA830 |
+
+  1998 is not in the F-250 line: every F-250 of that year is the light-duty truck with the F-150's
+  body, which has its own list (tailgate 1997-99). The Frontier's numbers of 2000-01 overlap, so
+  those years claim nothing.
+- **A bare chassis has no bed.** A truck whose decode says "Incomplete" (chassis cab, cutaway)
+  loses every tailgate and bed row (239 trucks). A one-ton (3500, F-350, C30 ...) without a decode
+  shows them "if equipped" with the hint "Only with a factory pickup bed" (151 trucks).
+- **GMC Sierra of 1988-98** (386 trucks) had the seven basics only, or no list without a VIN (95);
+  the same truck under the name C1500 had the full list. It now has that list, with the lamp and mirror years of the numbers GM
+  lists for the C/K trucks (15034930, 5977868, 15635582).
+- A pickup without a list of its own gets the tailgate next to the basics (Hombre, Raider, Mark LT,
+  D21 ...; not the Lincoln Blackwood, which has two side-opening doors).
+- El Camino, Baja and Escalade EXT have it too; the EXT by its VIN or its name.
+- Mazda pickups listed as "B2500" or "Truck" get the B-Series list. A Dodge B2500 is a Ram Van:
+  the match word is "mazda b2500".
+
+### 49.2 The Parts tab
+
+It compares names exactly. The groups of twin trucks said "Silverado" and "Sierra", the yards say
+"Silverado 1500" and "Sierra 1500", so a Silverado owner was never shown a Sierra's tailgate.
+`"also"` on a group names the same cars as the yards list them (never another model); note and
+tier stay.
+
+| Group | Listed trucks in it before | now |
+|---|---|---|
+| Silverado and Sierra 1999-2006 (tailgate, tow mirrors) | 359 | 3,133 |
+| Silverado and Sierra 2007-13 (tailgate, tow mirrors) | 192 | 1,597 |
+| Chevrolet C/K 1988-98 | 708 | 1,322 |
+| F-250 and F-350 2008-16 | 221 | 469 |
+| S-10, Sonoma, S-15 | 1,362 | 1,500 |
+
+The C/K group also held 18 K1500 Suburbans (a "K1500*" prefix); they are out. The same change
+adds "Legacy Outback" 2005-07 to the Legacy's headlight group (36 cars, Outbacks by VIN) and
+"528i xDrive" and "535i xDrive" to the E60 group (16 cars).
+
+`SERIES_GROUPS`: one number across the 1500, 2500 and 3500 of **one** model line, "Likely", with
+the number in the note: Silverado and Sierra 1999-2007 and 2007-14, Dodge Ram 2002-09
+(55275969AB). HD names count from 2001: a 1999-2000 "2500" may be the old body.
+
+In the browser, around Chicago: donors for a 2005 Silverado 2500HD tailgate 9 -> 291, 2005
+Silverado 1500 221 -> 407, 2010 Sierra 1500 58 -> 228, 1995 C1500 26 -> 112, 2004 Ram 1500
+163 -> 192.
+
+### 49.3 Before and after
+
+All 329,404 cars of the scan of 04:18 UTC, before and after: 7,233 cars change, none lost its
+list, 97 gained one (Sierras of 1988-98 without a VIN).
+
+| Pickups by VIN | Before | After |
+|---|---|---|
+| no sure tailgate | 4,626 | 176 (161 of them have no list at all) |
+| the plain tailgate twice | 337 | 0 |
+| gained one with years / without years | | 2,809 / 1,641 |
+
+### 49.4 Waits for the owner
+
+The catalogs name one number for trucks of different models as well. The owner's hold of
+2026-11-06 (CURATION_SPEC §5.16, body parts across models need a person who knows the trucks)
+covers them, so none is claimed:
+
+| Same number | Trucks |
+|---|---|
+| 15231877 / 20885079 | Silverado and Sierra 2500 and 3500, 2001-07 / 2007-14 |
+| 12540226 | Chevrolet C/K and GMC Sierra 1988-98 |
+| F65Z-9940700-AX | F-150 1997-2003 (and 2004 Heritage), F-250 and F-350 Super Duty 1999-2007 |
+| F2TZ-9940700-A | F-150 1992-96, F-250 and F-350 1992-97 |
+| 8L3Z-9940700-A | F-150 2004-08, Lincoln Mark LT 2006-08 |
+| 68105727AR | Ram 1500, 2500 and 3500 2011-18 |
+| 1F70-65-600 | Mazda B2300, B2500, B3000 and B4000 1994-2009 |
+
+### 49.5 Open
+
+- No number found: Tundra, Tacoma, Colorado, Canyon, Avalanche, GM trucks from 2014, F-150 from
+  2018, Super Duty from 2017.
+- 59 Mazda B2000, B2200 and B2600 (1986-93) and 102 trucks from before 1988 have no list.
+- The Parts tab does not know a bare chassis: it can still offer one as a tailgate donor.

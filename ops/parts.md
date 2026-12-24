@@ -1087,3 +1087,23 @@ cars are in both.
 - The website reads the short file from `jh-v259` on and falls back to `partsets.json` when it is
   missing or damaged. **`partsets.json` has to stay**: every app version up to 1.13.8 reads it.
 - Tests: `scraper/test_inventory_shards.py` (also `--real`), `backend/test/inv_partrows_e2e.mjs`.
+
+## 2026-12-24 08:15 UTC (hub) Truck tailgates (PARTS_GAPS §49)
+
+- **Every pickup lists its tailgate.** 4,626 of 27,018 pickups had none (Super Duty, F-250, F-350,
+  Frontier, Tundra, 2500/3500 GM trucks ...); 176 are left, 161 of them trucks without any list.
+  With years where a carmaker's part number gives them (2,809 trucks), else without (1,641).
+- 239 trucks sold as a bare chassis no longer list a tailgate or bed; the Ram 2500 lists it once.
+- 386 GMC Sierras of 1988-98 have the list of the same truck named C1500.
+- **Parts tab:** the groups of twin trucks now know the names yards use ("Silverado 1500", not only
+  "Silverado"). Trucks in the Silverado/Sierra 1999-2006 group: 359 before, 3,133 now. New "Likely"
+  groups across 1500, 2500 and 3500 of one model line, by the carmaker's part number.
+- Checked: all 68 scraper tests, all 329,404 cars before and after (no list lost), the search in a
+  browser. In effect with the first scan started after the push.
+- **For the owner** (hold of 11-06 on body parts across models): may the Parts tab treat these as
+  the same tailgate, "Likely"? The catalogs give one number each: Chevrolet and GMC (HD trucks,
+  1988-98), F-250 and F-350 Super Duty 1999-2007 with the F-150 1997-2003, F-150 2004-08 with the
+  Lincoln Mark LT, Ram 1500 with 2500/3500 2011-18, Mazda B2300 to B4000. Table: §49.4.
+- **Next** (added to the list of 05:05): a list for the 1986-93 Mazda B2000, B2200, B2600 (59
+  trucks); the Parts tab can still offer a bare chassis as a tailgate donor.
+

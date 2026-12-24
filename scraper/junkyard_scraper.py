@@ -2666,6 +2666,7 @@ UNOBTANIUM_DB = {
         "year_range": (1964, 1987),
         "top_parts": [
             {"name": "Anything — classic parts all sell", "rarity": "Legendary", "low": 200, "high": 800, "cost": 40},
+            {"name": "Tailgate (straight)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30, "no_span": True},   # §49
         ],
     },
     # --- GMC BADGE TWINS (Sierra/Yukon had ZERO coverage despite Chevy twins) ---
@@ -2791,7 +2792,7 @@ UNOBTANIUM_DB = {
         "top_parts": [
             {"name": "Cummins Parts (injectors, turbo — verify engine)", "rarity": "Legendary", "low": 250, "high": 700, "cost": 50},
             {"name": "Tow Mirrors (pair)", "rarity": "Rare", "low": 150, "high": 280, "cost": 30, "yr_min": 2010, "option": True},  # new quality manual-fold tow pairs ~$280-350 — 80% ceiling (2026-09)
-            {"name": "Tailgate (straight)", "rarity": "Rare", "low": 120, "high": 300, "cost": 40},
+            # the tailgate comes from _extend_entry, as for the 1500 and 3500 (§49)
         ],
     },
     "ram 3500": {
@@ -3635,6 +3636,9 @@ UNOBTANIUM_DB.update({
             # Power-retract steps optional on most Escalade years.
             {"name": "Power Retractable Running Boards", "rarity": "Epic", "low": 250, "high": 600, "cost": 40, "yr_min": 2007, "option": True},
             {"name": "Bose/AKG Amp + Speakers", "rarity": "Uncommon", "low": 60, "high": 180, "cost": 25, "option": True},
+            # The EXT is the pickup (2002-13, §49): by its VIN or its name.
+            {"name": "Tailgate (EXT pickup)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30, "yr_min": 2002, "yr_max": 2013,
+             "body": ["pickup", "truck", "ext"], "no_span": True},
         ],
     },
     "pontiac g6": {
@@ -5597,7 +5601,8 @@ UNOBTANIUM_DB.update({
         {"name": "Side Mirrors (power, pair)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15, "yr_min": 1994},
         {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
     ]},
-    'b-series': {"display": 'Mazda B-Series', "make": 'Mazda', "match": ['b-series', 'b2300', 'b3000', 'b4000'], "year_range": (1994, 2009), "top_parts": [
+    # "mazda b2500": a Dodge B2500 is the Ram Van
+    'b-series': {"display": 'Mazda B-Series', "make": 'Mazda', "match": ['b-series', 'b2300', 'mazda b2500', 'b3000', 'b4000', 'mazda truck'], "year_range": (1994, 2009), "top_parts": [
         {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 40, "high": 110, "cost": 20},
         {"name": "Side Mirrors (power, pair)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15, "yr_min": 1994},
         {"name": "Tail Lights (pair, uncracked)", "rarity": "Uncommon", "low": 35, "high": 100, "cost": 15},
@@ -7784,6 +7789,22 @@ if _gate_problems:
 # Label 2003–09 — caveat" to each member's row (each member keeps its OWN
 # pricing) and runs at import, right after this table.  match_vehicle()
 # forwards sharedWith automatically via its {**p} enrichment.
+#
+# "also" (§49): the same cars under the other names the yards list them by, for
+# the Parts tab only. It compares names exactly, so a "Silverado 1500" was no
+# "Silverado": [(make, model, first year, last year)]. Never another model.
+
+_GMT800_HALF_TONS = [
+    ("Chevrolet", "Silverado 1500", 1999, 2006), ("GMC", "Sierra 1500", 1999, 2006),
+    # the 2007 Classic is the 1999-2006 truck
+    ("Chevrolet", "Silverado 1500 Classic", 2007, 2007), ("Chevrolet", "Silverado Classic", 2007, 2007),
+    ("GMC", "Sierra 1500 Classic", 2007, 2007), ("GMC", "Sierra Classic", 2007, 2007),
+]
+_GMT900_HALF_TONS = [
+    ("Chevrolet", "Silverado 1500", 2007, 2013), ("GMC", "Sierra 1500", 2007, 2013),
+    ("GMC", "Sierra Denali 1500", 2007, 2013),
+]
+_SUPER_DUTY_0816 = [("Ford", "F-250 Super Duty", 2008, 2016), ("Ford", "F-350 Super Duty", 2008, 2016)]
 
 PLATFORM_FAMILIES: dict[str, dict] = {
     # ------------------------------------------------------------------ GM
@@ -7795,10 +7816,12 @@ PLATFORM_FAMILIES: dict[str, dict] = {
             {"part": "Tailgate (straight)",
              "members": {"silverado 1999-2006": (1999, 2006),
                          "sierra 1999-2006": (1999, 2006)},
+             "also": _GMT800_HALF_TONS,
              "note": "same fleetside box incl. 2007 Classic; Avalanche differs"},
             {"part": "Tow Mirrors (manual, pair)",
              "members": {"silverado 1999-2006": (1999, 2006),
                          "sierra 1999-2006": (1999, 2006)},
+             "also": _GMT800_HALF_TONS,
              "note": "manual tow mirrors only; 03+ power versions differ"},
         ],
     },
@@ -7811,11 +7834,13 @@ PLATFORM_FAMILIES: dict[str, dict] = {
              "names": {"sierra 2007-2013": "Power Fold Tow Mirrors (pair)"},
              "members": {"silverado 2007-2013": (2007, 2013),
                          "sierra 2007-2013": (2007, 2013)},
+             "also": _GMT900_HALF_TONS,
              "note": "new-body 07+ only — 2007 Classic uses GMT800 mirrors"},
             {"part": "Tailgate (straight)",
              "members": {"silverado 2007-2013": (2007, 2013),
                          "sierra 2007-2013": (2007, 2013)},
              "copy_to": ["sierra 2007-2013"],
+             "also": _GMT900_HALF_TONS,
              "note": "Chevy/GMC share the bed; camera/step tailgates differ"},
         ],
     },
@@ -7899,9 +7924,12 @@ PLATFORM_FAMILIES: dict[str, dict] = {
         "shared": [
             {"part": "Tailgate (straight)",
              "members": {"s10": (1982, 1993), "sonoma": (1991, 1993)},
+             # GMC called the truck S-15 through 1990
+             "also": [("GMC", "S-15", 1982, 1990), ("Chevrolet|GMC", "S10/S15/Sonoma", 1982, 1993)],
              "note": "1st-gen beds identical Chevy/GMC"},
             {"part": "Tailgate (straight)",
              "members": {"s10": (1994, 2004), "sonoma": (1994, 2004)},
+             "also": [("Chevrolet|GMC", "S10/S15/Sonoma", 1994, 2004)],
              "note": "2nd-gen beds identical Chevy/GMC"},
         ],
     },
@@ -7933,10 +7961,12 @@ PLATFORM_FAMILIES: dict[str, dict] = {
              "note": "same 7.3 PSD; turbo/HPOP are year-specific — verify"},
             {"part": "Power Fold Tow Mirrors (pair)",
              "members": {"f-250": (2008, 2016), "f-350": (2008, 2016)},
+             "also": _SUPER_DUTY_0816,
              "note": "Super Duty mirrors; match power/heat/signal options"},
             {"part": "Tailgate (w/ step)",
              "members": {"f-250": (2008, 2016), "f-350": (2008, 2016)},
              "copy_to": ["f-350"],
+             "also": _SUPER_DUTY_0816,
              "note": "F-250/F-350 share the box; step/camera options vary"},
         ],
     },
@@ -8120,6 +8150,7 @@ PLATFORM_FAMILIES: dict[str, dict] = {
             {"part": "Headlights (clear, non-hazed)",
              "members": {"legacy": (2005, 2007), "outback": (2005, 2007)},
              "copy_to": ["outback"],
+             "also": [("Subaru", "Legacy Outback", 2005, 2007)],
              "note": "05–07 halogen housings shared — HID and the 08–09 facelift differ"},
         ],
     },
@@ -8289,6 +8320,8 @@ PLATFORM_FAMILIES: dict[str, dict] = {
              "note": "K5 shares the square-body truck front clip by facelift era — Chevy vs GMC grilles differ"},
             {"part": "Tailgate (straight)",
              "members": {"c/k": (1988, 1998), "k1500": (1988, 1998)},
+             "also": [("Chevrolet", _m, 1988, 1998) for _m in (
+                 "C1500", "C2500", "K2500", "C3500", "K3500", "1500", "2500", "3500")],
              "note": "88–98 Fleetside tailgates interchange; Stepside & 99–00 'classic' differ"},
         ],
     },
@@ -8874,8 +8907,9 @@ _routing_entry("ram c/v suppress late", "Ram C/V", "Ram", "", _RAM_CV_MATCH, (20
 #     and 8.1 among the listed engines, i.e. HD trucks).
 #   GM 22853029: 2007-13 Sierra 1500, 2007-14 Sierra 2500 HD/3500 HD.
 # Silverado HD 2001-02 headlights: GM 16526137 lists 1999-2002 1500/2500 but
-# no 3500, so no row. No tow-mirror, tailgate, Bose, Denali-grille or LED
-# headlight row: no catalog basis found that the HD shares them. K2XX HD
+# no 3500, so no row. No tow-mirror, Bose, Denali-grille or LED headlight row:
+# no catalog basis found that the HD shares them. The tailgates are in
+# lamp_years.txt (§49: GM 15231877 and 20885079 name all three series). K2XX HD
 # (2015-19) and T1XX HD (2020+) have their own front ends: evergreens only.
 _HL = {"name": "Headlights (clear, non-hazed)", "rarity": "Uncommon", "low": 50, "high": 125, "cost": 20}
 
@@ -8934,6 +8968,13 @@ for _line, _make, _disp, _hl_gmt800 in (
                    "GMT800 Classic", _cl_match, (2001, 2007), _cl_rows)
     _routing_entry(f"{_line} classic 1999-2000", _disp.replace(" HD", "") + " Classic", _make,
                    "GMT400 carry-over", _cl_match, (1999, 2000), _evergreen_rows())
+
+# §49: GMC sold its 1988-98 C/K pickup as the Sierra. GM's catalog lists the
+# truck as GMC C1500 ... K3500 only, and one number covers it and the Chevrolet
+# (tailgate 12540226, tail lights 5977868, headlights 15034930, mirrors
+# 15635582). A "GMC C1500" had these rows, a "Sierra 1500" the basics alone.
+_routing_entry("sierra 1988-1998", "GMC Sierra (C/K)", "GMC", "", ["sierra"], (1988, 1998),
+               [dict(r) for r in UNOBTANIUM_DB["c1500"]["top_parts"]])
 
 for _b in ("silverado hd", "sierra hd"):
     GENERATION_BREAKS[_b] = [2001, 2007, 2015, 2020]
@@ -9204,9 +9245,9 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
         "platform_apps": [
             ("BMW", "5 Series", 2004, 2010),
             ("BMW", "525i", 2004, 2007), ("BMW", "525xi", 2006, 2007),
-            ("BMW", "528i", 2008, 2010), ("BMW", "528xi", 2008, 2008),
+            ("BMW", "528i", 2008, 2010), ("BMW", "528xi", 2008, 2008), ("BMW", "528i xDrive", 2009, 2010),
             ("BMW", "530i", 2004, 2007), ("BMW", "530xi", 2006, 2007),
-            ("BMW", "535i", 2008, 2010), ("BMW", "535xi", 2008, 2008),
+            ("BMW", "535i", 2008, 2010), ("BMW", "535xi", 2008, 2008), ("BMW", "535i xDrive", 2009, 2010),
             ("BMW", "545i", 2004, 2005), ("BMW", "550i", 2006, 2010),
         ],
         "cats": {
@@ -15603,6 +15644,47 @@ if _engine_family_problems:
         "ENGINE_FAMILIES lint failed:\n  " + "\n  ".join(_engine_family_problems))
 
 
+# §49: one tailgate across the half-ton, 3/4-ton and one-ton trucks of ONE model
+# line, because the carmaker lists one part number for all of them (our catalog
+# crawl, branch oem-raw). Likely, never Verified: it is a dealer's table, not a
+# hand-checked swap. Other models with the same number (Chevrolet and GMC, F-250
+# and F-350, the Ram 1500 and 2500) wait for the owner: CURATION_SPEC §5.16.
+SERIES_GROUPS: dict[str, dict] = {
+    "silverado-gmt800-series": {
+        "display": "Chevrolet Silverado 1500, 2500 and 3500", "cat": "tailgate",
+        "note": "GM lists one fleetside tailgate (15231877) for all three; a stepside bed takes another",
+        "apps": [("Chevrolet", "Silverado", 1999, 2006), ("Chevrolet", "Silverado 1500", 1999, 2006),
+                 ("Chevrolet", "Silverado 1500HD", 2001, 2006), ("Chevrolet", "Silverado 2500", 2001, 2006),
+                 ("Chevrolet", "Silverado 2500HD", 2001, 2006), ("Chevrolet", "Silverado 3500", 2001, 2006),
+                 ("Chevrolet", "Silverado Classic", 2007, 2007), ("Chevrolet", "Silverado 1500 Classic", 2007, 2007),
+                 ("Chevrolet", "Silverado 2500HD Classic", 2007, 2007), ("Chevrolet", "Silverado 3500 Classic", 2007, 2007)]},
+    "sierra-gmt800-series": {
+        "display": "GMC Sierra 1500, 2500 and 3500", "cat": "tailgate",
+        "note": "GM lists one fleetside tailgate (15231877) for all three; a stepside bed takes another",
+        "apps": [("GMC", "Sierra", 1999, 2006), ("GMC", "Sierra 1500", 1999, 2006),
+                 ("GMC", "Sierra 1500HD", 2001, 2006), ("GMC", "Sierra 2500", 2001, 2006),
+                 ("GMC", "Sierra 2500HD", 2001, 2006), ("GMC", "Sierra 3500", 2001, 2006),
+                 ("GMC", "Sierra Classic", 2007, 2007), ("GMC", "Sierra 1500 Classic", 2007, 2007),
+                 ("GMC", "Sierra 2500HD Classic", 2007, 2007), ("GMC", "Sierra 3500 Classic", 2007, 2007)]},
+    "silverado-gmt900-series": {
+        "display": "Chevrolet Silverado 1500, 2500 and 3500", "cat": "tailgate",
+        "note": "GM lists the same tailgates (20885079 with a lock, 20885080 without) for all three; one with a camera differs",
+        "apps": [("Chevrolet", "Silverado", 2007, 2013), ("Chevrolet", "Silverado 1500", 2007, 2013),
+                 ("Chevrolet", "Silverado 2500", 2007, 2014), ("Chevrolet", "Silverado 2500HD", 2007, 2014),
+                 ("Chevrolet", "Silverado 3500", 2007, 2014), ("Chevrolet", "Silverado 3500HD", 2007, 2014)]},
+    "sierra-gmt900-series": {
+        "display": "GMC Sierra 1500, 2500 and 3500", "cat": "tailgate",
+        "note": "GM lists the same tailgates (20885079 with a lock, 20885080 without) for all three; one with a camera differs",
+        "apps": [("GMC", "Sierra", 2007, 2013), ("GMC", "Sierra 1500", 2007, 2013), ("GMC", "Sierra Denali 1500", 2007, 2013),
+                 ("GMC", "Sierra 2500", 2007, 2014), ("GMC", "Sierra 2500HD", 2007, 2014),
+                 ("GMC", "Sierra 3500", 2007, 2014), ("GMC", "Sierra 3500HD", 2007, 2014)]},
+    "dodge-ram-dr-series": {
+        "display": "Dodge Ram 1500, 2500 and 3500", "cat": "tailgate",
+        "note": "Mopar lists one tailgate (55275969AB) for the 1500 of 2002–08 and the 2500 and 3500 of 2003–09",
+        "apps": [("Dodge", "Ram 1500", 2002, 2008), ("Dodge", "Ram 2500", 2003, 2009), ("Dodge", "Ram 3500", 2003, 2009),
+                 ("Dodge", "Ram", 2003, 2008)]},
+}
+
 # Platform-family keys whose UNOBTANIUM_DB key doesn't directly name the
 # feed's (make, model): resolved here for the part-first export. Model may
 # use the trailing-* prefix convention.
@@ -15618,7 +15700,7 @@ _PLATFORM_KEY_EXPORT: dict[str, tuple[str, str]] = {
     "acura tl": ("Acura", "TL"),
     "toyota pickup": ("Toyota", "Pickup"),
     "c/k": ("Chevrolet", "C/K*"),
-    "k1500": ("Chevrolet", "K1500*"),
+    "k1500": ("Chevrolet", "K1500"),    # not "K1500*": that is the K1500 Suburban too (§49)
 }
 
 
@@ -15720,6 +15802,7 @@ def build_interchange_payload(lazy_out: dict | None = None) -> dict:
                 apps.append([resolved[0], resolved[1], lo, hi])
             if not apps:
                 continue
+            apps += [list(a) for a in grp.get("also", ())]
             groups.append({
                 "id": f"{fam_id}#{gi}",
                 "label": fam["display"],
@@ -15728,6 +15811,10 @@ def build_interchange_payload(lazy_out: dict | None = None) -> dict:
                 "note": grp.get("note", ""),
                 "apps": apps,
             })
+    # §49: one part number across the series of one model line.
+    for sid, g in SERIES_GROUPS.items():
+        groups.append({"id": sid, "label": g["display"], "cat": g["cat"], "tier": "likely",
+                       "note": g["note"], "apps": [list(a) for a in g["apps"]]})
     # Performance-trim platform groups: reasoned body-part platform claims
     # (NOT published part-number lists), shipped at tier "likely" so the UI
     # stays honest. See TRIM_PLATFORM_GROUPS curation notes.
@@ -17839,13 +17926,16 @@ _LAMP_PARTS = {     # part in the file: (row, what an existing row of the kind i
     "headlights": (_GENERIC_LAMP_ROWS[0], re.compile(r"head ?(?:light|lamp)", re.I)),
     "mirrors": (_GENERIC_LAMP_ROWS[1], re.compile(r"mirror", re.I)),
     "tail lights": (_GENERIC_LAMP_ROWS[2], re.compile(r"tail ?(?:light|lamp)", re.I)),
+    # §49: priced as the half-ton trucks' own row
+    "tailgate": ({"name": "Tailgate (straight)", "rarity": "Rare", "low": 100, "high": 300, "cost": 30},
+                 re.compile(r"tailgate", re.I)),
 }
 
-_SPECIAL_LAMPS_RE = re.compile(r"HID|Xenon|LED\b|Adaptive|Tow|Fold|Heated", re.I)
+_SPECIAL_LAMPS_RE = re.compile(r"HID|Xenon|LED\b|Adaptive|Tow|Fold|Heated|w/ (?:step|camera)|Tailgate Steps", re.I)
 
 
 def _only_some_had_it(p: dict) -> bool:
-    """A lamp or mirror row that came on some cars only, by its name."""
+    """A lamp, mirror or tailgate row that came on some cars only, by its name."""
     return bool(p.get("option") and _SPECIAL_LAMPS_RE.search(p["name"]))
 
 
@@ -17859,11 +17949,15 @@ _SEALED_BEAMS = {
 _PLAIN_HEADLIGHTS_RE = re.compile(r"^Headlights \((?:clear|composite)", re.I)
 
 
-def _read_lamp_years(text: str) -> dict[tuple[str, str], list[tuple[int, int, bool]]]:
-    """{(parts list, part): [(first year, last year, only some trims)]} of
-    "parts list | part | years basis, years basis" lines; "#" lines are
-    comments. Raises on a line it cannot read and on years named twice."""
-    table: dict[tuple[str, str], list[tuple[int, int, bool]]] = {}
+_NO_YEARS = "no years claimed"      # tailgates only: every truck has one, nothing says which years share it
+
+
+def _read_lamp_years(text: str) -> dict[tuple[str, str], list[tuple[int, int, bool, bool]]]:
+    """{(parts list, part): [(first year, last year, only some trims, no years
+    claimed)]} of "parts list | part | years basis, years basis" lines; "#"
+    lines are comments. Raises on a line it cannot read and on years named
+    twice."""
+    table: dict[tuple[str, str], list[tuple[int, int, bool, bool]]] = {}
     for n, line in enumerate(text.splitlines(), 1):
         if not line.strip() or line.startswith("#"):
             continue
@@ -17874,12 +17968,13 @@ def _read_lamp_years(text: str) -> dict[tuple[str, str], list[tuple[int, int, bo
         windows = table.setdefault((cells[0], part), [])
         for cell in cells[2].split(", "):
             m = re.fullmatch(r"(\d{4})(?:-(\d{4}))? (\S.*)", cell)
-            if not m or int(m[1]) > int(m[2] or m[1]) or (m[2] and m[3] == "one year"):
+            if (not m or int(m[1]) > int(m[2] or m[1]) or (m[2] and m[3] == "one year")
+                    or (m[3] == _NO_YEARS and part != "tailgate")):
                 raise ValueError(f"lamp_years.txt line {n}: {cell!r}")
             first, last = int(m[1]), int(m[2] or m[1])
-            if any(a <= last and b >= first for a, b, _ in windows):
+            if any(w[0] <= last and w[1] >= first for w in windows):
                 raise ValueError(f"lamp_years.txt line {n}: years named twice: {cell!r}")
-            windows.append((first, last, some))
+            windows.append((first, last, some, m[3] == _NO_YEARS))
     return table
 
 
@@ -17918,13 +18013,14 @@ def _apply_lamp_rows() -> None:
             has = {y for p in info["top_parts"]
                    if kind.search(p["name"]) and not _only_some_had_it(p)
                    for y in range(max(lo, p.get("yr_min", lo)), min(hi, p.get("yr_max", hi)) + 1)}
-            for first, last, some in windows:
+            for first, last, some, no_years in windows:
                 years = [y for y in range(max(first, lo), min(last, hi) + 1) if y not in has]
                 # the years of one lamp stay one row unless a row of the list lies between them
                 for y in (y for y in years if y - 1 not in years):
                     end = next(e for e in range(y, hi + 1) if e in years and e + 1 not in years)
                     rows.append({**row, "yr_min": y, "yr_max": end,
-                                 **({"option": True} if some or part == "mirrors" else {})})
+                                 **({"option": True} if some or part == "mirrors" else {}),
+                                 **({"no_span": True} if no_years else {})})
         if rows:
             info["top_parts"] = [*info["top_parts"], *rows]
     if left:
@@ -18229,6 +18325,8 @@ VERIFY_HINTS = [
     ("dutch door", "One-piece rear glass that lifts, over two short side-opening doors."),
     ("half doors", "Short steel doors with soft upper windows."),
     ("side steps", "Tubes or boards below the doors."),
+    ("tailgate (straight)", "Only with a factory pickup bed. Many one-ton trucks were sold as a bare chassis."),
+    ("tailgate (clean)", "Only with a factory pickup bed. Many one-ton trucks were sold as a bare chassis."),
     ("w/ step", "A folding step and grab handle inside the top edge of the tailgate."),
     ("w/ camera", "A small lens next to the tailgate handle."),
     ("tailgate steps", "The inner part of the tailgate folds down on its own."),
@@ -18511,6 +18609,14 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
             if "yr_max" in p and year > p["yr_max"]:
                 continue
             trim_status = None
+            if _BED_ROW_RE.search(p["name"]):
+                # §49: a chassis cab left the factory without a bed. One-tons
+                # were often sold that way, so without a decode a one-ton's
+                # tailgate is "if equipped".
+                if body_str.startswith("incomplete"):
+                    continue
+                if not body_str and _ONE_TON_RE.search(model_lower):
+                    trim_status = "unconfirmed"
             if p.get("fullsize") and year >= _GM_COMPACT_FIRST_YEAR:
                 # Full-size-only rows (K5 Blazer, full-size Jimmy), 1983-91,
                 # when the S-10 Blazer / S-15 Jimmy sold alongside: the VIN's
@@ -18715,6 +18821,10 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
     return matches
 
 
+# §49: rows of the pickup bed, and the names of the one-ton trucks.
+_BED_ROW_RE = re.compile(r"tailgate|\bbed\b", re.IGNORECASE)
+_ONE_TON_RE = re.compile(r"\b(?:[ckrvfdw]-?)?350{1,2}(?:hd)?\b|\b[ckrvf][- ]?30\b", re.IGNORECASE)
+
 # §37.5: a car whose model has no entry (or no row for its year) still has the
 # basics. Only when its VIN decode names an engine and a normal body, and from
 # _BASICS_FIRST_YEAR. No years are claimed, and the power-window rows are "if
@@ -18726,12 +18836,20 @@ _BASICS_ROWS = [{**_part, "no_span": True, **({"option": True} if _is_window_row
                 for _part, _tokens in _EVERGREEN_PARTS]
 
 
+# §49: and a pickup has a tailgate. Not the Lincoln Blackwood: two doors that
+# open to the sides.
+_BASICS_PICKUP_ROWS = [*_BASICS_ROWS, {**_LAMP_PARTS["tailgate"][0], "no_span": True}]
+
+
 def _basics_entry(year: int, make: str, model: str, vin_decode: dict | None, engine: str, power: str) -> dict | None:
+    body = str((vin_decode or {}).get("bodyClass") or "").lower()
     if (year < _BASICS_FIRST_YEAR
-            or not _BASICS_BODY_RE.search(str((vin_decode or {}).get("bodyClass") or ""))
+            or not _BASICS_BODY_RE.search(body)
             or (power != "ev" and _parse_engine_str(engine)[0] is None)):
         return None
-    return {"display": f"{make} {model}".strip(), "make": make, "year_range": (year, year), "top_parts": _BASICS_ROWS}
+    pickup = body == "pickup" and "blackwood" not in model.lower()
+    return {"display": f"{make} {model}".strip(), "make": make, "year_range": (year, year),
+            "top_parts": _BASICS_PICKUP_ROWS if pickup else _BASICS_ROWS}
 
 
 # Pick-n-Pull's own model names changed between the 2026-12-08 18:25 and 22:26
