@@ -2194,6 +2194,22 @@ admin FUNNEL list in `attribution.js`.
   two weeks.
 - Suggestion, not built: one reminder to an address that never clicked. It breaks "ONE confirmation email".
 
+## 2026-12-24 18:20 UTC (hub) The forecast line in the free alert's offer, two weeks on
+
+usage-stats 51641148206, 14 days to 12-24, against the 14 days before (reading of 12-10):
+
+| | 14 days to 12-10 | 14 days to 12-24 |
+|---|---:|---:|
+| Offered | 105 | 263 |
+| of these, the line said "near zero" | not counted | 69 (26%) |
+| Address given | 3 (2.9%) | 13 (4.9%) |
+| Confirmed | 2 | 5 |
+
+- One offer in four was for a car that rarely lands within 50 miles. Those visitors now read it before they sign up.
+- Sign-ups per offer look a little higher, but 3 against 13 is a handful: no trend claimed. Since 12-13 a search
+  that finds nothing also leads to this offer, so the two halves are not quite alike.
+- 5 of 13 confirmed. The new subject line is live since 15:31 UTC on 12-24; compare around 2027-01-07.
+
 ## 2026-12-24 17:00 UTC (hub) The Parts tab on the web is hardly used; which parts people pick
 
 - Searches per week, weeks 45 to 51: web 20, 4, 5, 5, 2, 8, 0; iPhone 1, 24, 7, 25, 9, 9, 12; Android 12, 10,

@@ -963,3 +963,30 @@ pair of test builds, 57 and 55, stopped at `jh-v258` and lacks the speed work):
   18:10 UTC).
 - The body style question of the Parts tab (`hub/body-style-1224`) is not in these builds; it
   goes into the version after.
+
+## 1.13.8, second look: stays at 20% (hub, 2026-12-24 18:20 UTC)
+
+play-status 51641151804, asc-status 51641155188, usage-stats 51641148206.
+
+- **Android:** production 1.13.8 (54) inProgress at 20%, 1.13.7 (51) for the rest, internal 1.13.9 (56).
+  The whole of 12-23 (no upload to Play): 8 first visits, 2 phones active on 1.13.8, 4 Pro sheet opens, 2
+  inventory loads, **nothing failed**. 12-24 until 18:12 UTC: 12 first visits, 8 active, 7 Pro sheet opens, 19
+  inventory loads fine, but **6 failed price loads** (Play codes -2 three times, 3, 12 and -3 once each) and 1
+  failed inventory load. By the rule of 12-23 a failure means: stay at 20% and look into it.
+- **What they are, as far as it can be seen:** all six fell before 15:15 UTC (the counts of 15:15, 15:25, 16:05
+  and 18:10 are the same), on a day with two test uploads to Play (01:55 and 10:28 UTC, 1.13.9). Since 11-28:
+
+  | Days | Pro sheet opens | Failed price loads |
+  |---|---:|---:|
+  | 7 with an upload to Play | 56 | 40 |
+  | 20 without one | 51 | 0 |
+
+  So they come with an upload, not with customers: Google's own phones trying the new test build. The one thing
+  missing is proof for a single day, because the counters carry neither version nor origin. Cloudflare's look-back
+  is closed to our token, and `traffic-sample.yml` only sees live requests.
+- **Therefore:** the next build of 1.13.9 sends its version and where it was installed from with these counters
+  (`appv/*`, `appv-fail/*`). 1.13.8 goes to everyone when a day shows no failure that belongs to it.
+- **Android checkout since 12-07:** 4 real tries: 2 free trials started (12-15, 12-18), 2 backed out at Google's
+  sheet (12-09, 12-14); the 2 failed ones are of 12-22 (three uploads that day). 1.13.7 went to production on
+  12-13: no failed price load that day. Paid on Google Play: 5 (6 on 12-11), App Store 5 (4 and a trial then).
+- **iPhone:** 1.13.8 (51) READY_FOR_SALE, 1.13.9 (60) VALID in TestFlight. 7 ratings, average 4.4; 1 written review, 5 stars.

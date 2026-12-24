@@ -1845,6 +1845,9 @@ The scans since the new reader went live:
 | 12-23 19:23, 20:59 | all yards answered; 72,327 cars, 1,667 pages asked in the last one |
 | 12-24 01:23 | all 61 yards answered: 12 read whole, 49 newest pages; 72,224 cars, 1,704 pages, no refusal |
 | 12-24 04:18 | all 61 yards answered: 13 read whole, 48 newest pages; 71,803 cars, 1,700 pages, no refusal |
+| 12-24 08:23 | all 61 yards answered: 6 read whole, 55 newest pages; 71,569 cars, 688 pages, no refusal |
+| 12-24 12:23 | all 61 yards answered: 61 newest pages; 71,569 cars, 61 pages, no refusal |
+| 12-24 15:16 | all 61 yards answered: 61 newest pages; 71,582 cars, 63 pages, no refusal |
 
 - The reader did what it should: after three refusals in a row it asked nothing more
   in that scan. Nothing was written to get past the check, and nothing will be
@@ -1853,6 +1856,7 @@ The scans since the new reader went live:
   from the 13:22 one. A yard that cannot be read keeps its last list for at most
   120 h, so a refusal that lasts five days would take 22% of all cars off the site.
 - Why the check appeared is unknown. We asked 62 to 103 pages a scan overnight.
+- **Seen once in 14 scans** (12-23 08:23 UTC); the nine since then were let in (checked 12-24 18:20 UTC).
 - **For the owner (rule 2):** keep reading while the site lets us in, or pause. The
   way forward is a contact: who gave the permission, and an address for a short note
   (draft M in `ops/yard-outreach-drafts.md` has no recipient).
