@@ -41,7 +41,7 @@ const FORD = { scrapedAt: SCAN, make: 'Ford', slug: 'ford', models: [
 const MAZDA = { scrapedAt: SCAN, make: 'Mazda', slug: 'mazda', models: [
   { model: 'Tribute', slug: 'tribute', total: 520, lines: 4, gens: [[2001, 2006, 420]],
     bodies: [[2001, 2006, ['sedan', 'coupe', 'wagon']]],
-    parts: [['Headlights', [[2001, 2004, 300], [2005, 2006, 120]]], ['Power window switch', [[2003, 2003, 90]]]] },
+    parts: [['Headlights', [[2001, 2004, 300], [2005, 2006, 120]]], ['Tail lights', [[2001, 2004, 300], [2005, 2006, 120]]], ['Power window switch', [[2003, 2003, 90]]]] },
 ] };
 const LANDED = { scrapedAt: SCAN, days: 7, yards: [['Pick-n-Pull - Phoenix', 'Phoenix', 'AZ', 700, 20]], makes: {
   Ford: { total: 30000, recentCount: 1, recent: [[2008, null, 'Escape', '12', '2026-12-22', '1FMCU03178KA00001', 0]] } } };
@@ -104,7 +104,7 @@ const tail = block(page, 'tail-lights');
 check('single years: "we can only confirm the same year", each with its link', text(tail).includes('For 2017 , 2018 and 2019 we can only confirm the same year.') && tail.includes(`${TAG}#cars=Ford|Escape|2018"`), text(tail));
 check('single years are not drawn as groups', [...tail.matchAll(/<li>/g)].length === 1);
 check('never says that only the same year fits', !/only the same year for|only the same year fits/i.test(text(page)));
-check('each part carries its caution', text(block(page, 'headlights')).includes('Halogen, HID and LED lamps are different parts') && text(tail).includes('match the body style too'));
+check('each part carries its caution', text(block(page, 'headlights')).includes('Halogen, HID and LED lamps are different parts') && text(tail).includes('Bulb, LED and tinted lamps are different parts') && !text(tail).includes('match the body style'));
 check('same part on other cars: sure', text(page).includes('Same part: Mazda Tribute 2001–2006; Mercury Mariner 2005–2007.'));
 check('same part on other cars: likely says so and asks for the number', text(page).includes('Tailgate, 2008–2012 Likely the same part, check the number: Mazda Tribute 2008–2011.'), text(page).slice(text(page).indexOf('Tailgate, '), text(page).indexOf('Tailgate, ') + 120));
 check('a car with its own page is a link, one without is not', page.includes('Mazda <a href="https://yardscout.io/fits/mazda/tribute">Tribute</a> 2001–2006') && page.includes('Mercury Mariner 2005–2007'));
@@ -123,6 +123,7 @@ check('no "other cars" block without shared parts', !r.html.includes('The same p
 r = await get('/fits/mazda/tribute');
 check('one body: says so', text(r.html).includes('Nearly all on the lots are one body, 2001–2006.'));
 check('several body styles: named, and to be matched', text(r.html).includes('The 2001–2006 Tribute comes as sedan, coupe and wagon: match the body style too, not only the year.'), (r.html.match(/id="summary">([^<]*)/) || [])[1]);
+check('several body styles: the tail lights say so too', text(block(r.html, 'tail-lights')).includes('Sedan, coupe, hatchback and wagon ones usually differ too: match the body style.'), text(block(r.html, 'tail-lights')));
 check('a part known for single years only', text(block(r.html, 'power-window-switch')).includes('For 2003 we can only confirm the same year.') && !block(r.html, 'power-window-switch').includes('<ul>'));
 
 /* ---------- the sentence about the most common body ---------- */

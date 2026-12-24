@@ -1829,7 +1829,7 @@ async function priceSitemapUrls(idx) {
 const FIT_TIPS = {
   'Headlights': 'Halogen, HID and LED lamps are different parts, even in the same year.',
   'Coupe headlights': 'Halogen, HID and LED lamps are different parts, even in the same year.',
-  'Tail lights': 'Sedan, coupe, hatchback and wagon lamps usually differ: match the body style too.',
+  'Tail lights': 'Bulb, LED and tinted lamps are different parts, even in the same year.',
   'Side mirrors': 'Match power, heat, turn signal and blind-spot features.',
   'Tailgate': 'Match the lock and the camera. A stepside bed takes another one.',
   'Window regulator and motor': 'Left and right differ, and so do two- and four-door cars.',
@@ -1935,10 +1935,12 @@ ${storesLine()}<p class="links"><a href="${SITE}/fits">Every make</a> · <a href
   const md = m.model, name = `${mk} ${md}`, cmp = `${me.slug}-${m.slug}`, canonical = `${makeUrl}/${m.slug}`;
   const cars = (w) => appHref('fits', cmp, `#cars=${encodeURIComponent(mk)}|${encodeURIComponent(md)}${w ? `|${w[0]}${w[1] > w[0] ? '-' + w[1] : ''}` : ''}`);
   const chip = (w) => `<li><a href="${esc(cars(w))}" rel="nofollow" title="${esc(`${yearsText(w)} ${name} on the lots near you`)}">${yearsText(w)} <small>${plural(w[2], 'car')}</small></a></li>`;
+  const byBody = (m.bodies || []).some((b) => b[2].length > 1);
   const partBlock = ([part, ws]) => {
     const groups = ws.filter((w) => w[1] > w[0]), alone = ws.filter((w) => w[1] === w[0]);
+    const tip = [FIT_TIPS[part], part === 'Tail lights' && byBody ? 'Sedan, coupe, hatchback and wagon ones usually differ too: match the body style.' : ''].filter(Boolean).join(' ');
     return `<div class="fit" id="${slugify(part)}"><h3>${esc(part)}</h3>${groups.length ? `<ul>${groups.map(chip).join('')}</ul>` : ''}
-${alone.length ? `<p>For ${andList(alone.map((w) => `<a href="${esc(cars(w))}" rel="nofollow">${w[0]}</a>`))} we can only confirm the same year.</p>` : ''}${FIT_TIPS[part] ? `<p>${FIT_TIPS[part]}</p>` : ''}</div>`;
+${alone.length ? `<p>For ${andList(alone.map((w) => `<a href="${esc(cars(w))}" rel="nofollow">${w[0]}</a>`))} we can only confirm the same year.</p>` : ''}${tip ? `<p>${tip}</p>` : ''}</div>`;
   };
   const pageOf = (mk2, md2) => { const e = idx.makes[mk2]; const r = e && e.models.find(([x]) => x === md2); return r ? `<a href="${SITE}/fits/${e.slug}/${r[1]}">${esc(md2)}</a>` : esc(md2); };
   const shared = (m.shared || []).map(([part, sure, w, cars2, note]) => `<div class="fit"><h3>${esc(part)}, ${yearsText(w)}</h3>

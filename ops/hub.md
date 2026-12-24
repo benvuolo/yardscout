@@ -12,7 +12,7 @@ at the end of the file.
   Check: `play-status.yml`; the rest with `play-rollout.yml` (RELEASING.md).
 - **Web**: a push to `main` deploys `docs/` to GitHub Pages; a push that touches
   `backend/` deploys the Workers. The service worker's cache name
-  (`docs/sw.js`) says which web version is out: `jh-v259` since 08:02 UTC on
+  (`docs/sw.js`) says which web version is out: `jh-v260` since 10:22 UTC on
   12-24. What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
   apps yet: that is 1.13.9 (`ops/release.md`, last section). Its test builds are
   out (TestFlight 57, Play internal 55); the stores take a new "ship".
@@ -6061,7 +6061,7 @@ it with the next release.
   51486387710, submit off). Nothing goes to a store.
 - **Dropped:** opening hours for Pick Your Part yards. Maps, one tap away, knows the holiday
   hours; ours would be wrong at Christmas.
-- **Cache name** for `hub/engine-alerts-1223` when it is merged: the next free one (`jh-v259` is taken since).
+- **Cache name** for `hub/engine-alerts-1223` when it is merged: the next free one (`jh-v260` is taken since).
 - **Waiting for the owner:** the Play removal notice of 12-17; HID as a sure row on the cars
   that all had it (Acura TL and RL, Infiniti M, G and FX), which rule 3 flags as an option
   today; "ship" for 1.13.9 once Apple has decided on 1.13.8.
@@ -6114,3 +6114,12 @@ Owner's rule of 11-29: back to "300+" the day the live count passes 300. It has 
 since 12-14 with Pick Your Part reading every scan. If the count stays under 300 for some days,
 `docs/index.html` goes back to a lower figure (seven places; the page itself always shows the
 live count once it has loaded).
+
+## 2026-12-24 10:22 UTC (hub) Dash-part years, and public "which years fit" pages
+
+- **Parts** (`scraper/PARTS_GAPS_2026-11.md` §51, `ops/parts.md`): gauge cluster, climate panel, window
+  switch and regulator claim only the years the carmaker's number covers. On main since 10:19 UTC, in the
+  data with the next scan.
+- **Pages** `/fits` (`ops/seo.md`, last entry): 383 models, 41 makes. The first data files were made from
+  the 09:22 scan with the new years; the next scan overwrites them. Footer link, `jh-v260`.
+- The branch `hub/body-style-1224` needs `jh-v261` now.

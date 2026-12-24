@@ -301,7 +301,8 @@ test/redirects_unit.mjs && node test/prices_unit.mjs` (222 + 51 + 39 checks).
   in `docs/privacy.html`.
 - **Make/model pages**: built as `/landed/<make>/<model>` (see above); was: needs a per-model aggregate
   from the scan (scraper change) and a call on free versus Pro detail.
-- **Interchange pages**: the Interchange workstream's release gate applies.
+- **Interchange pages**: built 2026-12-24 as `/fits` (last entry). They show only what the app shows for
+  free; the Interchange workstream's release gate still applies to anything from new part-number groups.
 - **Store listing text**: needs the owner's "ship" (standing rule 1).
 - **Yard deep link** for the "Search this yard" button: a `docs/app.js`
   change, not made here.
@@ -543,3 +544,26 @@ yardscout.io/?utm_source=chatgpt&utm_medium=car&utm_campaign=jeep-liberty#car=<k
 Open for 1.13.8 (hub): when the app is installed, iOS hands the link to the
 native app. Check that the native shell passes utm_* through to the app's
 first-visit attribution. The App Store link itself cannot carry tags.
+
+## 2026-12-24 10:22 UTC (hub) "Which years fit" pages: `/fits`, `/fits/<make>`, `/fits/<make>/<model>`
+
+People ask search engines and assistants "will a 2012 Edge headlight fit a 2009". Each model with enough
+cars on the lots (383 today, 41 makes) has a page with the years that share its headlights, tail lights,
+mirrors, window and dash parts, the other cars that carry the same part, and how many are on the lots.
+
+- **Data:** every scan writes `docs/data/fits/` (`scraper/fits_pages.py`, 260 kB): the years on the cars'
+  own part lists and the shared groups of `interchange.json`, both free in the app. Nothing is decided
+  in the Worker. No prices, no promise that a part fits: "match the number before you pay".
+- **Pages:** `renderFitsPage` in `backend/site-proxy/src/share.js`; in the sitemap and `llms.txt`,
+  linked from `/landed` and its make and model pages and from the footer of the home page. A year group
+  opens those cars in the app (`#cars=`), a button sets the alert (`#watch=`).
+- **Wording:** years in one group "fit"; a year without a known neighbour says "we can only confirm the
+  same year"; another car says "Same part" (verified group) or "Likely the same part, check the number".
+- **Counted** as `landed-view/fits-<make>-<model>` and `landed-src/<source>/fits-...`; the daily mail
+  adds them to the page views it already shows. App links carry `utm_medium=fits`.
+- Before the first data file is there, or when it cannot be read, `/fits` answers 503 and every link to
+  it is left out.
+- **Tests:** `backend/site-proxy/test/fits_pages_unit.mjs`, `scraper/test_fits_pages.py` (`--real` for
+  the published data).
+- **Next:** see in January which pages search engines and ChatGPT send people to. Ideas: a link that
+  opens the Parts tab with the car filled in (needs the app), and links from the car pages.
