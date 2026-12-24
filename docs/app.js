@@ -11211,6 +11211,21 @@ function pfGenWindow(make, model, year) {
   if (wins) for (const w of wins) { if (year >= w[0] && year <= w[1]) return w; }
   return null;
 }
+/* Bumpers, grille, hood, fenders, doors and lids: the years of `gen` around
+ * `year` with the same part. A facelift can bring another one while the body
+ * stays: `cuts` ([[make, model, [2011, ...]], ...], in the category's own file)
+ * names the model years in which it did, by the carmakers' part numbers
+ * (scraper/panel_years.txt, PARTS_GAPS §52). No such year: all of `gen`. */
+function pfCutWindow(cuts, make, model, year, gen) {
+  if (!gen || !Array.isArray(cuts)) return gen;
+  const mk = pfSquash(make), at = md => cuts.find(c => pfSquash(c[0]) === mk && pfSquashModel(c[1], mk) === md);
+  const car = at(pfSquashModel(model, make)) || at(pfSquashModel(model, ''));
+  let [lo, hi] = gen;
+  for (const y of car ? car[2] : []) {
+    if (y <= year) lo = Math.max(lo, y); else hi = Math.min(hi, y - 1);
+  }
+  return [lo, hi];
+}
 
 /* ===== BODY STYLE (2026-12-24) =====
  * One name, several bodies: an Accord coupe's tail lights, doors and trunk lid
@@ -11934,6 +11949,7 @@ function pfOemLazyLoad(catId) {
         pfOemLazyData[catId] = {
           oemGroups: ok ? pfOemGroupsOf(d) : [],
           amGroups: ok && Array.isArray(d.amGroups) ? d.amGroups : [],
+          cuts: ok ? d.cuts : null,   // body panels only (pfCutWindow)
         };
         delete pfOemLazyWait[catId];
       });
@@ -13253,10 +13269,14 @@ function pfRunSearch() {
     //     decides: a facelift (lamps) or a new dash (cluster, climate panel)
     //     cuts a generation in two, and the row says which side the car is on;
     // (2) with no such row, the factory generation table — seeker and donor
-    //     years inside ONE window of the same model. Both are Likely, never
+    //     years inside ONE window of the same model (for a body panel: on the
+    //     seeker's side of a facelift that changed it). Both are Likely, never
     //     Verified.
     const sKey = pfSquashModel(s.model, s.make);
-    const sWin = pfGenWindow(s.make, s.model, s.year);
+    const gen = pfGenWindow(s.make, s.model, s.year);
+    const sWin = pfCutWindow(lazy.cuts, s.make, s.model, s.year, gen);
+    const inWin = (w, y) => !!w && y >= w[0] && y <= w[1];
+    const cut = !!gen && (sWin[0] > gen[0] || sWin[1] < gen[1]);
     const ownCars = liveInventory.filter(v => canonicalMake(v.make) === s.make
       && pfSquashModel(canonicalModel(v.make, v.model), v.make) === sKey);
     const otherBody = v => { const st = mine && pfCarBody(v); return !!st && pfBodyDiffers(ask.part, mine, st); };
@@ -13280,13 +13300,14 @@ function pfRunSearch() {
       const warns = [];
       const row = pfPartRow(v, pfCat);
       const win = row ? pfParseFits(row.fits) : null;
-      if (win && s.year >= win[0] && s.year <= win[1]) {
+      const otherSide = inWin(gen, v.year) && !inWin(sWin, v.year);   // of a facelift
+      if (inWin(win, s.year) && !otherSide) {
         warns.push(`same ${escapeHtml(s.make)} ${escapeHtml(s.model)} generation (${row.fits}) — trim and options still vary, verify part number`);
-      } else if (win && v.year >= win[0] && v.year <= win[1]) {
-        if (sWin && v.year >= sWin[0] && v.year <= sWin[1] && !otherBody(v)) otherYears.push(v.year);
-        continue;  // its own row covers this car but not the seeker's year
-      } else if (sWin && v.year >= sWin[0] && v.year <= sWin[1]) {
-        warns.push(`same ${escapeHtml(s.make)} ${escapeHtml(s.model)} generation (${sWin[0]}\u2013${sWin[1]}) — trim and options still vary`);
+      } else if (otherSide || inWin(win, v.year)) {
+        if (inWin(gen, v.year) && !otherBody(v)) otherYears.push(v.year);
+        continue;  // its own row, or the part's change, covers this car but not the seeker's year
+      } else if (inWin(sWin, v.year)) {
+        warns.push(`same ${escapeHtml(s.make)} ${escapeHtml(s.model)} generation${cut ? ', and the same years for this part' : ''} (${sWin[0]}\u2013${sWin[1]}) — trim and options still vary`);
       } else {
         continue;  // outside every window we can vouch for
       }
