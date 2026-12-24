@@ -6732,3 +6732,12 @@ Next step, in the app: `pfPartRow(v, pfCat)` already finds the donor's own row.
 Where that row is "if equipped", the donor could say so (and count under "to
 check first"); where the donor's list has no such row although its model has one,
 it could be left out. The same would serve tow mirrors and other option parts.
+
+## 2026-12-24 08:55 UTC (hub) Hand-made platform groups checked against the crawl
+
+`scraper/PARTS_GAPS_2026-11.md` §49 and §50. `PLATFORM_FAMILIES` groups can now carry `"also"` (the
+same cars under the names yards list them by), `"eras"` (one group per version of the part, each with
+its own note) and `"tier": "likely"`; `TRIM_PLATFORM_GROUPS` can name the cars that share each part.
+`SERIES_GROUPS` joins 1500, 2500 and 3500 of one model line by the carmaker's number. A new or
+changed group should be compared with `oem-raw` first: no year of a member may have only numbers that
+no other member has. The part-number groups of this workstream (`oemGroups`) are untouched.

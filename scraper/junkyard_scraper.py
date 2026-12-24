@@ -7251,6 +7251,9 @@ def _powertrain(year: int, make: str, model: str, vin_decode: dict | None, engin
 # token of its name) at that model year, the way FACELIFT_BREAKS cuts the
 # appearance rows. Narrowing only. Basis per entry in PARTS_GAPS §26.
 PART_NUMBER_BREAKS: dict[tuple[str, str], list[int]] = {
+    # §50 VW LED lamps: 5GM941005C/006C list 2015-2017 on Golf, GTI and R.
+    ("golf", "led headlights"): [2018],
+    ("gti", "led headlights"): [2018],
     # Volvo mirror assemblies: 30744586/9 list 2004-2006, 31278733/9 2007-2011.
     ("volvo s40", "side mirrors"): [2007],
     # §28 audit of the §13-22 pump and A/C rows against the oem-raw catalog
@@ -7790,6 +7793,13 @@ if _gate_problems:
 # pricing) and runs at import, right after this table.  match_vehicle()
 # forwards sharedWith automatically via its {**p} enrichment.
 #
+# "eras" (§50): the part changed inside the members' years (a facelift, a new
+# number): [{member key: (first year, last year)}, ...], one dict per version.
+# Only cars of one era share it, on the car's own list and in the Parts tab;
+# a member's years that no era names share nothing. "note" may then be a list,
+# one text per era. "tier": "likely" for a group that is not the same part on
+# every version of its cars.
+#
 # "also" (§49): the same cars under the other names the yards list them by, for
 # the Parts tab only. It compares names exactly, so a "Silverado 1500" was no
 # "Silverado": [(make, model, first year, last year)]. Never another model.
@@ -7804,6 +7814,8 @@ _GMT900_HALF_TONS = [
     ("Chevrolet", "Silverado 1500", 2007, 2013), ("GMC", "Sierra 1500", 2007, 2013),
     ("GMC", "Sierra Denali 1500", 2007, 2013),
 ]
+_TOYOTA_DASH_ERAS = [{"toyota pickup": (1984, 1988), "4runner 1984-1995": (1984, 1989)},
+                     {"toyota pickup": (1989, 1995), "4runner 1984-1995": (1990, 1995)}]
 _SUPER_DUTY_0816 = [("Ford", "F-250 Super Duty", 2008, 2016), ("Ford", "F-350 Super Duty", 2008, 2016)]
 
 PLATFORM_FAMILIES: dict[str, dict] = {
@@ -7991,10 +8003,15 @@ PLATFORM_FAMILIES: dict[str, dict] = {
                     "mariner": "Mariner"},
         "shared": [
             {"part": "Side Mirrors (power, pair)",
-             "members": {"escape": (2001, 2011), "tribute": (2001, 2011),
+             "members": {"escape": (2001, 2012), "tribute": (2001, 2011),
                          "mariner": (2005, 2011)},
+             # 3L8Z17683MAA Escape 2002-07 + Mariner 2005-07; 8L8Z17682BA
+             # Escape 2008-12 + Mariner 2008-11
+             "eras": [{"escape": (2001, 2007), "tribute": (2001, 2007), "mariner": (2005, 2007)},
+                      {"escape": (2008, 2012), "tribute": (2008, 2011), "mariner": (2008, 2011)}],
              "copy_to": ["tribute", "mariner"],
-             "note": "CD2 triplets share doors; match heated/signal type"},
+             "note": ["CD2 triplets share doors; match heated/signal type",
+                      "CD2 triplets share doors; match heated/signal type; 2010+ has a blind-spot glass"]},
         ],
     },
     "f150-expedition": {
@@ -8005,8 +8022,10 @@ PLATFORM_FAMILIES: dict[str, dict] = {
             {"part": "Headlights (clear, non-hazed)",
              "members": {"f-150 1997-2003": (1997, 2002),
                          "expedition": (1997, 2002)},
+             # F85Z13008BA/AA: both trucks 1998-2002; the 1997 F-150 has F6TZ13008B
+             "eras": [{"f-150 1997-2003": (1998, 2002), "expedition": (1998, 2002)}],
              "copy_to": ["expedition"],
-             "note": "same front clip 97–02; 03+ Expedition differs"},
+             "note": "one number 98–02 (F85Z13008BA/AA); Lightning and Harley-Davidson lamps differ, so does the 03+ Expedition"},
         ],
     },
     # -------------------------------------------------------------- Mopar
@@ -8203,12 +8222,16 @@ PLATFORM_FAMILIES: dict[str, dict] = {
             {"part": "Climate Control Panel (works, knobs intact)",
              "members": {"toyota pickup": (1984, 1995),
                          "4runner 1984-1995": (1984, 1995)},
-             "note": "84–88 truck = 84–89 4Runner, 89–95 truck = 90–95 4Runner — two eras, don't mix"},
+             "eras": _TOYOTA_DASH_ERAS,
+             "note": ["the 89–95 truck and 90–95 4Runner have another panel",
+                      "the 84–88 truck and 84–89 4Runner have another panel"]},
             {"part": "Gauge Cluster w/ Tach",
              "members": {"toyota pickup": (1984, 1995),
                          "4runner 1984-1995": (1984, 1995)},
+             "eras": _TOYOTA_DASH_ERAS,
              "copy_to": ["4runner 1984-1995"],
-             "note": "same clusters by era (84–88 / 89–95); cable vs electronic speedo (~'92) and senders must match"},
+             "note": ["senders must match; the 89–95 truck and 90–95 4Runner have another cluster",
+                      "cable vs electronic speedo (~'92) and senders must match"]},
             {"part": "Manual Locking Hubs (pair)",
              "names": {"toyota pickup": "Manual Locking Hubs (pair)"},
              "members": {"4runner 1984-1995": (1984, 1995),
@@ -8374,7 +8397,10 @@ PLATFORM_FAMILIES: dict[str, dict] = {
              "note": "MK7 MIB2 units; component protection — needs coding to car"},
             {"part": "OEM LED Headlights (pair)",
              "members": {"golf": (2015, 2021), "gti": (2015, 2021)},
-             "note": "MK7 Golf/GTI/R share housings; match halogen vs LED"},
+             # 5GM941005C/006C: Golf, R, SportWagen, Alltrack and GTI 2015-17
+             "eras": [{"golf": (2015, 2017), "gti": (2015, 2017)}],
+             "tier": "likely",
+             "note": "one LED lamp for all of them 15–17 (5GM941005C/006C); the halogen ones differ between Golf and GTI"},
         ],
     },
     "pl71": {
@@ -8431,6 +8457,12 @@ def _year_label(lo: int, hi: int) -> str:
     return f"{lo}\u2013{hi_s}"
 
 
+def _group_note(grp: dict, era: int) -> str:
+    """A shared group's note, or its era's where each has one (§50)."""
+    note = grp.get("note", "")
+    return note if isinstance(note, str) else note[era]
+
+
 def _apply_platform_families() -> list[str]:
     """Attach sharedWith provenance to family rows; copy rows onto members
     listed in copy_to.  Returns problem strings (empty = clean).  Mutates
@@ -8450,6 +8482,12 @@ def _apply_platform_families() -> list[str]:
             gmembers: dict[str, tuple] = grp["members"]
             copy_to = set(grp.get("copy_to", ()))
             donor = bool(grp.get("donor"))
+            if isinstance(grp.get("note"), list) and len(grp["note"]) != len(grp.get("eras", ())):
+                problems.append(f"{fam_id}: group {grp['part']!r} wants one note per era")
+            for era in grp.get("eras", ()):
+                if len(era) < 2 or any(k not in gmembers or not gmembers[k][0] <= lo <= hi <= gmembers[k][1]
+                                       for k, (lo, hi) in era.items()):
+                    problems.append(f"{fam_id}: group {grp['part']!r} bad era {era}")
             bad = [k for k in gmembers if k not in fam["members"]]
             bad += [k for k in copy_to if k not in gmembers]
             if donor and (copy_to or not grp.get("note")):
@@ -8527,13 +8565,14 @@ def _apply_platform_families() -> list[str]:
                     f"{grp['part']!r} (set copy_gates if intended)")
                 continue
 
+            def shared_text(k: str, years: dict, note: str) -> str:
+                return " \u00b7 ".join(f"{fam['members'][m]} {_year_label(*years[m])}" for m in years if m != k) + (
+                    f" \u2014 {note}" if note else "")
+
             for k, (lo, hi) in gmembers.items():
-                others = [m for m in gmembers if m != k]
-                label = " \u00b7 ".join(
-                    f"{fam['members'][m]} {_year_label(*gmembers[m])}"
-                    for m in others)
-                shared_txt = label + (
-                    f" \u2014 {grp['note']}" if grp.get("note") else "")
+                shared_txt = shared_text(k, gmembers, _group_note(grp, 0))
+                eras = {"sharedEras": [(*era[k], shared_text(k, era, _group_note(grp, i)))
+                                       for i, era in enumerate(grp["eras"]) if k in era]} if grp.get("eras") else {}
                 row = rows[k]
                 top = entries[k]["top_parts"]
                 if row is None:  # copy_to member
@@ -8544,6 +8583,8 @@ def _apply_platform_families() -> list[str]:
                     row["yr_min"], row["yr_max"] = lo, hi
                     row["sharedWith"] = shared_txt
                     row["sharedYears"] = (lo, hi)
+                    row.pop("sharedEras", None)
+                    row.update(eras)
                     top.append(row)
                     continue
                 # Replace with a copy: part dicts can be shared across
@@ -8558,6 +8599,7 @@ def _apply_platform_families() -> list[str]:
                 new["sharedYears"] = (
                     (min(old_sy[0], lo), max(old_sy[1], hi)) if old_sy
                     else (lo, hi))
+                new.update(eras)
                 top[top.index(row)] = new
                 rows[k] = new
                 if row is canonical:
@@ -9068,7 +9110,7 @@ def _own_body_entries(key: str, display: str, make: str, match: list[str],
 # the Super Duty out. Bounded to 1999, the light-duty F-250's last year.
 _routing_entry("f-250 light duty 1997-1999", "Ford F-250 Light Duty (F-150 body)", "Ford", "",
                ["f-250 light duty"], (1997, 1999),
-               [{k: v for k, v in _p.items() if k not in ("sharedWith", "sharedYears")}
+               [{k: v for k, v in _p.items() if k not in ("sharedWith", "sharedYears", "sharedEras")}
                 for _p in UNOBTANIUM_DB["f-150 1997-2003"]["top_parts"]])
 # Explorer Sport 2001-03 (two doors) and Sport Trac (pickup bed): the second
 # generation's body, sold on to 2003 and 2005 beside the 2002 Explorer whose
@@ -9201,12 +9243,44 @@ UNOBTANIUM_DB["outback"]["not_with"] = ["impreza outback"]
 #                   instead of showing a bare "no data" (apps = trim_apps)
 #   trim_apps     — (make, model, lo, hi) spans for the trim's feed strings
 #   platform_apps — sibling spans (feed spellings, gen-windowed)
-#   cats          — {category id: donor-row caveat}
+#   cats          — {category id: donor-row caveat}: every car above shares
+#                   the part; or {category id: [(donor-row caveat, [spans]),
+#                   ...]}: only the cars of one list do (§50). The Parts tab
+#                   offers every car of a list to every other one, so a list
+#                   never joins two bodies, or the years before and after a
+#                   facelift.
 #
 # NOTE (model normalization): a parallel worker is canonicalizing feed model
 # strings on main ("330I" -> "330i"). pf matching squashes case/punctuation,
 # so these spellings survive that change, but re-check alias tuples against
 # their canonical-forms test file at the next rebase onto main.
+# §50, all from BMW's own catalog (oem-raw). E46: coupes and convertibles never
+# share a lamp with sedans and wagons; sedans changed in 9/2001 (model year
+# 2002), coupes and convertibles in 9/2001 and 3/2003 (model year 2004). The M3
+# kept the coupe's lamps of before 3/2003 to the end. The 2006 325i and 330i
+# are the next body.
+_E46_SEDANS_01 = [("BMW", "323i", 1999, 2000), ("BMW", "328i", 1999, 2000), ("BMW", "325i", 2001, 2001),
+                  ("BMW", "325xi", 2001, 2001), ("BMW", "330i", 2001, 2001), ("BMW", "330xi", 2001, 2001)]
+_E46_SEDANS_02 = [("BMW", m, 2002, 2005) for m in ("325i", "325xi", "330i", "330xi")]
+_E46_SEDANS = [*_E46_SEDANS_01[:2], *(("BMW", m, 2001, 2005) for m in ("325i", "325xi", "330i", "330xi"))]
+_E46_COUPES_00 = [("BMW", "323ci", 2000, 2000), ("BMW", "328ci", 2000, 2000)]
+_E46_COUPES = [("BMW", "M3", 2001, 2006), *_E46_COUPES_00, ("BMW", "325ci", 2001, 2006), ("BMW", "330ci", 2001, 2006)]
+# E60: the sedans changed their lamps in 3/2007 (model year 2008).
+_E60_07 = [("BMW", "M5", 2006, 2007), ("BMW", "5 Series", 2004, 2007), ("BMW", "525i", 2004, 2007),
+           ("BMW", "525xi", 2006, 2007), ("BMW", "530i", 2004, 2007), ("BMW", "530xi", 2006, 2007),
+           ("BMW", "545i", 2004, 2005), ("BMW", "550i", 2006, 2007)]
+
+
+_NEON_0305 = [("Dodge", "Neon Srt-4", 2003, 2005), ("Dodge", "Neon", 2003, 2005), ("Dodge", "Neon Pl", 2003, 2005)]
+_MARAUDER_LAMPS = [("Mercury", "Marauder", 2003, 2004), ("Mercury", "Grand Marquis", 2003, 2005)]
+
+
+def _e60_08(last: int) -> list[tuple]:
+    return [("BMW", "M5", 2008, 2010), ("BMW", "5 Series", 2008, last), ("BMW", "528i", 2008, last),
+            ("BMW", "528xi", 2008, 2008), ("BMW", "528i xDrive", 2009, last), ("BMW", "535i", 2008, last),
+            ("BMW", "535xi", 2008, 2008), ("BMW", "535i xDrive", 2009, last), ("BMW", "550i", 2008, last)]
+
+
 TRIM_PLATFORM_GROUPS: dict[str, dict] = {
     "bmw-e46-m3": {
         "display": "BMW E46 platform (M3)",
@@ -9215,25 +9289,31 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
                         "published application list covers the S54 yet."),
         "trim_apps": [("BMW", "M3", 2001, 2006)],
         "platform_apps": [
-            ("BMW", "3 Series", 1999, 2006),
-            ("BMW", "323i", 1999, 2000), ("BMW", "323ci", 2000, 2000),
-            ("BMW", "325i", 2001, 2006), ("BMW", "325ci", 2001, 2006),
-            ("BMW", "325xi", 2001, 2006),
-            ("BMW", "328i", 1999, 2000), ("BMW", "328ci", 2000, 2000),
-            ("BMW", "330i", 2001, 2006), ("BMW", "330ci", 2001, 2006),
-            ("BMW", "330xi", 2001, 2006),
+            ("BMW", "3 Series", 1999, 2005),
+            *_E46_SEDANS, *_E46_COUPES[1:],
         ],
         "cats": {
-            "window-regulator": "M3 is coupe/convertible — use Ci coupe/"
-                                "convertible donors for door hardware; E46 "
-                                "sedan/wagon front regulators differ",
+            "window-regulator": [
+                ("coupe and convertible doors; sedan and wagon front regulators differ", _E46_COUPES),
+                ("sedan and wagon doors; coupe and convertible front regulators differ", _E46_SEDANS)],
             "window-switch": "switch packs are shared across the E46 range",
             "climate-control": "same IHKA climate panel across the E46 range",
-            "headlights": "match body style AND facelift: coupe/convertible "
-                          "housings (00-03 pre-LCI / 04-06 LCI) differ from "
-                          "sedan; halogen vs xenon also differ",
-            "tail-lights": "coupe/convertible lenses only, matched pre/post "
-                           "facelift — sedan/wagon lenses differ",
+            "headlights": [
+                ("coupe and convertible lamps of 2000–01 (63126904279 halogen, 63126904297 xenon)",
+                 [("BMW", "M3", 2001, 2001), *_E46_COUPES_00, ("BMW", "325ci", 2001, 2001), ("BMW", "330ci", 2001, 2001)]),
+                ("coupe and convertible lamps of 2002–03 (63127165903 halogen); the M3 kept them to 2006",
+                 [("BMW", "M3", 2002, 2006), ("BMW", "325ci", 2002, 2003), ("BMW", "330ci", 2002, 2003)]),
+                ("coupe and convertible facelift lamps of 2004–06, not on the M3; halogen and xenon differ",
+                 [("BMW", "325ci", 2004, 2006), ("BMW", "330ci", 2004, 2006)]),
+                ("sedan and wagon lamps up to 2001 (63126902753 halogen, 63126902763 xenon)", _E46_SEDANS_01),
+                ("sedan and wagon lamps from 2002 on (63127165771 halogen, 63127165779 xenon)", _E46_SEDANS_02)],
+            "tail-lights": [
+                ("coupe and convertible lamps up to 2003; the outer ones differ between the two bodies",
+                 [("BMW", "M3", 2001, 2003), *_E46_COUPES_00, ("BMW", "325ci", 2001, 2003), ("BMW", "330ci", 2001, 2003)]),
+                ("coupe and convertible LED lamps from 2004 on; the outer ones differ between the two bodies",
+                 [("BMW", "M3", 2004, 2006), ("BMW", "325ci", 2004, 2006), ("BMW", "330ci", 2004, 2006)]),
+                ("sedan lamps up to 2001 (63218364921 outer); wagon lamps differ", _E46_SEDANS_01),
+                ("sedan lamps from 2002 on (63216946533 outer); wagon lamps differ", _E46_SEDANS_02)],
         },
     },
     "bmw-e60-m5": {
@@ -9255,9 +9335,13 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
             "window-switch": "switch packs shared across the E60 range",
             "climate-control": "same panel; high/low IHKA versions — match "
                                "button layout",
-            "headlights": "M5 ran adaptive xenon — match halogen/xenon/"
-                          "adaptive type and pre/post-LCI (08+) housings",
-            "tail-lights": "sedan lenses shared; match pre/post-LCI (08+)",
+            "headlights": [
+                ("lamps up to 2007 (63127166115 halogen, 63127160157 adaptive xenon); match halogen, xenon or "
+                 "adaptive — the M5 has xenon", _E60_07),
+                ("lamps from 2008 on (63127177731 halogen, 63127177749 adaptive xenon); match halogen, xenon or "
+                 "adaptive — the M5 has xenon", _e60_08(2009))],
+            "tail-lights": [("sedan lamps up to 2007; wagon lamps differ", _E60_07),
+                            ("sedan lamps from 2008 on; wagon lamps differ", _e60_08(2010))],
         },
     },
     "bmw-f10-m5": {
@@ -9305,10 +9389,8 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
             "window-regulator": "same PL door shell as the 00-05 Neon",
             "window-switch": "switchgear shared with the 00-05 Neon",
             "climate-control": "same HVAC panel as the 00-05 Neon",
-            "headlights": "03-05 facelift housings only — match donor year "
-                          "03+",
-            "tail-lights": "03-05 facelift lenses only — match donor year "
-                           "03+",
+            "headlights": [("03–05 facelift housings", _NEON_0305)],
+            "tail-lights": [("03–05 facelift lenses", _NEON_0305)],
         },
     },
     "ford-focus-svt-body": {
@@ -9336,29 +9418,32 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
         "platform_apps": [
             ("Mercury", "Grand Marquis", 2003, 2011),
             ("Ford", "Crown Victoria", 2003, 2011),
-            ("Lincoln", "Town Car", 2003, 2011),
+            # no Town Car (§50): Ford's regulator, window motor and switch
+            # numbers of these years name the other two only
         ],
         "cats": {
             "window-regulator": "same 03+ Panther door hardware (chassis "
                                 "revision in 2003 — stick to 03+ donors)",
-            "window-switch": "switchgear shared across 03+ Panthers",
-            "headlights": "Marauder uses Grand Marquis housings (dark trim "
-                          "is cosmetic) — Grand Marquis donors only",
-            "tail-lights": "Grand Marquis lenses fit — Grand Marquis donors "
-                           "only",
+            "window-switch": "switchgear shared by the 03+ Marauder, Grand "
+                             "Marquis and Crown Victoria",
+            # never the Crown Victoria's or Town Car's: Ford has a number for each
+            "headlights": [("Marauder uses Grand Marquis housings (dark trim is cosmetic)", _MARAUDER_LAMPS)],
+            "tail-lights": [("Marauder uses Grand Marquis lamps (dark lenses are cosmetic)", _MARAUDER_LAMPS)],
         },
     },
     "subaru-gr-wrx-body": {
         "display": "Subaru GR/GE platform (Impreza WRX)",
         "trim_apps": [("Subaru", "Impreza WRX", 2008, 2014),
                       ("Subaru", "WRX", 2008, 2014)],
-        "platform_apps": [("Subaru", "Impreza", 2008, 2014)],
+        # The plain Impreza got its next body for 2012; the WRX kept this one to 2014.
+        "platform_apps": [("Subaru", "Impreza", 2008, 2011)],
         "cats": {
             "window-regulator": "WRX was sedan and hatch — match the donor "
                                 "body style",
-            "window-switch": "switchgear shared across the 08-14 Impreza "
-                             "range",
-            "climate-control": "same panel across the 08-14 Impreza range",
+            "window-switch": "switchgear shared by the 08-11 Impreza and the "
+                             "08-14 WRX",
+            "climate-control": "same panel in the 08-11 Impreza and the 08-14 "
+                               "WRX",
         },
     },
     "subaru-va-wrx-body": {
@@ -9380,7 +9465,8 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
             ("Volkswagen", "GTI", 2006, 2009),
             ("Volkswagen", "Golf Gti", 2006, 2009),
             ("Volkswagen", "Rabbit", 2006, 2009),
-            ("Volkswagen", "Golf", 2006, 2009),
+            # no "Golf": the 2006 Golf is still the MkIV (VIN 1J), and so is
+            # Canada's City Golf of 2007-09; the MkV was sold as the Rabbit
         ],
         "cats": {
             "window-regulator": "R32 is the 2-door MkV shell — match the "
@@ -9433,7 +9519,8 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
                         "AMG engines interchange with other same-code AMGs "
                         "only."),
         "trim_apps": [("Mercedes-Benz", "Clk55 Amg", 2001, 2002)],
-        "platform_apps": [("Mercedes-Benz", "CLK-Class", 1998, 2003)],
+        # to 2002: the CLK of 2003 is the W208 convertible or the next coupe
+        "platform_apps": [("Mercedes-Benz", "CLK-Class", 1998, 2002)],
         "cats": {
             "window-regulator": "W208 coupe/cabrio door shell — match body "
                                 "style",
@@ -9519,11 +9606,14 @@ def _lint_trim_platform_groups() -> list[str]:
                 probs.append(f"{tid}: bad span {a}")
         if not t.get("cats"):
             probs.append(f"{tid}: no cats")
-        for cid, note in t.get("cats", {}).items():
+        for cid, what in t.get("cats", {}).items():
             if cid not in _VALID_TRIM_CATS:
                 probs.append(f"{tid}: {cid} is not a body category")
-            if not note or len(note) < 15:
-                probs.append(f"{tid}/{cid}: missing/terse caveat")
+            for note, apps in [(what, None)] if isinstance(what, str) else what:
+                if not note or len(note) < 15:
+                    probs.append(f"{tid}/{cid}: missing/terse caveat")
+                if apps is not None and (len(apps) < 2 or any(not (1900 < a[2] <= a[3] < 2035) for a in apps)):
+                    probs.append(f"{tid}/{cid}: bad spans {apps}")
     return probs
 
 
@@ -10174,7 +10264,10 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
     #                side, via each part row's "fits" range) + exported
     #                PLATFORM_FAMILIES groups.
     # tokens:      lowercase substrings locating the part row in a vehicle's
-    #              part set (for eBay-value display).
+    #              part set (its price, its years, "all cars with this part").
+    #              They must find the part itself, not a row that only names
+    #              it: a liftgate's motor, a hatchback's tail lights, a hood
+    #              scoop, the bezels round a headlight (PARTS_GAPS §50).
     # priceTokens: substrings for the yards' published price lists.
     "alternator": {
         "label": "Alternator", "kind": "engine",
@@ -10183,7 +10276,7 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
         # §6.3: a bare "starter" substring quoted the cheaper STARTER
         # SOLENOID row on lists that carry both. Exact row first.
         "label": "Starter", "kind": "engine",
-        "tokens": ["starter"],
+        "tokens": ["starter ("],
         "priceTokens": ["=starter", "starter motor", "starter"]},
     "gauge-cluster": {
         "label": "Gauge cluster", "kind": "body",
@@ -10200,7 +10293,7 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
                   "part number."]},
     "window-regulator": {
         "label": "Window regulator + motor", "kind": "body",
-        "tokens": ["window regulator"],
+        "tokens": ["window regulator +"],
         "priceTokens": ["window regulator"]},
     "window-switch": {
         "label": "Power window switch", "kind": "body",
@@ -10217,7 +10310,7 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
                   "stepside and fleetside beds — match the body style too."]},
     "headlights": {
         "label": "Headlights", "kind": "body",
-        "tokens": ["headlight"],
+        "tokens": ["headlights", "headlight assembl", "xenon headlight", "headlight motors + lamps"],
         "priceTokens": ["headlight", "headlamp"],
         "notes": ["Mid-generation facelifts usually restyle the housings, and "
                   "halogen, HID and LED units don't swap — match the donor to "
@@ -10247,7 +10340,7 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
         "rowWarn": "not every one was built with a third row: look through the rear glass first"},
     "tailgate": {
         "label": "Tailgate", "kind": "body",
-        "tokens": ["tailgate"], "priceTokens": ["tailgate"]},
+        "tokens": ["tailgate (", "tailgate w/"], "priceTokens": ["tailgate"]},
     # ---- P0 catalog expansion (PART_CATALOG_SPEC.md, 2026-10) -------------
     # New kinds: "combo" = donor must match BOTH the body generation and the
     # engine family (always Likely); "exact" = same-model same-generation is
@@ -10345,7 +10438,7 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
         "rowWarn": "match the paint code on the door-jamb sticker"},
     "fender": {
         "label": "Fender", "kind": "body",
-        "tokens": ["fender"], "priceTokens": [
+        "tokens": ["clean fenders", "front fenders"], "priceTokens": [
             "fender bare", "fender - car", "fender-car", "fender - truck",
             "fender-truck", "fender assembly", "fender (w/o acc",
             "fender (no accessories", "=fender"],
@@ -10356,7 +10449,7 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
         "rowWarn": "match the paint code on the door-jamb sticker"},
     "hood": {
         "label": "Hood", "kind": "body",
-        "tokens": ["hood"], "priceTokens": [
+        "tokens": ["hood (", "hood +", "hood /", "hood w/"], "priceTokens": [
             "hood bare", "hood - car", "hood - truck", "hood (car",
             "hood (truck", "hood (w/o acc", "hood (no hinges", "hood-car",
             "hood-truck", "=hood"],
@@ -10396,7 +10489,7 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
         "rowWarn": "match the paint code on the door-jamb sticker"},
     "liftgate": {
         "label": "Liftgate / hatch", "kind": "body",
-        "tokens": ["liftgate", "hatch"], "priceTokens": [
+        "tokens": ["rear liftgate (", "rear hatch +"], "priceTokens": [
             "liftgate shell", "liftgate (bare", "tailgate/liftgate",
             "=liftgate", "suv / van deck lid", "trunk hatch with glass",
             "liftgate"],
@@ -15793,24 +15886,20 @@ def build_interchange_payload(lazy_out: dict | None = None) -> dict:
             cat = _category_for_part_name(grp["part"])
             if cat is None:
                 continue  # no part-first category for this group
-            apps = []
-            for k, (lo, hi) in grp["members"].items():
-                resolved = _platform_member_app(k)
-                if resolved is None:
-                    apps = []
-                    break
-                apps.append([resolved[0], resolved[1], lo, hi])
-            if not apps:
-                continue
-            apps += [list(a) for a in grp.get("also", ())]
-            groups.append({
-                "id": f"{fam_id}#{gi}",
-                "label": fam["display"],
-                "cat": cat,
-                "tier": "verified",   # two-way groups are hand-verified (see research notes)
-                "note": grp.get("note", ""),
-                "apps": apps,
-            })
+            for ei, years in enumerate(grp.get("eras") or [grp["members"]]):     # §50: one group per version
+                resolved = {k: _platform_member_app(k) for k in years}
+                if None in resolved.values():
+                    continue
+                groups.append({
+                    "id": f"{fam_id}#{gi}" + (f"-{ei + 1}" if grp.get("eras") else ""),
+                    "label": fam["display"],
+                    "cat": cat,
+                    # two-way groups are hand-verified (see research notes)
+                    "tier": grp.get("tier", "verified"),
+                    "note": _group_note(grp, ei),
+                    "apps": [[*resolved[k], lo, hi] for k, (lo, hi) in years.items()]
+                    + [list(a) for a in grp.get("also", ())],
+                })
     # §49: one part number across the series of one model line.
     for sid, g in SERIES_GROUPS.items():
         groups.append({"id": sid, "label": g["display"], "cat": g["cat"], "tier": "likely",
@@ -15822,15 +15911,16 @@ def build_interchange_payload(lazy_out: dict | None = None) -> dict:
     for tid, t in TRIM_PLATFORM_GROUPS.items():
         all_apps = [list(a) for a in
                     list(t["trim_apps"]) + list(t["platform_apps"])]
-        for cid, note in t["cats"].items():
-            groups.append({
-                "id": f"{tid}#{cid}",
-                "label": t["display"],
-                "cat": cid,
-                "tier": "likely",
-                "note": note,
-                "apps": all_apps,
-            })
+        for cid, what in t["cats"].items():
+            for i, (note, apps) in enumerate([(what, all_apps)] if isinstance(what, str) else what, 1):
+                groups.append({
+                    "id": f"{tid}#{cid}" + ("" if isinstance(what, str) else f"-{i}"),
+                    "label": t["display"],
+                    "cat": cid,
+                    "tier": "likely",
+                    "note": note,
+                    "apps": [list(a) for a in apps],
+                })
         if t.get("engine_note"):
             trim_engine_notes.append({
                 "note": t["engine_note"],
@@ -18795,6 +18885,15 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
             if sy is not None:
                 enriched.pop("sharedYears", None)
                 if not (sy[0] <= year <= sy[1]):
+                    enriched.pop("sharedWith", None)
+            # §50: the part changed inside that window; name the cars of this
+            # car's own version only.
+            eras = enriched.pop("sharedEras", None)
+            if eras:
+                text = next((t for lo, hi, t in eras if lo <= year <= hi), None)
+                if text:
+                    enriched["sharedWith"] = text
+                else:
                     enriched.pop("sharedWith", None)
             # "Spot it" hint for unconfirmed option parts: the entry's own
             # verify text wins, else the keyword table's physical tell.

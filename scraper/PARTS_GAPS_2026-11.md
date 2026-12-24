@@ -5182,3 +5182,76 @@ covers them, so none is claimed:
   2018, Super Duty from 2017.
 - 59 Mazda B2000, B2200 and B2600 (1986-93) and 102 trucks from before 1988 have no list.
 - The Parts tab does not know a bare chassis: it can still offer one as a tailgate donor.
+
+## 50. Parts tab: cars joined whose part differs, and prices from another row (2026-12-24, hub)
+
+The Parts tab offers every car of a shared group to every other car of that group and does not
+look at the donor's own years there. So a group that reaches across a facelift, a new number or
+another body gives a wrong "Same part" or "Likely". All 88 groups were compared with the numbers
+in our own crawl (`oem-raw`) and with our own lamp and mirror years (§44, §46).
+
+### 50.1 Groups corrected
+
+| Group | Was | Is | Why |
+|---|---|---|---|
+| Traverse, Acadia, Enclave; Tahoe, Yukon 2015-20: liftgate | whole liftgate "Verified" | no claim | the row was the liftgate's **motor**; GM has a liftgate number for each model |
+| Crown Victoria, Grand Marquis, Town Car, Marauder: headlights, tail lights | one group 2003-11 | Marauder 2003-04 with Grand Marquis 2003-05 only | 6W7Z-13008, 6W3Z-13008 and 3W1Z-13008 name one model each |
+| the same: regulator, window switch | with the Town Car | without it | 6W7Z-5423208-AA, 5L1Z-14529-AA, 8E5Z-14529-AA name the other two only |
+| BMW E46: headlights | one group 1999-2006 | five | sedans and wagons to 2001 (63126902753) and 2002-05 (63127165771); coupes and convertibles 2000-01 (63126904279), 2002-03 (63127165903, M3 to 2006), 2004-06 |
+| BMW E46: tail lights | one | four | sedans to 2001 and 2002-05 (63218364921, 63216946533); coupes and convertibles to 2003 and from 2004 |
+| BMW E46: window regulator | one | coupes and convertibles; sedans and wagons | the research note already said they differ |
+| BMW E46: all | with the 325i and 330i of 2006 | to 2005 | those are the next body (E90) |
+| BMW 5 Series 2004-10: headlights, tail lights | one | to 2007, from 2008 | 63127166115, 63127177731 |
+| Neon and SRT-4: headlights, tail lights | Neon 2000-05 | Neon 2003-05 | facelift of 2003; the note already said "03+ only" |
+| Impreza WRX 2008-14 and Impreza | Impreza to 2014 | to 2011 | the plain Impreza of 2012 is the next body |
+| R32, GTI, Rabbit 2006-09 | with "Golf" | without | the cars sold as Golf in 2006-09 are the older MkIV (VIN 1J) |
+| CLK 55 and CLK | to 2003 | to 2002 | 2003 has two bodies |
+| Escape, Tribute, Mariner: mirrors | 2001-11 | 2001-07 and 2008-12 | 3L8Z-17683-MAA; 8L8Z-17682-BA; from 2010 a blind-spot glass (AL8Z-17683-AA) |
+| F-150 and Expedition: headlights | 1997-2002 | 1998-2002 | F85Z-13008-BA/AA; F6TZ-13008-B on the 1997 F-150 |
+| Toyota Pickup and 4Runner: climate panel, cluster | 1984-95 | 1984-88/89 and 1989/90-95 | the group's own note: "two eras, don't mix" |
+| Golf and GTI: LED headlights | 2015-21 "Verified" | 2015-17 "Likely" | 5GM-941-005-C/006-C; none found for 2018-21; halogen lamps differ |
+
+Left as it is: Legacy and Outback 2000-04 (both number pairs name both cars), and the groups for
+which the crawl holds no numbers (Mercedes AMG, F10, CTS-V, Focus SVT).
+
+### 50.2 How a group says it
+
+- `"eras"` on a group of `PLATFORM_FAMILIES`: one dict of `{member: (first year, last year)}` per
+  version of the part. Each becomes its own group in the Parts tab, and the car's own row names the
+  cars of its own version only ("Tribute 2001-07 · Mariner 2005-07" on a 2004 Escape). `"note"` can
+  be a list, one text per era. `"tier": "likely"` where the group is not proven for every version.
+- `cats` in `TRIM_PLATFORM_GROUPS`: a text (all cars of the group) or a list of
+  `(note, [cars])`, one per set that shares the part.
+
+### 50.3 The words that find a part's row
+
+The resale value, "all cars with this part" and the row's years come from the first row of a car
+whose name holds one of the category's words. "hatch", "fender" or "hood" also stand in the names
+of other parts. The words now find the part itself:
+
+| Part | Cars that showed another row's value |
+|---|---|
+| Liftgate | 18,487 the liftgate motor, 3,056 "Hatchback Tail Lights" (the name came with §47), 846 a glass or a rear window regulator |
+| Headlights | 997 the bezels round them |
+| Fender | 597 dually fenders, 268 the Fender stereo of a VW, 84 flares |
+| Hood | 480 a hood scoop |
+| Window regulator | 150 the one of the liftgate glass |
+| Starter | 127 a bundle of Lexus V8 parts |
+| Tailgate | 27 bed steps, 2 hardtop parts |
+
+### 50.4 Before and after
+
+All 329,404 cars of the scan of 04:18 UTC: no car lost or gained a row. 7,720 cars change, only in
+the "same part on" text of the mirrors, headlights, panels and clusters above (and the LED row of
+27 Golfs and GTIs, now "fits 2015-2017" or, on the one from 2018, "2018-2021"). Tiers of the other groups are unchanged. 88 groups -> 99.
+
+Donors near Chicago in the browser, before -> after: 2005 Crown Victoria headlights 107 -> 26, 2005
+Grand Marquis tail lights 99 -> 31, 2012 Traverse liftgate 794 -> 336, 2003 325i headlights 58 ->
+21, 2004 330ci headlights 58 -> 3, 2003 Escape mirrors 513 -> 159, 2010 Escape mirrors 575 -> 416,
+2006 530i headlights 40 -> 23, 2009 Impreza window switch 39 -> 20.
+
+### 50.5 Open
+
+- The app could check a group donor's own row years as well, as it does for cars of the same model
+  (§ "a donor's own row decides", 2026-12-23): then a group that is too wide could do no harm.
+- The Mercedes AMG groups rest on "same platform" alone; the crawl has no number for either side.

@@ -1107,3 +1107,18 @@ cars are in both.
 - **Next** (added to the list of 05:05): a list for the 1986-93 Mazda B2000, B2200, B2600 (59
   trucks); the Parts tab can still offer a bare chassis as a tailgate donor.
 
+## 2026-12-24 08:55 UTC (hub) Parts tab: wrong "Same part" and prices from another row (PARTS_GAPS §50)
+
+- Found while checking the lines "same part on other cars" for the planned public pages: some shared
+  groups joined cars whose part differs, and the Parts tab offers every car of a group to every other.
+  Worst cases: a whole Acadia or Enclave liftgate "Verified" for a Traverse (the row was the liftgate
+  **motor**), headlights of Crown Victoria, Grand Marquis and Town Car for each other, BMW 3 Series
+  sedan and coupe lamps mixed across facelifts, Escape mirrors of 2001-07 and 2008-12 mixed.
+- All 88 groups compared with our own crawl of the carmakers' numbers; 16 corrected or split by
+  version, now 99. New: `"eras"` on a group, sets of cars per part in `TRIM_PLATFORM_GROUPS`.
+- The resale value of "Liftgate / hatch" came from the liftgate motor on 18,487 cars, of "Fender"
+  from the VW Fender stereo on 268, and so on. The words now find the part itself. **3,056 of the
+  liftgate cases were mine:** the rows "Hatchback Tail Lights" of §47, live since 05:18 UTC.
+- Checked: all 68 scraper tests, all 329,404 cars before and after (no row lost or gained), the
+  search in a browser (donor counts in §50.4). In effect with the next scan that publishes.
+- **Next:** in the app, let a group donor's own row years decide too (§50.5).

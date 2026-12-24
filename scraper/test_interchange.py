@@ -112,8 +112,8 @@ check("4Runner gains copied 22RE intake row",
       "Toyota Pickup" in p.get("sharedWith", ""), str(p))
 p = parts_for(1990, "Toyota", "4Runner").get(
     "Climate Control Panel (works, knobs intact)", {})
-check("4Runner climate panel carries two-era caveat",
-      "don't mix" in p.get("sharedWith", ""), p.get("sharedWith", ""))
+check("4Runner climate panel names the trucks of its own era and warns of the other",
+      p.get("sharedWith", "").startswith("Toyota Pickup 1989–95 — the 84–88 truck"), p.get("sharedWith", ""))
 
 # --- phase-3: donor notes ship verbatim (no member labels) ----------------
 p = parts_for(2006, "Toyota", "Prius").get("Hybrid Battery Pack (complete)", {})
@@ -376,17 +376,21 @@ _payload2 = js.build_interchange_payload()
 _trim_ids = set(js.TRIM_PLATFORM_GROUPS)
 _trim_groups = [g for g in _payload2["platformGroups"]
                 if g["id"].split("#")[0] in _trim_ids]
-check("payload ships a group per trim family x category",
-      len(_trim_groups) == sum(len(t["cats"])
-                               for t in js.TRIM_PLATFORM_GROUPS.values()),
+check("payload ships a group per trim family x category, or one per list of cars (§50)",
+      len(_trim_groups) == sum(1 if isinstance(c, str) else len(c)
+                               for t in js.TRIM_PLATFORM_GROUPS.values() for c in t["cats"].values()),
       str(len(_trim_groups)))
 check("every trim platform group ships tier=likely (reasoned, not published)",
       all(g["tier"] == "likely" for g in _trim_groups))
 check("every trim platform group carries a caveat note",
       all(len(g["note"]) >= 15 for g in _trim_groups))
-check("legacy platform groups still ship tier=verified",
-      all(g["tier"] == "verified" for g in _payload2["platformGroups"]
-          if g["id"].split("#")[0] not in _trim_ids and g["id"] not in js.SERIES_GROUPS))
+_said_likely = {f"{f}#{i}" for f, fam in js.PLATFORM_FAMILIES.items() for i, g in enumerate(fam["shared"])
+                if g.get("tier") == "likely"}
+check("legacy platform groups still ship tier=verified, unless the group itself says likely",
+      _said_likely == {"vw-mk7#1"}
+      and all(g["tier"] == ("likely" if re.sub(r"-\d+$", "", g["id"]) in _said_likely else "verified")
+              for g in _payload2["platformGroups"]
+              if g["id"].split("#")[0] not in _trim_ids and g["id"] not in js.SERIES_GROUPS))
 
 # =========================================================================
 # §49: a truck under every name the yards use, and one tailgate number across
@@ -424,12 +428,86 @@ for (cat, y, mk, md, donor), want in {
     ("tailgate", 2005, "Chevrolet", "Silverado 2500HD", (2004, "GMC", "Sierra 2500HD")): [],
     ("tailgate", 2005, "Ford", "F-250 Super Duty", (2004, "Ford", "F-350 Super Duty")): [],
     ("tailgate", 1995, "Chevrolet", "C1500", (1995, "GMC", "Sierra 1500")): [],
+    # §50: a facelift, a new number or another body inside a group's years
+    ("side-mirrors", 2004, "Ford", "Escape", (2006, "Mazda", "Tribute")): ["verified"],
+    ("side-mirrors", 2004, "Ford", "Escape", (2009, "Mercury", "Mariner")): [],
+    ("side-mirrors", 2012, "Ford", "Escape", (2009, "Mercury", "Mariner")): ["verified"],
+    ("headlights", 2000, "Ford", "F-150", (2002, "Ford", "Expedition")): ["verified"],
+    ("headlights", 1997, "Ford", "F-150", (2002, "Ford", "Expedition")): [],
+    ("climate-control", 1988, "Toyota", "Pickup", (1989, "Toyota", "4Runner")): ["verified"],
+    ("climate-control", 1988, "Toyota", "Pickup", (1992, "Toyota", "4Runner")): [],
+    ("gauge-cluster", 1992, "Toyota", "Pickup", (1986, "Toyota", "4Runner")): [],
+    ("headlights", 2016, "Volkswagen", "Golf", (2017, "Volkswagen", "GTI")): ["likely"],
+    ("headlights", 2016, "Volkswagen", "Golf", (2019, "Volkswagen", "GTI")): [],
+    ("headlights", 2005, "Ford", "Crown Victoria", (2005, "Mercury", "Grand Marquis")): [],
+    ("headlights", 2005, "Lincoln", "Town Car", (2005, "Mercury", "Grand Marquis")): [],
+    ("tail-lights", 2004, "Mercury", "Marauder", (2004, "Mercury", "Grand Marquis")): ["likely"],
+    ("headlights", 2004, "Mercury", "Marauder", (2007, "Mercury", "Grand Marquis")): [],
+    ("window-switch", 2005, "Ford", "Crown Victoria", (2009, "Mercury", "Grand Marquis")): ["likely"],
+    ("window-switch", 2005, "Ford", "Crown Victoria", (2009, "Lincoln", "Town Car")): [],
+    ("headlights", 2003, "BMW", "325i", (2004, "BMW", "330i")): ["likely"],
+    ("headlights", 2003, "BMW", "325i", (2003, "BMW", "325ci")): [],                                # sedan, coupe
+    ("headlights", 2003, "BMW", "325i", (2001, "BMW", "325i")): [],                                 # facelift 9/2001
+    ("headlights", 2006, "BMW", "M3", (2003, "BMW", "330ci")): ["likely"],
+    ("headlights", 2006, "BMW", "M3", (2005, "BMW", "330ci")): [],
+    ("tail-lights", 2006, "BMW", "M3", (2005, "BMW", "330ci")): ["likely"],
+    ("window-switch", 2003, "BMW", "325i", (2003, "BMW", "325ci")): ["likely"],
+    ("window-switch", 2003, "BMW", "325i", (2006, "BMW", "325i")): [],                              # the next body
+    ("window-regulator", 2003, "BMW", "325ci", (2003, "BMW", "325i")): [],
+    ("headlights", 2006, "BMW", "530i", (2009, "BMW", "535i")): [],
+    ("tail-lights", 2010, "BMW", "M5", (2009, "BMW", "528i")): ["likely"],
+    ("headlights", 2004, "Dodge", "Neon SRT-4", (2005, "Dodge", "Neon")): ["likely"],
+    ("headlights", 2004, "Dodge", "Neon SRT-4", (2001, "Dodge", "Neon")): [],
+    ("climate-control", 2009, "Subaru", "Impreza WRX", (2011, "Subaru", "Impreza")): ["likely"],
+    ("climate-control", 2009, "Subaru", "Impreza WRX", (2013, "Subaru", "Impreza")): [],
+    ("window-switch", 2008, "Volkswagen", "GTI", (2007, "Volkswagen", "Rabbit")): ["likely"],
+    ("window-switch", 2008, "Volkswagen", "GTI", (2006, "Volkswagen", "Golf")): [],                 # still the MkIV
+    ("liftgate", 2012, "Chevrolet", "Traverse", (2012, "GMC", "Acadia")): [],                       # only its motor
+    ("liftgate", 2016, "Chevrolet", "Tahoe", (2016, "GMC", "Yukon")): [],
 }.items():
     got = _tiers(cat, y, mk, md, donor)
     check(f"{cat}: {y} {md} and {donor[0]} {donor[2]}: {want[0] if want else 'no claim'}", got == want, str(got))
 check("a series group never leaves its model line, and says which number it rests on",
       all(len({(a[0], a[1].split()[0]) for a in g["apps"]}) == 1 and re.search(r"\d{7,8}", g["note"])
           for g in js.SERIES_GROUPS.values()))
+
+
+def _on_car(year, make, model, part):
+    """(row's years, its "same part on" text) of a car's own list."""
+    rows = [p for e in js.match_vehicle(year, make, model) for p in e["top_parts"] if p["name"].startswith(part)]
+    return [(p.get("fits"), p.get("sharedWith", "").split(" — ")[0]) for p in rows]
+
+
+for (y, mk, md, part), want in {
+    (2004, "Ford", "Escape", "Side Mirrors"): [("2001–2007", "Tribute 2001–07 · Mariner 2005–07")],
+    (2009, "Mercury", "Mariner", "Side Mirrors"): [("2008–2011", "Escape 2008–12 · Tribute 2008–11")],
+    (2012, "Ford", "Escape", "Side Mirrors"): [("2008–2012", "Tribute 2008–11 · Mariner 2008–11")],
+    (1997, "Ford", "Expedition", "Headlights"): [("1997–1998", "")],
+    (2000, "Ford", "Expedition", "Headlights"): [("1999–2002", "F-150 1998–2002")],
+    (1987, "Toyota", "4Runner", "Climate Control Panel"): [("1984–1989", "Toyota Pickup 1984–88")],
+    (1993, "Toyota", "Pickup", "Climate Control Panel"): [("1989–1995", "4Runner 1990–95")],
+}.items():
+    got = _on_car(y, mk, md, part)
+    check(f"§50 on the car's own list, {y} {md} {part}: {want[0]}", got == want, str(got))
+
+check("§50 each version has its own note",
+      "blind-spot" not in js.match_vehicle(2004, "Ford", "Escape")[0]["top_parts"][0].get("sharedWith", "")
+      and ["blind-spot" in g["note"] for g in _payload2["platformGroups"] if g["id"].startswith("escape-cd2#")] == [False, True])
+# §50: the words of a category find the part, not a row that only names it.
+_ROWS = {p["name"].lower() for e in js.UNOBTANIUM_DB.values() for p in e["top_parts"]}
+for cat, want, never in (
+        ("liftgate", ("rear liftgate (", "rear hatch +"), r"motor|tail light|glass \+|door|seat|regulator"),
+        ("fender", ("fenders",), r"amp|dually|flare|trim"),
+        ("hood", ("hood",), r"scoop$|ornament|strut|grille"),
+        ("tailgate", ("tailgate",), r"steps|spoiler|hardtop|motor|latch"),
+        ("headlights", ("headlight",), r"bezel|switch|module|ballast"),
+        ("window-regulator", ("window regulator +",), r"liftgate|vent glass"),
+        ("starter", ("starter (",), r"coils|accessories|alternator")):
+    toks = js.INTERCHANGE_PART_CATEGORIES[cat]["tokens"]
+    hits = {n for n in _ROWS if any(t in n for t in toks)}
+    bad = sorted(n for n in hits if re.search(never, n))
+    check(f"§50 {cat}: its words find {len(hits)} row names, none of another part",
+          hits and not bad and all(any(w in n for w in want) for n in hits), str(bad or sorted(hits)[:4]))
 _ten = _payload2["trimEngineNotes"]
 check("trimEngineNotes shipped for unique-engine trims", len(_ten) >= 10)
 check("E46 M3 2002 hits a trim engine note (S54 honesty)",
