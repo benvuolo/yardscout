@@ -132,8 +132,9 @@ check("Saturn SL2 and Mazda 5 spellings match", disp(1999, "Saturn", "SL2") == [
 check("every breadth key exists and carries the evergreens", all(k in js.UNOBTANIUM_DB and any("Alternator" in q["name"] for q in js.UNOBTANIUM_DB[k]["top_parts"]) for k in js._GAP_GENERIC_KEYS))
 check("Rogue 2010: headlights + AWD coupling gated", "Headlights (clear, non-hazed)" in names(2010, "Nissan", "Rogue", FWD) and "AWD Rear Differential / Coupling" not in names(2010, "Nissan", "Rogue", FWD)
       and parts(2010, "Nissan", "Rogue", AWD)["AWD Rear Differential / Coupling"]["trim_status"] == "vin")
-check("CR-V 2005: compressor + headlights; 2019 keeps LED row only", "A/C Compressor (clutch spins free)" in names(2005, "Honda", "CR-V", FWD) and "Headlights (clear, non-hazed)" in names(2005, "Honda", "CR-V", FWD)
-      and "Headlights (clear, non-hazed)" not in names(2019, "Honda", "CR-V", FWD))
+check("CR-V 2005: compressor + headlights; 2019: the plain row next to the LED one, which only some trims had (§45)", "A/C Compressor (clutch spins free)" in names(2005, "Honda", "CR-V", FWD) and "Headlights (clear, non-hazed)" in names(2005, "Honda", "CR-V", FWD)
+      and "trim_status" not in parts(2019, "Honda", "CR-V", FWD)["Headlights (clear, non-hazed)"]
+      and parts(2019, "Honda", "CR-V", FWD)["OEM LED Headlights"]["trim_status"] == "unconfirmed")
 check("RAV4 2015: Entune row; 2008: none", "Entune / Touchscreen Head Unit" in names(2015, "Toyota", "RAV4", FWD) and "Entune / Touchscreen Head Unit" not in names(2008, "Toyota", "RAV4", FWD))
 check("Explorer 2014 AWD: PTU confirmed; 2008: no PTU row", parts(2014, "Ford", "Explorer", AWD)["AWD Power Transfer Unit (PTU)"]["trim_status"] == "vin" and "AWD Power Transfer Unit (PTU)" not in names(2008, "Ford", "Explorer", AWD))
 
@@ -175,8 +176,8 @@ check("LeSabre: Limited seat and wheels are 'if equipped'", all(l03[n]["trim_sta
 c07, c12 = parts(2007, "Buick", "LaCrosse", FWD), parts(2012, "Buick", "LaCrosse", FWD)
 check("LaCrosse 2007/2012: mechanical rows + tail lights in their generation", MECH3 <= set(c07) and MECH3 <= set(c12)
       and c07["Tail Lights (pair, uncracked)"]["fits"] == "2005–2009" and c12["Radiator Fan Assembly"]["fits"] == "2010–2016")
-check("LaCrosse 2007: halogen lamp row, not HID; 2012: HID row, not halogen", "Headlights (clear, non-hazed)" in c07 and "OEM HID/LED Headlights" not in c07
-      and "OEM HID/LED Headlights" in c12 and "Headlights (clear, non-hazed)" not in c12)
+check("LaCrosse 2007: halogen lamp row, not HID; 2012: both, HID if equipped (§45)", "Headlights (clear, non-hazed)" in c07 and "OEM HID/LED Headlights" not in c07
+      and c12["OEM HID/LED Headlights"]["trim_status"] == "unconfirmed" and "trim_status" not in c12["Headlights (clear, non-hazed)"])
 check("LaCrosse 2012: AWD decode confirms the rear unit; FWD decode excludes; 2007 has none",
       parts(2012, "Buick", "LaCrosse", AWD)["AWD Rear Differential / Transfer Unit"]["trim_status"] == "vin"
       and "AWD Rear Differential / Transfer Unit" not in c12 and "AWD Rear Differential / Transfer Unit" not in names(2007, "Buick", "LaCrosse", AWD))

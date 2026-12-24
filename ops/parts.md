@@ -952,11 +952,33 @@ Takes effect with the first scan started after the push. Basis, sources and numb
 - `docs/data/inv/partsets.json` no longer carries `sell_notes` (nobody reads them).
 - **Next, by value** (replaces the list of 12-23 23:40):
   - Regular headlight and mirror rows for cars whose only row is an option (HID, tow mirrors):
-    19,077 cars for headlights, tens of thousands of trucks for mirrors.
+    done, see the next entry.
   - Cut the lamp rows that were there before by the same windows.
   - Names on one line of `model_generations.txt` are one car: publish the groups, so the
     Parts tab counts them as donors.
   - Altima coupes show the sedan's lamps next to the coupe's.
   - Leather, sunroof, alloys and navigation confirmed by trim, from the equipment lists.
+  - "Geo Metro" has the rows "1.0L 3-Cylinder Engine Parts" and "XFi-Specific Parts": check
+    them against rule 4.
+
+## 2026-12-24 01:45 UTC (hub) Regular headlights and mirrors next to the optional ones (§45)
+
+Takes effect with the first scan started after the push. Basis and numbers:
+`PARTS_GAPS_2026-11.md` §45.
+
+- 18,974 cars whose only headlight row was HID or LED "if equipped" get their regular pair,
+  37,738 with only tow, folding or heated mirrors get their regular mirrors (26,822 of those
+  "if equipped", because the base truck had manual ones).
+- The Parts tab takes the row every such car has before an optional one (`pfPartRow`, live on
+  the website with `jh-v258`; the phone apps with 1.13.9).
+- Tests: all 66 `scraper/test_*.py`; `pf_guards_unit.mjs` for the app side.
+- **Next, by value** (replaces the list of 00:30):
+  - Cut the lamp rows that were there before §44 by the same windows.
+  - Names on one line of `model_generations.txt` are one car: publish the groups, so the
+    Parts tab counts them as donors.
+  - Altima coupes show the sedan's lamps next to the coupe's.
+  - Leather, sunroof, alloys and navigation confirmed by trim, from the equipment lists.
+  - For the owner: HID as a sure row on cars that all had it (Acura TL and RL, Infiniti M, G
+    and FX)? Rule 3 flags HID as an option today.
   - "Geo Metro" has the rows "1.0L 3-Cylinder Engine Parts" and "XFi-Specific Parts": check
     them against rule 4.

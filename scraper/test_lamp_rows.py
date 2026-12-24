@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Offline test: headlight, tail light and mirror rows for the parts lists that
-had none (lamp_years.txt, PARTS_GAPS §44): every window has a basis, no window
-adds to a row that is there, none crosses a body or facelift we know.
+had none (lamp_years.txt, PARTS_GAPS §44) or only an HID, LED or tow mirror one
+(§45): every window has a basis, no window adds to a row that is there, none
+crosses a body or facelift we know.
 Run: python3 scraper/test_lamp_rows.py"""
 import contextlib
 import io
@@ -67,13 +68,14 @@ for key, info in js.UNOBTANIUM_DB.items():
         windows = TABLE.get((info["display"], part), ())
         new = [p for p in info["top_parts"] if p["name"] == row["name"]
                and any(a <= p.get("yr_min", lo) and p.get("yr_max", hi) <= b for a, b, _ in windows)]
-        old = [p for p in info["top_parts"] if kind.search(p["name"]) and not any(p is q for q in new)]
+        old = [p for p in info["top_parts"] if kind.search(p["name"]) and not any(p is q for q in new)
+               and not js._only_some_had_it(p)]
         for p in new:
             ys = set(range(p["yr_min"], p["yr_max"] + 1))
             for q in [q for q in new if q is not p] + old:
                 if ys & set(range(max(lo, q.get("yr_min", lo)), min(hi, q.get("yr_max", hi)) + 1)):
                     twice.append((info["display"], part, min(ys), q["name"]))
-check("a window never adds to a year that has such a row", not twice, str(twice[:5]))
+check("a window never adds to a year that has such a row (HID, LED, tow and folding ones apart)", not twice, str(twice[:5]))
 
 
 # 3. Cars
@@ -141,6 +143,23 @@ for (y, mk, md, dec), want in {
 }.items():
     got = status(y, mk, md, MIR, **({"trim": dec} if dec else {}))
     check(f"{y} {md} {dec}: power mirrors {want}", got == want, got)
+
+# §45: a row only some cars had (HID, LED, tow or folding mirrors) leaves room for the plain one
+for (y, mk, md, trim, special, part), (want, window) in {
+    (2008, "Acura", "TL", "", "OEM HID Headlights", HEAD): ("sure", "2008–2008"),
+    (2005, "Acura", "TL", "", "OEM HID Headlights", HEAD): ("sure", "2004–2005"),       # another number from 2006
+    (2006, "Infiniti", "G35", "", "OEM HID Headlights", HEAD): ("sure", "2005–2006"),
+    (2017, "Kia", "Optima", "", "OEM LED Headlights", HEAD): ("sure", "2016–2018"),
+    (2009, "Volvo", "XC90", "", "Xenon Headlights (pair)", HEAD): ("sure", "2007–2012"),
+    (2008, "Ford", "F-150", "Lariat", "Power-Fold Tow Mirrors (pair)", MIR): ("vin", "2008–2008"),
+    (2012, "Ford", "F-150", "XL", "Power-Fold Tow Mirrors (pair)", MIR): ("unconfirmed", "2011–2014"),   # an option there
+    (2005, "Chevrolet", "Silverado 1500", "", "Tow Mirrors (manual, pair)", MIR): ("unconfirmed", "2003–2006"),
+    (2010, "Chevrolet", "Tahoe", "", "Tow Mirrors (pair)", MIR): ("sure", "2009–2014"),
+    (2004, "Dodge", "Ram 1500", "SLT", "Tow Mirrors (manual, pair)", MIR): ("vin", "2002–2008"),
+}.items():
+    dec = {"trim": trim} if trim else {}
+    got = (status(y, mk, md, part, **dec), fits(y, mk, md, part, **dec), status(y, mk, md, special, **dec))
+    check(f"{y} {md} {trim}: {part.split(' (')[0]} {want} {window} next to the {special}", got == (want, window, "unconfirmed"), str(got))
 
 check("a model nobody sold that year gets no lamps through the entry that keeps it empty",
       not js.match_vehicle(2012, "Ram", "ProMaster 1500"))

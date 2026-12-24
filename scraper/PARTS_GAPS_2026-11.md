@@ -4917,10 +4917,48 @@ either (a fifth of the file); versions before 2026-11-30 were not checked for th
 - Still without a row: 4,201 cars that match no parts list; cars with sealed beams or pop-up
   headlights; Sierra 1500 before 1999, EcoSport, Leaf, SX4, Amanti, MKT, ILX, Aztek and other
   lists nobody has read lamp years for.
-- 19,077 cars have only an HID or LED headlight "if equipped" (Acura TL, DeVille, Dart, SRX,
-  G35, MINI) and many trucks only tow mirrors "if equipped". Each kind counts as a row, so
-  the regular lamp or mirror is still missing there.
+- 18,974 cars have only an HID or LED headlight "if equipped" (Acura TL, DeVille, Dart, SRX,
+  G35, MINI) and 39,028 only tow, folding or heated mirrors "if equipped". The regular lamp or
+  mirror was still missing there: done in §45.
 - Lamp rows that were there before keep their years. The same windows could cut them where
   they run over a facelift.
 - Tail lights of the Grand Am differ by trim (SE, GT); the Escort wagon of 1997-99 has lamps
   of its own.
+
+## 45. Regular headlights and mirrors next to the optional ones (2026-12-24, hub)
+
+An HID row says "if equipped". On a car whose only headlight row it was, the list never said
+that the car has headlights at all: 18,974 cars. The same with tow, folding and heated
+mirrors: 39,028 cars, most of them pickups and vans.
+
+- `_only_some_had_it()`: a lamp or mirror row that is an option **and** says so in its name
+  (HID, Xenon, LED, Adaptive, Tow, Fold, Heated) no longer counts as the row of its kind. A
+  year of `lamp_years.txt` puts the regular row next to it. A row that is standard on the car
+  (HID on the 2009-14 TSX, §32.3) still counts, so it gets no second one.
+- 512 windows more, found and cut by the rules of 44.1. By cars, headlights: part number
+  15,300, facelifts 300, guide 1,600, one year 1,800; mirrors: part number 36,200, body
+  1,300, one year 200. Three mirror cuts were set by hand, where the mirror changed inside a
+  body: Silverado and Sierra 2003, Ram 1500 1998, Fiesta 2014.
+- 60 lines more in `standard_equipment.txt` say on which trims those trucks had power mirrors
+  (F-150 XLT and up, Silverado LS and LT ...). No line for the trim: "if equipped".
+- **XC90:** "Headlights (clear/xenon pair)", if equipped, is now "Xenon Headlights (pair)".
+  The guide lists them as an option from 2003 on ("Xenon headlights 500 425 Requires Climate
+  Pkg.", later "Bi-xenon headlights 700 602"). It ends with 2014, the last year of that body.
+- **Parts tab** (`pfPartRow`, website `jh-v258`): of two rows for one part the app took the
+  first, which here was the HID one. A row "if equipped" now counts only when there is no
+  other. 2012 LaCrosse headlights: $35-75 and 2010-2013 instead of $130-240 and 2010-2016.
+
+All 328,461 cars of the 20:59 UTC scan, §44 (b2fa37bf6) against this:
+
+| Row | Cars | certain | confirmed | "if equipped" | only an optional row left |
+|---|---|---|---|---|---|
+| Headlights | 18,974 | 18,974 | 0 | 0 | 0 |
+| Side mirrors | 37,738 | 9,864 | 1,052 | 26,822 | 1,290 |
+
+No car was renamed or lost a row (483 XC90 have the xenon row under its new name, 4 newer
+ones have it no longer), and the best confirmed part is worth the same on every car.
+`partsets.json` grows by 3%.
+
+Open: where HID was standard on every trim (Acura TL and RL, Infiniti M, G and FX), our row
+still says "if equipped". Rule 3 names HID as an option, so making it certain by model is the
+owner's call; §32.3 did it for the TSX and the 2009-13 FX.

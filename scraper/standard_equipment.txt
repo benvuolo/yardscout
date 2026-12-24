@@ -78,7 +78,7 @@ Cadillac SRX | windows, mirrors | 2004-2014 | all | - | cg 2004-09-cadillac-srx,
 Cadillac SRX | mirrors | 2015-2016 | all | - | as 2014, same body
 Cadillac STS | windows, mirrors | 2000-2011 | all | - | cg 1998-04-cadillac-seville, 2005-11-cadillac-sts
 Cadillac XTS | windows, mirrors | 2013-2014 | all | - | cg 2013-14-cadillac-xts
-Chevrolet Avalanche | windows | 2002-2013 | all | - | cg 2002-06-chevrolet-avalanche, 2007-13-chevrolet-avalanche
+Chevrolet Avalanche | windows, mirrors | 2002-2013 | all | - | cg 2002-06-chevrolet-avalanche, 2007-13-chevrolet-avalanche
 Chevrolet Aveo | windows, mirrors | 2004 | 1ls, 2ls, 3ls, ls | base, svm | cg 2004-11-chevrolet-aveo
 Chevrolet Aveo | a/c | 2004-2006 | 1ls, 1lt, 2ls, 2lt, 3ls, 3lt, ls, lt | - | cg 2004-11-chevrolet-aveo
 Chevrolet Aveo | windows, mirrors | 2005-2006 | 1lt, 2lt, 3lt, lt | 1ls, 2ls, 3ls, ls, svm | cg 2004-11-chevrolet-aveo
@@ -93,8 +93,8 @@ Chevrolet Cavalier | windows, mirrors | 2002-2005 | 1ls, 2ls, 3ls, ls | 1sv | cg
 Chevrolet Classic (N-body Malibu) | windows, mirrors | 2004-2005 | - | - | the 2000-03 Malibu carried on: an option on the base car
 Chevrolet Cobalt | windows, mirrors | 2005 | 1ls, 1lt, 2ls, 2lt, 3ls, 3lt, ls, lt, ss | base | cg 2005-10-chevrolet-cobalt
 Chevrolet Cobalt | windows, mirrors | 2006-2010 | 1lt, 1ltz, 2lt, 2ltz, 3lt, 3ltz, lt, ltz, sport, ss | 1ls, 2ls, 3ls, base, ls | cg 2005-10-chevrolet-cobalt
-Chevrolet Colorado | windows | 2004-2011 | 2lt, 3lt | - | cg 2004-12-chevrolet-colorado
-Chevrolet Colorado | windows | 2012 | 1lt, 2lt, 3lt, lt | - | cg 2004-12-chevrolet-colorado
+Chevrolet Colorado | windows, mirrors | 2004-2011 | 2lt, 3lt | - | cg 2004-12-chevrolet-colorado
+Chevrolet Colorado | windows, mirrors | 2012 | 1lt, 2lt, 3lt, lt | - | cg 2004-12-chevrolet-colorado
 Chevrolet Cruze | windows | 2011-2014 | all | - | cg 2011-15-chevrolet-cruze
 Chevrolet Cruze | mirrors | 2011 | 1lt, 1ltz, 2lt, 2ltz, 3ltz, eco, lt, ltz | - | cg 2011-15-chevrolet-cruze
 Chevrolet Cruze | mirrors | 2012-2014 | all | - | cg 2011-15-chevrolet-cruze
@@ -141,15 +141,17 @@ Chevy Corvette | mirrors | 2005-2011 | all | - | as 2012, same body
 Chevy Corvette | windows, mirrors | 2012 | all | - | cg 2005-13-chevrolet-corvette
 Chevy Corvette | mirrors | 2013 | all | - | as 2012, same body
 Chevy Silverado (GMT800) | windows | 2000-2003 | 1ls, 1lt, 2ls, 2lt, 3ls, 3lt, ls, lt, ss | - | cg 1999-06-chevrolet-silverado
+Chevy Silverado (GMT800) | mirrors | 2000-2005 | 1ls, 1lt, 2ls, 2lt, 3ls, 3lt, ls, lt, ss, z71 | - | cg 1999-06-chevrolet-silverado
 Chevy Silverado (GMT800) | windows | 2004-2005 | 1ls, 1lt, 2ls, 2lt, 3ls, 3lt, ls, lt, ss, z71 | - | cg 1999-06-chevrolet-silverado
-Chevy Silverado (GMT800) | windows | 2006 | lt1, lt2, lt3, ss | - | cg 1999-06-chevrolet-silverado
-Chevy Silverado (GMT900) | windows | 2007-2008 | - | - | cg 2007-13-chevrolet-silverado-1500 (read by hand)
-Chevy Silverado (GMT900) | windows | 2009 | hybrid, lt, ltz, xfe | - | cg 2007-13-chevrolet-silverado-1500 (read by hand)
+Chevy Silverado (GMT800) | windows, mirrors | 2006 | lt1, lt2, lt3, ss | - | cg 1999-06-chevrolet-silverado
+Chevy Silverado (GMT900) | windows, mirrors | 2007-2008 | - | - | cg 2007-13-chevrolet-silverado-1500 (read by hand)
+Chevy Silverado (GMT900) | windows, mirrors | 2009 | hybrid, lt, ltz, xfe | - | cg 2007-13-chevrolet-silverado-1500 (read by hand)
 Chevy Silverado (GMT900) | windows | 2010-2013 | 1ls, 1lt, 1ltz, 2ls, 2lt, 2ltz, 3ls, 3lt, 3ltz, hybrid 1hy, hybrid 2hy, ls, lt, ltz, xfe | fleet, w/t, work, wt | cg 2007-13-chevrolet-silverado-1500
-Chevy Silverado (K2XX) | windows | 2014 | 1lt, 1ltz, 2lt, 2ltz, custom, high country, lt, ltz | - | cg 2014-18-chevrolet-silverado (read by hand)
-Chevy Silverado (K2XX) | windows | 2015-2018 | 1lt, 1ltz, 2lt, 2ltz, custom, high country, lt, ltz | - | as 2014, same body
-Chevy Silverado (T1XX) | windows | 2019-2022 | lt, rst, ltz, high country, custom | - | two-door work trucks had cranks through 2021 (thedrive.com/news/41859)
-Chevy Silverado Classic (GMT800 Classic) | windows | 2007 | lt1, lt2, lt3, ss | - | as Chevy Silverado (GMT800) 2006
+Chevy Silverado (GMT900) | mirrors | 2010-2013 | 1ls, 1lt, 1ltz, 2ls, 2lt, 2ltz, 3ls, 3lt, 3ltz, hybrid 1hy, hybrid 2hy, ls, lt, ltz, xfe | - | cg 2007-13-chevrolet-silverado-1500
+Chevy Silverado (K2XX) | windows, mirrors | 2014 | 1lt, 1ltz, 2lt, 2ltz, custom, high country, lt, ltz | - | cg 2014-18-chevrolet-silverado (read by hand)
+Chevy Silverado (K2XX) | windows, mirrors | 2015-2018 | 1lt, 1ltz, 2lt, 2ltz, custom, high country, lt, ltz | - | as 2014, same body
+Chevy Silverado (T1XX) | windows, mirrors | 2019-2022 | lt, rst, ltz, high country, custom | - | two-door work trucks had cranks through 2021 (thedrive.com/news/41859)
+Chevy Silverado Classic (GMT800 Classic) | windows, mirrors | 2007 | lt1, lt2, lt3, ss | - | as Chevy Silverado (GMT800) 2006
 Chevy Silverado HD (1999–2000 HD (GMT400 carry-over or GMT800)) | windows, mirrors | 1999-2000 | - | - | no list
 Chevy Silverado HD (GMT800 HD Classic) | windows, mirrors | 2007 | lt1, lt2, lt3, ss | - | as Chevy Silverado (GMT800) 2006
 Chevy Silverado HD (GMT800 HD) | windows | 2001-2003 | 1ls, 1lt, 2ls, 2lt, 3ls, 3lt, ls, lt, ss | - | as Chevy Silverado (GMT800)
@@ -160,12 +162,13 @@ Chevy Silverado HD (GMT900 HD) | windows, mirrors | 2007-2009 | - | - | no list;
 Chevy Silverado HD (GMT900 HD) | windows, mirrors | 2010-2014 | 1ls, 1lt, 1ltz, 2ls, 2lt, 2ltz, 3ls, 3lt, 3ltz, hybrid 1hy, hybrid 2hy, ls, lt, ltz, xfe | - | as Chevy Silverado (GMT900) 2013
 Chevy Silverado HD (K2XX HD) | windows, mirrors | 2015-2019 | 1lt, 1ltz, 2lt, 2ltz, custom, high country, lt, ltz | - | as Chevy Silverado (K2XX) 2014
 Chevy Silverado HD (T1XX HD) | windows, mirrors | 2020-2023 | lt, ltz, high country, custom | - | two-door work trucks had cranks through 2021 (thedrive.com/news/41859)
-Chevy Suburban | windows | 2000-2001 | limited, z71 | - | cg 2000-06-chevrolet-tahoe-and-suburban
-Chevy Suburban | windows | 2002-2013 | all | - | cg 2000-06-chevrolet-tahoe-and-suburban, 2007-14-chevrolet-suburban
-Chevy Tahoe (GMT400/800) | windows | 2000 | limited, z71 | - | cg 2000-06-chevrolet-tahoe-and-suburban
-Chevy Tahoe (GMT400/800) | windows | 2001 | - | - | cg 2000-06-chevrolet-tahoe-and-suburban
-Chevy Tahoe (GMT400/800) | windows | 2002-2006 | all | - | cg 2000-06-chevrolet-tahoe-and-suburban
-Chevy Tahoe (GMT900) | windows | 2007-2014 | all | - | cg 2007-14-chevrolet-tahoe
+Chevy Suburban | windows, mirrors | 2000-2001 | limited, z71 | - | cg 2000-06-chevrolet-tahoe-and-suburban
+Chevy Suburban | windows, mirrors | 2002-2013 | all | - | cg 2000-06-chevrolet-tahoe-and-suburban, 2007-14-chevrolet-suburban
+Chevy Suburban | mirrors | 2014 | all | - | as 2013, same body
+Chevy Tahoe (GMT400/800) | windows, mirrors | 2000 | limited, z71 | - | cg 2000-06-chevrolet-tahoe-and-suburban
+Chevy Tahoe (GMT400/800) | windows, mirrors | 2001 | - | - | cg 2000-06-chevrolet-tahoe-and-suburban
+Chevy Tahoe (GMT400/800) | windows, mirrors | 2002-2006 | all | - | cg 2000-06-chevrolet-tahoe-and-suburban
+Chevy Tahoe (GMT900) | windows, mirrors | 2007-2014 | all | - | cg 2007-14-chevrolet-tahoe
 Chrysler 200 | windows, mirrors | 2011-2013 | all | - | cg 2011-14-chrysler-200
 Chrysler 200 | mirrors | 2014 | all | - | as 2013, same body
 Chrysler 300 | windows, mirrors | 2005-2013 | all | - | cg 2005-10-chrysler-300, 2011-14-chrysler-300
@@ -196,11 +199,13 @@ Dodge Challenger | windows, mirrors | 2009-2013 | all | - | cg 2008-14-dodge-cha
 Dodge Challenger | mirrors | 2014 | all | - | as 2013, same body
 Dodge Charger | windows, mirrors | 2006-2009 | all | - | cg 2006-10-dodge-charger
 Dodge Charger | mirrors | 2010 | all | - | as 2009, same body
-Dodge Charger | windows | 2011-2013 | all | - | cg 2006-10-dodge-charger, 2011-14-dodge-charger
-Dodge Dakota | windows | 2000-2004 | - | - | cg 1997-04-dodge-dakota
+Dodge Charger | windows, mirrors | 2011-2013 | all | - | cg 2006-10-dodge-charger, 2011-14-dodge-charger
+Dodge Charger | mirrors | 2014-2023 | all | - | as 2013, same body
+Dodge Dakota | windows, mirrors | 2000-2004 | - | - | cg 1997-04-dodge-dakota
 Dodge Dakota | windows | 2005 | laramie, slt | - | cg 2005-11-dodge-dakota
+Dodge Dakota | mirrors | 2005-2007 | laramie, slt | - | cg 2005-11-dodge-dakota
 Dodge Dakota | windows | 2006-2007 | laramie, slt | - | cg 2005-11-dodge-dakota
-Dodge Dakota | windows | 2008-2011 | big horn, bighorn, laramie, lone star, slt, sport, trx, trx4 | - | cg 2005-11-dodge-dakota
+Dodge Dakota | windows, mirrors | 2008-2011 | big horn, bighorn, laramie, lone star, slt, sport, trx, trx4 | - | cg 2005-11-dodge-dakota
 Dodge Dart | windows | 2013 | all | - | cg 2013-14-dodge-dart
 Dodge Dart | mirrors | 2013 | limited, rallye, sxt | - | cg 2013-14-dodge-dart
 Dodge Dart | mirrors | 2014-2016 | limited, rallye, sxt | - | as 2013, same body
@@ -234,7 +239,7 @@ Fiat 500L | mirrors | 2015-2020 | all | - | as 2014, same body
 Ford C-Max | windows, mirrors | 2013-2014 | all | - | cg 2013-15-ford-c-max
 Ford Crown Victoria | windows, mirrors | 2000-2007 | all | - | cg 1992-07-ford-crown-victoria
 Ford Crown Victoria | mirrors | 2008-2011 | all | - | as 2007, same body
-Ford Econoline (vanlife) | windows | 2000-2014 | - | - | no list; work vans came with cranks
+Ford Econoline (vanlife) | windows, mirrors | 2000-2014 | - | - | no list; work vans came with cranks
 Ford Edge | windows, mirrors | 2007-2014 | all | - | cg 2007-14-ford-edge
 Ford Escape | windows, mirrors, a/c | 2001-2014 | all | - | cg 2001-04-ford-escape, 2005-12-ford-escape, 2013-14-ford-escape
 Ford Escort | windows, a/c | 2000-2001 | - | - | cg 1997-03-ford-escort
@@ -248,6 +253,8 @@ Ford Escort ZX2 | windows | 2002-2003 | premium | deluxe | cg 1997-03-ford-escor
 Ford Excursion | windows, mirrors | 2000-2005 | all | - | cg 2000-05-ford-excursion
 Ford Expedition | windows | 2000-2014 | all | - | cg 1997-02-ford-expedition, 2003-14-ford-expedition
 Ford Expedition | mirrors | 2000-2006 | all | - | cg 1997-02-ford-expedition, 2003-14-ford-expedition
+Ford Expedition | mirrors | 2007-2014 | all | - | cg 1997-02-ford-expedition, 2003-14-ford-expedition
+Ford Expedition | mirrors | 2015-2017 | all | - | as 2014, same body
 Ford Explorer (1st/2nd gen) | windows, mirrors, a/c | 2000 | all | - | cg 1991-05-ford-explorersport-tracsport
 Ford Explorer (3rd/4th gen) | windows, mirrors | 2002-2010 | all | - | cg 2002-05-ford-explorer, 2006-10-ford-explorer
 Ford Explorer (5th gen) | windows, mirrors, a/c | 2011-2014 | all | - | cg 2006-10-ford-explorer, 2011-18-ford-explorer
@@ -256,17 +263,23 @@ Ford Explorer Sport Trac | windows | 2001-2005 | all | - | cg 1991-05-ford-explo
 Ford Explorer Sport Trac | mirrors | 2001-2002 | all | - | cg 1991-05-ford-explorersport-tracsport
 Ford Explorer Sport Trac | mirrors | 2003-2005 | adrenalin, xlt | xls | cg 1991-05-ford-explorersport-tracsport
 Ford Explorer Sport Trac | windows, mirrors | 2007-2010 | all | - | cg 2007-10-ford-explorer-sport-trac
-Ford F-150 (10th gen) | windows | 2000 | - | - | before 2001, same body
+Ford F-150 (10th gen) | windows, mirrors | 2000 | - | - | before 2001, same body
 Ford F-150 (10th gen) | windows | 2001-2003 | harley-davidson edition, lariat, lightning, ranch, xlt | work, xl | cg 1997-04-ford-f-150
+Ford F-150 (10th gen) | mirrors | 2001 | harley-davidson edition, lariat, ranch, svt lightning, xlt | - | cg 1997-04-ford-f-150
+Ford F-150 (10th gen) | mirrors | 2002-2003 | harley-davidson edition, lariat, lightning, ranch, xlt | - | cg 1997-04-ford-f-150
 Ford F-150 (11th/12th gen) | windows | 2004-2007 | fx4, harley-davidson, lariat, ranch, xlt | - | cg 2004-08-ford-f-150
+Ford F-150 (11th/12th gen) | mirrors | 2004-2008 | 60th anniversary, fx4, harley-davidson, lariat, ranch, xlt | - | cg 2004-08-ford-f-150
 Ford F-150 (11th/12th gen) | windows | 2008 | 60th anniversary, fx4, harley-davidson, lariat, ranch, xlt | - | cg 2004-08-ford-f-150
-Ford F-150 (11th/12th gen) | windows | 2009-2010 | fx4, harley-davidson, lariat, platinum, ranch, raptor, xlt | - | cg 2009-14-ford-f-150
-Ford F-150 (11th/12th gen) | windows | 2011-2014 | fx2, fx4, harley-davidson, lariat, limited, platinum, ranch, raptor, stx, xlt | - | cg 2009-14-ford-f-150
-Ford F-150 (13th/14th gen) | windows | 2015-2024 | xlt, lariat, king ranch, platinum, limited, raptor | - | XL: Power Equipment Group 101A an option (cars.com 2015 F-150 XL); the rest as 2011-14
+Ford F-150 (11th/12th gen) | windows, mirrors | 2009-2010 | fx4, harley-davidson, lariat, platinum, ranch, raptor, xlt | - | cg 2009-14-ford-f-150
+Ford F-150 (11th/12th gen) | windows, mirrors | 2011-2014 | fx2, fx4, harley-davidson, lariat, limited, platinum, ranch, raptor, stx, xlt | - | cg 2009-14-ford-f-150
+Ford F-150 (13th/14th gen) | windows, mirrors | 2015-2024 | xlt, lariat, king ranch, platinum, limited, raptor | - | XL: Power Equipment Group 101A an option (cars.com 2015 F-150 XL); the rest as 2011-14
 Ford F-250 / Super Duty | windows | 2000-2022 | - | - | XL: cranks, Power Equipment Group an option (ford-trucks.com/?p=2500, autoblog.com 2005 F-250 XL)
 Ford F-250 / Super Duty | mirrors | 2000-2007 | - | - | XL: cranks, Power Equipment Group an option (ford-trucks.com/?p=2500, autoblog.com 2005 F-250 XL)
+Ford F-250 / Super Duty | mirrors | 2008-2022 | - | - | XL: cranks, Power Equipment Group an option (ford-trucks.com/?p=2500, autoblog.com 2005 F-250 XL)
 Ford Fiesta | windows | 2011-2014 | se, sel, ses, st, titanium | s | cg 2011-15-ford-fiesta
+Ford Fiesta | mirrors | 2011-2014 | all | - | cg 2011-15-ford-fiesta
 Ford Fiesta | windows | 2015-2019 | se, sel, ses, st, titanium | - | as 2014, same body
+Ford Fiesta | mirrors | 2015-2019 | all | - | as 2014, same body
 Ford Five Hundred | windows, mirrors, a/c | 2005-2007 | all | - | cg 2005-07-ford-five-hundred
 Ford Flex | windows, mirrors | 2009-2014 | all | - | cg 2009-15-ford-flex
 Ford Flex | mirrors | 2015-2019 | all | - | as 2014, same body
@@ -289,6 +302,8 @@ Ford Freestar | windows, mirrors, a/c | 2004-2007 | all | - | cg 2004-07-ford-fr
 Ford Freestyle | windows, mirrors, a/c | 2005-2007 | all | - | cg 2005-07-ford-freestyle
 Ford Fusion | windows | 2006-2014 | all | - | cg 2006-12-ford-fusion, 2013-15-ford-fusion
 Ford Fusion | mirrors | 2006-2012 | all | - | cg 2006-12-ford-fusion, 2013-15-ford-fusion
+Ford Fusion | mirrors | 2013-2014 | all | - | cg 2006-12-ford-fusion, 2013-15-ford-fusion
+Ford Fusion | mirrors | 2015-2020 | all | - | as 2014, same body
 Ford Mustang (S197) | windows, mirrors, a/c | 2005-2014 | all | - | cg 2005-14-ford-mustang
 Ford Mustang (SN95/New Edge) | windows, mirrors | 2000-2001 | all | - | cg 1994-04-ford-mustang
 Ford Mustang (SN95/New Edge) | mirrors | 2002 | all | - | as 2001 and 2003, same body
@@ -324,16 +339,19 @@ GMC Safari (Astro twin) | mirrors | 2001-2002 | sle, sle1, sle2 | - | cg 1990-05
 GMC Safari (Astro twin) | mirrors | 2003-2005 | - | - | cg 1990-05-gmc-safari
 GMC Savana | windows, mirrors | 2000-2023 | - | - | no list; work vans came with cranks
 GMC Sierra (Silverado twin) (GMT800) | windows | 2000 | sle, sle1, sle2, slt, slt1, slt2 | - | cg 1999-06-gmc-sierra
+GMC Sierra (Silverado twin) (GMT800) | mirrors | 2000-2006 | c3, denali, sle, sle1, sle2, slt, slt1, slt2 | - | cg 1999-06-gmc-sierra
 GMC Sierra (Silverado twin) (GMT800) | windows | 2001-2003 | c3, denali, sle, sle1, sle2, slt, slt1, slt2 | - | cg 1999-06-gmc-sierra
 GMC Sierra (Silverado twin) (GMT800) | windows | 2004-2006 | denali, sle, sle1, sle2, slt, slt1, slt2 | - | cg 1999-06-gmc-sierra
-GMC Sierra (Silverado twin) (GMT900) | windows | 2007-2008 | denali | - | cg 2007-13-gmc-sierra-1500 (read by hand)
-GMC Sierra (Silverado twin) (GMT900) | windows | 2009 | denali, hybrid, sle, slt, xfe | - | cg 2007-13-gmc-sierra-1500 (read by hand)
+GMC Sierra (Silverado twin) (GMT900) | windows, mirrors | 2007-2008 | denali | - | cg 2007-13-gmc-sierra-1500 (read by hand)
+GMC Sierra (Silverado twin) (GMT900) | windows, mirrors | 2009 | denali, hybrid, sle, slt, xfe | - | cg 2007-13-gmc-sierra-1500 (read by hand)
 GMC Sierra (Silverado twin) (GMT900) | windows | 2010 | denali, hybrid 3ha, sl, sle, sle1, sle2, slt, slt1, slt2, xfe | - | cg 2007-13-gmc-sierra-1500
+GMC Sierra (Silverado twin) (GMT900) | mirrors | 2010-2013 | denali, hybrid 3ha, hybrid 3hb, sl, sle, sle1, sle2, slt, slt1, slt2, xfe | - | cg 2007-13-gmc-sierra-1500
 GMC Sierra (Silverado twin) (GMT900) | windows | 2011-2013 | denali, hybrid 3ha, hybrid 3hb, sl, sle, sle1, sle2, slt, slt1, slt2, xfe | - | cg 2007-13-gmc-sierra-1500
-GMC Sierra (Silverado twin) (K2XX) | windows | 2014 | denali, sl, sle, sle1, sle2, slt, slt1, slt2, xfe | - | cg 2014-gmc-sierra-1500
-GMC Sierra (Silverado twin) (K2XX) | windows | 2015-2018 | denali, sl, sle, sle1, sle2, slt, slt1, slt2, xfe | - | as 2014, same body
-GMC Sierra (Silverado twin) (T1XX) | windows | 2019-2022 | sle, slt, elevation, at4, denali | - | as the Silverado: two-door work trucks had cranks through 2021 (thedrive.com/news/41859)
+GMC Sierra (Silverado twin) (K2XX) | windows, mirrors | 2014 | denali, sl, sle, sle1, sle2, slt, slt1, slt2, xfe | - | cg 2014-gmc-sierra-1500
+GMC Sierra (Silverado twin) (K2XX) | windows, mirrors | 2015-2018 | denali, sl, sle, sle1, sle2, slt, slt1, slt2, xfe | - | as 2014, same body
+GMC Sierra (Silverado twin) (T1XX) | windows, mirrors | 2019-2022 | sle, slt, elevation, at4, denali | - | as the Silverado: two-door work trucks had cranks through 2021 (thedrive.com/news/41859)
 GMC Sierra Classic (GMT800 Classic) | windows | 2007 | denali, sle, sle1, sle2, slt, slt1, slt2 | - | as GMC Sierra (Silverado twin) (GMT800) 2006
+GMC Sierra Classic (GMT800 Classic) | mirrors | 2007 | c3, denali, sle, sle1, sle2, slt, slt1, slt2 | - | as GMC Sierra (Silverado twin) (GMT800) 2006
 GMC Sierra HD (1999–2000 HD (GMT400 carry-over or GMT800)) | windows, mirrors | 1999-2000 | - | - | no list
 GMC Sierra HD (GMT800 HD Classic) | windows | 2007 | denali, sle, sle1, sle2, slt, slt1, slt2 | - | as GMC Sierra (Silverado twin) (GMT800) 2006
 GMC Sierra HD (GMT800 HD Classic) | mirrors | 2007 | c3, denali, sle, sle1, sle2, slt, slt1, slt2 | - | as GMC Sierra (Silverado twin) (GMT800) 2006
@@ -627,7 +645,8 @@ Nissan Altima | mirrors | 2007-2011 | all | - | cg 2007-12-nissan-altima
 Nissan Altima | a/c | 2007-2008 | hybrid, s, se, sl | - | cg 2007-12-nissan-altima
 Nissan Altima | a/c | 2009-2011 | all | - | cg 2007-12-nissan-altima
 Nissan Altima | windows, mirrors, a/c | 2013-2014 | all | - | cg 2013-14-nissan-altima
-Nissan Armada | windows | 2004-2014 | all | - | cg 2004-14-nissan-armada
+Nissan Armada | windows, mirrors | 2004-2014 | all | - | cg 2004-14-nissan-armada
+Nissan Armada | mirrors | 2015 | all | - | as 2014, same body
 Nissan Cube | windows, mirrors | 2009-2014 | all | - | cg 2009-14-nissan-cube
 Nissan Frontier | windows, mirrors | 2000-2002 | s/c, sc | - | cg 1998-04-nissan-frontier
 Nissan Frontier | windows, mirrors | 2003-2004 | le, s/c, se, sve | - | cg 1998-04-nissan-frontier
@@ -657,8 +676,8 @@ Nissan Sentra | mirrors | 2011 | s, se-r, sl, sr | base | between 2010 and 2012,
 Nissan Sentra | windows, a/c | 2012-2014 | all | - | cg 2007-12-nissan-sentra, 2013-14-nissan-sentra
 Nissan Sentra | mirrors | 2012 | s, se-r, sl, sr | base | cg 2007-12-nissan-sentra
 Nissan Sentra | mirrors | 2013-2014 | all | - | cg 2013-14-nissan-sentra
-Nissan Titan | windows | 2004-2014 | le, pro-4x, se, sl, sv | - | cg 2004-14-nissan-titan
-Nissan Titan | windows | 2015 | le, pro-4x, se, sl, sv | - | as 2014, same body
+Nissan Titan | windows, mirrors | 2004-2014 | le, pro-4x, se, sl, sv | - | cg 2004-14-nissan-titan
+Nissan Titan | windows, mirrors | 2015 | le, pro-4x, se, sl, sv | - | as 2014, same body
 Nissan Versa | windows | 2007-2011 | sl | - | cg 2007-11-nissan-versa
 Nissan Versa | mirrors | 2007-2008 | all | - | cg 2007-11-nissan-versa
 Nissan Versa | mirrors | 2009-2011 | s, sl | - | cg 2007-11-nissan-versa
@@ -702,15 +721,16 @@ Pontiac Vibe (Matrix twin) | windows | 2009-2010 | gt | - | cg 2009-10-pontiac-v
 Porsche Cayenne | mirrors | 2003 | all | - | as 2004, same body
 Porsche Cayenne | windows, mirrors | 2004-2006 | all | - | cg 2003-07-porsche-cayenne
 Porsche Cayenne | mirrors | 2007-2010 | all | - | as 2006, same body
-Ram / Dodge Ram Truck (2nd gen) | windows | 2000 | - | - | before 2001, same body
-Ram / Dodge Ram Truck (2nd gen) | windows | 2001 | - | - | cg 1994-01-dodge-ram-pickup
+Ram / Dodge Ram Truck (2nd gen) | windows, mirrors | 2000 | - | - | before 2001, same body
+Ram / Dodge Ram Truck (2nd gen) | windows, mirrors | 2001 | - | - | cg 1994-01-dodge-ram-pickup
 Ram / Dodge Ram Truck (3rd gen) | windows | 2002 | - | - | cg 2002-05-dodge-ram-1500-pickup
+Ram / Dodge Ram Truck (3rd gen) | mirrors | 2002-2008 | laramie, slt, srt-10, srt10 | - | cg 2002-05-dodge-ram-1500-pickup, 2006-08-dodge-ram-1500-pickup
 Ram / Dodge Ram Truck (3rd gen) | windows | 2003-2005 | slt, srt-10 | - | cg 2002-05-dodge-ram-1500-pickup
 Ram / Dodge Ram Truck (3rd gen) | windows | 2006-2008 | laramie, slt, srt10 | - | cg 2006-08-dodge-ram-1500-pickup
-Ram / Dodge Ram Truck (4th gen) | windows | 2009-2014 | hfe, laramie, r/t, slt, sport | - | cg 2009-14-dodge-ram-1500
-Ram / Dodge Ram Truck (4th gen) | windows | 2015-2018 | hfe, laramie, r/t, slt, sport | - | as 2014, same body
-Ram / Dodge Ram Truck (5th gen) | windows | 2019-2024 | - | - | no list
-Ram 1500 Classic (4th gen carry-over) | windows | 2019-2024 | hfe, laramie, r/t, slt, sport | - | as Ram / Dodge Ram Truck (4th gen) 2014
+Ram / Dodge Ram Truck (4th gen) | windows, mirrors | 2009-2014 | hfe, laramie, r/t, slt, sport | - | cg 2009-14-dodge-ram-1500
+Ram / Dodge Ram Truck (4th gen) | windows, mirrors | 2015-2018 | hfe, laramie, r/t, slt, sport | - | as 2014, same body
+Ram / Dodge Ram Truck (5th gen) | windows, mirrors | 2019-2024 | - | - | no list
+Ram 1500 Classic (4th gen carry-over) | windows, mirrors | 2019-2024 | hfe, laramie, r/t, slt, sport | - | as Ram / Dodge Ram Truck (4th gen) 2014
 Range Rover | windows, mirrors | 2003-2013 | all | - | cg 2003-09-land-rover-range-rover, 2010-12-land-rover-range-rover, 2013-14-land-rover-range-rover
 Range Rover | mirrors | 2014-2018 | all | - | as 2013, same body
 Range Rover Evoque | windows, mirrors, a/c | 2012-2013 | all | - | cg 2012-14-land-rover-range-rover-evoque
@@ -818,8 +838,8 @@ Toyota Tacoma (2nd gen) | windows | 2014-2015 | prerunner, x-runner | - | as 201
 Toyota Tacoma (2nd gen) | mirrors | 2014-2015 | x-runner | - | as 2013, same body
 Toyota Tundra | windows, mirrors | 2000-2005 | limited | - | cg 2000-06-toyota-tundra
 Toyota Tundra | windows, mirrors | 2006 | limited, sr5 | - | cg 2000-06-toyota-tundra
-Toyota Tundra | windows | 2007-2011 | limited, sr5 | - | cg 2007-15-toyota-tundra
-Toyota Tundra | windows | 2012-2013 | all | - | cg 2007-15-toyota-tundra
+Toyota Tundra | windows, mirrors | 2007-2011 | limited, sr5 | - | cg 2007-15-toyota-tundra
+Toyota Tundra | windows, mirrors | 2012-2013 | all | - | cg 2007-15-toyota-tundra
 Toyota Yaris | windows, mirrors | 2007-2011 | - | - | cg 2007-11-toyota-yaris
 Toyota Yaris | windows, mirrors | 2012 | le, se | l | cg 2012-15-toyota-yaris
 Toyota Yaris | windows, mirrors | 2013 | le, se | l | cg 2012-15-toyota-yaris

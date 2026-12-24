@@ -1,5 +1,6 @@
 # Headlights, tail lights and side mirrors for the parts lists that had no such
-# row (PARTS_GAPS §44). One line per parts list and part:
+# row (PARTS_GAPS §44), or only one that some of the cars had: HID, LED, tow,
+# folding or heated ones, "if equipped" (§45). One line per parts list and part:
 #
 #   parts list | part | years basis, years basis, ...
 #
@@ -29,87 +30,100 @@ Acura Integra | mirrors | 1994-2001 76200ST8A11 + body
 Acura Legend | headlights | 1991-1993 33100SP0A03, 1994-1995 33100SP0A04
 Acura Legend | tail lights | 1991-1993 33501SP0A02, 1994-1995 33500SP0A11
 Acura Legend | mirrors | 1994-1995 76200SP0A11ZS
-Acura MDX | headlights | 2001-2003 guide, 2004-2006 33101S3VA12, 2007-2009 guide, 2010-2013 guide
+Acura MDX | headlights | 2001-2003 guide, 2004-2006 33101S3VA12, 2007-2009 guide, 2010-2013 guide, 2014 one year, 2015 one year, 2016 one year, 2017 one year, 2019 one year, 2020 one year, 2022 one year
 Acura MDX | tail lights | 2001-2003 guide, 2004-2006 33501S3VA11, 2007-2009 33501STXA01, 2010-2013 guide, 2014 one year, 2015 one year, 2016 one year, 2017 one year, 2019 one year, 2020 one year, 2022 one year
 Acura MDX | mirrors | 2001-2006 76200S3VA04ZJ + body, 2007-2013 76200STXA02ZA + body, 2014-2020 body, 2022-2024 body
-Acura RL | headlights | 1996-1998 guide, 1999-2004 33101SZ3A02
+Acura RL | headlights | 1996-1998 guide, 1999-2004 33101SZ3A02, 2005-2008 33101SJAA01, 2009 one year, 2010 one year, 2012 one year
 Acura RL | mirrors | 1996-2000 76200SZ3A42ZQ + body, 2001-2004 76200SZ3A42ZW, 2005-2012 body
 Acura RSX | headlights | 2002-2004 33101S6MA01, 2005-2006 guide
 Acura RSX | tail lights | 2002-2004 33501S6MA11, 2005-2006 guide
 Acura RSX | mirrors | 2002-2006 76200S6MA21ZC + body
-Acura TL | headlights | 1999 one year, 2000-2001 guide, 2002-2003 33101S0KA12
+Acura TL | headlights | 1999 one year, 2000-2001 guide, 2002-2003 33101S0KA12, 2004-2005 33101SEPA02 + guide, 2006 33101SEPA02, 2007 one year, 2008 one year, 2009-2011 33101TK4A01 + guide, 2012-2014 guide
 Acura TL | tail lights | 1999-2001 guide, 2002-2003 33501S0KA11, 2004-2006 33501SEPA01, 2007 one year, 2008 one year, 2009-2011 33500TK4A02, 2012-2014 guide
 Acura TL | mirrors | 1999-2003 76200S0KA21ZA + body, 2004-2007 76200SEPA01ZA + body, 2008 one year, 2009-2011 76200TK4A01ZB, 2012-2014 76200TK4A01ZD
+Acura TSX | headlights | 2004-2005 guide, 2006-2008 33101SECA62
 Acura TSX | tail lights | 2004-2005 guide, 2006-2008 33501SECA51, 2009-2010 guide, 2011-2014 33500TL0A11
 Acura TSX | mirrors | 2004-2008 76200SECC43ZD + body, 2009-2014 76200TL0315ZB
-Audi A3 / S3 | headlights | 2006-2008 8P0941004H, 2009-2013 guide
+Audi A3 / S3 | headlights | 2006-2008 8P0941004H, 2009-2013 guide, 2015 one year, 2016 one year, 2017 one year, 2018 one year
 Audi A3 / S3 | tail lights | 2006-2008 8P4945094C, 2009-2013 guide, 2015 one year, 2016 one year, 2017 one year, 2018 one year
 Audi A3 / S3 | mirrors | 2006-2008 body, 2009-2013 body, 2015-2020 body, 2022-2024 body
-Audi A4 / Allroad | headlights | 1996-1999 8D0941030E, 2000-2001 8D0941030AQ, 2002-2005 8E0941030F, 2006-2008 8E0941004AL
+Audi A4 / Allroad | headlights | 1996-1999 8D0941030E, 2000-2001 8D0941030AQ, 2002-2005 8E0941030F, 2006-2008 8E0941004AL, 2009-2012 8K0941030BG, 2013-2016 8K0941004AD, 2017-2019 8W0941044B
 Audi A4 / Allroad | tail lights | 1996-1999 8D0945112E + guide, 2000-2001 8D0945096H, 2002-2005 8E5945218A, 2006-2008 8E5945094A, 2009-2012 8K5945096E, 2013-2016 8K5945096AB, 2017-2019 8W5945092F
 Audi A4 / Allroad | mirrors | 1996-2001 body, 2002-2005 body, 2006-2008 body, 2009 one year, 2010 one year, 2011-2016 body, 2017-2019 8W1857410N9B9, 2020-2023 8W1857410AE9B9, 2024 8W1857410AE9B9
+Audi A5 / S5 | headlights | 2008-2012 8T0941030AM, 2013-2017 8T0941044E, 2022 one year
 Audi A5 / S5 | tail lights | 2008-2012 8T0945094, 2013-2017 8T0945094, 2022 one year
 Audi A5 / S5 | mirrors | 2008-2009 body, 2010 one year, 2011-2017 body, 2018-2024 body
-Audi A6 / S6 | headlights | 2000-2001 4B0941004AS, 2002-2004 4B0941004BF, 2005-2008 4F0941004DN, 2009 one year, 2010 one year, 2011 one year
+Audi A6 / S6 | headlights | 2000-2001 4B0941004AS, 2002-2004 4B0941004BF, 2005-2008 4F0941004DN, 2009 one year, 2010 one year, 2011 one year, 2012-2015 4G0941004P, 2016 one year, 2017 one year
 Audi A6 / S6 | tail lights | 2000-2001 guide, 2002-2004 4B5945096C, 2005-2008 4F5945096M, 2009 one year, 2010 one year, 2011 one year, 2012-2015 4G5945094B, 2016 one year, 2017 one year
 Audi A6 / S6 | mirrors | 2000-2004 body, 2005-2008 body, 2009-2011 body, 2012-2018 4G1857410AQ01C, 2019-2024 body
+Audi A7 / S7 | headlights | 2012 one year, 2013 one year, 2014 one year
 Audi A7 / S7 | tail lights | 2012 one year, 2013 one year, 2014 one year
 Audi A7 / S7 | mirrors | 2012-2018 body, 2019-2024 body
-Audi A8 / S8 | headlights | 2004-2007 4E0941030CC, 2008-2010 4E0941004BG
+Audi A8 / S8 | headlights | 2004-2007 4E0941030CC, 2008-2010 4E0941004BG, 2011 one year, 2012 one year, 2013 one year, 2014 one year
 Audi A8 / S8 | tail lights | 2004-2007 4E0945094K, 2008 one year, 2009 one year, 2010 one year, 2011 one year, 2012 one year, 2013 one year, 2014 one year
 Audi A8 / S8 | mirrors | 2004-2007 body, 2008-2010 body, 2011-2018 body, 2019-2024 body
+Audi Q3 | headlights | 2015-2018 8U0941044F, 2021 one year
 Audi Q3 | tail lights | 2015 one year, 2016-2018 8U0945094AB, 2019-2024 83A945092A
 Audi Q3 | mirrors | 2015-2018 body, 2019-2024 83B857410E9B9
+Audi Q5 / SQ5 | headlights | 2009-2012 8R0941030AH, 2013-2014 guide, 2015 one year, 2016 one year, 2017 one year, 2018-2020 80A941044H, 2022 one year
 Audi Q5 / SQ5 | tail lights | 2009-2012 8R0945094B, 2013-2017 8R0945094D, 2018-2020 80A945070A, 2022 one year
 Audi Q5 / SQ5 | mirrors | 2009-2017 body, 2018-2024 80B857410B9B9
-Audi Q7 / SQ7 | headlights | 2007-2009 4L0941004F, 2010 one year
+Audi Q7 / SQ7 | headlights | 2007-2009 4L0941004F, 2010 one year, 2011-2014 guide, 2015 one year, 2017-2019 4M0941044E
 Audi Q7 / SQ7 | tail lights | 2007-2009 4L0945094A, 2010-2015 4L0945096A, 2017-2019 4M0945094L, 2020-2024 4M0945096A
 Audi Q7 / SQ7 | mirrors | 2007-2009 body, 2010-2015 body, 2017-2024 4M1857410AK9B9 + body
+Audi S3 | headlights | 2015 one year
 Audi S3 | tail lights | 2015 one year
 Audi S3 | mirrors | 2015-2020 body, 2022-2024 body
-Audi S4 | headlights | 2004-2005 8E0941030AC, 2006-2008 8E0941004AL, 2009 8E0941004AL
+Audi S4 | headlights | 2004-2005 8E0941030AC, 2006-2008 8E0941004AL, 2009 8E0941004AL, 2010-2012 8K0941030BE, 2013-2016 8K0941004AD, 2018-2019 8W0941044B
 Audi S4 | tail lights | 2004-2005 8E5945218A, 2006-2008 8E5945094A, 2009 8H0945096E, 2010-2012 8K5945096E, 2013-2016 8K5945096AB, 2018-2019 8W5945092F
 Audi S4 | mirrors | 2004-2005 body, 2006-2008 body, 2010 one year, 2011-2016 body, 2018-2019 8W1857410N9B9, 2020-2024 8W1857410AE9B9
+Audi S5 | headlights | 2008-2012 8T0941030AM, 2013-2017 8T0941044E, 2018 one year
 Audi S5 | tail lights | 2008-2012 8T0945094, 2013-2017 8T0945094, 2018 one year
 Audi S5 | mirrors | 2008-2009 body, 2011-2017 body, 2018-2024 body
-Audi S6 | headlights | 2007-2011 4F0941030EN
+Audi S6 | headlights | 2007-2011 4F0941030EN, 2013-2015 4G0941004P
 Audi S6 | tail lights | 2007-2008 4F5945096M, 2011 one year, 2013-2015 4G5945094B
 Audi S6 | mirrors | 2007-2008 body, 2009-2011 body, 2013-2018 4G1857410AQ01C, 2020-2024 body
 Audi S8 | mirrors | 2007-2011 body, 2013-2019 body, 2020-2024 body
+Audi SQ5 | headlights | 2014 one year, 2017 one year, 2018-2020 80A941044H
 Audi SQ5 | tail lights | 2014-2017 8R0945094D, 2018-2020 80A945070A
 Audi SQ5 | mirrors | 2014-2017 body, 2018-2024 80B857410E9B9
-Audi TT / TTS / TT RS | headlights | 2000-2003 guide, 2004-2006 guide
+Audi TT / TTS / TT RS | headlights | 2000-2003 guide, 2004-2006 guide, 2008 one year, 2009 one year, 2014 one year
 Audi TT / TTS / TT RS | tail lights | 2000-2006 8N0945096C, 2008 one year, 2009 one year, 2014 one year
 Audi TT / TTS / TT RS | mirrors | 2000-2006 body, 2008-2015 body, 2016-2023 body
-BMW 1 Series | headlights | 2008-2011 63117263644
+BMW 1 Series | headlights | 2008-2011 63117263644, 2012-2013 63116924668
 BMW 1 Series | tail lights | 2008-2013 63217273428
 BMW 1 Series | mirrors | 2008-2013 51167185314
-BMW 3 Series | headlights | 2006 63116942726, 2007-2008 63116942726, 2009-2010 63117202578, 2011 63117202578
+BMW 3 Series | headlights | 2006 63116942726, 2007-2008 63116942726, 2009-2010 63117202578, 2011 63117202578, 2012 63117273216, 2013-2015 63117259550, 2016 one year, 2017 one year, 2018 one year, 2019-2022 facelifts §17, 2023-2024 facelifts §17
 BMW 3 Series | tail lights | 1992 63211385382, 1993-1995 63211393430, 1996-1998 63218353274, 1999 63218353274, 2000 63216907946, 2001 63216907946, 2002-2003 63216907946, 2004-2005 63216907946, 2006 63216937460, 2007-2008 63216937460, 2009-2010 63214871734, 2011 63214871734, 2012 63217313040, 2013-2015 63217313040, 2016 one year, 2017 one year, 2018 one year
 BMW 3 Series | mirrors | 1994-1995 body, 1996-1998 body, 1999-2000 51167003426, 2001-2005 51167003426, 2006 51167189956, 2007-2008 51167189956, 2009-2011 51167268262, 2012 51167282624, 2013-2016 body, 2017-2018 body, 2019-2024 body
+BMW 4 Series | headlights | 2014 one year, 2015 one year, 2016 one year, 2017 one year, 2018 one year
 BMW 4 Series | tail lights | 2014 one year, 2015 one year, 2016 one year, 2017 one year, 2018 one year
 BMW 4 Series | mirrors | 2014-2016 body, 2017-2020 body, 2021-2024 body
+BMW 5 Series | headlights | 2004-2007 63127166116, 2008-2009 63127177732, 2010 63117203244, 2011-2013 63117203244, 2014-2016 63117343906, 2019 one year
 BMW 5 Series | tail lights | 1997-2000 63218363560, 2001-2003 63216900212, 2004-2007 63217165828 + guide, 2008-2010 63217177696 + guide, 2011-2013 63217203226, 2014-2016 63217306164, 2019 one year
 BMW 5 Series | mirrors | 1997-2003 51167890004, 2004-2009 51167189534, 2010 51167283516, 2011-2013 51167283516, 2014-2016 51167350650, 2017-2023 body
-BMW 6 Series | headlights | 2004-2005 63126942576, 2006-2007 63127165980, 2008 one year, 2009 one year, 2010 one year
+BMW 6 Series | headlights | 2004-2005 63126942576, 2006-2007 63127165980, 2008 one year, 2009 one year, 2010 one year, 2012-2016 63117272018
 BMW 6 Series | tail lights | 2004-2005 63217165814, 2006-2007 63217170978, 2008 one year, 2009 one year, 2010 one year, 2012-2018 63217210578, 2019 63217210578
 BMW 6 Series | mirrors | 2004-2010 51167189390 + body, 2012-2018 51167283442 + body, 2019-2024 body
-BMW 7 Series | headlights | 2002-2005 63126917120, 2006-2008 63127162116
+BMW 7 Series | headlights | 2002-2005 63126917120, 2006-2008 63127162116, 2009-2012 63117228424, 2013 one year, 2014 one year, 2015 one year
 BMW 7 Series | tail lights | 2002-2005 63216911784, 2006-2008 63216938516, 2009-2012 63217182202, 2013-2015 63217300270
 BMW 7 Series | mirrors | 2002-2005 51167190182, 2006-2008 51167190182, 2009-2015 51167264798 + body, 2016-2022 body, 2023-2024 body
 BMW M3 | headlights | 1995-1999 63121387862, 2001-2006 63126904280, 2008-2013 63117182518
 BMW M3 | tail lights | 1995-1999 63218353274, 2001-2006 63216920706, 2008-2010 63217162300, 2011 63214871734, 2015 63217313040
 BMW M3 | mirrors | 1995-1999 body, 2001-2006 body, 2008-2013 body, 2015-2018 body, 2019-2020 body, 2021-2024 body
+BMW M5 | headlights | 2013-2016 63117203244, 2018 one year
 BMW M5 | tail lights | 2000-2003 63216900212, 2013-2016 63217203226, 2018 one year
 BMW M5 | mirrors | 1999-2005 body, 2006-2011 body, 2012-2017 body, 2018-2024 body
-BMW X1 | headlights | 2013-2015 63112990006
+BMW X1 | headlights | 2013-2015 63112990006, 2016 one year, 2017 one year, 2018 one year, 2023 one year
 BMW X1 | tail lights | 2013-2015 63212990112, 2016 one year, 2017 one year, 2018 one year, 2023 one year
 BMW X1 | mirrors | 2013-2015 body, 2016-2022 body, 2023-2024 body
+BMW X2 | headlights | 2018 one year
 BMW X2 | tail lights | 2018 one year
 BMW X2 | mirrors | 2018-2023 body
-BMW X3 | headlights | 2004-2006 63123418424, 2007-2010 guide
+BMW X3 | headlights | 2004-2006 63123418424, 2007-2010 guide, 2011-2017 63117222026
 BMW X3 | tail lights | 2004-2006 63213404102, 2007-2010 guide, 2011-2014 63217217310, 2015-2017 63217217310
 BMW X3 | mirrors | 2004-2010 body, 2011-2017 51167264098, 2018-2024 body
+BMW X4 | headlights | 2015-2018 63117334074
 BMW X4 | tail lights | 2015 one year, 2016 one year, 2017 one year, 2018 one year
 BMW X4 | mirrors | 2015-2018 body, 2019-2024 body
 BMW X5 | headlights | 2000-2003 63126930210, 2004-2006 63126930210
@@ -119,7 +133,7 @@ BMW X6 | tail lights | 2009 one year, 2011 one year, 2012 one year, 2013 one yea
 BMW X6 | mirrors | 2008-2014 body, 2015-2019 body, 2020-2024 body
 BMW Z3 | tail lights | 1996-1999 63218389714, 2000-2002 63218389714
 BMW Z3 | mirrors | 1996-2002 body
-BMW Z4 | headlights | 2003-2005 63127165654, 2006-2008 63127165678
+BMW Z4 | headlights | 2003-2005 63127165654, 2006-2008 63127165678, 2011 one year, 2012 one year
 BMW Z4 | tail lights | 2003-2005 63217165722, 2006 one year, 2008 one year, 2009-2014 guide
 BMW Z4 | mirrors | 2003-2008 51167189708, 2009-2016 body, 2019-2024 body
 Buick Century | mirrors | 1994-1996 10284769
@@ -129,6 +143,7 @@ Buick Enclave | mirrors | 2008-2017 25867091, 2018-2023 body
 Buick Encore GX | headlights | 2020 one year, 2021 one year, 2022 one year, 2023 one year, 2024 one year
 Buick Encore GX | tail lights | 2020 one year, 2021 one year, 2022 one year, 2023 one year, 2024 one year
 Buick Encore GX | mirrors | 2020-2024 body
+Buick LaCrosse | headlights | 2010-2013 20941382, 2014 one year, 2015 one year, 2016 one year, 2017 one year, 2018 one year, 2019 one year
 Buick LaCrosse | tail lights | 2017 one year, 2018 one year, 2019 one year
 Buick LeSabre | tail lights | 1992 one year, 1993 one year, 1994 one year, 1995 one year, 1996 one year, 1997-1999 19169007
 Buick Regal | headlights | 1988-1990 16521824, 1991-1992 16521824, 1993-1994 16521824, 1995-1996 16521824
@@ -136,6 +151,7 @@ Buick Regal | tail lights | 1992 one year, 1993 one year, 1994 one year, 1995-19
 Buick Regal | mirrors | 1994-1996 88895190, 1997-2004 10316956, 2011-2013 22855374, 2014-2017 22905577, 2018-2020 body
 Buick Rendezvous | tail lights | 2002-2007 15281032 + guide
 Buick Rendezvous | mirrors | 2002-2007 15213852
+Buick Verano | headlights | 2012-2017 23216003
 Buick Verano | tail lights | 2012-2017 22908910
 Buick Verano | mirrors | 2012-2017 22762390
 Cadillac ATS / ATS-V | headlights | 2013-2019 22989366
@@ -143,17 +159,19 @@ Cadillac ATS / ATS-V | tail lights | 2013-2019 20847473
 Cadillac ATS / ATS-V | mirrors | 2013-2019 22835044 + body
 Cadillac CTS / CTS-V | headlights | 2003-2007 15826014, 2008-2013 19433121, 2014 19433121, 2015-2019 22738978
 Cadillac CTS / CTS-V | mirrors | 2003-2007 19167158, 2008-2013 25828071, 2014 23198666, 2015-2019 23177518
-Cadillac DeVille / DTS | headlights | 1994-1996 16519174, 1997-1999 16526200
+Cadillac DeVille / DTS | headlights | 1994-1996 16519174, 1997-1999 16526200, 2000-2005 25769515, 2006-2011 19371092
 Cadillac DeVille / DTS | tail lights | 1994-1996 16523416, 1997-1999 5978126, 2000-2005 25749114, 2006-2011 15858150
 Cadillac DeVille / DTS | mirrors | 1994-1997 3531354, 1998-1999 25644744, 2000-2005 10381000, 2006-2011 25823082
-Cadillac Escalade | headlights | 1999-2000 15034930, 2002 15181850, 2003-2006 19208223, 2007-2014 25897647
+Cadillac Escalade | headlights | 1999-2000 15034930, 2002 15181850, 2003-2006 19208223, 2007-2014 25897647, 2015-2020 19434117
 Cadillac Escalade | tail lights | 1999-2000 5977868, 2002-2006 15079079, 2007-2014 22884388, 2015-2020 84211921
 Cadillac Escalade | mirrors | 1999-2000 12376268, 2002-2005 12475616, 2006 15124833, 2007-2008 25776084, 2009-2014 20756774, 2015-2020 23464429, 2021-2024 body
+Cadillac SRX | headlights | 2004-2009 15926966, 2010-2012 19351944, 2013-2016 19369538
 Cadillac SRX | mirrors | 2004-2009 10398114 + body, 2010-2016 23251489
-Cadillac STS | headlights | 1992-1997 16519174, 1998-2002 19208062, 2003-2004 19208052
+Cadillac STS | headlights | 1992-1997 16519174, 1998-2002 19208062, 2003-2004 19208052, 2005-2007 19352115, 2008-2011 19371084
 Cadillac STS | mirrors | 1994-1997 3531354, 1998-2004 25644750, 2005-2007 25827587, 2008-2011 25827600
 Chevrolet Avalanche | headlights | 2002-2005 15136537, 2006 10396912, 2007-2013 22853026
 Chevrolet Avalanche | tail lights | 2002-2006 15092493, 2007-2013 22739264
+Chevrolet Avalanche | mirrors | 2002-2006 12475616, 2007-2008 20809948, 2009-2013 20756919
 Chevrolet Aveo | tail lights | 2004-2006 guide, 2007-2008 guide, 2009-2011 95952065
 Chevrolet Aveo | mirrors | 2004-2005 96598152, 2006 96406189, 2007-2008 96406189, 2009-2011 96406189
 Chevrolet Cavalier | tail lights | 1995-1999 guide, 2000-2002 guide, 2003-2005 15142167
@@ -162,36 +180,42 @@ Chevrolet Cobalt | tail lights | 2005-2010 19418415
 Chevrolet Cobalt | mirrors | 2005-2010 25831893
 Chevrolet Colorado | headlights | 2004-2012 guide, 2015 one year, 2016 one year, 2017 one year, 2018 one year, 2020 one year, 2021 one year, 2022 one year
 Chevrolet Colorado | tail lights | 2004-2012 19417443, 2015 one year, 2016 one year, 2017 one year, 2018 one year, 2020 one year, 2021 one year, 2022 one year
+Chevrolet Colorado | mirrors | 2004-2012 15246903, 2013-2014 body, 2015-2022 body, 2023-2024 body
 Chevrolet Express | headlights, some trims | 1996-2002 15768828, 2003-2017 85577295, 2018-2024 85577295
 Chevrolet Express | tail lights | 1996-2002 19153085 + shop listings, 2003-2017 84639024, 2018-2024 84639024
+Chevrolet Express | mirrors | 1996-2002 15768765, 2003-2007 15937978, 2008-2024 25906527
 Chevrolet HHR | tail lights | 2006-2011 15821824
 Chevrolet HHR | mirrors | 2006-2011 20923830
 Chevrolet Impala | tail lights | 2000-2005 10326669, 2006-2011 25971598, 2012-2013 25971598, 2014-2020 84043112
 Chevrolet Impala | mirrors | 2000-2005 10331491, 2006-2013 20759190, 2014-2020 84269189
+Chevrolet Malibu | headlights | 2016-2018 84653388, 2019-2024 84680166
 Chevrolet Monte Carlo | headlights | 1995-1999 10420376, 2000-2005 10349959, 2006-2007 25958360
 Chevrolet Monte Carlo | mirrors | 1995-1999 10169576, 2000-2007 88894541
 Chevrolet Sonic | tail lights | 2017-2020 facelifts §17
 Chevrolet Sonic | mirrors | 2012-2020 95205450 + body
 Chevrolet TrailBlazer | tail lights | 2002-2005 15131579, 2006-2009 15000426, 2021 one year, 2022 one year, 2023 one year
 Chevrolet TrailBlazer | mirrors | 2002-2009 15789781, 2021-2024 body
-Chevrolet Traverse | headlights | 2009-2012 20794802, 2013-2017 facelifts §17 + guide
+Chevrolet Traverse | headlights | 2009-2012 20794802, 2013-2017 facelifts §17 + guide, 2018-2021 84887858, 2022-2023 facelifts §17, 2024 one year
 Chevrolet Traverse | tail lights | 2009-2012 15912686, 2013-2017 facelifts §17 + guide, 2018-2021 84618037, 2022-2023 84320728, 2024 84320728
 Chevrolet Traverse | mirrors | 2009-2017 23329908, 2018-2023 23463300, 2024 23463300
 Chevy Astro / GMC Safari | headlights, some trims | 1995-2005 guide
 Chevy Astro / GMC Safari | tail lights | 1985-1994 5978024, 1995-2005 5978024
 Chevy Astro / GMC Safari | mirrors | 1994 12544140, 1995-2005 15757378
-Chevy Blazer (K5 + S10) | headlights, some trims | 1995-1997 guide
 Chevy Blazer (K5 + S10) | headlights | 1998-2005 16526218
+Chevy Blazer (K5 + S10) | headlights, some trims | 1995-1997 guide
 Chevy Blazer (K5 + S10) | tail lights | 1983 one year, 1984 one year, 1985 one year, 1986 one year, 1987 one year, 1988 one year, 1989 one year, 1990 one year, 1991 one year, 1992-1994 5977868, 1995-2005 19179679
 Chevy Blazer (K5 + S10) | mirrors | 1994 15635462, 1995-1997 15150850, 1998-1999 15023132, 2000-2005 15172864
 Chevy C/K OBS Truck | headlights, some trims | 1990-1999 15034930, 2000 15034930
 Chevy C/K OBS Truck | tail lights | 1981 one year, 1982 one year, 1983 one year, 1984 one year, 1985 one year, 1986 one year, 1987 one year, 1988-1999 5977868, 2000 19420344
+Chevy C/K OBS Truck | mirrors | 1994-1999 15635582, 2000 12376268
 Chevy C1500 OBS | headlights, some trims | 1990-1999 15034930
 Chevy C1500 OBS | tail lights | 1988-1999 5977868
+Chevy C1500 OBS | mirrors | 1994-1999 15635582
 Chevy Camaro (4th gen) | headlights | 1998-2002 guide
 Chevy Camaro (4th gen) | mirrors | 1994-2002 10279331
 Chevy Camaro (5th gen) | tail lights | 2010-2013 92244319, 2014-2015 guide
 Chevy Camaro (5th gen) | mirrors | 2010-2015 92247438
+Chevy Camaro (6th gen) | headlights | 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2020 one year, 2021 one year, 2023 one year
 Chevy Camaro (6th gen) | tail lights | 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2020 one year, 2021 one year, 2023 one year
 Chevy Camaro (6th gen) | mirrors | 2016-2024 body
 Chevy Corvette | headlights | 1997-2004 guide, 2005-2013 guide
@@ -200,18 +224,24 @@ Chevy Corvette | mirrors | 1994-1996 body, 1997-2004 body, 2005-2013 body
 Chevy K1500 OBS | headlights, some trims | 1990-1999 15034930
 Chevy K1500 OBS | tail lights | 1988-1999 5977868
 Chevy K1500 OBS | mirrors | 1994-1999 15635582
-Chevy S10 / GMC Sonoma | headlights, some trims | 1994-1997 facelifts §17
 Chevy S10 / GMC Sonoma | headlights | 1998-2004 16526218
+Chevy S10 / GMC Sonoma | headlights, some trims | 1994-1997 facelifts §17
 Chevy S10 / GMC Sonoma | tail lights | 1982-1993 915708, 1994-1997 5978196, 1998-2001 5978196, 2002 5978196, 2003-2004 facelifts §17
 Chevy S10 / GMC Sonoma | mirrors | 1994-1998 15150850, 1999-2004 15172864
 Chevy Silverado (GMT800) | tail lights | 1999-2002 15029718, 2003 15029718, 2004-2006 15910344
+Chevy Silverado (GMT800) | mirrors | 1999-2002 15172059, 2003-2006 12475616
 Chevy Silverado (GMT900) | tail lights | 2007-2013 25958483
+Chevy Silverado (GMT900) | mirrors | 2007-2013 20809944
 Chevy Silverado (K2XX) | tail lights | 2014-2015 facelifts §17, 2016-2018 facelifts §17
+Chevy Silverado (K2XX) | mirrors | 2014-2018 body
+Chevy Silverado (T1XX) | headlights | 2019 one year, 2020 one year, 2021 one year, 2022 one year, 2023 one year, 2024 one year
 Chevy Silverado (T1XX) | tail lights | 2019-2021 facelifts §17, 2022-2024 facelifts §17
+Chevy Silverado (T1XX) | mirrors | 2019-2024 body
 Chevy Silverado Classic (GMT400 carry-over) | headlights | 1999 one year
 Chevy Silverado Classic (GMT400 carry-over) | tail lights | 1999 one year
 Chevy Silverado Classic (GMT400 carry-over) | mirrors | 1999-2000 body
 Chevy Silverado Classic (GMT800 Classic) | tail lights | 2007 one year
+Chevy Silverado Classic (GMT800 Classic) | mirrors | 2001-2002 body, 2003-2007 body
 Chevy Silverado HD (1999–2000 HD (GMT400 carry-over or GMT800)) | headlights, some trims | 1999 one year, 2000 one year
 Chevy Silverado HD (1999–2000 HD (GMT400 carry-over or GMT800)) | tail lights | 1999 one year, 2000 one year
 Chevy Silverado HD (1999–2000 HD (GMT400 carry-over or GMT800)) | mirrors | 1999-2000 body
@@ -228,17 +258,21 @@ Chevy Silverado HD (K2XX HD) | mirrors | 2015-2019 body
 Chevy Silverado HD (T1XX HD) | headlights | 2020 one year, 2022 one year, 2023 one year
 Chevy Silverado HD (T1XX HD) | tail lights | 2020 one year, 2022 one year, 2023 one year
 Chevy Silverado HD (T1XX HD) | mirrors | 2020-2024 body
-Chevy Suburban | headlights, some trims | 1992-1999 15034930
 Chevy Suburban | headlights | 2000-2006 16526134, 2007-2014 22853026, 2015 one year, 2016 one year, 2018 one year, 2019 one year
+Chevy Suburban | headlights, some trims | 1992-1999 15034930
 Chevy Suburban | tail lights | 1992-1999 5977868, 2000-2003 15029718, 2004-2006 guide, 2007-2014 22837924, 2015 one year, 2016 one year, 2018 one year, 2019 one year
-Chevy Tahoe (GMT400/800) | headlights, some trims | 1995-1999 15034930
+Chevy Suburban | mirrors | 1994-1999 15635582, 2000-2002 15172059, 2003-2006 12475616, 2007-2008 20809948, 2009-2014 20756774, 2015-2020 23464429, 2021-2024 body
 Chevy Tahoe (GMT400/800) | headlights | 2000 15034930, 2001-2006 16526134
+Chevy Tahoe (GMT400/800) | headlights, some trims | 1995-1999 15034930
+Chevy Tahoe (GMT400/800) | mirrors | 1995-1999 15635582, 2000 12376268, 2001-2002 15172059, 2003-2006 15124833
 Chevy Tahoe (GMT900) | headlights | 2007-2014 22853026
+Chevy Tahoe (GMT900) | mirrors | 2007-2008 20809948, 2009-2014 20756774
 Chevy Tahoe (K2XX/T1XX) | headlights | 2015 one year, 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2020 one year
 Chevy Tahoe (K2XX/T1XX) | tail lights | 2015 one year, 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2020 one year
+Chevy Tahoe (K2XX/T1XX) | mirrors | 2015-2020 23464429, 2021-2024 body
 Chrysler 200 | tail lights | 2011-2014 guide, 2015-2017 68110362AA
 Chrysler 200 | mirrors | 2011-2014 body, 2015-2017 1UY10TZZAF
-Chrysler 300 | headlights | 2005-2007 4805756AH, 2008-2010 57010758AA
+Chrysler 300 | headlights | 2005-2007 4805756AH, 2008-2010 57010758AA, 2011-2014 68143002AC, 2015-2023 68402940AB
 Chrysler 300 | tail lights | 2005-2007 4805850AE, 2008-2010 guide, 2011-2012 68042170AE, 2013-2014 68154602AC, 2015-2023 68400290AA
 Chrysler 300 | mirrors | 2005-2008 XB801S2AK, 2009-2010 4806158AD, 2011-2023 1TK86TZZAK + body
 Chrysler PT Cruiser | tail lights | 2001-2005 5288742AE + guide, 2006-2010 5116222AB
@@ -255,14 +289,17 @@ Dodge Avenger | tail lights | 2008-2010 guide, 2011-2014 5182522AG
 Dodge Avenger | mirrors | 2008-2014 5008988AB
 Dodge Caliber | tail lights | 2007 5303752AG, 2008-2009 5160360AA, 2010-2012 5160360AA
 Dodge Caliber | mirrors | 2007-2009 5115036AC, 2010-2012 5115036AC
+Dodge Challenger | headlights | 2008-2014 5028776AA, 2015-2023 68174064AG
 Dodge Challenger | tail lights | 2008-2014 5028780AF, 2015-2023 68510770AA
 Dodge Challenger | mirrors | 2008-2012 1GE18AXRAE, 2013-2014 1GD72ZR3AF, 2015-2023 5LD68DX8AC + body
 Dodge Charger | headlights | 2006-2010 4806164AF + guide, 2011-2014 57010410AF, 2015-2023 facelifts §17
 Dodge Charger | tail lights | 2006-2008 5174406AA, 2009-2010 guide, 2011-2014 57010414AF, 2015-2023 facelifts §17
-Dodge Charger | mirrors | 2006-2010 1AQ521S2AD
-Dodge Dakota | headlights, some trims | 1991-1996 55054714
+Dodge Charger | mirrors | 2006-2010 1AQ521S2AD, 2011-2023 1NJ52TZZAJ
 Dodge Dakota | headlights | 1997-1999 5011406AA, 2000-2004 55055110AI, 2005-2007 55077606AB, 2008-2011 guide
+Dodge Dakota | headlights, some trims | 1991-1996 55054714
 Dodge Dakota | tail lights | 1988-1990 55076438, 1991-1996 55076438, 1997-2004 55055112, 2005-2007 55077604AD, 2008-2011 55077604AD + guide
+Dodge Dakota | mirrors | 1994-1996 body, 1997-2000 55154846AE, 2001-2004 55077252AE, 2005-2011 55077620AD + body
+Dodge Dart | headlights | 2013-2016 68081388AL
 Dodge Dart | tail lights | 2013-2016 68081394AH
 Dodge Dart | mirrors | 2013-2016 68086506AG
 Dodge Durango | headlights | 1998-2003 55055110AI, 2004-2006 55077720AD + guide, 2007-2009 guide, 2011-2013 55079366AD, 2014-2020 facelifts §17, 2024 one year
@@ -299,7 +336,8 @@ Ford Crown Victoria | tail lights | 1992 one year, 1993-1994 guide, 1995-1997 F5
 Ford Crown Victoria | mirrors | 1994-1997 body, 1998-2011 6W7Z17682AA + body
 Ford Econoline (vanlife) | headlights, some trims | 1992-1996 F2UZ13008F, 1997-2007 6C2Z13008AA, 2008-2014 8C2Z13008A
 Ford Econoline (vanlife) | tail lights | 1992-1994 shop listings, 1995-1996 shop listings, 1997-2002 shop listings, 2003 one year, 2004-2007 5C2Z13404AA, 2008-2014 5C2Z13404AA
-Ford Edge | headlights | 2007-2010 guide, 2011-2014 BT4Z13008A
+Ford Econoline (vanlife) | mirrors | 1994-1996 F4UZ17682A, 1997-2004 F4UZ17682A, 2005-2007 3C2Z17682DAA, 2008-2014 3C2Z17682FAA
+Ford Edge | headlights | 2007-2010 guide, 2011-2014 BT4Z13008A, 2015-2018 facelifts §17, 2019-2024 facelifts §17
 Ford Edge | tail lights | 2007-2010 guide, 2011-2014 BT4Z13404A, 2015-2018 facelifts §17, 2019-2023 facelifts §17, 2024 one year
 Ford Edge | mirrors | 2007 7A1Z17682AA, 2008-2009 8A1Z17682BA, 2010-2011 AT4Z17682AA, 2012-2014 BA1Z17682CA, 2015-2024 body
 Ford Escort ZX2 | headlights | 1998-2002 guide, 2003 one year
@@ -310,33 +348,42 @@ Ford Excursion | tail lights | 2000-2004 guide, 2005 4C2Z13404AA
 Ford Excursion | mirrors | 2000-2005 F81Z17683AAB
 Ford Expedition | headlights | 2003-2006 guide, 2007-2014 7L1Z13008AB, 2015-2017 facelifts §17, 2018-2021 facelifts §17, 2022 one year
 Ford Expedition | tail lights | 1997-1998 F75Z13404AC, 1999-2002 F75Z13404AC, 2003-2006 2L1Z13404AB, 2007-2014 7L1Z13404AA, 2015-2017 7L1Z13404AA, 2018-2021 facelifts §17, 2022 one year
-Ford Expedition | mirrors | 1997-2002 F85Z17682GAA + body, 2003-2006 2L1Z17682KAA
+Ford Expedition | mirrors | 1997-2002 F85Z17682GAA + body, 2003-2006 2L1Z17682KAA, 2007-2017 8L1Z17682BA + body, 2018-2024 body
+Ford Explorer (6th gen) | headlights | 2020 one year, 2021 one year, 2022 one year, 2023 one year, 2024 one year
 Ford Explorer (6th gen) | tail lights | 2020 one year, 2021 one year, 2022 one year, 2023 one year, 2024 one year
 Ford F-150 (10th gen) | tail lights | 1997-2003 F85Z13404CA
+Ford F-150 (10th gen) | mirrors | 1997-2002 F75Z17682HAA, 2003 1L3Z17682BAB
 Ford F-150 (11th/12th gen) | tail lights | 2004-2008 4L3Z13404BB, 2009-2012 BL3Z13404B, 2013-2014 BL3Z13404AB
+Ford F-150 (11th/12th gen) | mirrors | 2004-2007 4L3Z17682BA, 2008 7L3Z17682AE, 2009-2010 7L3Z17682AE, 2011-2014 7L3Z17682AE
+Ford F-150 (13th/14th gen) | headlights | 2015-2017 FL3Z13008A, 2018 one year, 2019 one year, 2020 one year, 2021 one year, 2022 one year, 2023 one year, 2024 one year
 Ford F-150 (13th/14th gen) | tail lights | 2015-2017 FL3Z13404A, 2018 one year, 2019 one year, 2020 one year, 2021 one year, 2022 one year, 2023 one year, 2024 one year
+Ford F-150 (13th/14th gen) | mirrors | 2015-2020 FL3Z17682RCPTM, 2021-2024 body
 Ford F-150 (OBS) | tail lights | 1980-1986 E4TZ13404B, 1987-1990 E7TZ13404A, 1991 E9TZ13404C, 1992-1996 E9TZ13404C
+Ford F-150 (OBS) | mirrors | 1994-1996 F2TZ17682B
 Ford F-250 / Super Duty | headlights | 1988-1991 E9TZ13008C, 1992-1996 F2TZ13008A, 1997 F2TZ13008A, 1998 F85Z13008AA, 2008-2010 7C3Z13008AA, 2011-2016 BC3Z13008C, 2017 one year, 2019 one year, 2020 one year
 Ford F-250 / Super Duty | headlights, some trims | 1999 F85Z13008AA, 2000 one year, 2001 one year, 2002-2004 2C3Z13008AA, 2005-2007 2C3Z13008AA
 Ford F-250 / Super Duty | tail lights | 1980-1986 E4TZ13404B, 1987-1990 E7TZ13404A, 1991 E9TZ13404C, 1992-1996 E9TZ13404C, 1997 E9TZ13404C, 1998 F4HZ13404A, 1999 F85Z13404CA, 2000-2007 5C3Z13405AA, 2008-2010 5C3Z13405AA, 2011-2016 5C3Z13405AA, 2017-2019 5C3Z13405AA, 2020 one year
-Ford F-250 / Super Duty | mirrors | 1994-1996 F2TZ17682B, 1997 F5HZ17682CB, 1998 F75Z17682HAA, 1999 F75Z17682HAA, 2000-2007 F81Z17682AAA
+Ford F-250 / Super Duty | mirrors | 1994-1996 F2TZ17682B, 1997 F5HZ17682CB, 1998 F75Z17682HAA, 1999 F75Z17682HAA, 2000-2007 F81Z17682AAA, 2008 7C3Z17682AA, 2009-2010 7C3Z17682HA, 2011-2012 9C3Z17682LA, 2013-2016 9C3Z17682LA, 2017-2022 body, 2023-2024 body
 Ford F-250 Light Duty (F-150 body) | tail lights | 1997 one year, 1998 one year, 1999 one year
+Ford F-250 Light Duty (F-150 body) | mirrors | 1997 one year, 1998 one year, 1999 one year
 Ford F-350 / Super Duty | headlights | 1988-1991 E9TZ13008C, 1992-1997 F2TZ13008A, 2008-2010 7C3Z13008AA, 2011-2016 BC3Z13008C, 2017 one year, 2019 one year
 Ford F-350 / Super Duty | headlights, some trims | 1999 one year, 2000 one year, 2001 one year, 2002-2004 2C3Z13008AA, 2005-2007 2C3Z13008AA
 Ford F-350 / Super Duty | tail lights | 1980-1986 E4TZ13404B, 1987-1990 E7TZ13404A, 1991 E9TZ13404C, 1992-1997 E9TZ13404C, 1999-2007 5C3Z13405AA, 2008-2010 5C3Z13405AA, 2011-2016 5C3Z13405AA, 2017-2019 5C3Z13405AA
-Ford F-350 / Super Duty | mirrors | 1994-1996 F2TZ17682B, 1997 F5HZ17682CB, 1999-2007 F81Z17682AAA
+Ford F-350 / Super Duty | mirrors | 1994-1996 F2TZ17682B, 1997 F5HZ17682CB, 1999-2007 F81Z17682AAA, 2008 7C3Z17682AA, 2009-2010 7C3Z17682HA, 2011-2012 9C3Z17682LA, 2013-2016 9C3Z17682LA, 2017-2022 body, 2023-2024 body
 Ford Fiesta | headlights | 2011-2013 BE8Z13008A, 2014-2019 guide + shop listings
 Ford Fiesta | tail lights | 2011-2013 BE8Z13404A, 2014-2019 guide + shop listings
+Ford Fiesta | mirrors | 2011-2013 BE8Z17682B, 2014-2019 BE8Z17683C + body
 Ford Five Hundred | mirrors | 2005-2007 body
 Ford Flex | headlights | 2009-2012 8A8Z13008A, 2013-2019 guide + shop listings
 Ford Flex | tail lights | 2009-2012 8A8Z13404C + guide, 2013-2015 guide, 2016 one year, 2017 one year, 2018 one year, 2019 one year
 Ford Flex | mirrors | 2009-2019 8A8Z17682AA + body
-Ford Fusion | headlights | 2006-2009 6E5Z13008AD, 2010-2012 9E5Z13008A, 2013-2016 DS7Z13008A
+Ford Fusion | headlights | 2006-2009 6E5Z13008AD, 2010-2012 9E5Z13008A, 2013-2016 DS7Z13008A, 2017-2018 HS7Z13008D, 2019-2020 HS7Z13008D
 Ford Fusion | tail lights | 2006-2009 6E5Z13404B, 2010-2012 9E5Z13404A, 2013-2016 DS7Z13404A, 2017-2018 HS7Z13404A, 2019-2020 facelifts §17
-Ford Fusion | mirrors | 2006-2010 6E5Z17682A, 2011-2012 9E5Z17682B
+Ford Fusion | mirrors | 2006-2010 6E5Z17682A, 2011-2012 9E5Z17682B, 2013-2020 FS7Z17682B
 Ford Mustang (Fox body) | tail lights | 1983 one year, 1984 one year, 1985 one year, 1986 one year, 1987 one year, 1988 one year, 1989 one year, 1990 one year, 1991 one year, 1992 one year, 1993 one year
 Ford Mustang (S197) | tail lights | 2005-2009 6R3Z13405A, 2010-2012 AR3Z13404B, 2013-2014 guide
 Ford Mustang (S197) | mirrors | 2005-2009 6R3Z17682AA + body, 2010-2014 body
+Ford Mustang (S550/S650) | headlights | 2015 one year, 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2023 one year, 2024 one year
 Ford Mustang (S550/S650) | tail lights | 2015 one year, 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2023 one year, 2024 one year
 Ford Mustang (S550/S650) | mirrors | 2015-2023 body, 2024 one year
 Ford Mustang (SN95/New Edge) | tail lights | 1994-1995 guide, 1996-1998 F6ZZ13404AAC, 1999-2004 XR3Z13404CA + guide
@@ -346,24 +393,31 @@ Ford Ranger | mirrors | 1994-1997 F87Z17682SAA, 1998-2005 F57Z17682B, 2006-2011 
 Ford Taurus | tail lights | 1992 one year, 1993 one year, 1994 one year, 1995 one year, 1996 one year, 1997 one year, 1998 one year, 1999 one year, 2000-2003 guide, 2004-2006 guide, 2007 one year, 2008-2009 8F9Z13404A, 2010-2012 AG1Z13404E, 2013-2019 DG1Z13404H + facelifts §17 + guide
 Ford Taurus | mirrors | 1994-1995 body, 1996-1999 F7DZ17682GA + body, 2000-2007 XF1Z17682HA, 2008-2009 8F9Z17682A, 2010-2011 AG1Z17682A, 2012-2019 AG1Z17682E
 Ford Transit (vanlife) | headlights | 2015 one year, 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2020 one year, 2021 one year
+Ford Transit (vanlife) | mirrors | 2015-2024 body
 GMC Acadia | headlights | 2007-2012 19371005, 2013-2016 23391886, 2017-2019 84710270, 2020 one year, 2021 one year, 2023 one year
 GMC Acadia | tail lights | 2007-2012 19419021, 2013-2016 19433883, 2017-2019 84697833, 2020 one year, 2021 one year, 2023 one year
 GMC Acadia | mirrors | 2007-2008 25894448, 2009-2016 23453776, 2017-2023 23383009 + body
 GMC Envoy | headlights | 2002-2009 15866070
 GMC Envoy | mirrors | 2002-2009 15789781
-GMC Jimmy (Blazer twin) | headlights, some trims | 1995-1997 16525158
 GMC Jimmy (Blazer twin) | headlights | 1998-2001 16526226
+GMC Jimmy (Blazer twin) | headlights, some trims | 1995-1997 16525158
 GMC Jimmy (Blazer twin) | tail lights | 1992-1994 5976798, 1995-2001 19179679
 GMC Jimmy (Blazer twin) | mirrors | 1994 12540976, 1995-1997 15150850, 1998-1999 15023132, 2000-2001 15078222
 GMC Safari (Astro twin) | headlights, some trims | 1995-2005 guide
 GMC Safari (Astro twin) | tail lights | 1985-1994 5978024, 1995-2005 5978024
 GMC Safari (Astro twin) | mirrors | 1994 12544140, 1995-2005 15757378
 GMC Sierra (Silverado twin) (GMT800) | tail lights | 1999-2002 15029718, 2003 15029718, 2004-2006 15910344
+GMC Sierra (Silverado twin) (GMT800) | mirrors | 1999-2002 15172059, 2003-2006 12475616
 GMC Sierra (Silverado twin) (GMT900) | tail lights | 2007-2013 25958483
-GMC Sierra (Silverado twin) (K2XX) | headlights | 2014-2015 facelifts §17
+GMC Sierra (Silverado twin) (GMT900) | mirrors | 2007-2013 20809944
+GMC Sierra (Silverado twin) (K2XX) | headlights | 2014-2015 facelifts §17, 2016-2018 facelifts §17
 GMC Sierra (Silverado twin) (K2XX) | tail lights | 2014-2015 facelifts §17, 2016-2018 facelifts §17
+GMC Sierra (Silverado twin) (K2XX) | mirrors | 2014-2018 body
+GMC Sierra (Silverado twin) (T1XX) | headlights | 2019 one year, 2020 one year, 2021 one year
 GMC Sierra (Silverado twin) (T1XX) | tail lights | 2019 one year, 2020 one year, 2021 one year
+GMC Sierra (Silverado twin) (T1XX) | mirrors | 2019-2024 body
 GMC Sierra Classic (GMT800 Classic) | tail lights | 2007 one year
+GMC Sierra Classic (GMT800 Classic) | mirrors | 2001-2002 body, 2003-2007 body
 GMC Sierra HD (1999–2000 HD (GMT400 carry-over or GMT800)) | headlights, some trims | 1999 one year, 2000 one year
 GMC Sierra HD (1999–2000 HD (GMT400 carry-over or GMT800)) | tail lights | 1999 one year, 2000 one year
 GMC Sierra HD (1999–2000 HD (GMT400 carry-over or GMT800)) | mirrors | 1999-2000 body
@@ -376,16 +430,17 @@ GMC Sierra HD (GMT900 HD) | mirrors | 2007-2014 body
 GMC Sierra HD (K2XX HD) | headlights | 2015 one year, 2016 one year, 2018 one year, 2019 one year
 GMC Sierra HD (K2XX HD) | tail lights | 2015 one year, 2016 one year, 2018 one year, 2019 one year
 GMC Sierra HD (K2XX HD) | mirrors | 2015-2019 body
-GMC Sonoma (S10 twin) | headlights, some trims | 1994-1997 16525158
 GMC Sonoma (S10 twin) | headlights | 1998-2004 16526226
+GMC Sonoma (S10 twin) | headlights, some trims | 1994-1997 16525158
 GMC Sonoma (S10 twin) | tail lights | 1991-1993 915708, 1994-2001 5978196, 2002 5978196, 2003 one year, 2004 one year
 GMC Sonoma (S10 twin) | mirrors | 1994-1998 15150850, 1999-2004 15172864
-GMC Terrain | headlights | 2010-2015 84791975, 2016 one year, 2017 one year
+GMC Terrain | headlights | 2010-2015 84791975, 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2020 one year, 2021 one year, 2022 one year, 2023 one year
 GMC Terrain | tail lights | 2010-2017 23389934, 2018 one year, 2019 one year, 2020 one year, 2021 one year, 2022 one year, 2023 one year
-GMC Yukon (Tahoe twin) | headlights, some trims | 1995-1999 15034930
 GMC Yukon (Tahoe twin) | headlights | 2000 15034930, 2001-2006 15218078, 2007-2014 19432938, 2015-2020 84564096
+GMC Yukon (Tahoe twin) | headlights, some trims | 1995-1999 15034930
 GMC Yukon (Tahoe twin) | tail lights | 1995-1999 5977868, 2000 15227970, 2001-2003 19168991, 2004-2005 guide, 2006 one year, 2007-2011 25975976, 2012-2014 22837848, 2015-2020 84536243
 GMC Yukon (Tahoe twin) | mirrors | 1995-1999 15635582, 2000 12376268, 2001-2002 12475616, 2003-2006 12475616, 2007-2008 20809948, 2009-2014 20756774, 2015-2020 23464429, 2021-2024 body
+Genesis G70 | headlights | 2019 one year, 2022 one year, 2023 one year
 Genesis G70 | tail lights | 2019 one year, 2022 one year, 2023 one year
 Genesis G70 | mirrors | 2019-2024 body
 Geo Metro (mileage cult) | headlights | 1992 one year, 1993 one year, 1994 one year, 1995 one year, 1996 one year, 1997 one year, 1998 one year, 1999 one year
@@ -393,11 +448,13 @@ Geo Metro (mileage cult) | tail lights | 1990 one year, 1991 one year, 1992 one 
 Geo/Chevy Tracker (Sidekick twin) | headlights | 1999 91174685, 2000-2004 91174685
 Geo/Chevy Tracker (Sidekick twin) | tail lights | 1990 one year, 1991 one year, 1992 one year, 1993 one year, 1994 one year, 1995 one year, 1996 one year, 1997 one year, 1998 one year, 1999 91174688, 2000-2004 91174688
 Geo/Chevy Tracker (Sidekick twin) | mirrors | 1999-2004 30021537
+Honda Accord (10th/11th gen) | headlights | 2018 one year, 2019 one year, 2020 one year, 2021 one year, 2022 one year, 2023 one year, 2024 one year
 Honda Accord (10th/11th gen) | tail lights | 2018 one year, 2019 one year, 2020 one year, 2021 one year, 2022 one year, 2023 one year, 2024 one year
 Honda Accord (10th/11th gen) | mirrors | 2018-2022 body, 2023-2024 body
 Honda Accord (9th gen) | tail lights | 2013-2015 33500T2AA01, 2016 one year, 2017 one year
 Honda Accord (9th gen) | mirrors | 2013-2015 76200T2GA42ZA, 2016-2017 76250T2GA12ZA
-Honda CR-V | headlights | 1997-2001 33101S10A01
+Honda CR-V | headlights | 1997-2001 33101S10A01, 2017 one year, 2018 one year, 2019 one year, 2020 one year, 2021 one year
+Honda Civic (10th/11th gen) | headlights | 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2020 one year, 2021 one year, 2022 one year, 2023 one year, 2024 one year
 Honda Civic (10th/11th gen) | tail lights | 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2020 one year, 2021 one year, 2022 one year, 2023 one year, 2024 one year
 Honda Civic (5th gen EG) | mirrors | 1994-1995 76200SR4A04
 Honda Civic (6th gen EK) | tail lights | 1996-1998 guide, 1999-2000 33501S04A51
@@ -425,31 +482,38 @@ Honda Prelude | mirrors | 1994-1996 body, 1997-2001 body
 Honda Ridgeline | tail lights | 2006-2008 33501SJCA01, 2009-2011 guide, 2012-2014 guide, 2017 one year, 2020 one year
 Honda Ridgeline | mirrors | 2006-2014 76200SJCA01ZF, 2017-2024 body
 Hyundai Accent | tail lights | 2018 one year, 2019 one year, 2020 one year, 2021 one year, 2022 one year
+Hyundai Elantra | headlights | 2017-2018 92102F2300, 2019-2020 92102F2760, 2021 one year, 2022 one year, 2023 one year
 Hyundai Elantra | tail lights | 2017-2018 92402F2120, 2019-2020 92402F2610, 2021 one year, 2022 one year, 2023 one year
 Hyundai Elantra | mirrors | 2001-2004 876202D420, 2017-2020 87620F3020, 2021-2023 body
 Hyundai Genesis Coupe | headlights | 2010-2012 921022M050, 2013 one year, 2014 one year, 2015 one year, 2016 one year
 Hyundai Genesis Coupe | tail lights | 2010-2012 924022M050, 2013 one year, 2014 one year, 2015 one year, 2016 one year
 Hyundai Genesis Coupe | mirrors | 2010-2016 876202M100
+Hyundai Genesis Sedan | headlights | 2009-2011 921023M080, 2012 921023M080, 2013-2014 921023M080, 2015 one year, 2016 one year
 Hyundai Genesis Sedan | mirrors | 2009-2014 876203M400, 2015-2016 body
-Hyundai Santa Fe | headlights | 2001-2004 9210226050, 2005-2006 9210226050, 2007-2009 921020W050, 2010-2012 921020W100, 2013-2015 921024Z010, 2016 one year
+Hyundai Santa Fe | headlights | 2001-2004 9210226050, 2005-2006 9210226050, 2007-2009 921020W050, 2010-2012 921020W100, 2013-2015 921024Z010, 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2020 one year, 2023 one year
 Hyundai Santa Fe | tail lights | 2007-2009 924020W050, 2010-2012 guide, 2013-2015 924024Z000, 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2020 one year, 2023 one year
-Hyundai Sonata | headlights | 1999-2001 guide, 2002-2005 921023D050, 2006-2008 921020A500 + guide, 2009-2010 921020A500, 2011-2013 921023Q000, 2014 921023Q000, 2015-2017 92102C2000
+Hyundai Sonata | headlights | 1999-2001 guide, 2002-2005 921023D050, 2006-2008 921020A500 + guide, 2009-2010 921020A500, 2011-2013 921023Q000, 2014 921023Q000, 2015-2017 92102C2000, 2018-2019 92102C2500, 2020 one year, 2021 one year, 2022 one year
 Hyundai Sonata | tail lights | 1999-2001 guide, 2002-2005 924023D050, 2006-2008 924020A500 + guide, 2009-2010 924020A500, 2011-2013 924023Q000, 2014 924023Q000, 2015-2017 92402C2000, 2018-2019 92402C2500, 2020 one year, 2021 one year, 2022 one year
 Hyundai Sonata | mirrors | 1999-2005 8760638410, 2006-2010 876200A000, 2011-2014 876203Q010, 2015-2017 87620C2000, 2018-2019 87620C2000, 2020-2023 body
 Hyundai Tiburon | headlights | 1997-1999 guide, 2000-2001 guide, 2002 921022C050, 2003-2004 921022C050, 2005-2006 921022C050, 2007-2008 921022C730
 Hyundai Tiburon | tail lights | 1997-1999 guide, 2000-2001 guide, 2002 924022C020, 2003-2004 924022C020, 2005-2006 924022C020, 2007-2008 924022C720
 Hyundai Tiburon | mirrors | 1997-2001 body, 2002 876202C700, 2003-2008 876202C750
-Hyundai Tucson | headlights | 2005-2008 921022E050, 2009 921022E050, 2010-2013 921022S050, 2014-2015 921022S640
+Hyundai Tucson | headlights | 2005-2008 921022E050, 2009 921022E050, 2010-2013 921022S050, 2014-2015 921022S640, 2016-2018 92102D3050, 2019-2021 facelifts §17, 2022 one year
 Hyundai Veloster | headlights | 2012-2017 921022V000, 2019 one year, 2020 one year, 2022 one year
 Hyundai Veloster | tail lights | 2012-2017 924022V000, 2019 one year, 2020 one year, 2022 one year
 Hyundai Veloster | mirrors | 2012-2017 876202V500, 2019-2021 body, 2022 one year
+Infiniti FX | headlights | 2003-2005 26010CG026, 2006-2008 26010CG04A
 Infiniti FX | mirrors | 2003-2006 96301CG000, 2007-2008 963018Y70A, 2009-2013 963011CA0A
+Infiniti G Sedan (G25/G37) | headlights | 2012 one year, 2013 one year
 Infiniti G Sedan (G25/G37) | tail lights | 2012 one year, 2013 one year
 Infiniti G Sedan (G25/G37) | mirrors | 2009-2013 body
+Infiniti G35 | headlights | 2003-2004 26010AC025, 2005-2006 26010AC70A, 2007-2008 26010JK600
 Infiniti G35 | tail lights | 2003-2004 26550AL526, 2005-2006 26550AC725, 2007-2008 26550JK600
 Infiniti G35 | mirrors | 2003-2006 K6301AM705, 2007-2008 963011NA0A
+Infiniti G37 | headlights | 2008-2009 26010JK60D, 2010-2013 260101NL0B
 Infiniti G37 | tail lights | 2008-2009 26550JK600, 2010-2013 26550JJ61A
 Infiniti G37 | mirrors | 2008-2013 963011NC2A
+Infiniti M (M35/M45/M37/M56) | headlights | 2003 one year, 2004 one year, 2006-2008 26010EH125, 2009-2010 26010EH10E, 2011-2013 260101MA0D
 Infiniti M (M35/M45/M37/M56) | mirrors | 2003-2005 body, 2006-2010 96301EH100, 2011-2013 K63011MA0B
 Infiniti QX4 (Pathfinder twin) | headlights | 1997-2000 260102W626 + guide, 2001-2003 260103W729
 Infiniti QX4 (Pathfinder twin) | tail lights | 1997-2000 265501W326, 2001-2003 265503W725
@@ -467,6 +531,7 @@ Jeep Cherokee (KL) | mirrors | 2014-2023 1VF36LAUAD + body
 Jeep Commander | headlights | 2006-2010 55396536AI
 Jeep Commander | tail lights | 2006-2010 55396458AH
 Jeep Commander | mirrors | 2006-2010 55396636AD
+Jeep Compass | headlights | 2017 55112706AF, 2018-2021 55112706AF, 2022 one year, 2023 one year, 2024 one year
 Jeep Compass | tail lights | 2017 5272908AB, 2018-2021 55112680AF, 2022 one year, 2023 one year, 2024 one year
 Jeep Compass | mirrors | 2017 5115040AK, 2018-2024 68365136AA
 Jeep Grand Cherokee (WK) | headlights | 2005-2007 55156350AK, 2008-2010 guide
@@ -486,52 +551,56 @@ Jeep Wagoneer (classic) | tail lights | 1993 55155738AA
 Jeep Wrangler (JK) | headlights | 2007-2014 guide, 2015 one year, 2016 one year, 2017 one year
 Jeep Wrangler (JK) | tail lights | 2007-2014 guide, 2015 one year, 2016 one year, 2017 one year
 Jeep Wrangler (JK) | mirrors | 2011-2017 body
+Jeep Wrangler (JL) | headlights | 2021 one year
 Jeep Wrangler (JL) | tail lights | 2019 one year, 2021 one year
 Jeep Wrangler (JL) | mirrors | 2019-2024 body
 Jeep Wrangler (TJ) | tail lights | 1997-2006 guide
 Jeep Wrangler (YJ) | tail lights | 1987 one year, 1988 one year, 1989 one year, 1990 one year, 1991 one year, 1992 one year, 1993 one year, 1994 one year, 1995 one year
-Kia Forte | headlights | 2010-2013 921021M030, 2014-2016 92102A7200, 2017-2018 92102A7211
+Kia Forte | headlights | 2010-2013 921021M030, 2014-2016 92102A7200, 2017-2018 92102A7211, 2019-2021 92102M7000, 2022 one year, 2023 one year
 Kia Forte | tail lights | 2014-2016 92402A7000, 2017-2018 92402A7130, 2019-2021 92402M7000, 2022-2024 92402M7000
+Kia Optima | headlights | 2016-2018 92102D5000, 2019-2020 92102D5300
 Kia Optima | tail lights | 2006 924022G030, 2011-2013 924022T010, 2014-2015 924022T520, 2016-2018 92402D4230, 2019-2020 92402D4620
 Kia Optima | mirrors | 2001-2005 876203C910XX, 2006 876202G110, 2007-2010 876202G110, 2011-2013 876202T130, 2014-2015 876202T610, 2016-2020 87620D5050
 Kia Rio | tail lights | 2018-2023 92402H9000
 Kia Sedona | headlights | 2002-2003 0K52Y51040, 2004-2005 0K52Y51040, 2006-2010 921024D011, 2011-2013 921024D011, 2014 921024D011, 2015-2018 92102A9110, 2019 one year, 2021 one year
 Kia Sedona | tail lights | 2002 0K53A51150, 2003 0K53A51150, 2004-2005 0K53A51150, 2006-2010 924024D020, 2011-2013 924024D020, 2014 924024D020, 2015-2018 92402A9020, 2019 one year, 2021 one year
 Kia Sedona | mirrors | 2002-2005 body, 2006-2014 876204D922, 2015-2021 87620A9230
-Kia Sorento | headlights | 2003-2006 921023E040, 2007-2008 921023E540, 2009 921021U000, 2010 921021U000, 2011-2013 921021U000 + guide, 2014 one year, 2015 92102C6000
+Kia Sorento | headlights | 2003-2006 921023E040, 2007-2008 921023E540, 2009 921021U000, 2010 921021U000, 2011-2013 921021U000 + guide, 2014 one year, 2015 92102C6000, 2016-2018 92102C6000, 2019 one year, 2020 one year
 Kia Sorento | tail lights | 2010 924021U000, 2011-2013 924021U000 + guide, 2014 one year, 2015 92402C6000, 2016-2018 92402C6000, 2019 one year, 2020 one year
 Kia Soul | tail lights | 2020 one year, 2021 one year, 2022 one year, 2023 one year
 Kia Soul | mirrors | 2020-2024 body
 Kia Spectra | tail lights | 2000-2001 guide, 2002-2003 0K2NA51150A, 2004 0K2NA51150A
 Kia Spectra | mirrors | 2000-2003 0K2SA69120XX, 2004 0K2SA69120XX, 2005-2009 876202F301
-Kia Sportage | headlights | 2005-2008 921021F031, 2009-2010 921021F031, 2011-2013 921023W050, 2014-2015 921023W510, 2016 92102D9110
+Kia Sportage | headlights | 2005-2008 921021F031, 2009-2010 921021F031, 2011-2013 921023W050, 2014-2015 921023W510, 2016 92102D9110, 2017-2019 92102D9110, 2020-2022 92102D9110, 2023 one year
 Land Rover Discovery | headlights | 1999 one year, 2000-2002 guide, 2003-2004 guide
 Land Rover Discovery | tail lights | 1994 one year, 1995 one year, 1996 one year, 1997 one year, 1998 one year, 1999 one year, 2000-2002 guide, 2003-2004 guide
 Land Rover Discovery | mirrors | 1994-1998 body, 1999 one year, 2000-2004 body
 Land Rover LR3 | headlights | 2005-2009 guide
 Land Rover LR3 | tail lights | 2005-2009 guide
 Land Rover LR3 | mirrors | 2005-2009 body
+Lexus ES | headlights | 2013 one year, 2014 one year, 2015 one year, 2016 one year, 2017 one year, 2018 one year
 Lexus ES | tail lights | 1992-1994 facelifts §17, 1995-1996 facelifts §17, 1997-1999 8155033160, 2000-2001 8155033220, 2002-2004 guide, 2005-2006 guide, 2007-2009 8155133500, 2010-2012 guide, 2013 one year, 2014 one year, 2015 one year, 2016 one year, 2017 one year, 2018 one year
 Lexus ES | mirrors | 1994-1996 body, 1997-2000 8791033190A0, 2001 8791033190A0, 2002-2006 879313A160 + body, 2007-2012 8790133130A0 + body, 2013-2018 body, 2019-2024 body
-Lexus GS300 / GS400 / GS430 | headlights | 1993 one year
+Lexus GS300 / GS400 / GS430 | headlights | 1993 one year, 1998-2000 811103A021, 2001-2002 811103A600, 2003-2005 guide, 2006 8114030B40, 2007 8114030B50, 2008-2009 8114030B51, 2010-2011 8114030J50
 Lexus GS300 / GS400 / GS430 | tail lights | 1993 one year, 1998-2000 8155030780, 2001-2005 8155030850, 2006 8155130A50, 2007 8155130A50, 2008-2011 8155130A50
 Lexus GS300 / GS400 / GS430 | mirrors | 1994-1997 body, 1998-2001 879103A140C0, 2002-2005 879103A290A0, 2006 8790130240A0, 2007-2010 8790130210A0, 2011 8790130280A0
 Lexus GX | headlights | 2003 one year, 2004 one year, 2005 one year, 2007 one year, 2008 one year, 2009 one year, 2011 one year, 2015 one year
 Lexus GX | tail lights | 2003 one year, 2004 one year, 2005 one year, 2007 one year, 2008 one year, 2009 one year, 2011 one year, 2015 one year
 Lexus GX | mirrors | 2003-2009 body, 2010-2023 body
+Lexus IS | headlights | 2014-2015 8114553674, 2017 one year
 Lexus IS | mirrors | 2001-2005 8790153010, 2006-2009 8790153060A0, 2010-2013 8791053401A1, 2014-2015 8791053471A0, 2016-2020 8791053700A1, 2021-2024 body
-Lexus LS 460 | headlights | 2014 one year
+Lexus LS 460 | headlights | 2007 one year, 2008 one year, 2009 one year, 2010 one year, 2011 one year, 2012 one year, 2014 one year
 Lexus LS 460 | tail lights | 2007 one year, 2008 one year, 2009 one year, 2010 one year, 2011 one year, 2012 one year, 2014 one year
 Lexus LS 460 | mirrors | 2007-2012 body, 2013-2017 body
 Lexus LS400 / LS430 | headlights | 1990 one year, 1991 one year, 1992 one year, 1993 one year, 1994 one year, 1995-1997 8111050100, 1998-2000 guide, 2001-2003 8113050221, 2004-2006 guide
 Lexus LS400 / LS430 | tail lights | 1990 one year, 1991 one year, 1992 one year, 1993 one year, 1994 one year, 1995-1997 8155050040, 1998-2000 guide, 2001-2003 guide, 2004-2006 guide
 Lexus LS400 / LS430 | mirrors | 1994 one year, 1995-2000 8791050200A0 + body, 2001-2006 8790150050A0
-Lexus RX | headlights | 1999-2000 8111048031, 2001-2003 8111048080, 2004-2006 8113048200, 2007-2009 8113048200, 2010-2012 811100E050, 2013-2015 811100E150
+Lexus RX | headlights | 1999-2000 8111048031, 2001-2003 8111048080, 2004-2006 8113048200, 2007-2009 8113048200, 2010-2012 811100E050, 2013-2015 811100E150, 2016 one year, 2019 one year
 Lexus RX | tail lights | 1999-2000 8155048010, 2001-2003 8155048020, 2004-2006 815500E010, 2007-2009 815500E010, 2010-2012 815500E021, 2013-2015 815500E090, 2016 one year, 2019 one year
 Lexus RX | mirrors | 1999-2001 8790148010, 2002-2003 8790148010, 2004-2009 8790148040, 2010-2013 879100E021A0, 2014-2015 879100E102A0, 2016-2022 body, 2023-2024 body
 Lexus SC300 / SC400 | tail lights | 1992-1994 8155024050, 1995 one year, 1996 one year, 1997 one year, 1998 one year, 1999 one year
 Lexus SC300 / SC400 | mirrors | 1994-2000 8793124120
-Lincoln Navigator | headlights | 1998-2002 XL7Z13008AA, 2003-2004 guide, 2005-2006 guide, 2007-2014 guide
+Lincoln Navigator | headlights | 1998-2002 XL7Z13008AA, 2003-2004 guide, 2005-2006 guide, 2007-2014 guide, 2015 one year, 2016-2017 FL7Z13008E, 2019 one year, 2021 one year
 Lincoln Navigator | tail lights | 1998-2002 F85Z13404AD + guide, 2003-2006 2L7Z13404CA, 2007-2014 7L7Z13404BA, 2015-2017 FL7Z13404C, 2019 one year, 2021 one year
 Lincoln Navigator | mirrors | 1998-2002 YL7Z17682AAA + body, 2003-2006 6L7Z17683AA, 2007-2014 8L1Z17682GA + body, 2015-2017 FL7Z17682AB, 2018-2024 body
 Lincoln Town Car (Panther) | headlights | 1990 one year, 1991 one year, 1992 one year, 1993 one year, 1994 one year, 1995-1997 F5VY13008A, 1998-2002 1W1Z13008BA, 2003-2004 guide, 2005-2011 guide
@@ -540,32 +609,36 @@ Lincoln Town Car (Panther) | mirrors | 1994-1997 F5VY17682B + body, 1998-2002 XW
 MINI Clubman / Convertible / Coupe / Paceman | headlights | 2005 one year, 2006 one year, 2008 one year, 2009 one year, 2010 one year, 2011 one year, 2012-2013 guide, 2014 one year, 2015 one year, 2016 one year, 2017 one year
 MINI Clubman / Convertible / Coupe / Paceman | tail lights | 2005 one year, 2006 one year, 2008 one year, 2009 one year, 2010 one year, 2011 one year, 2012-2013 guide, 2014 one year, 2015 one year, 2016 one year, 2017 one year
 MINI Clubman / Convertible / Coupe / Paceman | mirrors | 2005-2007 body, 2008-2014 body, 2015 one year, 2016-2024 body
-MINI Cooper | headlights | 2014 one year, 2015 one year, 2016 one year, 2017 one year, 2018 one year, 2020 one year
+MINI Cooper | headlights | 2002-2004 guide, 2005-2006 guide, 2007-2010 guide, 2011-2013 guide, 2014 one year, 2015 one year, 2016 one year, 2017 one year, 2018 one year, 2020 one year
 MINI Cooper | tail lights | 2002-2004 guide, 2005-2006 guide, 2007-2010 guide, 2011-2013 guide, 2014 one year, 2015 one year, 2016 one year, 2017 one year, 2018 one year, 2020 one year
 MINI Cooper | mirrors | 2002-2006 body, 2007-2013 body, 2014-2024 body
-Mazda CX-5 | headlights | 2013-2015 KJ0151031C
+Mazda CX-5 | headlights | 2013-2015 KJ0151031C, 2016 KJ0151031C, 2017-2021 KL2J51031F, 2022 one year, 2023 one year, 2024 one year
 Mazda CX-5 | tail lights | 2013-2016 KD3351150D, 2017-2021 KB8A51150F, 2022 one year, 2023 one year, 2024 one year
 Mazda CX-7 | mirrors | 2007-2012 C243691A188
-Mazda CX-9 | headlights | 2007-2009 TD11510K0J, 2010-2012 guide, 2013-2014 guide, 2015 one year
+Mazda CX-9 | headlights | 2007-2009 TD11510K0J, 2010-2012 guide, 2013-2014 guide, 2015 one year, 2016 one year, 2018 one year, 2019 one year, 2021 one year
 Mazda CX-9 | tail lights | 2007-2009 TD1151150K, 2010-2012 guide, 2013-2014 guide, 2015 one year, 2016 one year, 2018 one year, 2019 one year, 2021 one year
 Mazda CX-9 | mirrors | 2007-2015 C243691A188 + body, 2016-2023 body
 Mazda MX-5 Miata | mirrors | 1994-1997 body, 1999-2005 NC1169120G46, 2006-2015 NE5169120K11, 2016-2024 body
+Mazda Mazda3 | headlights | 2019 one year, 2020 one year, 2021 one year, 2022 one year, 2024 one year
 Mazda Mazda3 | tail lights | 2004-2006 guide, 2007-2009 BAN751150B, 2010-2011 guide, 2012-2013 guide, 2014-2016 BHN151150B, 2017-2018 BHN151150B, 2019 one year, 2020 one year, 2021 one year, 2022 one year, 2024 one year
 Mazda Mazda3 | mirrors | 2004-2009 BN8B69120K08, 2010-2013 BBM26912ZL, 2014-2016 BHP369121D, 2017-2018 BABF69121A, 2019-2024 body
 Mazda Mazda6 | tail lights | 2003-2005 guide, 2006-2008 GP7A51170, 2009-2013 GS3L51150J, 2014-2015 GJR951150A, 2016 one year, 2017 one year, 2018 one year
 Mazda Mazda6 | mirrors | 2003-2008 GK2A6912ZBB, 2009-2013 body, 2014-2021 body, 2022-2024 body
 Mazda Protege | mirrors | 1994 one year, 1995-1998 BC1M69120F, 1999-2003 BJ0E69120B
 Mazda RX-7 | mirrors | 1994-1995 body
+Mazda RX-8 | headlights | 2004-2008 FE01510K0H, 2009-2011 guide
 Mazda RX-8 | tail lights | 2004-2008 FE0151150M, 2009 one year, 2010 one year
 Mazda RX-8 | mirrors | 2004-2011 FE0169120G67
 Mercedes W123/W124 300 | tail lights | 1984-1985 1268201264, 1986-1987 1268201264, 1988-1991 1268201264, 1992-1993 1408200664
 Mercedes W123/W124 300 | mirrors | 1994-1995 body
-Mercedes-Benz C-Class | headlights | 1994-1997 guide, 1998-2000 2028202861, 2001-2004 2038201061, 2005-2007 2038201659, 2008-2011 204906560380, 2012-2014 204820003980
+Mercedes-Benz C-Class | headlights | 1994-1997 guide, 1998-2000 2028202861, 2001-2004 2038201061, 2005-2007 2038201659, 2008-2011 204906560380, 2012-2014 204820003980, 2015 204820003980, 2016-2018 2059065705, 2020 one year, 2022 one year
 Mercedes-Benz C-Class | tail lights | 1994-1997 guide, 1998-2000 guide, 2001-2004 guide, 2005 one year, 2006 one year, 2007 one year, 2008-2011 204906840264, 2012-2014 2049060503, 2015 204906070364, 2016-2018 2059061902, 2020 one year, 2022 one year
-Mercedes-Benz E-Class | headlights | 1996-1999 2108201661, 2000-2002 2108203861, 2003-2006 2118200461, 2007-2009 211820186164
+Mercedes-Benz E-Class | headlights | 1996-1999 2108201661, 2000-2002 2108203861, 2003-2006 2118200461, 2007-2009 211820186164, 2010-2013 2128209661, 2014-2016 212820223965, 2017 207820846164
 Mercedes-Benz E-Class | tail lights | 1996-1999 2108203064, 2000-2002 210820366464, 2003 211820046464, 2004-2006 211820046464, 2007-2009 211820246464, 2010-2013 212906085864, 2014-2016 2129060857, 2017 one year
 Mercedes-Benz E-Class | mirrors | 1996-1999 body, 2000-2002 body, 2003-2006 body, 2007-2009 body, 2010-2013 body, 2014-2016 body, 2017-2023 body
+Mercedes-Benz M-Class (ML) | headlights | 1998-2001 guide, 2002-2005 163820506164, 2006-2008 164820386165, 2009-2011 164820245964, 2012-2015 1668205359
 Mercedes-Benz M-Class (ML) | mirrors | 1998-2001 body, 2002-2005 body, 2006-2008 body, 2009-2011 body, 2012-2015 body
+Mercedes-Benz S-Class | headlights | 1994 1408206561, 1995-1999 1408207861, 2000-2006 2208205261, 2007-2009 2218206061, 2010-2011 guide, 2012-2013 221820243964, 2015 one year
 Mercedes-Benz S-Class | tail lights | 1994 1408200664, 1995-1996 1408205664, 1997 one year, 1998 one year, 1999 one year, 2000-2002 2208200264, 2003-2006 2208200864, 2007-2009 guide, 2010-2013 guide, 2015 one year
 Mercedes-Benz S-Class | mirrors | 1994-1999 body, 2000-2006 body, 2007-2009 body, 2010-2013 body, 2014-2020 body
 Mercury Grand Marquis (Panther) | headlights | 1992-1994 guide, 1995-1997 F5MY13008A, 1998-2002 YW3Z13008BA, 2003-2005 guide, 2006-2011 6W3Z13008AC + guide
@@ -593,18 +666,22 @@ Nissan 240SX (S13/S14) | mirrors | 1995-1998 body
 Nissan 300ZX (Z31/Z32) | headlights | 1990 one year, 1991 one year, 1992 one year, 1993 one year, 1994 one year, 1996 one year
 Nissan 300ZX (Z31/Z32) | tail lights | 1984 one year, 1985 one year, 1986 one year, 1987 one year, 1988 one year, 1990 one year, 1991 one year, 1992 one year, 1993 one year, 1994 one year, 1996 one year
 Nissan 300ZX (Z31/Z32) | mirrors | 1994-1996 body
+Nissan 350Z | headlights | 2003-2005 26010CD026, 2006-2008 guide
 Nissan 350Z | tail lights | 2003-2005 26550CD026, 2006 26550CD026, 2007 26550CD085, 2008 one year
 Nissan 350Z | mirrors | 2003-2009 K6302CD060 + body
+Nissan 370Z | headlights | 2009 one year, 2011 one year, 2012 one year, 2013 one year, 2014 one year, 2016 one year, 2017 one year
 Nissan 370Z | tail lights | 2009 one year, 2011 one year, 2012 one year, 2013 one year, 2014 one year, 2016 one year, 2017 one year
 Nissan 370Z | mirrors | 2009-2020 body
+Nissan Altima | headlights | 2019 one year, 2020 one year, 2021 one year, 2022 one year, 2023 one year, 2024 one year
 Nissan Armada | headlights | 2004-2007 260107S026, 2008-2014 26010ZQ00A + guide, 2015 one year, 2017 one year, 2018 one year, 2019 one year
 Nissan Armada | tail lights | 2004-2006 265507S025, 2007 26550ZC225, 2008-2015 26550ZC225, 2017 one year, 2018 one year, 2019 one year
+Nissan Armada | mirrors | 2004-2015 96301ZC20A, 2017-2024 body
 Nissan Frontier | tail lights | 1998-2000 265503S525, 2001-2004 265507B425 + guide, 2005-2008 26550EA825, 2009-2015 26550EA825, 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2020 one year, 2023 one year
 Nissan Frontier | mirrors | 1998-2004 963013S500, 2005-2008 963019BC9A, 2009-2021 963019BC9A, 2022-2024 body
-Nissan Maxima | headlights | 2000-2001 260102Y926, 2002-2003 guide, 2004-2006 260107Y025, 2007-2008 guide, 2009-2011 260109N00A, 2012-2014 260109N00A
+Nissan Maxima | headlights | 2000-2001 260102Y926, 2002-2003 guide, 2004-2006 260107Y025, 2007-2008 guide, 2009-2011 260109N00A, 2012-2014 260109N00A, 2016-2018 260104RF0B, 2019-2023 facelifts §17
 Nissan Maxima | tail lights | 1995-1996 2655040U27, 1997-1999 265500L725, 2000-2001 265502Y925, 2002-2003 guide, 2004-2006 facelifts §17 + guide, 2007-2008 guide, 2009-2011 265509N00B, 2012-2014 265509DA0B, 2016-2018 265504RA1A, 2019 265504RA1A, 2020 one year, 2021 one year, 2022 one year
 Nissan Maxima | mirrors | 1995-1999 K630153U01, 2000-2003 963013Y000, 2004-2008 96301ZK33E, 2009-2014 963019N80A, 2016-2023 963014RA1A + body
-Nissan Murano | headlights | 2003-2005 26010CA125, 2006-2007 26010CA125, 2008 260101AA0A, 2009-2014 260101AA0A + guide
+Nissan Murano | headlights | 2003-2005 26010CA125, 2006-2007 26010CA125, 2008 260101AA0A, 2009-2014 260101AA0A + guide, 2015 one year, 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2020 one year, 2021 one year
 Nissan Murano | tail lights | 2003-2005 guide, 2006-2007 26550CC20A, 2008 265501AA0A, 2009-2010 265501AA0A, 2011-2014 guide, 2015 one year, 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2020 one year, 2021 one year
 Nissan Pathfinder | headlights | 1996-1998 guide, 1999-2001 260102W625, 2002-2004 260102W625, 2005-2007 26010EA525, 2008-2012 26010ZS00A, 2013-2016 260103KA0B, 2017-2020 facelifts §17, 2022 one year
 Nissan Pathfinder | tail lights | 1996-1998 guide, 1999-2001 265502W625, 2002-2004 265502W625, 2005-2007 26550EA525, 2008-2012 26550EA525, 2013-2016 265503KA0A, 2017-2020 facelifts §17, 2022 one year
@@ -614,8 +691,11 @@ Nissan Pickup / Hardbody (720/D21) | mirrors | 1994-1997 body
 Nissan Quest | headlights | 1999-2000 B60107B000, 2001-2002 B60102Z400, 2003 B60102Z400, 2004-2006 260105Z026, 2007-2009 260105Z001, 2010 260105Z001, 2011-2017 260101JR0A
 Nissan Quest | tail lights | 1999-2000 B65507B200, 2001-2002 B65502Z400, 2003 B65502Z400, 2004-2006 265505Z025, 2007-2009 26550ZM10A, 2010 26550ZM10A, 2011-2017 265501JA0B
 Nissan Quest | mirrors | 1999-2000 963017B000, 2001-2002 963017B100, 2003 963017B100, 2004-2009 963015Z060, 2010 963015Z060, 2011-2017 body
+Nissan Rogue | headlights | 2017-2020 260106FL0A, 2021 one year, 2022 one year, 2023 one year, 2024 one year
+Nissan Sentra | headlights | 2020 one year, 2021 one year, 2022 one year, 2023 one year, 2024 one year
 Nissan Titan | headlights | 2004-2007 260107S026, 2008-2014 26010ZR00A + guide, 2015 one year, 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2020 one year, 2021 one year
 Nissan Titan | tail lights | 2004-2007 26550ZH225, 2008-2015 26550ZH225, 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2020 one year, 2021 one year
+Nissan Titan | mirrors | 2004-2015 96301ZH00A, 2016 one year, 2017-2024 body
 Nissan Versa | tail lights | 2007-2009 26550EL30A, 2010-2011 26550EL30A, 2012 265503AN0A, 2013-2014 265503AN0A, 2015-2019 265503AN0A, 2020 one year, 2021 one year, 2022 one year, 2023 one year, 2024 one year
 Nissan Xterra | headlights | 2005-2006 guide
 Nissan Xterra | tail lights | 2000 one year
@@ -638,22 +718,28 @@ Pontiac Grand Prix | mirrors | 1997-2003 10312052, 2004-2008 15796389
 Pontiac Vibe (Matrix twin) | tail lights | 2003-2004 88969947, 2005-2008 88969947, 2009-2010 88975723
 Pontiac Vibe (Matrix twin) | mirrors | 2003-2008 88969940, 2009-2010 19184612
 Porsche 928 | mirrors | 1994-1995 body
+Porsche Cayenne | headlights | 2003-2006 guide, 2008 one year, 2009 one year, 2010 one year, 2011 one year, 2012 one year, 2014 one year
 Porsche Cayenne | tail lights | 2003-2006 guide, 2008 one year, 2009 one year, 2010 one year, 2011 one year, 2012 one year, 2014 one year
 Porsche Cayenne | mirrors | 2003-2007 body, 2008-2010 body, 2011-2018 body
 Ram / Dodge Ram Truck (2nd gen) | tail lights | 1994-2001 55055264AC
+Ram / Dodge Ram Truck (2nd gen) | mirrors | 1994-1997 4746372, 1998-2001 4746372
 Ram / Dodge Ram Truck (3rd gen) | tail lights | 2002-2005 55077348AF, 2006 55055270, 2007-2008 guide
+Ram / Dodge Ram Truck (3rd gen) | mirrors | 2002-2008 55077444AO
 Ram / Dodge Ram Truck (4th gen) | headlights | 2009-2012 2AME77410A + guide, 2013-2018 68096438AJ
 Ram / Dodge Ram Truck (4th gen) | tail lights | 2009-2012 55055270 + guide, 2013-2018 55055270
+Ram / Dodge Ram Truck (4th gen) | mirrors | 2009 55077444AM, 2010-2011 body, 2012-2018 body
 Ram / Dodge Ram Truck (5th gen) | headlights | 2019 one year, 2020 one year, 2021 one year, 2022 one year, 2023 one year
 Ram / Dodge Ram Truck (5th gen) | tail lights | 2019-2020 55055270, 2021 one year, 2022 one year, 2023 one year
+Ram / Dodge Ram Truck (5th gen) | mirrors | 2019-2024 body
 Ram 1500 Classic (4th gen carry-over) | headlights | 2019-2024 68096438AJ
 Ram 1500 Classic (4th gen carry-over) | tail lights | 2019-2024 55277414AF
+Ram 1500 Classic (4th gen carry-over) | mirrors | 2019-2024 body
 Ram 2500 (Cummins candidates) | headlights | 1994-2002 55054780AH, 2003-2005 55077120AF, 2006-2007 55077794AD, 2008-2009 68003124AD, 2010-2012 55277410AG + facelifts §17, 2013-2018 68096438AJ, 2020 one year, 2024 one year
 Ram 2500 (Cummins candidates) | tail lights | 1994-2002 55055264AC, 2003-2005 55055270, 2006 55055270, 2007-2009 55055270, 2010-2012 55055270 + facelifts §17, 2013-2018 55055270, 2019-2020 55055270, 2024 one year
-Ram 2500 (Cummins candidates) | mirrors | 1994-2002 4746372, 2003-2009 55077438AJ
+Ram 2500 (Cummins candidates) | mirrors | 1994-2002 4746372, 2003-2009 55077438AJ, 2010-2018 55372066AI + body, 2019-2024 body
 Ram 3500 (Cummins candidates) | headlights | 1994-2002 55054780AH, 2003-2005 55077120AF, 2006-2007 55077794AD, 2008-2009 68003124AD, 2010-2012 55277410AG + facelifts §17, 2013-2018 68096438AJ
 Ram 3500 (Cummins candidates) | tail lights | 1994-2002 55055264AC, 2003-2005 55055270, 2006 55055270, 2007-2009 55055270, 2010-2012 55055270 + facelifts §17, 2013-2018 55055270, 2019-2020 55055270
-Ram 3500 (Cummins candidates) | mirrors | 1994-2002 4746372, 2003-2009 55077438AJ
+Ram 3500 (Cummins candidates) | mirrors | 1994-2002 4746372, 2003-2009 55077438AJ, 2010-2018 55372066AI + body, 2019-2024 body
 Ram C/V (cargo Grand Caravan) | headlights | 2012-2015 2AME13336A
 Ram C/V (cargo Grand Caravan) | tail lights | 2012-2015 5182534AD
 Ram C/V (cargo Grand Caravan) | mirrors | 2012-2015 1AB72TZZAM
@@ -672,8 +758,8 @@ Saturn ION (Redline hunt) | mirrors | 2003-2007 10363817
 Saturn S-Series | headlights | 1993 one year, 1994 one year, 1995 one year, 1996 one year, 1997 one year, 1998 one year, 1999 one year, 2000 one year, 2001 one year, 2002 one year
 Saturn S-Series | tail lights | 1993 one year, 1994 one year, 1995 one year, 1996 one year, 1997 one year, 1998 one year, 1999 one year, 2000 one year, 2001 one year, 2002 one year
 Saturn S-Series | mirrors | 2001-2002 body
-Saturn SC (coupe) | headlights, some trims | 1993-1996 21110140
 Saturn SC (coupe) | headlights | 1997-1999 21111170, 2000 21111510, 2001-2002 21112456
+Saturn SC (coupe) | headlights, some trims | 1993-1996 21110140
 Saturn SC (coupe) | tail lights | 1994 one year, 1995 one year, 1996 one year, 1997 one year, 1998 one year, 1999 one year, 2000 one year, 2001 one year, 2002 one year
 Saturn SC (coupe) | mirrors | 2001-2002 21097596
 Saturn SW (wagon) | headlights | 1993-1995 21110140, 1996-1999 21111170, 2000-2001 21112456
@@ -690,7 +776,7 @@ Scion xB (1st gen) | headlights | 2004-2005 8113052440, 2006 8113052440
 Scion xB (1st gen) | tail lights | 2004-2005 8155152370, 2006 8155152370
 Scion xB (1st gen) | mirrors | 2004-2006 8791052520A0
 Scion xB (2nd gen) | mirrors | 2008-2015 body
-Subaru BRZ | headlights | 2013 one year, 2014 one year
+Subaru BRZ | headlights | 2013 one year, 2014 one year, 2017 one year, 2020 one year
 Subaru BRZ | tail lights | 2013 one year, 2014 one year, 2017 one year, 2020 one year
 Subaru BRZ | mirrors | 2013-2020 body, 2022-2024 body
 Subaru Baja | tail lights | 2003 84201AE10B, 2004-2006 84201AE30ALB + guide
@@ -713,20 +799,23 @@ Suzuki Sidekick / Geo Tracker | tail lights | 1989 one year, 1993 one year, 1994
 Toyota 4Runner (1st/2nd gen) | headlights | 1992-1995 8111035100
 Toyota 4Runner (1st/2nd gen) | mirrors | 1994-1995 body
 Toyota 4Runner (4th gen) | tail lights | 2003-2005 8155135310, 2006-2009 guide
-Toyota 4Runner (5th gen) | headlights | 2011 one year
+Toyota 4Runner (5th gen) | headlights | 2011 one year, 2017 one year, 2020 one year
 Toyota 4Runner (5th gen) | tail lights | 2011 one year, 2017 one year, 2020 one year
 Toyota Avalon | headlights | 1995 one year, 1996 one year, 1997 one year, 1998-1999 81110AC010, 2000-2002 81110AC040, 2003-2004 81110AC040, 2005-2007 81110AC050, 2008-2010 guide, 2011-2012 guide, 2013-2015 guide, 2016 one year
 Toyota Avalon | tail lights | 1995 one year, 1996 one year, 1997 one year, 1998-1999 81550AC030, 2000-2002 81550AC050, 2003-2004 guide, 2005-2007 81550AC090, 2008-2010 81550AC090, 2011-2012 guide, 2013-2015 guide, 2016 one year
 Toyota Avalon | mirrors | 1995-1999 8791007901, 2000-2004 87910AC901, 2005-2012 87940AC060J1 + body, 2013-2018 body, 2019-2022 body
+Toyota Camry | headlights | 2018-2019 8111006D70, 2020 one year, 2021 one year, 2022 one year, 2023 one year, 2024 one year
 Toyota Camry Solara | tail lights | 1999-2001 guide, 2002-2003 81550AA070, 2004-2006 81550AA060, 2007-2008 8155006320
 Toyota Camry Solara | mirrors | 1999-2003 87910AA060A0, 2004-2008 87910AA110J0
 Toyota Celica | headlights | 1994 one year, 1995 one year, 1996 one year, 1997 one year, 1998 one year, 1999 one year, 2000-2002 811302B790, 2003-2005 811302B790
 Toyota Celica | tail lights | 1986 one year, 1987 one year, 1988 one year, 1989 one year, 1990 one year, 1991 one year, 1992 one year, 1993 one year, 1994 one year, 1995 one year, 1996 one year, 1997 one year, 1998 one year, 1999 one year, 2000-2002 815612B390, 2003-2005 guide
 Toyota Celica | mirrors | 1994-1999 body, 2000-2005 879102D110A0
+Toyota Corolla | headlights | 2020 one year, 2021 one year, 2022 one year, 2023 one year, 2024 one year
 Toyota Echo (mileage cult) | tail lights | 2000-2002 8155052090, 2003-2005 guide
 Toyota FJ Cruiser | headlights | 2007 one year, 2008 one year, 2009 one year
 Toyota FJ Cruiser | tail lights | 2007 one year, 2008 one year, 2009 one year
 Toyota FJ Cruiser | mirrors | 2007-2014 body
+Toyota GR86 | headlights | 2023 one year
 Toyota GR86 | tail lights | 2023 one year
 Toyota GR86 | mirrors | 2022-2024 body
 Toyota Highlander | headlights | 2001-2003 guide, 2004-2006 8113048280, 2007 8113048310, 2008-2010 8113048470, 2011-2013 guide, 2014-2015 guide, 2016 one year, 2018 one year, 2019 one year, 2020 one year, 2021 one year, 2024 one year
@@ -748,7 +837,7 @@ Toyota Previa | mirrors | 1994-1997 body
 Toyota Prius | headlights | 2004-2005 guide, 2006-2009 8113047160, 2010-2011 guide, 2012-2015 guide, 2016-2018 8114047711, 2019-2022 8114547860
 Toyota Prius | tail lights | 2004-2005 guide, 2006-2009 guide, 2010-2011 guide, 2012-2015 guide, 2016-2018 8155147291, 2019-2021 8155147460, 2022 one year
 Toyota Prius | mirrors | 2004-2009 8791047101, 2010-2015 body, 2016-2022 8791047410, 2023-2024 body
-Toyota RAV4 | headlights | 1996-1997 guide, 1998-2000 8111042090
+Toyota RAV4 | headlights | 1996-1997 guide, 1998-2000 8111042090, 2019 one year, 2020 one year, 2022 one year
 Toyota Sequoia | headlights | 2001-2004 811100C020, 2005-2007 811100C030, 2008-2009 811100C050, 2010-2017 811100C051
 Toyota Sequoia | tail lights | 2001-2004 815500C020, 2005-2007 guide, 2008-2009 guide, 2010-2015 guide, 2016 one year
 Toyota Sequoia | mirrors | 2001-2007 879100C060A0, 2008-2013 879100C271A0, 2014-2022 879100C340A0 + body, 2023-2024 body
@@ -762,12 +851,14 @@ Toyota Tacoma (1st gen) | tail lights | 1995-2000 8155004030, 2001-2004 guide
 Toyota Tacoma (1st gen) | mirrors | 1995-2000 8791035220, 2001-2004 body
 Toyota Tacoma (2nd gen) | tail lights | 2005-2011 8155004150, 2012-2015 8155004150
 Toyota Tacoma (2nd gen) | mirrors | 2005-2011 8791004160, 2012-2015 body
+Toyota Tacoma (3rd gen) | headlights | 2016 one year, 2018 one year, 2019 one year, 2021 one year
 Toyota Tacoma (3rd gen) | tail lights | 2016 one year, 2018 one year, 2019 one year, 2021 one year
 Toyota Tacoma (3rd gen) | mirrors | 2016-2023 body
-Toyota Tundra | headlights | 2014-2015 811100C080, 2016 one year, 2017 one year
+Toyota Tundra | headlights | 2014-2015 811100C080, 2016 one year, 2017 one year, 2019 one year
 Toyota Tundra | tail lights | 2000-2006 815500C030 + guide, 2007-2009 815500C070, 2010-2013 guide, 2014-2015 guide, 2016 one year, 2017 one year, 2019 one year
-Toyota Tundra | mirrors | 2000-2006 879100C030
+Toyota Tundra | mirrors | 2000-2006 879100C030, 2007-2013 879100C191, 2014-2021 879100C221, 2022-2024 body
 Toyota Yaris | tail lights | 2007-2011 guide, 2012 one year, 2013-2014 guide, 2015 one year, 2016 one year, 2018 one year, 2019 one year, 2020 one year
+VW CC | headlights | 2009-2011 3C8941006F, 2012 3C8941006F, 2013-2017 facelifts §17 + guide
 VW CC | mirrors | 2009-2017 3C8857508BB9B9 + body
 VW Eurovan | headlights | 2000 one year, 2001 one year, 2002 one year, 2003 one year
 VW Eurovan | tail lights | 1993 one year, 2000 one year, 2001 one year, 2002 one year, 2003 one year
@@ -778,17 +869,18 @@ VW Tiguan | mirrors | 2009-2017 5N1857508Q9B9, 2018-2024 5NN857507AP9B9
 Volkswagen Eos | headlights | 2007-2011 1Q0941006D, 2012-2016 1Q0941006J
 Volkswagen Eos | tail lights | 2007-2011 1Q0945094, 2012-2016 1Q0945094AB
 Volkswagen Eos | mirrors | 2007-2008 1Q1857508AK2Z0, 2009-2016 1Q1857508BD9B9
-Volkswagen GTI | headlights | 2006-2009 1K6941006S, 2010-2014 5K0941006C
+Volkswagen GTI | headlights | 2006-2009 1K6941006S, 2010-2014 5K0941006C, 2015-2017 5GM941006C
 Volkswagen GTI | tail lights | 2006-2009 1K6945094E, 2010-2014 5K0945096G, 2015-2017 5GM945096B
 Volkswagen GTI | mirrors | 2006-2009 1K1857508CN9B9, 2010-2014 5K0857508AD9B9, 2015-2019 5GM8575089B9, 2020-2021 5GM857508D9B9, 2022-2024 body
-Volkswagen Golf / GTI / R | headlights | 1999-2003 1J0941018B, 2004-2005 1J0941018G, 2006 1J0941018G, 2007 one year, 2008 one year, 2009 one year, 2010-2014 5K0941006C
+Volkswagen Golf / GTI / R | headlights | 1999-2003 1J0941018B, 2004-2005 1J0941018G, 2006 1J0941018G, 2007 one year, 2008 one year, 2009 one year, 2010-2014 5K0941006C, 2015-2017 5GM941006C, 2018 one year
 Volkswagen Golf / GTI / R | tail lights | 1999-2003 1J6945096F, 2004-2005 1J6945096F, 2006 1J6945096F, 2007 one year, 2008 one year, 2009 one year, 2010-2014 5K0945096G, 2015-2017 5G0945096N, 2018 one year
 Volkswagen Golf / GTI / R | mirrors | 1999-2005 1J1857508K01C, 2006 1J1857508K01C, 2007-2009 body, 2010-2014 5K0857508AD9B9, 2015-2021 5GM8575089B9, 2022-2024 body
+Volkswagen Jetta / GLI | headlights | 2019-2024 17A941036E
 Volkswagen Jetta / GLI | tail lights | 1992 one year, 1993-1998 1HM945108, 1999 1HM945108, 2000-2003 1J5945112S, 2004 1J9945096R, 2005 1J9945096R, 2006-2007 1K5945096J, 2008-2009 1K5945096L, 2010 1K5945096L, 2011-2014 1K9945096H, 2015-2018 5C6945208D, 2019-2021 17A945094A, 2022-2024 17A945094A
 Volkswagen Jetta / GLI | mirrors | 1994-1998 1H185750801C, 1999 1H185750801C, 2000-2004 1J1857508J01C, 2005 1J1857508J01C, 2006-2010 1K1857508BH9B9, 2011-2018 5C7857508AC, 2019-2024 17A857508AJ9B9
 Volkswagen Passat | tail lights | 1998-2000 3B5945096L, 2001-2005 3B5945096AC, 2006-2009 3C5945094E, 2010 3C5945094E, 2011 one year, 2012-2015 561945096H, 2016 one year, 2017 one year, 2018 one year, 2019 one year, 2020 one year, 2021 one year, 2022 one year
 Volkswagen Passat | mirrors | 1998-2005 3B1857508AF01C + body, 2006-2010 3C1857508CK9B9, 2011 one year, 2012-2019 561857508R9B9 + body, 2020-2022 body, 2023-2024 body
-Volkswagen Touareg | headlights | 2011-2014 guide, 2015 one year, 2016 one year, 2017 one year
+Volkswagen Touareg | headlights | 2004-2007 7L6941018BK, 2008-2010 guide, 2011-2014 guide, 2015 one year, 2016 one year, 2017 one year
 Volkswagen Touareg | tail lights | 2004-2007 7L6945094R, 2008-2010 guide, 2011-2014 guide, 2015 one year, 2016 one year, 2017 one year
 Volkswagen Touareg | mirrors | 2011-2017 body
 Volvo 240/245 (brick) | headlights | 1988 one year, 1989 one year, 1990 one year, 1991 one year, 1992 one year, 1993 one year
@@ -797,9 +889,12 @@ Volvo 850 (brick era) | tail lights | 1993 one year, 1994-1997 3512432
 Volvo 850 (brick era) | mirrors | 1994-1997 body
 Volvo 940/960 (brick era) | tail lights | 1992 one year, 1993 one year, 1994 one year, 1995 one year
 Volvo 940/960 (brick era) | mirrors | 1994-1995 body, 1996-1998 body
+Volvo S60 | headlights | 2001-2004 8693583, 2005-2006 30698824, 2007-2009 30784257, 2011-2013 31383071, 2014 one year, 2015 one year, 2016 one year, 2017 one year, 2018 one year
 Volvo S60 | tail lights | 2001-2004 9483541, 2005-2006 guide, 2007-2009 guide, 2011-2013 31395931, 2014-2018 31395931
+Volvo S80 | headlights | 1999-2002 guide, 2003 one year, 2004-2006 31446843, 2007-2012 31214324, 2013 31214324, 2014 31214324, 2015-2016 31420156
 Volvo S80 | mirrors | 1999-2005 30634930 + body, 2006 30634707, 2007-2016 body
 Volvo XC70 / V70 Cross Country | headlights | 2001-2004 30655955 + guide, 2005-2006 31276832, 2007 31276832, 2008-2013 31214420, 2014-2016 31214420
 Volvo XC70 / V70 Cross Country | mirrors | 1998-2000 body, 2001-2003 body, 2004-2007 30634099 + body, 2008-2016 body
+Volvo XC90 | headlights | 2003-2006 30764402, 2007-2012 31276810, 2013-2014 31276810, 2016 one year, 2018 one year
 Volvo XC90 | tail lights | 2003-2006 30612810, 2007-2012 guide, 2013-2014 guide, 2016 one year, 2018 one year
 Volvo XC90 | mirrors | 2003-2006 30634649, 2007-2014 body, 2016-2024 body

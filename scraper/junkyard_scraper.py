@@ -3846,7 +3846,7 @@ UNOBTANIUM_DB.update({
         "display": "Volvo XC90", "make": "Volvo", "year_range": (2003, 2024),
         "top_parts": [
             {"name": "3rd Row Seat", "rarity": "Uncommon", "low": 100, "high": 260, "cost": 30},
-            {"name": "Headlights (clear/xenon pair)", "rarity": "Rare", "low": 80, "high": 240, "cost": 25, "option": True},
+            {"name": "Xenon Headlights (pair)", "rarity": "Rare", "low": 80, "high": 240, "cost": 25, "option": True, "yr_max": 2014},   # §45
             {"name": "Integrated Child Booster Seats", "rarity": "Rare", "low": 60, "high": 160, "cost": 15},
         ],
     },
@@ -17682,7 +17682,9 @@ _apply_some_cars_rows()
 # §44: headlights, tail lights and side mirrors for the parts lists that had
 # none. lamp_years.txt says which model years one lamp fits and what says so.
 # A window never adds to a list that already has such a row in that year, so
-# the hand-made rows stay as they are. The mirrors go in as "if equipped"; the
+# the hand-made rows stay as they are. A row only some cars have (HID or LED
+# lamps, tow or folding mirrors) is no such row: the others have a lamp and a
+# mirror too (§45). The mirrors go in as "if equipped"; the
 # equipment table (§43), which runs next, makes them sure on the trims it names.
 # ---------------------------------------------------------------------------
 LAMP_YEARS_FILE = SCRIPT_DIR / "lamp_years.txt"
@@ -17691,6 +17693,14 @@ _LAMP_PARTS = {     # part in the file: (row, what an existing row of the kind i
     "mirrors": (_GENERIC_LAMP_ROWS[1], re.compile(r"mirror", re.I)),
     "tail lights": (_GENERIC_LAMP_ROWS[2], re.compile(r"tail ?(?:light|lamp)", re.I)),
 }
+
+_SPECIAL_LAMPS_RE = re.compile(r"HID|Xenon|LED\b|Adaptive|Tow|Fold|Heated", re.I)
+
+
+def _only_some_had_it(p: dict) -> bool:
+    """A lamp or mirror row that came on some cars only, by its name."""
+    return bool(p.get("option") and _SPECIAL_LAMPS_RE.search(p["name"]))
+
 
 # Last model year with sealed beams: all glass, nothing to pull. The plain
 # headlight row of these lists starts the year after (PARTS_GAPS §44.4).
@@ -17758,7 +17768,8 @@ def _apply_lamp_rows() -> None:
             if not windows:
                 continue
             left.discard(info["display"])
-            has = {y for p in info["top_parts"] if kind.search(p["name"])
+            has = {y for p in info["top_parts"]
+                   if kind.search(p["name"]) and not _only_some_had_it(p)
                    for y in range(max(lo, p.get("yr_min", lo)), min(hi, p.get("yr_max", hi)) + 1)}
             for first, last, some in windows:
                 years = [y for y in range(max(first, lo), min(last, hi) + 1) if y not in has]
