@@ -95,10 +95,17 @@ check("Nissan's (MultiSupersession) is a word, not a part they share",
       groups(multi, make="Nissan", model="Rogue", lamps=[2011])[0][:3] == ("07-10", "", YES), str(groups(multi, make="Nissan", model="Rogue", lamps=[2011])))
 gap = [rec("A", 2007, 2011, make="Toyota", model="Camry"), rec("B", 2011, 2014, make="Toyota", model="Camry")]
 check("a Toyota number may end a year late", groups(gap, make="Toyota", model="Camry", lamps=[2011])[1][:2] == ("11-14", "facelift"))
-check("a Ford number may not", groups([rec("A", 2007, 2011), rec("B", 2011, 2014)], lamps=[2011]) == [("07-14", "", NO, NO)])
+check("a Ford number may not: the new one only joins", groups([rec("A", 2007, 2011), rec("B", 2011, 2014)], lamps=[2011]) == [("07-10", "", YES, NO), ("11-14", "joins", YES, NO)])
+focus = [rec("A", 2007, 2014), rec("B", 2011, 2014)]
+check("a number that starts in a facelift year beside one that runs on: two groups, each with its number (Focus hood 2015)",
+      groups(focus, lamps=[2011]) == [("07-10", "", YES, NO), ("11-14", "joins", YES, NO)])
+check("... in another year it is one group", groups(focus) == [("07-14", "", YES, NO)])
+check("... and a surer change of the same year keeps its name", groups([*focus, rec("C", 2007, 2010)], lamps=[2011])[1][1] == "facelift")
+check("the Parts tab hides nothing for it", js._panel_cuts({("ford", "focus"): {"hood": [(2012, 2014, "", "A"), (2015, 2018, "joins", "B")], "grille": [(2012, 2014, "", "C"), (2015, 2018, "both", "D")]}})
+      == {"grille": [["ford", "focus", [2015]]]})
 check("... nor a Toyota one that knows only the two years around it",
       groups([rec("A", 2010, 2011, make="Toyota", model="Camry"), rec("B", 2011, 2014, make="Toyota", model="Camry"),
-              rec("C", 2007, 2014, make="Toyota", model="Camry")], make="Toyota", model="Camry", lamps=[2011])[0][0] == "07-14")
+              rec("C", 2007, 2014, make="Toyota", model="Camry")], make="Toyota", model="Camry", lamps=[2011])[1][1] == "joins")
 old = [rec("A", 1997, 2005, model="Malibu", make="Chevrolet", site="gmpartsgiant"), rec("B", 2006, 2007, model="Malibu", make="Chevrolet", site="gmpartsgiant")]
 check("the number of the body before, sold on for two years, proves nothing",
       not groups(old, body=(2004, 2007), make="Chevrolet", model="Malibu")[0][2], str(groups(old, body=(2004, 2007), make="Chevrolet", model="Malibu")))
@@ -178,10 +185,11 @@ def of(make, model, cat, first=0, last=9999):
 
 for make, model, cat, first, last, want in (
         ("Toyota", "Camry", "bumper-front", 1997, 2017, ["97-99", "00-01", "02-04", "05-06", "07-09", "10-11", "12-14", "15-17"]),
-        ("Toyota", "Camry", "hood", 1997, 2011, ["97-01", "02-06", "07-11"]),
+        ("Toyota", "Camry", "hood", 1997, 2011, ["97-01", "02-06", "07-09", "10-11"]),        # 53301-33120 from 2010 beside 53301-06090
         ("Nissan", "Altima", "bumper-front", 2002, 2018, ["02-04", "05-06", "07-09", "10-12", "13-15", "16-18"]),
         ("Nissan", "Altima", "door-front", 2007, 2018, ["07-12", "13-18"]),
-        ("Ford", "Focus", "bumper-front", 2005, 2018, ["05-07", "08-11", "12-14", "15-18"]),
+        ("Ford", "Focus", "bumper-front", 2005, 2018, ["05-07", "08-08", "09-11", "12-14", "15-18"]),     # 9S4Z-17D957-BA from 2009
+        ("Ford", "Focus", "hood", 2012, 2018, ["12-14", "15-18"]),                          # F1EZ-16612-A from 2015
         ("Ford", "Fusion", "hood", 2006, 2020, ["06-09", "10-12", "13-20"]),
         ("Ford", "Edge", "hood", 2007, 2014, ["07-10?", "11-14"]),
         ("Honda", "Civic", "hood", 2001, 2011, ["01-03", "04-05", "06-11"]),

@@ -588,3 +588,17 @@ mirrors, window and dash parts, the other cars that carry the same part, and how
 - The yard pages, the junkyard pages (all states, a state, a city) and the price lists link to the hub.
 - As before, every link is left out while the data file cannot be read, and the page works without it.
 - Tests: `backend/site-proxy/test/fits_pages_unit.mjs` (86 checks).
+
+## 2026-12-24 15:15 UTC (hub) `/fits/facelift`: which body parts change at a facelift?
+
+- One page with an answer nobody else publishes: 323 facelifts of 30 makes (1993-2022) compared by the
+  carmakers' part numbers. The rear door keeps its number in 90%, the hood in 74%, the front bumper in 28%,
+  the grille in 19%. Then what that means at the yard, 14 example cars, and how it was counted.
+- The numbers are fixed in `backend/site-proxy/src/facelift_study.js`, written by
+  `scraper/oem_fitment/facelift_study.py` from our own crawl. They change only with a new crawl; run it again
+  then, and `node tools/facelift_card.mjs` for the picture.
+- Linked from `/fits` and from every model page with body panels; in the sitemap and `llms.txt`; its own
+  preview picture `docs/og-facelift.png` (raise `?v=` in `share.js` when it changes).
+- Counted as `landed-view/fits-facelift`.
+- **For sharing:** `node tools/facelift_card.mjs <file.png>` draws the tall version of the chart.
+- Tests: `fits_pages_unit.mjs` (106 checks), `scraper/test_facelift_study.py`.

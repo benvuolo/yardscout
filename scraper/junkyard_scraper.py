@@ -10304,7 +10304,7 @@ def _read_panel_years(text: str) -> dict[tuple[str, str], dict[str, list[tuple[i
         cells = [c.strip() for c in line.split(" | ")]
         if len(cells) != 4 or cells[2] not in PANEL_CATS:
             raise ValueError(f"panel_years.txt line {n}: want 'make | model | panel | first-last kind number, ...': {line!r}")
-        found = [re.fullmatch(r"(\d{4})-(\d{4})(?: (both|facelift|(?:list|table|second)\*?))? (\?|~?[\w.\-/]+)", c) for c in cells[3].split(", ")]
+        found = [re.fullmatch(r"(\d{4})-(\d{4})(?: (both|facelift|joins|(?:list|table|second)\*?))? (\?|~?[\w.\-/]+)", c) for c in cells[3].split(", ")]
         if not all(found):
             raise ValueError(f"panel_years.txt line {n}: {cells[3]!r}")
         groups = [(int(m[1]), int(m[2]), m[3] or "", "" if m[4] == "?" else m[4]) for m in found]
@@ -10327,7 +10327,8 @@ def _panel_cuts(panels: dict) -> dict[str, list]:
     """{panel: [[make, model, [model year, ...]], ...]} for the Parts tab: the
     panel is another one from that year on, inside one body. Only changes sure
     enough to hide a donor: the numbers of both years are known, or the lamps
-    changed in that year too."""
+    changed in that year too. Not where a number only joins ("joins"): often
+    one part with a second number."""
     out: dict[str, list] = {}
     for (make, model), rows in sorted(panels.items()):
         for cat, groups in rows.items():

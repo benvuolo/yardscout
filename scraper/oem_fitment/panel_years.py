@@ -5,9 +5,9 @@ numbers (PARTS_GAPS §52).
 
 <raw dir> as in number_breaks.py, whose catalog, car names and leave-one-out check this uses. No car's parts list has a
 row for these parts, so the Parts tab used to offer every donor of the generation: a 2013 Traverse bumper for a 2010.
-A facelift is no answer by itself. Where the headlights and tail lights change inside a body and the numbers are known
-(2026-12-24), the grille changed in 72%, the front bumper in 62%, the rear bumper in 37%, the hood in 21%, the fender
-in 14%, a door in 5%. So the numbers decide:
+A facelift is no answer by itself. In 323 of them (facelift_study.py, 2026-12-24) no grille number fits both sides in
+61%, no front bumper in 54%, rear bumper 31%, trunk lid 23%, hood 17%, fender 15%, liftgate 13%, a door in 4%. So the
+numbers decide:
 
 A panel changes before model year S when
   both      numbers are known for S-1 and S and none lists both;
@@ -18,7 +18,10 @@ A panel changes before model year S when
             the F-150's fender did not change in 1998;
   facelift  the lamps change in S, one number ends there and another starts there. A third may run on: another body
             style or trim. Toyota's, Nissan's and other catalogs that count from the first car built may be a year
-            early or late, unless that year has a change of its own.
+            early or late, unless that year has a change of its own;
+  joins     the lamps change in S, a number starts there and the old one runs on: Ford lists a new hood for the 2015
+            Focus and the old one to 2018. Which of the two a later car has is not known, so no page offers it the
+            older years. It can be one part with a second number, so the Parts tab hides nothing for it.
 "*" after list, table or second: the lamps change in S too. With one list hidden, those are refuted in 8 of 180 cases,
 the ones without new lamps in 28 of 235. The Parts tab hides a donor for both, facelift and the starred ones only.
 
@@ -147,7 +150,7 @@ def changes(cat: nb.Catalog, names: list, make: str, body: tuple, lamps: set) ->
     """({panel: {S: kind}}, {panel: {part id: years}}) for one car and body."""
     lo, hi = body
     slack = 0 if sq(make) in MODEL_YEARS else 1
-    sure, weak, fams = {}, {}, {}
+    sure, weak, joins, fams = {}, {}, {}, {}
     for c in PANELS:
         fam, read = collections.defaultdict(set), set()
         for n in names:
@@ -159,7 +162,7 @@ def changes(cat: nb.Catalog, names: list, make: str, body: tuple, lamps: set) ->
         old = {k for k, ys in fam.items() if min(ys) < lo and (max(ys) <= lo or min(ys) < lo - 1 and max(ys) < hi)}
         new = {k for k, ys in fam.items() if min(ys) >= hi and max(ys) > hi}
         here = {k: ys for k, ys in fam.items() if k not in old | new and any(lo <= y <= hi for y in ys)}
-        fams[c], sure[c], weak[c] = here, {}, set()
+        fams[c], sure[c], weak[c], joins[c] = here, {}, set(), set()
         for s in range(lo + 1, hi + 1):
             a, b = {k for k, ys in here.items() if s - 1 in ys}, {k for k, ys in here.items() if s in ys}
             if not a & b and (a or b) and not (s == hi and new and not b) and (
@@ -182,6 +185,8 @@ def changes(cat: nb.Catalog, names: list, make: str, body: tuple, lamps: set) ->
                     min(ys) == s or early and min(ys) == s - 1 and (max(ys) > s or s == hi) for ys in pool.values()):
                 sure[c][s] = "facelift"
                 fams[c] = pool
+            elif any(min(ys) == s or early and min(ys) == s - 1 and max(ys) > s for ys in here.values()):
+                joins[c].add(s)
     out = {}
     for c in PANELS:
         backed = lamps.union(*(sure[o] for o in PANELS if o != c))
@@ -197,6 +202,7 @@ def changes(cat: nb.Catalog, names: list, make: str, body: tuple, lamps: set) ->
                     if s + 1 <= hi and s + 1 not in out[c]:
                         out[c][s + 1] = how
         out[c] = {s: how + "*" * (how in ("list", "table", "second") and s in lamps) for s, how in out[c].items()}
+        out[c].update({s: "joins" for s in joins[c] if s not in out[c]})
     return out, fams
 
 
@@ -209,7 +215,10 @@ def groups(cuts: dict, fam: dict, body: tuple, gone: set) -> list[tuple]:
     for i, a in enumerate(starts):
         b = starts[i + 1] - 1 if i + 1 < len(starts) else hi
         need = set(range(a, b + 1)) - gone
-        proof = [k for k, ys in fam.items() if need and need <= ys and (a == lo or min(ys) >= a - 1) and (b == hi or max(ys) <= b + 1)]
+        # a number that runs on across the change contradicts it, unless another one only joins there
+        first, last = a == lo or cuts[a] == "joins", b == hi or cuts.get(b + 1) == "joins"
+        proof = [k for k, ys in fam.items() if need and need <= ys and (first or min(ys) >= a - 1) and (last or max(ys) <= b + 1)]
+        proof = [k for k in proof if min(fam[k]) >= a - 1] or proof
         mixed = any(any(max(ys) == s - 1 for ys in fam.values()) and any(min(ys) == s for ys in fam.values()) for s in range(a + 1, b + 1))
         out.append((a, b, cuts.get(a, ""), sorted(proof), mixed))
     return out
@@ -241,7 +250,8 @@ HEAD = """# Which model years share a body panel, per car name. Made by
 #     make | model | panel | first-last kind number, first-last kind number, ...
 #
 # kind (only where the panel changes inside a body) = why it changes there:
-# both, list, table, second or facelift; * = the lamps change in that year too.
+# both, list, table, second, facelift or joins (another number starts there, the
+# old one runs on); * = the lamps change in that year too.
 # number = one that covers the whole group; ? = none does, nothing is claimed;
 # ~ = one body style or trim changed inside the group.
 """
@@ -269,7 +279,7 @@ def main(argv: list[str]) -> int:
     lines = lines_of(cat, build(cat, inv))
     out = Path(argv[1]) if len(argv) > 1 else nb.HERE.parent / "panel_years.txt"
     out.write_text(HEAD + "\n".join(lines) + "\n", encoding="utf-8")
-    kinds = collections.Counter((line.split(" | ")[2], w) for line in lines for w in re.findall(r"\d{4} (both|list|table|second|facelift)\*? ", line))
+    kinds = collections.Counter((line.split(" | ")[2], w) for line in lines for w in re.findall(r"\d{4} (both|list|table|second|facelift|joins)\*? ", line))
     print(len(lines), "lines,", out.stat().st_size, "bytes")
     for c in PANELS:
         print(f"  {c}: " + ", ".join(f"{k} {n}" for (p, k), n in sorted(kinds.items()) if p == c))

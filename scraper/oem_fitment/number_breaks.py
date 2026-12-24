@@ -186,7 +186,7 @@ def read_raw(raw: Path, parts=PARTS) -> tuple[list, list]:
     return records, lists
 
 
-def lamp_years(inv: dict) -> dict:
+def lamp_years(inv: dict, lamps=LAMPS) -> dict:
     """{(make, model): years in which a lamp or the grille changes inside a body, as the listed cars' rows say}.
     Two windows meet there and at least one of them is longer than a year (a run of single years is a run of years
     nobody has a source for)."""
@@ -197,7 +197,7 @@ def lamp_years(inv: dict) -> dict:
         for r in rows:
             cat = js._category_for_part_name(r["name"])
             m = re.fullmatch(r"(\d{4})\D(\d{4})", str(r.get("fits") or ""))
-            if cat in LAMPS and m and r.get("trim_status") != "unconfirmed":
+            if cat in lamps and m and r.get("trim_status") != "unconfirmed":
                 s.add((cat, int(m[1]), int(m[2])))
         sets.append(s)
     for v in inv["vehicles"]:

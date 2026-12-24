@@ -9,13 +9,17 @@
  *     number covers, the rest "we can only confirm the same year"; data
  *     without them gives the page without that section
  *   - "Same part" only for groups the data calls sure, else "Likely ..."
+ *   - /fits/facelift: every share from facelift_study.js, with or without the
+ *     fits files, its own preview picture, examples linked when they have a page
  *   - no prices; JSON-LD is BreadcrumbList and ItemList only
  *   - every internal link answers 200; app buttons are tagged and nofollow
  *   - links from /landed, a car, a yard, the junkyard and price pages, the sitemap
  *     and /llms.txt only while the data is there
  * Run: node test/fits_pages_unit.mjs   (from backend/site-proxy/) */
 import worker from '../src/index.js';
-import { fitSummary } from '../src/share.js';
+import { fitSummary, faceliftRows } from '../src/share.js';
+import { FACELIFTS } from '../src/facelift_study.js';
+import fs from 'fs';
 
 let failures = 0, passes = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : ' — ' + String(detail).slice(0, 400)}`); if (ok) passes++; else failures++; };
@@ -62,7 +66,8 @@ const carOf = (model) => ({ scrapedAt: SCAN, vehicle: { id: 1, vin: '1FMCU03178K
 const SHARD = { vehicles: [[1, '1FMCU03178KA00001', 2008, 'Ford', 'Escape', '12', '2026-12-22', 0, 0, 0, 0]], vpic: {} };
 const PRICES = [{ description: 'ALTERNATOR', price: '30.00', core: '5.00' }, { description: 'DOOR', price: '60.00', core: '0.00' }];
 
-let mode = 'ok';   // the fits files: ok | down | none | half (index there, make file not) | panels (the index counts pages with body panels)
+let mode = 'ok';   // the fits files: ok | down | none | half (index there, make file not) | panels (the index counts pages with body panels) | joins
+const JOINS = { ...MAZDA, models: MAZDA.models.map((m) => ({ ...m, panels: [['Hood', [[2001, 2003, 200], [2004, 2006, 220]], [], [2004]], ['Rear door', [[2001, 2002, 9], [2003, 2004, 9]], [[2005, 2006]], [2003, 2005]]] })) };
 globalThis.fetch = async (u) => {
   u = String(u);
   const json = (o) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } });
@@ -72,7 +77,7 @@ globalThis.fetch = async (u) => {
     if (mode === 'none') return no();
     if (u.endsWith('/index.json')) return json(mode === 'panels' ? { ...FITS_INDEX, panels: 1 } : FITS_INDEX);
     if (mode === 'half') return new Response('down', { status: 502 });
-    return u.endsWith('/ford.json') ? json(FORD) : u.endsWith('/mazda.json') ? json(MAZDA) : no();
+    return u.endsWith('/ford.json') ? json(FORD) : u.endsWith('/mazda.json') ? json(mode === 'joins' ? JOINS : MAZDA) : no();
   }
   if (u.endsWith('/data/landed/index.json')) return json(LANDED_INDEX);
   if (u.endsWith('/data/landed/ford.json')) return json(LANDED_FORD);
@@ -158,6 +163,35 @@ check('... and with them: hub, make page and llms.txt', text(r.html).includes(`w
   && text((await get('/fits/mazda')).html).includes(`Pick a model for its ${WITH}, year by year.`) && (await get('/llms.txt')).html.includes(`which model years share ${WITH}, by model (3 model pages)`), meta(r.html, 'description'));
 mode = 'ok';
 
+mode = 'joins';
+r = await get('/fits/mazda/tribute');
+check('body panels: a second number from a facelift on is said, with the year', text(block(r.html, 'hood')).includes('From 2004 Mazda lists a new number next to the older one. Match the number when you cross that year.') && !text(block(r.html, 'hood')).includes('confirm'), text(block(r.html, 'hood')));
+check('... two of them, next to years without a number', text(block(r.html, 'rear-door')).includes('For 2005–2006 we can only confirm the same year.') && text(block(r.html, 'rear-door')).includes('From 2003 and 2005 Mazda lists a new number next to the older one. Match the number when you cross those years.'), text(block(r.html, 'rear-door')));
+check('... and nothing of the kind without them', !/lists a new number/.test(text(sheet)));
+mode = 'ok';
+
+/* ---------- /fits/facelift ---------- */
+const FL = 'https://yardscout.io/fits/facelift', rows = faceliftRows();
+r = await get('/fits/facelift');
+const fl = r.html, chart = (fl.match(/<ul class="fl" id="facelift-chart">([\s\S]*?)<\/ul>/) || [])[1] || '';
+check('facelift page → 200, one <h1>', r.status === 200 && JSON.stringify(h1s(fl)) === '["Which body parts change at a facelift?"]', `${r.status} ${JSON.stringify(h1s(fl))}`);
+check('facelift page: title and description fit a search result', titleOf(fl).length <= 65 && titleOf(fl).includes(String(FACELIFTS.facelifts)) && meta(fl, 'description').length <= 160 && meta(fl, 'description').includes(`hood ${rows.find((x) => x.name === 'Hood').same}%`), `${titleOf(fl)} | ${meta(fl, 'description')}`);
+check('facelift page: canonical, indexable, dated by the count, counted', canonical(fl) === FL && meta(fl, 'robots') === 'index,follow' && r.headers.get('last-modified') === new Date(FACELIFTS.asOf).toUTCString() && /"fits-facelift",S\.src\)/.test(fl), canonical(fl));
+check('facelift page: a bar for each of the nine panels, each share as counted', rows.length === 9 && rows.every((x) => text(chart).includes(`${x.name} ${x.same}% ${x.both}% both, ${x.changed}% new only. ${x.total} compared.`)), text(chart));
+check('facelift page: the bars are the counts themselves', rows.every((x) => ['same', 'both', 'new'].every((k, i) => !x.n[i] || chart.includes(`<i class="${k}" style="flex:${x.n[i]}" title="${x.n[i]} of ${x.total}"></i>`))));
+check('facelift page: every panel is in exactly one piece of advice', (() => { const a = text(fl.slice(fl.indexOf('At the yard'), fl.indexOf('Examples'))).toLowerCase(); return ['doors', 'liftgate', 'front fenders', 'hood', 'trunk lid', 'rear bumper', 'front bumper', 'grille'].every((w) => a.split(w).length === 2); })());
+check('facelift page: an example with a page is a link, one without is not', text(fl).includes('2010 Nissan Altima') && !fl.includes('/fits/nissan') && fl.includes('<a href="https://yardscout.io/fits/ford/escape">2017 Ford Escape</a>'), (fl.match(/<h3>[^\n]*Escape[^\n]*/) || [])[0]);
+check('facelift page: a new number is not sold as proof', text(fl).includes('A new number is a new part on paper, and sometimes only there') && text(fl).includes('the number on the part tells you it fits'));
+check('facelift page: no prices, breadcrumb only', !/\$\s?\d/.test(text(fl)) && ld(fl).map((b) => b['@type']).join() === 'BreadcrumbList' && ld(fl)[0].itemListElement.map((e) => e.item).join() === `https://yardscout.io/fits,${FL}`);
+const pic = meta(fl, 'og:image'), png = fs.readFileSync(new URL('../../../docs/og-facelift.png', import.meta.url));
+check('facelift page: its own preview picture, 1200 x 630, in docs/', pic.startsWith('https://yardscout.io/og-facelift.png?v=') && meta(fl, 'twitter:image') === pic && png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630, pic);
+check('... every other page keeps the common one', meta((await get('/fits')).html, 'og:image').startsWith('https://yardscout.io/og-card.png'));
+check('the hub and a model page with panels link to it, one without panels does not', (await get('/fits')).html.includes(`href="${FL}"`) && sheet.includes(`href="${FL}"`) && !page.includes(FL));
+check('the count: shares add up, no panel has more facelifts than there are, the steadiest first', FACELIFTS.parts.every(([, a, b, n]) => a >= 0 && b >= 0 && a + b <= n && n <= FACELIFTS.facelifts) && rows.every((x, i) => !i || (rows[i - 1].n[0] / rows[i - 1].total) >= (x.n[0] / x.total)) && FACELIFTS.cars.length > 8);
+for (const m of ['none', 'down', 'half']) { mode = m; r = await get('/fits/facelift'); check(`facelift page stands without the fits files (${m})`, r.status === 200 && h1s(r.html).length === 1 && text(r.html).includes('2010 Nissan Altima') && !/undefined|NaN/.test(text(r.html)), r.status); }
+mode = 'ok';
+check('a make page of that name still means the make', (await get('/fits/facelift/escape')).status === 404);
+
 /* ---------- the sentence about the most common body ---------- */
 const S = (gens, parts) => fitSummary({ gens, parts });
 check('summary: a hole between the groups → nothing is claimed for that part', S([[2010, 2015, 50]], [['Headlights', [[2010, 2012, 20], [2014, 2015, 20]]]]) === '', S([[2010, 2015, 50]], [['Headlights', [[2010, 2012, 20], [2014, 2015, 20]]]]));
@@ -181,7 +215,7 @@ check('hub → 200, one <h1> with the number of models', r.status === 200 && JSO
 check('hub: every make and model linked', ['/fits/ford', '/fits/mazda', '/fits/ford/escape', '/fits/ford/f-150', '/fits/mazda/tribute'].every((p) => r.html.includes(`href="https://yardscout.io${p}"`)));
 check('hub: title, canonical, counted', titleOf(r.html).length <= 65 && canonical(r.html) === 'https://yardscout.io/fits' && /"fits",S\.src\)/.test(r.html), titleOf(r.html));
 check('trailing slash and upper case are accepted', (await get('/fits/')).status === 200 && (await get('/fits/Ford/Escape/')).status === 200);
-const pages = ['/fits', '/fits/ford', '/fits/mazda', '/fits/ford/escape', '/fits/ford/f-150', '/fits/mazda/tribute'];
+const pages = ['/fits', '/fits/ford', '/fits/mazda', '/fits/ford/escape', '/fits/ford/f-150', '/fits/mazda/tribute', '/fits/facelift'];
 const broken = []; let links = 0;
 for (const p of pages) {
   const h = (await get(p)).html;
@@ -212,7 +246,7 @@ const HUB_PAGES = [['/yard/pick-n-pull-phoenix', 'Most common models on this lot
 for (const [path, word] of HUB_PAGES) { r = await get(path); check(`${path} links to the hub, once`, r.status === 200 && r.html.includes(word) && r.html.split(HUB).length === 2, `${r.status} ${r.html.split(HUB).length - 1}`); }
 const locs = async () => [...(await get('/sitemap.xml')).html.matchAll(/<url><loc>https:\/\/yardscout\.io([^<]*)<\/loc><lastmod>([^<]*)<\/lastmod>/g)].map((m) => m[1] + ' ' + m[2]);
 let sm = await locs();
-check('sitemap: all six pages, dated by the scan', pages.every((p) => sm.includes(`${p} ${SCAN}`)), sm.filter((x) => x.startsWith('/fits')).join(', '));
+check('sitemap: every page, dated by the scan or the count', pages.every((p) => sm.includes(`${p} ${p === '/fits/facelift' ? FACELIFTS.asOf : SCAN}`)), sm.filter((x) => x.startsWith('/fits')).join(', '));
 r = await get('/llms.txt');
 check('llms.txt: the hub with the page count, and one model page', r.html.includes('- [Which years fit](https://yardscout.io/fits): which model years share headlights, tail lights, mirrors, window and dash parts, by model (3 model pages)') && r.html.includes('- [Ford F-150: which years fit](https://yardscout.io/fits/ford/f-150)'));
 

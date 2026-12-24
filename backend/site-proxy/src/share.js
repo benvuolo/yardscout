@@ -26,6 +26,7 @@
 const API = 'https://yardscout-api.yardscout.workers.dev';
 import { landedCountScript } from './landed_count.js';
 import { assistantRefScript } from './assistant_ref.js';
+import { FACELIFTS } from './facelift_study.js';
 
 const SITE = 'https://yardscout.io';
 export const IOS_URL = 'https://apps.apple.com/app/yardscout-junkyard-parts/id6817126581';
@@ -555,7 +556,22 @@ form button{margin-top:.9rem;cursor:pointer}
 .fit li small{font-family:var(--font-mono);font-size:.65rem;font-weight:500;color:var(--text-dim)}
 .fit p{color:var(--text-dim);font-size:.75rem;line-height:1.5;margin:.45rem 0 0}
 .fit p.fit-on{color:var(--text);font-size:.875rem}
-.fit p a{color:var(--accent);text-decoration:none;font-weight:600}
+.fit p a,.fit h3 a{color:var(--accent);text-decoration:none;font-weight:600}
+.fit h3 a{font-weight:700}
+.fl,.fl-key{list-style:none;margin:0;padding:0}
+.fl-key{display:flex;flex-wrap:wrap;gap:.3rem 1rem;margin-bottom:.9rem;font-size:.75rem;color:var(--text-dim)}
+.fl-key li{display:flex;align-items:center;gap:.4rem}
+.fl-key i{width:12px;height:12px;border-radius:2px}
+.fl li+li{margin-top:.85rem}
+.fl-h{display:flex;justify-content:space-between;gap:.8rem;font-size:.9375rem;line-height:1.3}
+.fl-h span{font-family:var(--font-mono);font-weight:700}
+.fl-bar{display:flex;gap:2px;height:14px;margin:.3rem 0 .25rem}
+.fl-bar i{min-width:2px}
+.fl-bar i:last-child{border-radius:0 4px 4px 0}
+.fl p{margin:0;font-size:.75rem;line-height:1.4;color:var(--text-dim)}
+.fl-bar .same,.fl-key .same{background:var(--accent)}
+.fl-bar .both,.fl-key .both{background:var(--accent);opacity:.55}
+.fl-bar .new,.fl-key .new{background:var(--border)}
 `;
 
 const PIN = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
@@ -568,7 +584,7 @@ const ldItemList = (name, items) => ({ '@context': 'https://schema.org', '@type'
 /** Scan time → HTTP date for Last-Modified ('' when the stamp is unusable). */
 const httpDate = (iso) => { const d = new Date(iso || NaN); return isNaN(d) ? '' : d.toUTCString(); };
 
-function layout({ title, desc, canonical, body, status = 200, robots = 'index,follow', cache = 300, ogTitle, ogDesc, type = 'website', spec = 'SELF-SERVICE YARD INTEL', appArg, ld = [], lastModified, utm = null, tail = '' }) {
+function layout({ title, desc, canonical, body, status = 200, robots = 'index,follow', cache = 300, ogTitle, ogDesc, type = 'website', spec = 'SELF-SERVICE YARD INTEL', appArg, ld = [], lastModified, utm = null, tail = '', image = OG_IMAGE }) {
   // The header's "Open the app" is a button into the app too: tagged like the
   // page's own buttons when the page says what it is (utm: [medium, campaign]).
   const openHref = utm ? appHref(utm[0], utm[1]) : `${SITE}/`;
@@ -583,9 +599,9 @@ function layout({ title, desc, canonical, body, status = 200, robots = 'index,fo
 <link rel="icon" href="${SITE}/favicon.ico?v=4" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="${SITE}/favicon-32.png?v=4"><link rel="apple-touch-icon" href="${SITE}/apple-touch-icon.png?v=4">
 <meta property="og:type" content="${type}"><meta property="og:site_name" content="YardScout">
 <meta property="og:title" content="${esc(ogTitle || title)}"><meta property="og:description" content="${esc(ogDesc || desc)}">
-<meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${OG_IMAGE}">
+<meta property="og:url" content="${esc(canonical)}"><meta property="og:image" content="${image}">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(ogTitle || title)}"><meta name="twitter:description" content="${esc(ogDesc || desc)}"><meta name="twitter:image" content="${OG_IMAGE}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(ogTitle || title)}"><meta name="twitter:description" content="${esc(ogDesc || desc)}"><meta name="twitter:image" content="${image}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Saira+Stencil+One&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="${SITE}/styles.css">
 <script>try{var t=localStorage.getItem('ys_theme');if(t=='dark'||t=='light')document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
@@ -1908,8 +1924,58 @@ function fitDescription(name, m) {
 
 const fitsMissing = (status, h1, msg, links = '') => modelMissing('Which years fit', h1, msg, status, `<div class="cta"><a class="btn btn-primary" href="${SITE}/fits">Every model</a></div>${links}`);
 
+/* /fits/facelift: how often a panel keeps its part number at a facelift. The
+ * counts are facelift_study.js (scraper/oem_fitment/facelift_study.py says how
+ * they are made), not scan data, so the page stands without the fits files;
+ * `idx` only adds the links to the example models' own pages. The picture for
+ * link previews is drawn from the same counts by tools/facelift_card.mjs. */
+const FACELIFT_URL = SITE + '/fits/facelift';
+/** The study's panels with their shares, the one that stays the same most often first. */
+export const faceliftRows = (study = FACELIFTS) => study.parts.map(([name, changed, both, total]) => {
+  const pct = (n) => Math.round((100 * n) / total);
+  return { name, total, n: [total - changed - both, both, changed], same: pct(total - changed - both), both: pct(both), changed: pct(changed) };
+});
+/** "Rear door", "Front door", "Hood" -> "doors and hood": a side's panels come in pairs. */
+const panelList = (names) => andList([...new Set(names.map((n) => (/ door$/.test(n) ? 'doors' : n === 'Front fender' ? 'front fenders' : n.toLowerCase())))]);
+
+export function renderFaceliftPage(idx) {
+  const rows = faceliftRows(), S = FACELIFTS;
+  const names = (test) => rows.filter(test).map((r) => r.name);
+  const keep = names((r) => r.same >= 70), either = names((r) => r.same >= 45 && r.same < 70), change = names((r) => r.same < 45);
+  const row = (r) => `<li><div class="fl-h"><b>${esc(r.name)}</b><span>${r.same}%</span></div>
+<div class="fl-bar" aria-hidden="true">${['same', 'both', 'new'].map((k, i) => (r.n[i] ? `<i class="${k}" style="flex:${r.n[i]}" title="${r.n[i]} of ${r.total}"></i>` : '')).join('')}</div>
+<p>${r.both}% both, ${r.changed}% new only. ${r.total.toLocaleString()} compared.</p></li>`;
+  const example = ([mk, md, year, body, changed, both, same]) => {
+    const url = fitsPageByName(idx, mk, md), name = `${year} ${mk} ${md}`;
+    return `<div class="fit"><h3>${url ? `<a href="${url}">${esc(name)}</a>` : esc(name)}</h3>
+<p class="fit-on">New: ${esc(panelList(changed))}.${both.length ? ` Old and new: ${esc(panelList(both))}.` : ''} Same: ${esc(panelList(same))}.</p><p>Facelift of the ${yearsText(body)} body.</p></div>`;
+  };
+  const body = `${crumbKicker([['Which years fit', SITE + '/fits']], 'Facelifts')}
+<h1 class="share-h">Which body parts change at a facelift?</h1>
+<p class="share-sub">Halfway through a generation most cars get a facelift (a mid-cycle refresh): new lights, often a new nose. Does a door, a hood or a bumper from the years before still fit? We compared the carmakers\u2019 part numbers on both sides of ${S.facelifts.toLocaleString()} facelifts: ${S.makes} makes, ${S.years.join(' to ')}.</p>
+<h2 class="section">Same part number before and after</h2>
+<div class="car-card"><ul class="fl-key"><li><i class="same"></i>Same number</li><li><i class="both"></i>Old and new both listed</li><li><i class="new"></i>New number only</li></ul>
+<ul class="fl" id="facelift-chart">${rows.map(row).join('\n')}</ul></div>
+<h2 class="section">At the yard</h2>
+<div class="car-card">${[
+    [keep, 'Look at every year of the same body', 'These usually carry over.'],
+    [either, 'Check the number', 'These can go either way. Your model\u2019s page says which years share one.'],
+    [change, 'Stay on your side of the facelift', 'These usually change.'],
+  ].filter(([ps]) => ps.length).map(([ps, what, why]) => `<div class="fit"><h3>${upFirst(esc(panelList(ps)))}</h3><p class="fit-on">${what}. ${why}</p></div>`).join('')}</div>
+<div class="cta"><a class="btn btn-primary" href="${SITE}/fits">Find your model\u2019s years</a>${appBtn(appHref('fits', 'facelift', '#tab=live'), 'Cars on the lots near you')}</div>
+<h2 class="section">Examples <span>· ${S.cars.length}</span></h2>
+<div class="car-card">${S.cars.map(example).join('')}</div>
+<h2 class="section">How we counted</h2>
+<p class="share-sub">A facelift here is a model year in which the headlights and the tail lights changed while the body stayed. For each panel we read the part numbers the carmaker lists before and after it. Same: one number covers both sides and no other one starts. Old and new: the old number stays and another one joins it. Some versions may have got a new part, or the same part a second number; the catalog doesn\u2019t say which. New only: no number covers both sides.</p>
+<p class="share-sub">A new number is a new part on paper, and sometimes only there: a door can get one without changing its shape. Where a catalog doesn\u2019t cover both sides, the facelift is left out for that panel, so every line has its own count.</p>
+<p class="note">The year tells you where to look, the number on the part tells you it fits. Counted ${fmtDate(S.asOf)}.</p>
+${storesLine()}${HUB_LINKS}`;
+  return layout({ title: fitTitle([`Which body parts change at a facelift? ${S.facelifts} compared — YardScout`, 'Which body parts change at a facelift? — YardScout']), desc: fitDesc([rows, rows.filter((r) => r.name !== 'Liftgate' && r.name !== 'Trunk lid')].map((rs) => `How often a panel keeps its part number at a facelift: ${rs.map((r) => `${r.name.toLowerCase()} ${r.same}%`).join(', ')}.`)), canonical: FACELIFT_URL, body, cache: 3600, spec: `${S.facelifts} FACELIFTS COMPARED`, ld: [ldBreadcrumb([['Which years fit', SITE + '/fits'], ['What changes at a facelift', FACELIFT_URL]])], lastModified: S.asOf, utm: ['fits', 'facelift'], tail: landedCountScript('fits-facelift'), image: SITE + '/og-facelift.png?v=1' });
+}
+
 export async function renderFitsPage(makeArg = '', modelArg = '') {
   const makeSlug = safeDecode(makeArg).toLowerCase(), modelSlug = safeDecode(modelArg).toLowerCase();
+  if (makeSlug === 'facelift' && !modelArg) return renderFaceliftPage(await fitsIndex());
   const res = await dataFetch('fits/index.json', 900);
   if (res.status === 404) return modelMissing('Which years fit', 'These pages are not built yet', 'They fill in with the next inventory scan (every 4 hours).', 503);
   const idx = res.data;
@@ -1924,6 +1990,7 @@ export async function renderFitsPage(makeArg = '', modelArg = '') {
     const body = `<p class="kicker">Which years fit</p>
 <h1 class="share-h">Which model years share a part? ${n.toLocaleString()} models, year by year</h1>
 <p class="share-sub">A part from another year only helps if it is the same part. Pick your model to see which years share its ${fitWords(idx.panels)}, which other cars carry the same one, and how many are on self-service junkyard lots right now.</p>
+<p class="links"><a href="${FACELIFT_URL}">Which body parts change at a facelift? ${FACELIFTS.facelifts} compared</a></p>
 <p class="statenav">Jump to: ${makes.map(([mk, e]) => `<a href="#${esc(e.slug)}">${esc(mk)}</a>`).join(' · ')}</p>
 ${makes.map(([mk, e]) => `<h2 class="section" id="${esc(e.slug)}"><a href="${SITE}/fits/${e.slug}">${esc(mk)}</a> <span>· ${plural(e.models.length, 'model')}</span></h2>
 <ul class="grid">${e.models.map(([md, s, total]) => `<li><a href="${SITE}/fits/${e.slug}/${s}">${esc(md)}<small>${total.toLocaleString()} on lots</small></a></li>`).join('')}</ul>`).join('\n')}
@@ -1968,9 +2035,10 @@ ${storesLine()}<p class="links"><a href="${SITE}/fits">Every make</a> · <a href
     return `<div class="fit" id="${slugify(part)}"><h3>${esc(part)}</h3>${groups.length ? `<ul>${groups.map(chip).join('')}</ul>` : ''}
 ${alone.length ? `<p>For ${andList(alone.map((w) => `<a href="${esc(cars(w))}" rel="nofollow">${w[0]}</a>`))} we can only confirm the same year.</p>` : ''}${tip ? `<p>${tip}</p>` : ''}</div>`;
   };
-  // A panel's group is covered by one part number; single years come in `open`.
-  const panelBlock = ([part, ws, open]) => `<div class="fit" id="${slugify(part)}"><h3>${esc(part)}</h3><ul>${ws.map(chip).join('')}</ul>
-${open && open.length ? `<p>For ${andList(open.map((w) => `<a href="${esc(cars(w))}" rel="nofollow">${yearsText(w)}</a>`))} we can only confirm the same year.</p>` : ''}${FIT_TIPS[part] ? `<p>${FIT_TIPS[part]}</p>` : ''}</div>`;
+  // A panel's group is covered by one part number; single years come in `open`,
+  // the years from which the carmaker lists a second number in `joins`.
+  const panelBlock = ([part, ws, open, joins]) => `<div class="fit" id="${slugify(part)}"><h3>${esc(part)}</h3><ul>${ws.map(chip).join('')}</ul>
+${open && open.length ? `<p>For ${andList(open.map((w) => `<a href="${esc(cars(w))}" rel="nofollow">${yearsText(w)}</a>`))} we can only confirm the same year.</p>` : ''}${joins && joins.length ? `<p>From ${andList(joins.map(String))} ${esc(mk)} lists a new number next to the older one. Match the number when you cross ${joins.length > 1 ? 'those years' : 'that year'}.</p>` : ''}${FIT_TIPS[part] ? `<p>${FIT_TIPS[part]}</p>` : ''}</div>`;
   const panels = m.panels || [], sheetNames = panels.map(([part]) => part);
   const jump = [...m.parts, ...panels].map(([part]) => `<a href="#${slugify(part)}">${esc(part)}</a>`);
   const pageOf = (mk2, md2) => { const e = idx.makes[mk2]; const r = e && e.models.find(([x]) => x === md2); return r ? `<a href="${SITE}/fits/${e.slug}/${r[1]}">${esc(md2)}</a>` : esc(md2); };
@@ -2000,6 +2068,7 @@ ${jump.length > 5 ? `<p class="statenav" id="jump">Jump to: ${jump.join(' · ')}
 ` : ''}${panels.length ? `<h2 class="section">${esc(upFirst(andList([[['Front bumper', 'Rear bumper'], 'bumpers'], [['Grille'], 'grille'], [['Hood'], 'hood'], [['Front fender'], 'fenders'], [['Front door', 'Rear door'], 'doors'], [['Trunk lid'], 'trunk lid'], [['Liftgate'], 'liftgate']].filter(([ps]) => ps.some((p) => sheetNames.includes(p))).map(([, w]) => w))))}</h2>
 ${panelSummary || byBody ? `<p class="share-sub" id="panel-summary">${esc([panelSummary, byBody ? 'Match the body style too: a coupe\u2019s panels are not a sedan\u2019s.' : ''].filter(Boolean).join(' '))}</p>
 ` : ''}<div class="car-card">${panels.map(panelBlock).join('\n')}</div>
+<p class="links"><a href="${FACELIFT_URL}">Which body parts usually change at a facelift?</a></p>
 ` : ''}<p class="note">A part fits across the years of its group. Between two groups the part changed, or nothing we trust says it is the same. Tap a group to see those cars near you.</p>
 ${shared ? `<h2 class="section">The same part on other cars</h2>
 <div class="car-card">${shared}</div>` : ''}
@@ -2034,7 +2103,7 @@ function fitsPageByName(idx, make, model) {
 const fitsHubLink = (idx) => (idx ? ` · <a href="${SITE}/fits">Which model years share a part</a>` : '');
 function fitsSitemapUrls(idx) {
   if (!idx) return '';
-  return sitemapUrl('/fits', idx.scrapedAt) + Object.values(idx.makes).map((e) => sitemapUrl(`/fits/${e.slug}`, idx.scrapedAt)
+  return sitemapUrl('/fits', idx.scrapedAt) + sitemapUrl('/fits/facelift', FACELIFTS.asOf) + Object.values(idx.makes).map((e) => sitemapUrl(`/fits/${e.slug}`, idx.scrapedAt)
     + e.models.map(([, s]) => sitemapUrl(`/fits/${e.slug}/${s}`, idx.scrapedAt)).join('')).join('');
 }
 
@@ -2105,6 +2174,7 @@ export async function renderLlmsTxt() {
     const fits = Object.entries(fidx.makes).flatMap(([fmk, e]) => e.models.map(([md, s, total]) => ({ name: `${fmk} ${md}`, url: `${SITE}/fits/${e.slug}/${s}`, total }))).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
     L.push(`- [Which years fit](${SITE}/fits): which model years share ${fitWords(fidx.panels)}, by model (${fits.length.toLocaleString()} model pages)`);
     if (fits[0]) L.push(`- [${fits[0].name}: which years fit](${fits[0].url}): one model, the year groups of each part, the same part on other cars, and the cars on the lots`);
+    L.push(`- [Which body parts change at a facelift](${FACELIFT_URL}): how often each panel keeps its part number, ${FACELIFTS.facelifts} facelifts compared`);
   }
   L.push(`- [Yard price lists](${SITE}/prices): each chain's own published part prices`);
   if (priceChain) L.push(`- [${priceChain.label} price list](${SITE}/prices/${priceChain.slug}): a chain's price list`);

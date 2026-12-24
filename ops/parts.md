@@ -1158,8 +1158,9 @@ Scan 51544926111 (started 08:23 UTC, published 09:22); 326,508 cars are also in 
   carmakers' part numbers: 3,490 lines, a group of years per number, "?" where no number covers a
   group. Only groups with a number are claimed. When one catalog list is hidden, 0 of 314 firm
   changes are wrong; the weakest kind is wrong in 8% and needs a second source.
-- A facelift is no answer by itself: where both lamps change, the grille changed in 72%, the front
-  bumper in 62%, the hood in 21%, a fender in 14%, a door in 5%.
+- A facelift is no answer by itself: over 323 of them the grille keeps its number in 19%, the front
+  bumper in 28%, the hood in 74%, a fender in 79%, a door in 90% (corrected 15:10 UTC; the first
+  numbers here were counted wrong, PARTS_GAPS §52.1).
 - **"Bumper" is the one you see.** Before the pages went out I read what the catalogs call each
   number: bars behind the cover, lower strips and side pieces stood behind claims (Frontier 2005-19,
   Flex 2009-19, Sable 2000-05). They are out, and trucks count their metal bumper only.
@@ -1187,3 +1188,15 @@ Scan 51544926111 (started 08:23 UTC, published 09:22); 326,508 cars are also in 
   US decoder does not know (§54.1-54.3) it is about 1,640. Cars without a list: 4,028 → about 2,390, of which
   about 520 from 1988 on.
 - In the data with the scan of about 12:23 UTC; check it together with §51.
+
+## 2026-12-24 15:15 UTC (hub) The scan with §51-§54 is checked; a new number beside the old one (PARTS_GAPS §55)
+
+- The scan published at 13:29 UTC has it all: 327,835 cars, 302 yards. Of 327,367 cars that were there before,
+  0 lost their list and 1,636 gained one. Without a list: 2,392 (524 of them from 1988 on). 49 cars have another
+  best value and 145 other row names, all expected (Metro, Neon SRT-4, Lancer Ralliart, Eclipse, VIN typos).
+  The dash years are right on the six sample cars. Rule 4 words left: only transfer-case rows (open question).
+- **A mistake of mine on the public pages, corrected (§55):** where Ford or Toyota lists a second number from a
+  facelift on beside an older one that runs on, the page said one part fits all years (Focus hood 2012-2018).
+  Such years are two groups now and the page says why. 87 models. No parts list, price or donor changes.
+- `scraper/oem_fitment/facelift_study.py` counts what a facelift changes; public page in `ops/seo.md`.
+- Next, by value: as before; plus the caution of §55 for donors in the Parts tab.

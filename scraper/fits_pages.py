@@ -13,7 +13,7 @@ bodies shared between models are the ones the app's Parts tab uses
                     gens:   [[first, last, onLots], ...],
                     mixed:  [year, ...],
                     parts:  [[part, [[first, last, onLots], ...]], ...],
-                    panels: [[part, [[first, last, onLots], ...], [[first, last], ...]], ...],
+                    panels: [[part, [[first, last, onLots], ...], [[first, last], ...], [year, ...]], ...],
                     bodies: [[first, last, [body, ...]], ...],
                     shared: [[part, sure?, [first, last], [[make, [model, ...], first, last], ...], note], ...],
                     more:   ["Chrysler 300", ...]}]}
@@ -29,7 +29,9 @@ panels  Bumpers, grille, hood, fenders, doors and lids. No car's list has a row
         (panel_years.txt, PARTS_GAPS §52). A group is named only when one
         number covers all of its years; where another one starts or ends
         inside, only for a model with one body style. The third list names
-        the years of the same body for which we know no such number.
+        the years of the same body for which we know no such number, the
+        fourth the facelift years from which the carmaker lists a new number
+        next to the older one. Both are left out when there is nothing behind.
 shared  The hand-checked groups of models with one body (platformGroups):
         sure = tier "verified". Never the one-year samples of the part-number
         catalogs; `more` only names the models they lead to, as a pointer to
@@ -144,19 +146,22 @@ def windows(by_year: dict[int, collections.Counter], gens: list[list[int]], mixe
     return [w for i, w in enumerate(out) if i not in clash]
 
 
-def panel_windows(groups, cars, gens, styles=()) -> tuple[list[list[int]], list[list[int]]]:
-    """([[first, last, cars on the lots], ...], [[first, last], ...]) of one
-    panel: the groups one part number covers, and in the same body the years
-    for which none does. A single year is of the second kind: that a part fits
-    its own year is no news. groups: [(first, last, kind, number)] as in
+def panel_windows(groups, cars, gens, styles=()) -> tuple[list[list[int]], list[list[int]], list[int]]:
+    """([[first, last, cars on the lots], ...], [[first, last], ...], [year, ...])
+    of one panel: the groups one part number covers, in the same body the years
+    for which none does, and the years from which a new number is listed next to
+    the older one. A single year is of the second kind: that a part fits its own
+    year is no news. groups: [(first, last, kind, number)] as in
     panel_years.txt. styles: [[first, last, [body style, ...]], ...]."""
-    out, other = [], []
+    out, other, joins = [], [], []
     for lo, hi in gens:
         if sum(cars[y] for y in range(lo, hi + 1)) < MIN_CARS:
             continue
-        sure, open_ = [], []
-        for a, b, _, number in groups:
+        sure, open_, new = [], [], []
+        for a, b, kind, number in groups:
             if lo <= a and b <= hi and (n := sum(cars[y] for y in range(a, b + 1))):
+                if kind == "joins":
+                    new.append(a)
                 both = number.startswith("~") and any(len(s) > 1 and x <= b and a <= y for x, y, s in styles)
                 if number and a < b and not both:
                     sure.append([a, b, n])
@@ -164,7 +169,8 @@ def panel_windows(groups, cars, gens, styles=()) -> tuple[list[list[int]], list[
                     open_.append([a, b])
         out += sure
         other += open_ if sure else []
-    return out, other
+        joins += [y for y in new if any(y in (a, b + 1) for a, b, _ in sure)]
+    return out, other, joins
 
 
 def mixed_years(by_part: dict[str, dict[int, collections.Counter]], gens: list[list[int]]) -> list[int]:
@@ -315,8 +321,8 @@ def build(payload: dict, interchange: dict, landed_index: dict, oem_groups=(), p
             parts = [[label, ws] for label in PART_NAMES if (ws := windows(found[key].get(label) or {}, spans, mixed))]
             styles = sorted(bodies.get((make.lower(), squash(row[0], make))) or [])
             own = panels(*key) if panels else {}
-            sheet = [[label, ws, *([other] if other else [])] for label, cat in _PANELS if cat in own
-                     for ws, other in [panel_windows(own[cat], cars[key], spans, styles)] if ws]
+            sheet = [[label, ws, *([other] if other or joins else []), *([joins] if joins else [])] for label, cat in _PANELS if cat in own
+                     for ws, other, joins in [panel_windows(own[cat], cars[key], spans, styles)] if ws]
             lines = sum(len(ws) for _, ws, *_ in parts + sheet)
             if lines < MIN_LINES:
                 continue

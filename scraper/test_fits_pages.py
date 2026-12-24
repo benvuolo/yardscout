@@ -166,15 +166,25 @@ check("they count for the page", got["lines"] == esc["lines"] + 3 and index2["pa
 check("everything else stays as it is", {k: v for k, v in got.items() if k not in ("panels", "lines")} == {k: v for k, v in esc.items() if k != "lines"})
 pw = lambda gs, cars, **kw: fp.panel_windows(gs, C(cars), [[2001, 2007]], **kw)  # noqa: E731
 check("another number starts inside a group: fine for one body style, not for a sedan and a coupe",
-      pw([(2001, 2007, "", "~A1")], {2002: 5}, styles=[[2001, 2007, ["sedan"]]]) == ([[2001, 2007, 5]], [])
-      and pw([(2001, 2007, "", "~A1")], {2002: 5}, styles=[[2001, 2007, ["coupe", "sedan"]]]) == ([], []))
+      pw([(2001, 2007, "", "~A1")], {2002: 5}, styles=[[2001, 2007, ["sedan"]]]) == ([[2001, 2007, 5]], [], [])
+      and pw([(2001, 2007, "", "~A1")], {2002: 5}, styles=[[2001, 2007, ["coupe", "sedan"]]]) == ([], [], []))
 check("a group of a body nobody has on a lot is not shown, one car of a common body is",
-      pw([(2001, 2004, "", "A1"), (2005, 2007, "both", "B1")], {2002: 5, 2006: 1}) == ([[2001, 2004, 5], [2005, 2007, 1]], [])
-      and pw([(2001, 2004, "", "A1"), (2005, 2007, "both", "B1")], {2002: 5}) == ([[2001, 2004, 5]], [])
-      and pw([(2001, 2004, "", "A1")], {2002: 2}) == ([], []))
+      pw([(2001, 2004, "", "A1"), (2005, 2007, "both", "B1")], {2002: 5, 2006: 1}) == ([[2001, 2004, 5], [2005, 2007, 1]], [], [])
+      and pw([(2001, 2004, "", "A1"), (2005, 2007, "both", "B1")], {2002: 5}) == ([[2001, 2004, 5]], [], [])
+      and pw([(2001, 2004, "", "A1")], {2002: 2}) == ([], [], []))
 check("a single year is no group: the same year always fits, and a panel with nothing else is left out",
-      pw([(2001, 2004, "", "A1"), (2005, 2005, "both", "B1"), (2006, 2007, "both", "C1")], {2002: 5, 2005: 2, 2006: 1}) == ([[2001, 2004, 5], [2006, 2007, 1]], [[2005, 2005]])
-      and pw([(2001, 2001, "", "A1"), (2002, 2007, "second", "")], {2001: 3, 2002: 5}) == ([], []))
+      pw([(2001, 2004, "", "A1"), (2005, 2005, "both", "B1"), (2006, 2007, "both", "C1")], {2002: 5, 2005: 2, 2006: 1}) == ([[2001, 2004, 5], [2006, 2007, 1]], [[2005, 2005]], [])
+      and pw([(2001, 2001, "", "A1"), (2002, 2007, "second", "")], {2001: 3, 2002: 5}) == ([], [], []))
+check("a new number next to the older one: the year is named when a group on either side is",
+      pw([(2001, 2004, "", "A1"), (2005, 2007, "joins", "B1")], {2002: 5, 2006: 1}) == ([[2001, 2004, 5], [2005, 2007, 1]], [], [2005])
+      and pw([(2001, 2004, "", "A1"), (2005, 2007, "joins", "")], {2002: 5, 2006: 1}) == ([[2001, 2004, 5]], [[2005, 2007]], [2005])
+      and pw([(2001, 2002, "", "A1"), (2003, 2004, "both", ""), (2005, 2007, "joins", "")], {2002: 5, 2003: 1, 2006: 1})[2] == []
+      and pw([(2001, 2004, "", "A1"), (2005, 2007, "joins", "B1")], {2002: 5}) == ([[2001, 2004, 5]], [], []))
+JOIN = {("Ford", "Escape"): {"hood": [(2001, 2004, "", "C1"), (2005, 2007, "joins", "C2")], "grille": [(2001, 2004, "", "G1"), (2005, 2007, "both", "G2")]}}
+check("... and the page file names it in a fourth list",
+      [p for p in fp.build(PAYLOAD, IC, LANDED, OEM, lambda mk, md: JOIN.get((mk, md)) or {})[1]["ford.json"]["models"][0]["panels"]]
+      == [["Grille", [[2001, 2004, 4], [2005, 2007, 5]]], ["Hood", [[2001, 2004, 4], [2005, 2007, 5]], [], [2005]]],
+      str(fp.build(PAYLOAD, IC, LANDED, OEM, lambda mk, md: JOIN.get((mk, md)) or {})[1]["ford.json"]["models"][0]["panels"]))
 check("the panels are the scraper's", [c for _, c in fp._PANELS] and {c for _, c in fp._PANELS} == set(js.PANEL_CATS))
 text = json.dumps([index, files, index2, files2])
 check("no price, no place to sell, nothing of a car", not re.search(r"\$|\blow\b|\bhigh\b|cost|eBay|sell|vin|maxValue", text), text[:200])
@@ -201,7 +211,7 @@ if "--real" in sys.argv:
     pages = [(f["make"], m) for f in files.values() for m in f["models"]]
     check(f"real data: {len(pages)} pages", len(pages) > 300, str(len(pages)))
     spans = {(mk.lower(), fp.squash(md, mk)): g for mk, md, g in ic["modelGenerations"]}
-    out_of_body, over = [], []
+    out_of_body, over, strange = [], [], []
     for mk, m in pages:
         g = spans[(mk.lower(), fp.squash(m["model"], mk))]
         mixed = m.get("mixed", [])
@@ -210,12 +220,14 @@ if "--real" in sys.argv:
                 if not any(lo - (lo - 1 in mixed) <= a and b <= hi + (hi + 1 in mixed) for lo, hi in g):
                     out_of_body.append((mk, m["model"], label, a, b))
             over += [(mk, m["model"], label, x, y) for x, y in zip(ws, ws[1:]) if x[1] >= y[0] and not (x[1] == y[0] and x[1] in mixed)]
-        for label, ws, *other in m.get("panels", []):
-            every = sorted([w[:2] for w in ws] + [w for o in other for w in o])
+        for label, ws, *rest in m.get("panels", []):
+            every = sorted([w[:2] for w in ws] + (rest[0] if rest else []))
+            strange += [(mk, m["model"], label, y) for y in (rest[1] if len(rest) > 1 else []) if not any(y in (a, b + 1) for a, b, _ in ws)]
             out_of_body += [(mk, m["model"], label, a, b) for a, b in every if not any(lo <= a and b <= hi for lo, hi in g)]
             over += [(mk, m["model"], label, x, y) for x, y in zip(every, every[1:]) if x[1] >= y[0]]
     check("real data: every window inside one body", not out_of_body, str(out_of_body[:3]))
     check("real data: no two windows of a part name the same year", not over, str(over[:3]))
+    check("real data: a second number starts where a group does, or right behind one", not strange, str(strange[:3]))
     check("real data: a shared row never names the page itself",
           not [1 for mk, m in pages for r in m.get("shared", []) for o in r[3] if o[0] == mk and m["model"] in o[1]])
     big = max(len(json.dumps(f, separators=(",", ":"))) for f in files.values())

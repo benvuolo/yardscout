@@ -5360,29 +5360,36 @@ offers every donor of the body. The carmakers' part numbers in our own crawl ans
 
 ### 52.1 The rule
 
-`scraper/oem_fitment/panel_years.py` writes `scraper/panel_years.txt` (3,490 lines, one per car name
+`scraper/oem_fitment/panel_years.py` writes `scraper/panel_years.txt` (3,537 lines, one per car name
 and panel): the groups of years inside each body, each with the number that covers all of its years,
 or `?` when no single number does. **Only a group with such a number is ever claimed.** `~` = another
 number starts or ends inside the group (one body style or trim changed): claimed only for a model
 sold in one body style.
 
-A facelift is no answer by itself. Where the headlights and tail lights both change inside a body and
-the numbers of the panel are known on both sides, the panel changed in:
+A facelift is no answer by itself. Counted over 323 of them (30 makes, 1993-2022; the headlights and
+the tail lights both change inside a body), each panel where the numbers are known on both sides
+(`scraper/oem_fitment/facelift_study.py`, public as yardscout.io/fits/facelift):
 
-| Grille | Front bumper | Rear bumper | Trunk lid | Hood | Fender | Liftgate | Rear door | Front door |
-|---|---|---|---|---|---|---|---|---|
-| 72% | 62% | 37% | 22% | 21% | 14% | 15% | 6% | 5% |
+| | Rear door | Front door | Liftgate | Front fender | Hood | Trunk lid | Rear bumper | Front bumper | Grille |
+|---|---|---|---|---|---|---|---|---|---|
+| Same number, no other starts | 90% | 89% | 80% | 79% | 74% | 65% | 54% | 28% | 19% |
+| A new one beside one that runs on (§55) | 6% | 7% | 7% | 6% | 8% | 12% | 15% | 18% | 19% |
+| New number only | 4% | 3% | 13% | 15% | 17% | 23% | 31% | 54% | 61% |
+| Facelifts compared | 204 | 233 | 83 | 201 | 235 | 94 | 188 | 147 | 108 |
 
-(Headlights alone new: grille 60%, front bumper 33%, hood 5%. Tail lights alone: front bumper 15%,
-rear bumper 13%.) So the numbers decide. Two groups are apart when
+(The first version of this table was wrong: it filed the numbers of a car's several catalog names
+under one index, so unrelated numbers looked like one that runs across. It also counted a car once
+per listed name, Silverado 1500, 2500 and 3500 as three.) So the numbers decide. Two groups are apart when
 
 | How | Changes | What is known | Wrong when one list is hidden |
 |---|---|---|---|
 | both | 418 | numbers for S-1 and for S, none lists both | 0 of 314 |
-| facelift | 311 | new lamps in S, one number ends there and another starts there | |
+| facelift | 310 | new lamps in S, one number ends there and another starts there | |
 | list | 316 | numbers for one of the years, the catalog's list was read for one of them | 0 of 20 |
 | table | 529 | numbers for one of the years; their own tables end there | 35 of 415 (8%) |
 | second | 69 | weaker still: a successor we never read | 1 of 66 |
+
+| joins | 337 | new lamps in S, one number starts there while the older one runs on (§55) | |
 
 `list`, `table` and `second` also need a second source: new lamps in S (a star in the file: `table*`), or
 another panel that changes in S by one of the first three kinds. A lone list was not enough: it had the F-150 fender change in
@@ -5536,3 +5543,27 @@ GM EV1 and the S-10 Electric), so the seven basics hold for any car with a norma
 With 54.1-54.3: about 1,640 cars get a list, 2,390 stay without one, about 520 of them from 1988 on (motorcycles, trailers,
 heavy trucks, buses, bare numbers, hybrids whose kind the lots do not settle). Tests: `test_basics.py` 5b and 5c,
 `test_carryover_bodies.py`.
+
+## 55. A new part number beside the old one (2026-12-24)
+
+The 2015 Focus has a new hood, F1EZ-16612-A. Ford's table for the old one, CP9Z-16612-B, runs on to 2018
+all the same. §52 only asked for a number that covers all years of a body, so the public page said one hood
+fits 2012-2018. Found while checking the examples for the facelift page. 1,117 claimed groups had another
+number starting inside, 120 of them in a year with new lamps.
+
+Rule (`joins` in `panel_years.py`): where the lamps change in S, one number starts there and another runs on,
+the years before and after S are two groups, each with its own number. The public page adds the reason: "From
+2015 Ford lists a new number next to the older one. Match the number when you cross that year."
+
+It is a caution, not a finding: the Camry hood has 53301-06090 for 2007-2011 and 53301-33120 for 2010-2011,
+and nobody says whether the two differ in shape. So **the Parts tab hides nothing for it**: `_panel_cuts`
+leaves `joins` out. Of its 1,116 cuts one changed, for another reason: the front bumper of the 2000 Dodge
+Caravan stood on new headlights that only a 2007 Caravan with a typo in its VIN had (§53). 228 panels of 87
+models carry the line. The split also puts more cars in a claimed group (front bumper 212,376 -> 216,196,
+hood 244,964 -> 246,727, trunk lid 103,638 -> 103,957), where one number covers the years of one side only.
+
+Tests: `test_panel_years.py` (rule, reader, Camry and Focus as fixed cases), `test_fits_pages.py`,
+`test_facelift_study.py`, `backend/site-proxy/test/fits_pages_unit.mjs`.
+
+Open: the Parts tab could say the same line for these donors (needs `joins` years in the panel files and the
+app half of §52.3, which waits).
