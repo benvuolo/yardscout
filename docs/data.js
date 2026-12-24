@@ -31,16 +31,27 @@ function parseYardDate(dateStr) {
 }
 
 /* Epoch ms of the yard's set-out date (local midnight), 0 when unknown —
-   for sorts and freshness math that previously used Date.parse(). */
+   for sorts and freshness math that previously used Date.parse(). Asked for
+   every car before the first one shows, and the cars share a few hundred
+   dates: each is read once an hour (whether a date is plausible depends on
+   today, see parseYardDate). */
+const _yardDates = new Map();
+let _yardDatesHour = 0;
 function yardDateMs(dateStr) {
-  const d = parseYardDate(dateStr);
-  return d ? d.getTime() : 0;
+  const hour = Math.floor(Date.now() / 3600000);
+  if (hour !== _yardDatesHour) { _yardDates.clear(); _yardDatesHour = hour; }
+  let ms = _yardDates.get(dateStr);
+  if (ms === undefined) {
+    const d = parseYardDate(dateStr);
+    ms = d ? d.getTime() : 0;
+    _yardDates.set(dateStr, ms);
+  }
+  return ms;
 }
 
 function isNew(dateStr) {
-  const d = parseYardDate(dateStr);
-  if (!d) return false;
-  return (new Date() - d) / 86400000 <= 7;
+  const ms = yardDateMs(dateStr);
+  return !!ms && (Date.now() - ms) / 86400000 <= 7;
 }
 
 function daysSinceAdded(dateStr) {

@@ -366,12 +366,14 @@ try {
     if (await f.page.$('#pf-results .pf-plan-all')) await f.page.click('#pf-results .pf-plan-all');
     let fr = await read(f.page);
     const pc = await f.page.evaluate(() => window.__fc.filter(c => c.ctx.where === 'parts').pop());
-    const exp = await f.page.evaluate((s) => ({ w: pfGenWindow(s[1], s[2], s[0]), c: activeZipCoords, r: effectiveRadiusMi() }), seeker || seekers[0]);
+    // The years are the ones the list's own watch button names: the part's (a
+    // 2006 TL's mirror is 2004-2007), inside the car's generation.
+    const exp = await f.page.evaluate((s) => { const b = document.querySelector('#pf-results .pf-watch-btn'); return { w: b ? [+b.dataset.ymin, +b.dataset.ymax] : null, g: pfGenWindow(s[1], s[2], s[0]), c: activeZipCoords, r: effectiveRadiusMi() }; }, seeker || seekers[0]);
     check('forecast stub: mount(el, ctx) called into .pf-forecast', pc && pc.cls === 'pf-forecast' && /Forecast stub/.test(fr.forecast.html), JSON.stringify(pc));
     const sk = seeker || seekers[0];
-    check('forecast stub: parts ctx carries the seeker, generation, place and radius',
+    check('forecast stub: parts ctx carries the seeker, the years its part fits, place and radius',
       pc && pc.ctx.make === sk[1] && pc.ctx.model === sk[2] && pc.ctx.year === sk[0]
-      && pc.ctx.yrMin === (exp.w ? exp.w[0] : null) && pc.ctx.yrMax === (exp.w ? exp.w[1] : null)
+      && exp.w && pc.ctx.yrMin === exp.w[0] && pc.ctx.yrMax === exp.w[1] && exp.g[0] <= exp.w[0] && exp.w[0] <= sk[0] && sk[0] <= exp.w[1] && exp.w[1] <= exp.g[1]
       && pc.ctx.lat === exp.c.lat && pc.ctx.lng === exp.c.lng && pc.ctx.radiusMi === exp.r && pc.ctx.where === 'parts'
       && JSON.stringify(Object.keys(pc.ctx).filter(k => k !== 'specs' && k !== 'lotNow').sort()) === JSON.stringify(['lat', 'lng', 'make', 'model', 'radiusMi', 'where', 'year', 'yrMax', 'yrMin'])
       && (pc.ctx.specs === undefined || (Array.isArray(pc.ctx.specs) && pc.ctx.specs.length > 0 && pc.ctx.specs.every(x => x.make && x.model && x.yrMin <= x.yrMax && Object.keys(x).length === 4)))

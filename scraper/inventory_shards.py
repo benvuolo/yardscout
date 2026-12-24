@@ -16,6 +16,11 @@ scrapedAt differs from the manifest it is loading against):
                       yard i) + yardCount[i] + per-shard vehicle counts.
   inv/partsets.json   the partSets table, sell_notes emptied (rows keep their global
                       partSet index, so identical part lists stay shared).
+                      For app versions before jh-v259.
+  inv/partrows.json   the same table with each row written once: `rows`, and
+                      `sets` (per part list, its rows' numbers). A tenth of the
+                      size to read, a quarter to download. The manifest's
+                      partRows (PART_ROWS_FORMAT) tells the app it is there.
   inv/shard-NN.json   vehicles of the yards in shard NN, rows byte-identical
                       to inventory_live.json (global yard / partSet indices),
                       in their original relative order. `pos` delta-codes
@@ -45,6 +50,22 @@ SHARD_LAYOUT = 1
 SHARD_COUNT = 40
 KEY_BUCKETS = 64
 INV_DIRNAME = "inv"
+PART_ROWS_FORMAT = 1
+# Fields of a part row that no app version reading partrows.json shows.
+PART_ROW_UNUSED = frozenset({"rarity", "cost", "sell_at", "sell_notes"})
+
+
+def part_rows(part_sets: list) -> dict:
+    """{"rows": [...], "sets": [[row number, ...], ...]}: the part lists with
+    each row written once. Row order follows the names, so look-alike rows stand
+    together and pack well; the order of the lists and inside them is kept."""
+    number: dict[str, int] = {}
+    sets = [[number.setdefault(json.dumps({k: v for k, v in p.items() if k not in PART_ROW_UNUSED},
+                                          separators=(",", ":"), ensure_ascii=False), len(number))
+             for p in ps] for ps in part_sets]
+    order = sorted(number, key=lambda text: (json.loads(text).get("name") or "", text))
+    new = {number[text]: i for i, text in enumerate(order)}
+    return {"rows": [json.loads(text) for text in order], "sets": [[new[i] for i in s] for s in sets]}
 
 
 def fnv1a32(s: str) -> int:
@@ -223,12 +244,13 @@ def write_inventory_shards(payload: dict, extras: dict | None, data_dir: Path,
     part_sets = [[{**p, "sell_notes": ""} if p.get("sell_notes") else p for p in ps]
                  for ps in payload.get("partSets") or []]
     _dump(out_dir / "partsets.json", {"scrapedAt": scraped_at, "partSets": part_sets})
+    _dump(out_dir / "partrows.json", {"scrapedAt": scraped_at, **part_rows(part_sets)})
 
     # Files from an older layout (different shard/bucket count) must not
     # linger next to the new ones.
     keep = {f"shard-{s:02d}.json" for s in range(shard_count)}
     keep |= {f"keys-{b:02d}.json" for b in range(key_buckets)}
-    keep |= {"partsets.json", "manifest.json"}
+    keep |= {"partsets.json", "partrows.json", "manifest.json"}
     for p in out_dir.glob("*.json"):
         if p.name not in keep:
             p.unlink()
@@ -246,6 +268,7 @@ def write_inventory_shards(payload: dict, extras: dict | None, data_dir: Path,
         "vehicles": len(vehicles),
         "shards": [len(rows_by[s]) for s in range(shard_count)],
         "keyBuckets": key_buckets,
+        "partRows": PART_ROWS_FORMAT,
         # Enabled photo sources (scraper/photo_sources.json): the app renders
         # a photo only through one of these — the remote kill switch.
         "photoSources": photo_sources or {},

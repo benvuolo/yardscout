@@ -814,14 +814,15 @@ function normalizeVinForDedupe(vin) {
 }
 
 function annotateVinDuplicates(vehicles) {
-  const counts = {};
+  const first = new Map();   // VIN -> the first car listed with it
+  const clean = /^[A-Z0-9]{17}$/;   // nearly all are: nothing to normalize
   for (const v of vehicles) {
-    const nv = normalizeVinForDedupe(v.vin);
-    if (nv.length === 17) counts[nv] = (counts[nv] || 0) + 1;
-  }
-  for (const v of vehicles) {
-    const nv = normalizeVinForDedupe(v.vin);
-    v.vinDuplicate = nv.length === 17 && (counts[nv] || 0) > 1;
+    v.vinDuplicate = false;
+    const nv = clean.test(v.vin) ? v.vin : normalizeVinForDedupe(v.vin);
+    if (nv.length !== 17) continue;
+    const other = first.get(nv);
+    if (other) other.vinDuplicate = v.vinDuplicate = true;
+    else first.set(nv, v);
   }
 }
 
@@ -1654,9 +1655,23 @@ function photoEpochBump() { _photoEpoch++; }
 function listPhotoFlag(v) {
   if (v._lpE === _photoEpoch) return v._lp;
   const ex = extrasFor(v);
-  const info = ex && ex[extraIdx.photo] ? photoInfo(ex[extraIdx.photo]) : null;
   v._lpE = _photoEpoch;
-  return (v._lp = info && info.inList ? 1 : 0);
+  return (v._lp = ex && photoInList(ex[extraIdx.photo]) ? 1 : 0);
+}
+/* photoInfo(code).inList without building the addresses: asked for every car
+ * in range before the first one shows. A source whose card and large addresses
+ * start with its own https host cannot point anywhere else, whatever the code
+ * fills in; any other goes the long way. */
+function photoInList(code) {
+  if (!code || typeof code !== 'string' || code.length > 600) return false;
+  for (const r of _photoRules) {
+    if (!r.rx.test(code)) continue;
+    if (r.ownHost === undefined) r.ownHost = [r.card, r.large].every(t => t.startsWith('https://' + r.host + '/'));
+    if (r.onCards && r.ownHost) return true;
+    const info = photoInfo(code);
+    return !!(info && info.inList);
+  }
+  return false;
 }
 /* Confirmed manual transmission — from the VIN decode, the yard's own
  * listing text, or car-specific evidence the scraper checked (the maker's VIN
@@ -1751,8 +1766,8 @@ function formatYardDate(iso) {
 function yardDormant(loc) {
   const h = yardHealth[loc];
   if (!h || !h.newestDateAdded) return false;
-  const d = parseYardDate(h.newestDateAdded);
-  return !!d && (Date.now() - d.getTime()) > DORMANT_DAYS * 86400000;
+  const ms = yardDateMs(h.newestDateAdded);
+  return !!ms && (Date.now() - ms) > DORMANT_DAYS * 86400000;
 }
 fetch(DATA_BASE + 'data/yard_health.json')
   .then(r => (r.ok ? r.json() : null))
@@ -2225,7 +2240,8 @@ async function _loadLiveInventory({ fresh = false, quiet = null, scan = null } =
  * (scraper/inventory_shards.py):
  *   inv/manifest.json  scan stamp, the yards table, which shard holds each
  *                      yard (a few KB)
- *   inv/partsets.json  the shared part-list table
+ *   inv/partrows.json  the shared part-list table (partsets.json: the same in
+ *                      the long form, for app versions before jh-v259)
  *   inv/shard-NN.json  one region's rows (identical to the full file's),
  *                      their global positions, and their vPIC + extras
  *   inv/keys-BB.json   hashed car keys -> shard, for #car= / #alert= links
@@ -2288,13 +2304,26 @@ async function _invGet(s, name, store = true) {
   return d;
 }
 
+/* The part lists. partrows.json (a scan whose manifest says partRows: 1, since
+ * 2026-12-24) names each row once and is a tenth of partsets.json to read:
+ * cars with the same row share one object, so a row is never changed. Any
+ * trouble with it, or an older scan: partsets.json. */
 function _invPartSets(s) {
   if (!s.partSetsP) {
-    s.partSetsP = _invGet(s, 'partsets.json')
-      .then(d => { s.partSets = Array.isArray(d.partSets) ? d.partSets : []; })
+    const old = () => _invGet(s, 'partsets.json').then(d => (Array.isArray(d.partSets) ? d.partSets : []));
+    s.partSetsP = (s.m.partRows !== 1 ? old()
+      : _invGet(s, 'partrows.json').then(_invPartRows).catch(e => { if (e && e.stale) throw e; return old(); }))
+      .then(sets => { s.partSets = sets; })
       .catch(e => { s.partSetsP = null; throw e; });
   }
   return s.partSetsP;
+}
+function _invPartRows(d) {
+  const rows = d.rows;
+  return d.sets.map(l => l.map(i => {
+    if (!rows[i]) throw new Error('partrows.json malformed');
+    return rows[i];
+  }));
 }
 
 /* Expand a shard's rows into vehicle objects (+ their global positions). */
@@ -2670,8 +2699,10 @@ function _invShown(s) {
     s.cache.put(INV_MANIFEST_URL, new Response(JSON.stringify(s.m), { headers: { 'content-type': 'application/json' } }))
       .catch(() => { /* quota */ });
   }
-  // The pre-shard full-file copy is dead weight from here on.
+  // The pre-shard full-file copy is dead weight from here on, and so are the
+  // long part lists (13 MB) once a scan has brought the short ones.
   s.cache.delete(INVENTORY_URL).catch(() => {});
+  if (s.source === 'net' && s.m.partRows === 1) s.cache.delete(INV_BASE + 'partsets.json').catch(() => {});
 }
 
 /* Small status line while only part of the country is loaded. */
@@ -2893,9 +2924,12 @@ function headTickerHeavy() {
   const fresh = liveInventory.reduce((k, v) => k + (yardDateMs(v.dateAdded) >= weekAgo && !arrivalHeld(v) ? 1 : 0), 0);
   let near = 0;
   if (activeZipCoords) {
-    near = new Set(liveInventory
-      .filter(v => v.lat != null && haversineMiles(activeZipCoords.lat, activeZipCoords.lng, v.lat, v.lng) <= r)
-      .map(v => v.location)).size;
+    const inRange = new Set();
+    for (const v of liveInventory) {
+      const d = vehicleDistanceMi(v);
+      if (d != null && d <= r) inRange.add(v.location);
+    }
+    near = inRange.size;
   }
   _headHeavyKey = key;
   _headHeavyVal = { fresh, near };
@@ -3681,9 +3715,19 @@ async function setZipCenter(zip, restore = false) {
   renderLive();
 }
 
+/* Asked for every car several times per list, so worked out once per yard for
+ * the place in use (activeZipCoords is always replaced, never changed). */
+const _yardMi = new Map();   // yard -> {lat, lng, d}
+let _yardMiFrom = null;
 function vehicleDistanceMi(v) {
   if (!activeZipCoords || v.lat == null || v.lng == null) return null;
-  return haversineMiles(activeZipCoords.lat, activeZipCoords.lng, v.lat, v.lng);
+  if (_yardMiFrom !== activeZipCoords) { _yardMi.clear(); _yardMiFrom = activeZipCoords; }
+  let y = _yardMi.get(v.location);
+  if (!y || y.lat !== v.lat || y.lng !== v.lng) {
+    y = { lat: v.lat, lng: v.lng, d: haversineMiles(activeZipCoords.lat, activeZipCoords.lng, v.lat, v.lng) };
+    _yardMi.set(v.location, y);
+  }
+  return y.d;
 }
 
 /* ===== A PLACE FOR THIS VISIT ONLY (2026-11-16) =====

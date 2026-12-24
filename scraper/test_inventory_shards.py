@@ -50,6 +50,12 @@ def roundtrip(payload, extras, out_root, k=None, buckets=None, label=""):
     ps = json.loads((d / "partsets.json").read_text())
     check(f"{label}partSets identical, sell_notes emptied (no app version shows them)", ps["scrapedAt"] == payload["scrapedAt"]
           and ps["partSets"] == [[{**p, "sell_notes": ""} if "sell_notes" in p else p for p in l] for l in payload["partSets"]])
+    pr = json.loads((d / "partrows.json").read_text())
+    check(f"{label}partrows.json: the same lists, each row once, without the fields nobody reads",
+          pr["scrapedAt"] == payload["scrapedAt"] and m["partRows"] == inv.PART_ROWS_FORMAT
+          and [[pr["rows"][i] for i in s] for s in pr["sets"]]
+          == [[{k: v for k, v in p.items() if k not in inv.PART_ROW_UNUSED} for p in l] for l in payload["partSets"]]
+          and len({json.dumps(r, sort_keys=True) for r in pr["rows"]}) == len(pr["rows"]) == len({i for s in pr["sets"] for i in s}))
 
     rebuilt = [None] * m["vehicles"]
     vpic, ex = {}, {}
