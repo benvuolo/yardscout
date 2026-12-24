@@ -40,6 +40,8 @@ Procedure: `RELEASING.md`. **Dispatch only after the owner says "ship".**
 ## In 1.12.12 (owner said "ship" 2026-11-05)
 
 - Native "Already have Pro?" unlock (Owen's iOS report): redeem block shown outside the purchase form.
+  **Correction (2026-12-24): only the form was shown.** Its buttons did nothing in either app
+  from 1.12.12 to 1.13.8; they work from 1.13.9 (section at the end of this file).
 - Phase 0 part-finder guards (hybrid splits, VIN-confirmed chip fails closed).
 - Manual badge source labels.
 
@@ -921,3 +923,25 @@ play-status 51390906474, asc-status 51390910840, usage-stats 51390914092.
   `action=complete`, `version_code=54` if nothing failed on more than one phone.
 - **iPhone:** 1.13.8 (51) WAITING_FOR_REVIEW since 12-22 16:46 UTC, 1.13.7 on sale.
   5 paid subscriptions on 12-22 (Apple).
+
+## 1.13.9: what is in it (hub, 2026-12-24)
+
+Everything the website got after 1.13.8 was built (12-22, `jh-v248`), up to `jh-v258`:
+
+- **"Already have Pro?" works.** From 1.12.12 (2026-11-05) to 1.13.8 the form was on screen in
+  both apps, but the code that listens to its buttons was behind an early return for the apps,
+  so a tap did nothing. Who bought Pro on the website or got it by email could not unlock the
+  app, which the Pro sheet promises. On 12-23 that was 1 website subscriber and 6 people with
+  free Pro. Found by reading, proven with a click in both shells
+  (`backend/test/pro_setup_e2e.mjs`). **Rule from now on: a new control in the apps is tested
+  with a click in both shells.**
+- One step right after Pro starts: watch the car you bought it over, or turn notifications on.
+- Search by year ("2002 tacoma") and by engine; a car's photos to swipe through; Parts tab:
+  the photo that shows the part, donors from the other side of a facelift left out, the
+  regular headlights before HID "if equipped".
+- **Notes, both stores** (no price words, 2.3.7): "Search by year or engine, like 2002 Tacoma
+  or 5.3 Silverado. Swipe through a car's photos. The Parts tab shows the photo with the part
+  you need. Bought Pro on our website? It now unlocks in the app."
+- **Order:** test builds first. iPhone: never submit while 1.13.8 waits in Apple's queue, the
+  submit step would withdraw it. Android: 1.13.8 goes to everyone first. Stores only on the
+  owner's "ship".
