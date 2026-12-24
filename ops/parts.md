@@ -1107,7 +1107,7 @@ cars are in both.
 - **Next** (added to the list of 05:05): a list for the 1986-93 Mazda B2000, B2200, B2600 (59
   trucks); the Parts tab can still offer a bare chassis as a tailgate donor.
 
-## 2026-12-24 08:55 UTC (hub) Parts tab: wrong "Same part" and prices from another row (PARTS_GAPS §50)
+## 2026-12-24 08:52 UTC (hub) Parts tab: wrong "Same part" and prices from another row (PARTS_GAPS §50)
 
 - Found while checking the lines "same part on other cars" for the planned public pages: some shared
   groups joined cars whose part differs, and the Parts tab offers every car of a group to every other.
@@ -1122,3 +1122,34 @@ cars are in both.
 - Checked: all 68 scraper tests, all 329,404 cars before and after (no row lost or gained), the
   search in a browser (donor counts in §50.4). In effect with the next scan that publishes.
 - **Next:** in the app, let a group donor's own row years decide too (§50.5).
+
+## 2026-12-24 09:27 UTC (hub) First scan with §49 and §50 and the short parts file: checked
+
+Scan 51544926111 (started 08:23 UTC, published 09:22); 326,508 cars are also in the one before.
+
+| Check | Result |
+|---|---|
+| Lists | 327,784 cars at 302 yards; no car lost its list, 87 gained one, 4,028 have none (before 4,119) |
+| §49 tailgates | 175 of 26,834 pickups have no sure tailgate; 160 of those have no list at all |
+| §50 groups | 99 groups and the new words are out; Traverse liftgate near Chicago 794 -> 334 donors, Crown Victoria headlights 107 -> 26, 325i headlights 58 -> 21, Escape mirrors 513 -> 159, Silverado 1500 tailgate 221 -> 407 |
+| Parts file | `inv/partrows.json` 1.31 MB, 107 kB packed; the phone browser loads it instead of `partsets.json` (268 kB packed since the sorting) and shows the first card without errors |
+
+## 2026-12-24 10:18 UTC (hub) Dash parts, window switches, regulators: the years one number covers (PARTS_GAPS §51)
+
+- Gauge cluster, climate panel, window switch and window regulator claimed the whole body. Now they
+  end where the carmaker's part number changes: `scraper/number_breaks.txt`, written by
+  `scraper/oem_fitment/number_breaks.py` from our own crawl, read by the matcher. Narrowing only.
+- All 327,784 cars before and after: no list lost, no price changed, nothing wider; years narrower on
+  172,461 cars. A 2009 Edge near Chicago: 105 climate panel donors instead of 278, because the dash
+  was new in 2011. How often a break is wrong was measured (§51.1).
+- Five shared groups corrected (§51.2; a plain Impreza's manual climate panel was offered for a WRX),
+  the groups' notes are in plain words, and no row names a model year nobody could buy (Maxima 2015,
+  Murano 2008; §51.3).
+- Checked: all 70 scraper tests, the comparison above, donor counts in a phone browser. In effect
+  with the next scan that starts after the push.
+- **Next, by value** (on top of the list of 05:05 UTC):
+  - Measure the same tool on lamps, mirrors and tailgates (§51.5), then use it there.
+  - Body parts that change with a facelift (liftgate, trunk lid, bumpers, hood, fenders, grille) are
+    offered across the whole body in the Parts tab. Idea: publish per model the years in which the
+    front lamps and the rear lamps change, and let the app leave the other side out or say so.
+  - In the app, let a group donor's own row years decide too (§50.5).

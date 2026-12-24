@@ -1,0 +1,961 @@
+# First model year of a changed part inside one body, per car name. Made by
+# oem_fitment/number_breaks.py from the carmakers' part numbers (its docstring
+# has the rules, PARTS_GAPS_2026-11.md §51 the review); don't edit by hand.
+#
+#     make | model | part | year how numbers before > numbers from then on, ...
+#
+# how: both = numbers known on both sides; list = on one side, next to a year
+# whose list for this part was read; table = on one side, their own fitment
+# tables end there; second = weaker, and the lamps or another of these parts
+# change in the same year; dash = the climate panel and the window switch both
+# change.
+Acura | ILX | gauge cluster | 2016 table 78100-TX6-A11 > -
+Acura | ILX | climate panel | 2016 table 79607-TX6-A41ZA > -
+Acura | Integra | climate panel | 1998 table 79500-ST7-A02ZA+79500-ST7-C02ZA > -
+Acura | MDX | gauge cluster | 2005 table - > 78100-S3V-A31, 2010 table 78100-STX-A02+78100-STX-A32 > -
+Acura | MDX | climate panel | 2010 table 79600-STX-A43ZA+79600-STX-A53ZA > -
+Acura | MDX | window switch | 2004 second - > 35750-S3V-A23ZA
+Acura | RDX | gauge cluster | 2008 table 78100-STK-A03+78100-STK-A14 > -, 2016 table - > 78100-TX4-A21+78100-TX5-A02
+Acura | RL | gauge cluster | 2006 table 78120-SJA-A21 > -
+Acura | RL | climate panel | 1999 table - > 79600-SZ3-A02ZB+79600-SZ3-L02ZB, 2006 table 79600-SJA-A01ZA > -
+Acura | RL | window regulator | 1999 second - > 72210-SZ3-A21+72250-SZ3-A21
+Acura | RSX | climate panel | 2005 table 79600-S6M-A42ZD > -
+Acura | TL | gauge cluster | 2005 table - > 78100-SEP-A21, 2006 table 78100-SEP-A21 > -
+Acura | TL | window switch | 2002 second - > 35750-S0K-A11ZA
+Acura | TLX | gauge cluster | 2018 table 78100-TZ3-A04+78100-TZ7-A15 > -
+Acura | TSX | gauge cluster | 2011 table - > 78100-TL2-A03
+Acura | TSX | climate panel | 2011 table - > 79600-TL2-A41ZA
+Acura | TSX | window switch | 2006 second - > 35750-SEC-307, 2011 second - > 35750-TL2-A12
+Audi | A3 | gauge cluster | 2009 list 8P0-920-951-MX+8P0-920-951-X > -, 2017 table - > 8V0-920-890+8V0-920-890-C
+Audi | A3 | climate panel | 2009 table 8P0-820-043-AE-5PR+8P0-820-043-AF-5PR > -
+Audi | A3 Quattro | gauge cluster | 2009 table 8P0-920-951-MX+8P0-920-951-X > -, 2017 table - > 8V0-920-890+8V0-920-890-C
+Audi | A3 Quattro | climate panel | 2009 table 8P0-820-043-AE-5PR+8P0-820-043-AF-5PR > -
+Audi | A4 | gauge cluster | 2000 table - > 8D0-919-930-QX+8D0-920-950-DX, 2003 list - > 8E0-920-950-PX+8E0-920-983-EX, 2010 both 8H0-920-951-FX+8H0-920-982-BX > 8K0-920-950-E+8K0-920-980-M, 2014 table 8K0-920-950-R > -, 2020 list 8W5-920-790-B+8W5-920-840-A > -
+Audi | A4 | climate panel | 2000 table - > 8D0-820-043-M-B98+8D0-820-043-N-B98, 2013 both 8T1-820-043-AK-XZF+8T1-820-043-AR-XZF > 8K1-820-043-AS-XZF+8K1-820-043-AT-XZF
+Audi | A4 Allroad | gauge cluster | 2018 both 8W5-920-840-A > 8W5-920-890-G, 2019 both 8W5-920-890-G > 8W5-920-890-E, 2021 table 8W5-920-890-E > -
+Audi | A4 Quattro | gauge cluster | 2000 list - > 8D0-919-930-QX+8D0-920-950-DX, 2003 table - > 8E0-920-950-PX+8E0-920-983-Q, 2010 both 8H0-920-951-FX+8H0-920-982-BX > 8K0-920-950-E+8K0-920-980-M, 2014 table 8K0-920-950-R > -, 2020 list 8W5-920-790-B+8W5-920-840-A > -
+Audi | A4 Quattro | climate panel | 2000 table - > 8D0-820-043-M-B98+8D0-820-043-N-B98, 2013 both 8T1-820-043-AK-XZF+8T1-820-043-AR-XZF > 8K1-820-043-AS-XZF+8K1-820-043-AT-XZF
+Audi | A5 | window switch | 2013 both 8F0-959-851-A-V10+8K0-959-851-C-V10 > 8K0-959-855-B-V10
+Audi | A5 Quattro | gauge cluster | 2010 list - > 8T0-920-950-Q+8T0-920-981-J, 2021 table 8W5-920-890-G+8W6-920-870-A > -
+Audi | A6 | climate panel | 2003 table - > 4B0-820-043-AQ-5PR+4B0-820-043-AR-5PR, 2009 table 4F1-820-043-AJ-1HA+4F1-820-043-Q-1HA > -
+Audi | A6 Quattro | gauge cluster | 2002 list - > 4B0-920-983-FX
+Audi | A6 Quattro | climate panel | 2003 table - > 4B0-820-043-AQ-5PR+4B0-820-043-AR-5PR, 2009 table 4F1-820-043-AJ-1HA+4F1-820-043-Q-1HA > -
+Audi | A7 Quattro | gauge cluster | 2014 table 4G8-920-950-PX+4G8-920-983-FX > -, 2016 table - > 4G8-920-951-F+4G8-920-987-B, 2017 both 4G8-920-951-F+4G8-920-987-B > 4G8-920-987-T+4G8-920-988-F
+Audi | A7 Quattro | climate panel | 2016 both 4G0-820-043-BD-5PR+4G0-820-043-BE-5PR > 4G0-820-043-CD-5PR+4G0-820-043-CE-5PR
+Audi | A8 Quattro | gauge cluster | 2000 table - > 4D0-919-931-MX, 2005 table 4E0-920-950-BX+4E0-920-980-CX > -, 2006 table - > 4E0-920-950-Q+4E0-920-950-TX, 2008 table 4E0-920-951-CX+4E0-920-951-DX > -
+Audi | A8 Quattro | climate panel | 2000 table - > 4D0-820-043-N-E54+4D0-820-043-Q-E54
+Audi | Allroad | gauge cluster | 2014 table 8K0-920-950-P+8K0-920-950-R > -
+Audi | Q3 | gauge cluster | 2016 table - > 8U0-920-960-A+8U0-920-970-B, 2017 table 8U0-920-960-A+8U0-920-970-B > -, 2020 table - > 83A-920-800-B+83A-920-890-B, 2021 table 83A-920-800-B+83A-920-890-B > -
+Audi | Q3 | climate panel | 2020 table - > 83A-820-043-AA-IMJ, 2025 table 83A-820-043-AA-IMJ > -
+Audi | Q5 | gauge cluster | 2011 table - > 8R0-920-950-K+8R0-920-981-G, 2013 table 8R0-920-950-K+8R0-920-981-G > -, 2021 table 80A-920-870-C+8W5-920-870-F > -
+Audi | Q5 | climate panel | 2013 both 8T1-820-043-AJ-XZF+8T1-820-043-AK-XZF > 8K1-820-043-AS-XZF+8K1-820-043-AT-XZF
+Audi | Q7 | gauge cluster | 2010 table 4L0-920-983-M > -, 2020 table 4M0-920-790-A+4M0-920-870-A > -
+Audi | Q7 | climate panel | 2010 table 4L0-820-043-M-WET+4L0-820-043-N-WET > -, 2024 table 4M0-820-043-AA-SWI+4M0-820-043-AB-SWI > -
+Audi | S4 | gauge cluster | 2025 table 8W5-920-890-G > -
+Audi | S4 | climate panel | 2013 both 8T1-820-043-AK-XZF+8T1-820-043-AR-XZF > 8K1-820-043-AS-XZF+8K1-820-043-AT-XZF
+Audi | S5 | gauge cluster | 2010 list - > 8T0-920-950-Q+8T0-920-981-N, 2013 table 8T0-920-950-S+8T0-920-982-H > -, 2021 table 8W5-920-890-G+8W6-920-870-A > -
+Audi | S6 | climate panel | 2009 table 4F1-820-043-AJ-1HA+4F1-820-043-Q-1HA > -
+Audi | TT | gauge cluster | 2002 table 8N1-920-930-DX+8N1-920-930-E > -
+Audi | TT Quattro | gauge cluster | 2002 table 8N1-920-930-DX+8N1-920-930-E > -, 2010 table 8J0-920-990-AX+8J0-920-990-F > -
+BMW | 318i | climate panel | 1997 table 64-11-8-391-224 > -
+BMW | 318i | window regulator | 1994 table - > 51-37-8-119-081+51-37-8-119-082
+BMW | 323i | gauge cluster | 2007 both 62-10-9-283-814+62-10-9-316-120 > 62-10-9-316-139
+BMW | 325i | window regulator | 1993 table - > 51-37-8-119-081+51-37-8-119-082
+BMW | 3 Series | climate panel | 1997 table 64-11-8-391-224 > -
+BMW | 3 Series | window regulator | 1993 table - > 51-37-8-119-081+51-37-8-119-082
+BMW | 525i | gauge cluster | 2006 both 62-10-9-194-883+62-11-6-958-594 > 62-10-9-194-885+62-10-9-194-887
+BMW | 528i | gauge cluster | 2014 both 62-10-8-795-122+62-10-8-795-126 > 62-10-6-802-327+62-10-6-805-241
+BMW | 528i xDrive | gauge cluster | 2014 both 62-10-8-795-122+62-10-8-795-126 > 62-10-6-802-327+62-10-6-805-241
+BMW | 530i | gauge cluster | 2006 both 62-10-9-194-883+62-11-6-958-594 > 62-10-9-194-885+62-10-9-194-887
+BMW | 535i | gauge cluster | 2014 both 62-10-8-795-122+62-10-8-795-126 > 62-10-6-802-327+62-10-6-805-241
+BMW | 535i GT | gauge cluster | 2014 both 62-10-8-795-122+62-10-8-795-126 > 62-10-6-802-327+62-10-6-805-241
+BMW | 535i xDrive | gauge cluster | 2014 both 62-10-8-795-122+62-10-8-795-126 > 62-10-6-802-327+62-10-6-805-241
+BMW | 550i | gauge cluster | 2014 both 62-10-8-795-122+62-10-8-795-126 > 62-10-6-802-327+62-10-6-805-241
+BMW | 550i | window switch | 2008 second - > 61-31-9-122-110+61-31-9-122-111
+BMW | 550i GT | gauge cluster | 2014 both 62-10-8-795-122+62-10-8-795-126 > 62-10-6-802-327+62-10-6-805-241
+BMW | 550i GT xDrive | gauge cluster | 2014 both 62-10-8-795-122+62-10-8-795-126 > 62-10-6-802-327+62-10-6-805-241
+BMW | 550i xDrive | gauge cluster | 2014 both 62-10-8-795-122+62-10-8-795-126 > 62-10-6-802-327+62-10-6-805-241
+BMW | 5 Series | gauge cluster | 2014 both 62-10-8-795-122+62-10-8-795-126 > 62-10-6-802-327+62-10-6-802-333
+BMW | 5 Series | window switch | 2008 second - > 61-31-9-122-110+61-31-9-122-111
+BMW | M3 | climate panel | 1997 table 64-11-8-391-224 > -, 2016 table 64-11-9-320-341+64-11-9-320-342 > -
+BMW | M3 | window regulator | 1999 table - > 51-37-8-119-081+51-37-8-119-082
+BMW | X3 | gauge cluster | 2007 table 62-10-3-454-348+62-10-3-454-349 > -
+BMW | X5 | gauge cluster | 2001 table - > 62-10-6-942-236+62-10-6-942-237
+BMW | Z4 | gauge cluster | 2006 table 62-10-9-168-169+62-10-9-168-170 > -
+BMW | Z4 | climate panel | 2006 table 64-11-6-931-598+64-11-6-936-895 > -
+Buick | Allure | gauge cluster | 2007 table 15256008+15256010 > -, 2011 table - > 22783151+22783152, 2012 table 22783151+22783152 > -
+Buick | Century | gauge cluster | 1995 table - > 16192424+16192434, 1999 both 16266744+16266754 > 10344781+10344783, 2005 table 10344781+10344783 > -
+Buick | Enclave | gauge cluster | 2014 table 23172422+23172423 > -
+Buick | Enclave | climate panel | 2013 second 25932038 > -
+Buick | Encore | gauge cluster | 2014 table - > 42342739, 2017 table 42347915+42347917 > -
+Buick | Encore | climate panel | 2017 table 22944941+22944943 > -
+Buick | Encore | window switch | 2017 second 13305373+13305374 > -
+Buick | LaCrosse | gauge cluster | 2007 table 15256008+15256010 > -, 2011 table - > 22783151+22783152, 2012 table 22783151+22783152 > -
+Buick | LaCrosse | window switch | 2014 second 20830824+20854235 > -
+Buick | LeSabre | gauge cluster | 1995 table - > 16187974, 2002 table - > 25735401+25735402
+Buick | LeSabre | climate panel | 1995 table - > 16214474
+Buick | Lucerne | climate panel | 2007 table - > 15892086+15892087
+Buick | Park Avenue | gauge cluster | 1996 table - > 16206264+16206274, 1998 table - > 9371564+9371574, 2000 table 9371564+9371574 > -
+Buick | Park Avenue | climate panel | 1995 table - > 16214474
+Buick | Rainier | gauge cluster | 2005 table 15115891+15115892 > -
+Buick | Rainier | window switch | 2005 list 15204718+15204719 > -
+Buick | Regal | gauge cluster | 1992 both 16142494+16166444 > 16139864+16139884, 1994 table 16139864+16139884 > -, 1996 table - > 16218784+16218804, 1999 both 16266744+16266754 > 10344781+10344783, 2012 table 13332272+13332274 > -, 2014 second - > 23197316+23197317
+Buick | Regal | climate panel | 2014 both 13297381+13297382 > 26202376+26202378
+Buick | Regal | window switch | 1995 second - > 10276905+10276907
+Buick | Rendezvous | gauge cluster | 2005 table - > 15224899+15224900
+Buick | Riviera | gauge cluster | 1997 table - > 25640165+25640166, 1998 table 25640165+25640166 > -
+Buick | Roadmaster | gauge cluster | 1994 dash - > -, 1995 table - > 16211674+16211684
+Buick | Roadmaster | climate panel | 1994 both 16126834+16126844 > 16193094+16210714
+Buick | Roadmaster | window switch | 1994 second - > 25558088+25559810
+Buick | Skylark | gauge cluster | 1996 table - > 16231174+16231184, 1997 table 16231174+16231184 > -
+Buick | Skylark | window switch | 1996 list - > 10276905+10276907
+Buick | Verano | gauge cluster | 2013 table - > 22978275+22978276, 2014 table 22978275+22978276 > -
+Cadillac | ATS | window regulator | 2019 table 22871011+22871012 > -
+Cadillac | CTS | gauge cluster | 2006 table 25772409 > -, 2012 table 22739043+22739044 > -
+Cadillac | CTS | climate panel | 2010 table 25933415 > -
+Cadillac | DeVille | gauge cluster | 1998 table - > 25702210+9383786, 2001 table - > 25755391+25755392
+Cadillac | DeVille | climate panel | 1996 table - > 16218849+19153521, 1997 table 16218849+19153521 > -, 1998 table - > 19151965
+Cadillac | DeVille | window regulator | 1990 table 12497971 > -, 1996 table 19153541+19153542 > -, 1998 table - > 25649704+25649705
+Cadillac | DTS | gauge cluster | 2007 table 15835316+15835317 > -
+Cadillac | DTS | climate panel | 2007 table 15839547 > -
+Cadillac | Eldorado | gauge cluster | 1991 table 16124054 > -, 2000 table - > 12200796+12200806
+Cadillac | Eldorado | climate panel | 1996 table - > 16218849+19153521, 1997 table 16218849+19153521 > -, 1998 table - > 19151965
+Cadillac | Eldorado | window regulator | 1994 table 19153541+19153542 > -, 1996 table - > 19153541+19153542, 1998 table 19153541+19153542 > -
+Cadillac | Escalade | gauge cluster | 2003 both 15055360+15055361 > 15135660+15135661, 2006 table 15135660+15135661 > -, 2008 table 15929240+15929241 > -, 2012 table - > 22806774+22806775
+Cadillac | Escalade | climate panel | 2003 second 15054698+15126605 > 10367042+21997350
+Cadillac | Escalade | window switch | 2003 both 19259961 > 15883319+15883320, 2009 both 15906883 > 20835555
+Cadillac | Escalade ESV | gauge cluster | 2006 table 15135660+15135661 > -, 2008 table 15929240+15929241 > -, 2012 table - > 22806774+22806775
+Cadillac | Escalade ESV | window switch | 2009 both 15906883 > 20835555
+Cadillac | Escalade EXT | gauge cluster | 2003 both 15055360+15055361 > 15135660+15135661, 2006 table 15135660+15135661 > -, 2008 table 15929240+15929241 > -, 2012 table - > 22806774+22806775
+Cadillac | Escalade EXT | climate panel | 2003 second 15054698+15126605 > 10367042+21997350
+Cadillac | Escalade EXT | window switch | 2003 both 19259961 > 15883319+15883320, 2009 both 15906883 > 20835555
+Cadillac | Fleetwood | gauge cluster | 1995 table - > 16218496
+Cadillac | Fleetwood | climate panel | 1995 table - > 16189196
+Cadillac | Fleetwood | window switch | 1994 both 19244995 > 3532012+3532013
+Cadillac | Fleetwood | window regulator | 1990 table 12497971 > -
+Cadillac | Seville | gauge cluster | 1991 table 16124054 > -, 2000 table 25702210+9383786 > -, 2001 table - > 25755391+25755392
+Cadillac | Seville | climate panel | 1996 table - > 16218849+19153521, 1997 table 16218849+19153521 > -, 2000 table 19151965 > -
+Cadillac | Seville | window regulator | 1996 list 19153541+19153542 > -
+Cadillac | SRX | gauge cluster | 2006 table 25772409 > -, 2012 table - > 22786454+22786455, 2013 table 22786454+22786455 > -
+Cadillac | SRX | climate panel | 2005 table 25774223+25774224 > -
+Cadillac | SRX | window switch | 2013 both 20833003 > 22747718
+Cadillac | SRX | window regulator | 2007 table 15269138+15269139 > -, 2016 table 23257823+23257824 > -
+Cadillac | STS | gauge cluster | 2006 table 10374591+10374592 > -
+Cadillac | XTS | gauge cluster | 2018 table 23148558+84382536 > -
+Cadillac | XTS | window switch | 2014 list 22744829+22744830 > -
+Chevrolet | Astro | gauge cluster | 1990 table - > 16186155, 1996 table 16186155 > -
+Chevrolet | Astro | climate panel | 1992 table - > 16220935, 1996 both 16220935 > 15130957+15130958
+Chevrolet | Astro | window switch | 1996 second - > 19244649
+Chevrolet | Avalanche | gauge cluster | 2003 both 15055360+15055361 > 15135668+15135669, 2006 both 15135668+15135669 > 15908651+15908652
+Chevrolet | Avalanche | climate panel | 2003 second 15054698+15126604 > 10367042+21997350, 2012 both 22807237+25936129 > 22803599+22803600
+Chevrolet | Avalanche | window switch | 2003 both 19259961 > 15883319+15883320
+Chevrolet | Avalanche 1500 | gauge cluster | 2003 both 15055360+15055361 > 15135668+15135669, 2006 both 15135668+15135669 > 15908651+15908652
+Chevrolet | Avalanche 1500 | climate panel | 2003 second 15054698+15126604 > 10367042+21997350, 2012 both 22807237+25936129 > 22803599+22803600
+Chevrolet | Avalanche 1500 | window switch | 2003 both 19259961 > 15883319+15883320
+Chevrolet | Aveo | gauge cluster | 2008 table 96813790 > -
+Chevrolet | Aveo5 | gauge cluster | 2006 table - > 96813790, 2008 table 96813790 > -
+Chevrolet | Beretta | window regulator | 1992 table 19151990+19151996 > -
+Chevrolet | Blazer | gauge cluster | 1990 table - > 25088290+25088292, 1992 both 25088290+25088292 > 16182455, 1994 table 16182455 > -, 1998 table 16206795+16206815 > -
+Chevrolet | Blazer | climate panel | 1992 table - > 15169225+16167575, 1998 both 16205775 > 15098963+9351325, 2004 table 15098963 > -
+Chevrolet | Blazer | window regulator | 1992 table 12497971 > -
+Chevrolet | C1500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16243725
+Chevrolet | C1500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+Chevrolet | C1500 | window switch | 1995 both 19179861+22101071 > 19244656
+Chevrolet | C1500 | window regulator | 1992 table 12487666+22071950 > -, 1995 table - > 12487666+19151982
+Chevrolet | C2500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16249435
+Chevrolet | C2500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+Chevrolet | C2500 | window switch | 1995 both 19179861+22101071 > 19244656
+Chevrolet | C2500 | window regulator | 1992 table 12487666+22071950 > -, 1995 table - > 12487666+19151982
+Chevrolet | C3500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16249435
+Chevrolet | C3500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+Chevrolet | C3500 | window switch | 1995 both 19179861+22101071 > 15686634+19244656
+Chevrolet | C3500 | window regulator | 1992 both 12487666+22071950 > 19151990+19151996
+Chevrolet | Camaro | gauge cluster | 1992 table - > 16168851, 1994 table - > 16180201, 1996 table 16180201+16194231 > -, 1997 dash - > -, 2012 table 92242408+92242409 > -
+Chevrolet | Camaro | climate panel | 1990 table - > 16089611, 1994 table - > 16183801+16183811, 1997 table 16183801+16183811 > -
+Chevrolet | Camaro | window switch | 1997 second 10402838 > -
+Chevrolet | Camaro | window regulator | 2012 table 92243581+92243582 > -
+Chevrolet | Caprice | gauge cluster | 1994 table 16169091 > -
+Chevrolet | Caprice | climate panel | 1994 both 16087321+16089811 > 16192881+16192891
+Chevrolet | Captiva Sport | gauge cluster | 2013 table - > 23209120+23214711
+Chevrolet | Cavalier | gauge cluster | 1993 table - > 25066845+25066846, 2000 table - > 22714992
+Chevrolet | Cavalier | climate panel | 2000 table - > 12214652+12214682
+Chevrolet | C/K 1500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16243725
+Chevrolet | C/K 1500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+Chevrolet | C/K 1500 | window switch | 1995 both 19179861+22101071 > 19244656
+Chevrolet | C/K 1500 | window regulator | 1992 table 12487666+22071950 > -, 1995 table - > 12487666+19151982
+Chevrolet | C/K 2500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16249435
+Chevrolet | C/K 2500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+Chevrolet | C/K 2500 | window switch | 1995 both 19179861+22101071 > 19244656
+Chevrolet | C/K 2500 | window regulator | 1992 table 12487666+22071950 > -, 1995 table - > 12487666+19151982
+Chevrolet | C/K 3500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16249435
+Chevrolet | C/K 3500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+Chevrolet | C/K 3500 | window switch | 1995 both 19179861+22101071 > 15686634+19244656
+Chevrolet | C/K 3500 | window regulator | 1992 both 12487666+22071950 > 19151990+19151996
+Chevrolet | Cobalt | gauge cluster | 2006 table - > 15855362, 2008 table 15855362+25836176 > -
+Chevrolet | Colorado | climate panel | 2007 table 15858832 > -
+Chevrolet | Corsica | window regulator | 1992 table 19151990+19151996 > -
+Chevrolet | Corvette | gauge cluster | 1990 table 25083577 > -, 1994 table - > 16168021+16168041, 1996 table 16168041+16168051 > -
+Chevrolet | Corvette | climate panel | 1990 table 16040101+16040111 > -
+Chevrolet | Cruze | gauge cluster | 2013 table - > 42362672+42362673, 2017 table 42362672+42362673 > -
+Chevrolet | Cruze | climate panel | 2017 table 95146207+95146208 > -
+Chevrolet | Equinox | gauge cluster | 2012 table - > 20907579+20907580
+Chevrolet | Express | gauge cluster | 2001 both 9370105+9370125 > 15769924+15769925, 2008 table - > 25895657+25895658, 2012 both 20763163+20763164 > 22784422, 2018 table 84294385+84294386 > -
+Chevrolet | Express | climate panel | 2001 both 15130957+15130958 > 15858577+15858578, 2008 both 15858577+15858578 > 84793087+84793088
+Chevrolet | Express | window switch | 2001 second 15728438 > -, 2008 both 25725880 > 84806723
+Chevrolet | Express 1500 | gauge cluster | 2001 both 9370105+9370125 > 15769924+15769925, 2008 table - > 25895657+25895658, 2012 both 20763163+20763164 > 22784422, 2018 table 84294385+84294386 > -
+Chevrolet | Express 1500 | climate panel | 2001 both 15130957+15130958 > 15858577+15858578, 2008 both 15858577+15858578 > 84793087+84793088
+Chevrolet | Express 1500 | window switch | 2001 second 15728438 > -, 2008 both 25725880 > 84806723
+Chevrolet | Express 2500 | gauge cluster | 2001 both 9370105+9370125 > 15769924+15769925, 2008 table - > 25895657+25895658, 2012 both 20763163+20763164 > 22784422, 2018 table 84294385+84294386 > -
+Chevrolet | Express 2500 | climate panel | 2001 both 15130957+15130958 > 15858577+15858578, 2008 both 15858577+15858578 > 84793087+84793088
+Chevrolet | Express 2500 | window switch | 2001 second 15728438 > -, 2008 both 25725880 > 84806723
+Chevrolet | Express 3500 | gauge cluster | 2001 both 9370105+9370125 > 15769924+15769925, 2008 table - > 25895657+25895658, 2012 both 20763163+20763164 > 22784422, 2018 table 84294385+84294386 > -
+Chevrolet | Express 3500 | climate panel | 2001 both 15130957+15130958 > 15858577+15858578, 2008 both 15858577+15858578 > 84793087+84793088
+Chevrolet | Express 3500 | window switch | 2001 second 15728438 > -, 2008 both 25725880 > 84806723
+Chevrolet | G10 | gauge cluster | 1994 table - > 16164045+16164065
+Chevrolet | G20 | gauge cluster | 1993 table - > 16164045+16164065
+Chevrolet | G30 | gauge cluster | 1993 table - > 16164045+16164065
+Chevrolet | HHR | gauge cluster | 2008 table - > 20819145+20819146
+Chevrolet | Impala | gauge cluster | 2008 table - > 20774372+20774373
+Chevrolet | Impala | climate panel | 2012 both 20894711+20972893 > 22884766+22884767
+Chevrolet | Impala | window switch | 2009 both 10340140 > 25828893
+Chevrolet | K1500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16243725
+Chevrolet | K1500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+Chevrolet | K1500 | window switch | 1995 both 19179861+22101071 > 19244656
+Chevrolet | K1500 | window regulator | 1992 table 12487666+22071950 > -, 1995 table - > 12487666+19151982
+Chevrolet | K2500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16249435
+Chevrolet | K2500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+Chevrolet | K2500 | window switch | 1995 both 19179861+22101071 > 19244656
+Chevrolet | K2500 | window regulator | 1992 table 12487666+22071950 > -, 1995 table - > 12487666+19151982
+Chevrolet | K3500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16249435
+Chevrolet | K3500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+Chevrolet | K3500 | window switch | 1995 both 19179861+22101071 > 15686634+19244656
+Chevrolet | K3500 | window regulator | 1992 both 12487666+22071950 > 19151990+19151996
+Chevrolet | Lumina | gauge cluster | 1992 table - > 16149141+16156901, 1994 table 16156901 > -, 1997 both 16149731+16149741 > 16219001+16219021, 2000 both 16219071+16235471 > 10306205+10306206
+Chevrolet | Malibu | gauge cluster | 2000 table 9377931 > -, 2006 both 21997725 > 15884468+15884470, 2014 both 20788308+22932755 > 23128276+23128277, 2017 table 23128276+23128277 > -
+Chevrolet | Malibu | climate panel | 2001 table 22626484 > -
+Chevrolet | Malibu MAXX | gauge cluster | 2006 both 21997725 > 15884468+15884470
+Chevrolet | Metro | gauge cluster | 1996 table - > 30017801+30017802
+Chevrolet | Monte Carlo | gauge cluster | 1997 both 16149731+16149741 > 16219001+16219021, 2006 table 10306205+10306206 > -
+Chevrolet | Monte Carlo | climate panel | 2006 second 15217881 > 20894711+20972893
+Chevrolet | Monte Carlo | window switch | 2006 second 10283834+19244863 > -
+Chevrolet | Prizm | climate panel | 2001 table - > 94859832
+Chevrolet | Silverado | gauge cluster | 2000 both 9362985+9362995 > 15055362+15055363, 2003 both 15055360+15055361 > 15135664+15135665, 2006 both 15135664+15135665 > 15783815, 2015 table 22838399+22838403 > -
+Chevrolet | Silverado | climate panel | 2003 second 15054698+15126604 > 10367042+21997350, 2015 table 20921713+20921714 > -
+Chevrolet | Silverado | window switch | 2000 both 19259957 > 19259958, 2003 both 19259958+19259961 > 15077858+15883318
+Chevrolet | Silverado | window regulator | 2020 table 22921493+22921498 > -
+Chevrolet | Silverado 1500 | gauge cluster | 2000 both 9362985+9362995 > 15055362+15055363, 2003 both 15055360+15055361 > 15135664+15135665, 2006 both 15135664+15135665 > 15783815, 2015 table 22838399+22838403 > -
+Chevrolet | Silverado 1500 | climate panel | 2003 second 15054698+15126604 > 10367042+21997350, 2015 table 20921713+20921714 > -
+Chevrolet | Silverado 1500 | window switch | 2000 both 19259957 > 19259958, 2003 both 19259958+19259961 > 15077858+15883318
+Chevrolet | Silverado 1500 | window regulator | 2020 table 22921493+22921498 > -
+Chevrolet | Silverado 1500 Classic | gauge cluster | 2003 both 15055360+15055361 > 15135664+15135665, 2006 both 15135664+15135665 > 15783815+15908647
+Chevrolet | Silverado 1500 Classic | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+Chevrolet | Silverado 1500 Classic | window switch | 2003 both 19259958+19259961 > 15077858+15883318
+Chevrolet | Silverado 1500HD | gauge cluster | 2003 both 15055360+15055361 > 15135664+15135665, 2006 both 15135664+15135665 > 15783815+15908647
+Chevrolet | Silverado 1500HD | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+Chevrolet | Silverado 1500HD | window switch | 2003 both 19259958+19259961 > 15077858+15883318
+Chevrolet | Silverado 2500 | gauge cluster | 2000 both 9362985+9362995 > 15758073+15758074, 2003 both 15055360+15055361 > 15135664+15135665, 2006 both 15135664+15135665 > 15783815
+Chevrolet | Silverado 2500 | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+Chevrolet | Silverado 2500 | window switch | 2003 both 19259958+19259961 > 15077858+15883318
+Chevrolet | Silverado 2500HD | gauge cluster | 2000 both 9362985+9362995 > 15758073+15758074, 2003 both 15055360+15055361 > 15135664+15135665, 2006 both 15135664+15135665 > 15783815
+Chevrolet | Silverado 2500HD | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+Chevrolet | Silverado 2500HD | window switch | 2003 both 19259958+19259961 > 15077858+15883318
+Chevrolet | Silverado 2500HD Classic | gauge cluster | 2003 both 15055360+15055361 > 15135664+15135665, 2006 both 15135664+15135665 > 15783815+15908647
+Chevrolet | Silverado 2500HD Classic | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+Chevrolet | Silverado 2500HD Classic | window switch | 2003 both 19259958+19259961 > 15077858+15883318
+Chevrolet | Silverado 3500 | gauge cluster | 2000 both 9362985+9362995 > 15758073+15758074, 2003 both 15055360+15055361 > 15135664+15135665, 2006 both 15135664+15135665 > 15783815
+Chevrolet | Silverado 3500 | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+Chevrolet | Silverado 3500 | window switch | 2003 both 19259958+19259961 > 15077858+15883318
+Chevrolet | Silverado 3500 Classic | gauge cluster | 2003 both 15055360+15055361 > 15135664+15135665, 2006 both 15135664+15135665 > 15783815+15908647
+Chevrolet | Silverado 3500 Classic | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+Chevrolet | Silverado 3500 Classic | window switch | 2003 both 19259958+19259961 > 15077858+15883318
+Chevrolet | Silverado Classic | gauge cluster | 2000 both 9362985+9362995 > 15758073+15758074, 2003 both 15055360+15055361 > 15135664+15135665, 2006 both 15135664+15135665 > 15783815+15908647
+Chevrolet | Silverado Classic | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+Chevrolet | Silverado Classic | window switch | 2003 both 19259958+19259961 > 15077858+15883318
+Chevrolet | Sonic | gauge cluster | 2013 table - > 95146527+95146528, 2014 table 95146527+95146528 > -
+Chevrolet | Sonic | climate panel | 2013 table - > 95104393+95266756, 2015 table 95104393+95266756 > -
+Chevrolet | Sonic | window switch | 2017 both 95188244 > 22915124
+Chevrolet | Suburban | gauge cluster | 1990 table - > 25088290+25088292, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221455+16243725, 2003 both 15055360+15055361 > 15135664+15135665, 2006 both 15135668+15135669 > 15908651+15908652
+Chevrolet | Suburban | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805, 2003 second 15054698+15126604 > 10367042+21997350
+Chevrolet | Suburban | window switch | 1995 second - > 15686634+19244656, 2003 both 19259958+19259961 > 15077858+15883318
+Chevrolet | Suburban 1500 | gauge cluster | 1990 table - > 25088290+25088292, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221455+16243725, 2003 both 15055360+15055361 > 15135664+15135665, 2006 both 15135668+15135669 > 15908651+15908652
+Chevrolet | Suburban 1500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805, 2003 second 15054698+15126604 > 10367042+21997350
+Chevrolet | Suburban 1500 | window switch | 1995 second - > 15686634+19244656, 2003 both 19259958+19259961 > 15077858+15883318
+Chevrolet | Suburban 2500 | gauge cluster | 1990 table - > 25088290+25088292, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221455+16243725, 2003 both 15055360+15055361 > 15135664+15135665, 2006 both 15135668+15135669 > 15908651+15908652
+Chevrolet | Suburban 2500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805, 2003 second 15054698+15126604 > 10367042+21997350
+Chevrolet | Suburban 2500 | window switch | 1995 second - > 15686634+19244656, 2003 both 19259958+19259961 > 15077858+15883318
+Chevrolet | Tahoe | gauge cluster | 1996 table - > 16221455+16243725, 2003 both 15055360+15055361 > 15135668+15135670, 2006 both 15135668+15135670 > 15908651+15908654
+Chevrolet | Tahoe | climate panel | 1996 both 16233142+16233143 > 16240135+9378805, 2003 second 15054698+15126604 > 10367042+21997350
+Chevrolet | Tahoe | window switch | 2003 both 19259961 > 15883319+15883320
+Chevrolet | Trailblazer | gauge cluster | 2005 both 10372659+15115884 > 15238343+15238344, 2006 table 15238343+15238344 > -
+Chevrolet | Trailblazer | window switch | 2005 both 15204658+15204659 > 15114241+15114242, 2006 both 15114241+15114242 > 25861573+25861577
+Chevrolet | Trailblazer EXT | gauge cluster | 2005 both 10372659+15115884 > 15238343+15238344, 2006 table 15238343+15238344 > -
+Chevrolet | Trailblazer EXT | window switch | 2005 both 15204658+15204659 > 15114241+15114242, 2006 both 15114241+15114242 > 25861573+25861577
+Chevrolet | Traverse | gauge cluster | 2014 table 23189655+23189656 > -
+Chevrolet | Traverse | climate panel | 2013 second 20917130+25932038 > -
+Chevrolet | Trax | gauge cluster | 2017 table 94532507+94532509 > -
+Chevrolet | Trax | climate panel | 2016 table - > 42351887+42351888, 2017 table 42351887+42351888 > -
+Chevrolet | Trax | window switch | 2017 list 95188244 > -
+Chevrolet | Uplander | gauge cluster | 2008 table - > 15885647+15885649
+Chevrolet | Venture | gauge cluster | 2001 table - > 10317700
+Chevrolet | Venture | climate panel | 2000 table - > 10448412, 2001 both 10448412 > 10338466+10338468
+Chevrolet | Volt | gauge cluster | 2012 table - > 23291771, 2013 table 23291771 > -
+Chrysler | 300 | gauge cluster | 2006 list - > 5029788AC+5030225AE, 2008 list 5029788AC+5030225AE > -, 2009 table - > 5172880AG+5172881AG, 2012 table - > 56046398AK+56046408AE, 2013 table 56046398AK+56046408AE > -, 2015 second - > 5091702AC+5091702AD, 2019 table 5091702AC+5091702AD > -
+Chrysler | 300 | window switch | 2015 second 56046832AB > 68214156AA
+Chrysler | 300C | gauge cluster | 2006 list - > 5029788AC+5030225AE, 2008 list 5029788AC+5030225AE > -, 2009 table - > 5172880AG+5172881AG, 2012 table - > 56046398AK+56046408AE, 2013 table 56046398AK+56046408AE > -, 2015 second - > 5091702AC+5091702AD, 2019 table 5091702AC+5091702AD > -
+Chrysler | 300C | window switch | 2015 second 56046832AB > 68214156AA
+Chrysler | Concorde | gauge cluster | 2000 table - > 5026600AC, 2002 both 5026600AC > 4760404AH
+Chrysler | Crossfire | gauge cluster | 2006 table 5097425AA > -
+Chrysler | Fifth Avenue | window regulator | 1986 table - > 4339433, 1987 table 4339433 > -
+Chrysler | LHS | window switch | 1997 list - > 4759142
+Chrysler | Pacifica | gauge cluster | 2006 list - > 56044979AF+56044989AF, 2007 list 56044979AF+56044989AF > -, 2018 list 68227902AD+68227902AH > -
+Chrysler | PT Cruiser | gauge cluster | 2006 second - > 5107621AF+5107621AK, 2009 table 5107621AF+5107621AK > -
+Chrysler | PT Cruiser | climate panel | 2006 both 4885336AA+4885337AA > 55111879AC+55111881AB
+Chrysler | PT Cruiser | window regulator | 2005 table - > 5067286AC+5067287AC
+Chrysler | Sebring | gauge cluster | 2004 list - > 4602469AB+4602472AB, 2010 table 5107702AJ+5107704AJ > -
+Chrysler | Sebring | window switch | 2006 both MR587779+MR587780 > 5026004AA
+Chrysler | Town & Country | gauge cluster | 2003 both 4685742AI+4685744AI > 5082247AE+5082259AD, 2004 both 5082247AE+5082259AD > 5082400AD+5082402AD, 2006 both 5082400AD+5082406AI > 56044971AD+56044973AB, 2009 list 5082681AF+5082681AH > -, 2011 second 5172798AC+5172798AC > -, 2013 list - > 5091632AA+5091633AA
+Chrysler | Town & Country | climate panel | 2000 both 4677615AE+4677617AE > 4677914AB+4677926AB, 2011 second 55111804AD+55111804AI > 55111235AE+55111236AE
+Chrysler | Town & Country | window switch | 2004 both 4685732AA > 4685732AC+4685844AA
+Chrysler | Town & Country | window regulator | 2004 both 5135248AA+5135249AA > 4894526AA+4894527AA
+Chrysler | Voyager | gauge cluster | 2003 both 4685742AI+4685744AI > 5082247AE+5082259AD
+Dodge | 1500 Pickup | climate panel | 2000 list - > 5015735AA+5015737AA, 2003 table 5015735AA+5015737AA > -, 2007 table - > 55057077AB
+Dodge | Avenger | gauge cluster | 2011 table - > 56046513AH
+Dodge | Caliber | gauge cluster | 2008 second 4671991AE+4671991AF > -
+Dodge | Caliber | climate panel | 2010 second 55111874AF+55111878AE > 55111131AB+55111131AD
+Dodge | Caravan | gauge cluster | 2003 both 4685742AI+4685744AI > 5082247AE+5082259AD, 2004 both 5082247AE+5082259AD > 5082400AD+5082402AD, 2006 both 5082400AD+5082406AI > 56044971AD+56044973AB
+Dodge | Caravan | climate panel | 2000 both 4677615AE+4677617AE > 4677914AB+4677926AB
+Dodge | Caravan | window regulator | 2004 both 5135248AA+5135249AA > 4894526AA+4894527AA
+Dodge | Challenger | gauge cluster | 2010 list - > 68060560AC+68060561AC, 2011 list 68060560AC+68060561AC > -
+Dodge | Charger | gauge cluster | 2008 list 4854642AF+5029974AF > -, 2013 list - > 68343470AA+68343471AA, 2015 table 68343470AA+68343471AA > -
+Dodge | D150 | window regulator | 1992 list 4354401+R4467282 > -
+Dodge | D350 | window regulator | 1992 list 4354401+R4467282 > -
+Dodge | Dakota | climate panel | 2008 list - > 55057078AB+55057078AB
+Dodge | Dart | gauge cluster | 2014 list 68088507AL+68088509AL > -
+Dodge | Durango | gauge cluster | 2013 list - > 5091761AA+5091763AA, 2014 list 5091761AA+5091763AA > -
+Dodge | Durango | window switch | 2007 second 4602780AA+4602780AD > 4602781AA+4602781AA
+Dodge | Grand Caravan | gauge cluster | 2003 both 4685742AI+4685744AI > 5082247AE+5082259AD, 2004 both 5082247AE+5082259AD > 5082400AD+5082402AD, 2006 both 5082400AD+5082406AI > 56044971AD+56044973AB, 2009 list 5082681AF+5082681AH > -, 2011 second 5172798AC+5172798AC > -, 2013 list - > 5091632AA+5091633AA
+Dodge | Grand Caravan | climate panel | 2000 both 4677615AE+4677617AE > 4677914AB+4677926AB, 2011 second 55111804AD+55111804AI > 55111235AE+55111236AE
+Dodge | Grand Caravan | window regulator | 2004 both 5135248AA+5135249AA > 4894526AA+4894527AA
+Dodge | Journey | window switch | 2011 second 4602531AD+4602533AB > 56046832AB
+Dodge | Magnum | gauge cluster | 2008 list 4854642AF+5029974AF > -
+Dodge | Neon | gauge cluster | 2003 table - > 4671805AO+4671806AM
+Dodge | Nitro | climate panel | 2010 both 55111955AC+55111980AB > 55111943AD+55111943AE
+Dodge | Ram 1500 | climate panel | 2000 list - > 5015735AA+5015737AA, 2003 table 5015735AA+5015737AA > -, 2007 table - > 55057077AB
+Dodge | Ram 2500 | climate panel | 2000 list - > 5015735AA+5015737AA, 2007 table - > 55057077AB
+Dodge | Ram 3500 | climate panel | 2000 list - > 5015735AA+5015737AA, 2007 table - > 55057077AB
+Dodge | Ramcharger | window regulator | 1992 list 4354401+R4467282 > -
+Dodge | Ram Pickup | climate panel | 2000 list - > 5015735AA+5015737AA, 2003 table 5015735AA+5015737AA > -, 2007 table - > 55057077AB
+Dodge | Sprinter 2500 | gauge cluster | 2003 table - > 5174083AA, 2006 table 5174083AA > -
+Dodge | Sprinter 2500 | climate panel | 2003 table - > 5103643AB+5103644AB
+Dodge | Sprinter 3500 | gauge cluster | 2003 table - > 5174083AA, 2006 table 5174083AA > -
+Dodge | Sprinter 3500 | climate panel | 2003 table - > 5103643AB+5103644AB
+Dodge | Stratus | gauge cluster | 2004 list - > 4602468AB+4602469AB
+Dodge | W150 | window regulator | 1992 list 4354401+R4467282 > -
+Dodge | W350 | window regulator | 1992 list 4354401+R4467282 > -
+Ford | Bronco | gauge cluster | 1994 table - > F4TZ-10849-N+F4TZ-10849-P, 1996 both F4TZ-10849-N+F4TZ-10849-P > F6TZ-10849-CE+F6TZ-10849-JE
+Ford | C-Max | gauge cluster | 2014 list DM5Z-10849-AA+DM5Z-10849-BA > -
+Ford | Contour | climate panel | 1999 list F8XZ-19980-AA > -
+Ford | Crown Victoria | gauge cluster | 1996 table - > F6AZ-10849-AR, 2008 list - > 8W7Z-10849-A+8W7Z-10849-B, 2009 list 8W7Z-10849-A+8W7Z-10849-B > -
+Ford | Crown Victoria | climate panel | 1995 table - > F8XZ-19980-AA, 1999 table F8AZ-19980-AA+F8XZ-19980-AA > -, 2003 table - > 3W7Z-19980-AA
+Ford | Crown Victoria | window switch | 2009 both 4L1Z-14529-AAA+5L1Z-14529-AA > 8E5Z-14529-AA
+Ford | E-150 | gauge cluster | 1994 table - > F4UZ-10849-E, 1996 table F4UZ-10849-E+F5UZ-10849-ER > -, 1999 list - > XC2Z-10849-DA+XC2Z-10849-FA, 2002 list YC2Z-10849-DA+YC2Z-10849-FA > -, 2004 list - > 4C2Z-10849-AA+4C2Z-10849-AB, 2005 list 4C2Z-10849-AA+4C2Z-10849-AB > -, 2006 list - > 6C2Z-10849-AA+6C2Z-10849-AB, 2007 both 6C2Z-10849-AA+6C2Z-10849-AB > 7C2Z-10849-A+7C2Z-10849-B, 2009 list 8C2Z-10849-A+8C2Z-10849-B > -
+Ford | E-150 | climate panel | 2005 list - > 5C2Z-19980-AA+5C2Z-19980-BA
+Ford | E-150 | window switch | 2009 both E6DZ-14529-C > 7C3Z-14529-BA
+Ford | E-250 | gauge cluster | 1994 table - > F4UZ-10849-E, 1996 table F4UZ-10849-E+F5UZ-10849-ER > -, 1999 list - > XC2Z-10849-DA+XC2Z-10849-FA, 2002 list YC2Z-10849-DA+YC2Z-10849-EA > -, 2004 list - > 4C2Z-10849-AA+4C2Z-10849-AB, 2005 list 4C2Z-10849-AA+4C2Z-10849-AB > -, 2006 list - > 6C2Z-10849-AA+6C2Z-10849-AB, 2007 both 6C2Z-10849-AA+6C2Z-10849-AB > 7C2Z-10849-A+7C2Z-10849-B, 2009 list 8C2Z-10849-A+8C2Z-10849-B > -
+Ford | E-250 | climate panel | 2005 list - > 5C2Z-19980-AA+5C2Z-19980-BA
+Ford | E-250 | window switch | 2009 both E6DZ-14529-C > 7C3Z-14529-BA
+Ford | E-350 | gauge cluster | 1994 table - > F4UZ-10849-E, 1996 table F4UZ-10849-E+F5UZ-10849-ER > -, 1999 table - > XC2Z-10849-DA+XC2Z-10849-FA, 2002 table YC2Z-10849-DA+YC2Z-10849-EA > -, 2004 table - > 4C2Z-10849-AA+4C2Z-10849-AB, 2005 table 4C2Z-10849-AA+4C2Z-10849-AB > -, 2006 table - > 6C2Z-10849-AA+6C2Z-10849-AB, 2007 both 6C2Z-10849-AA+6C2Z-10849-AB > 7C2Z-10849-A+7C2Z-10849-B, 2009 table 8C2Z-10849-A+8C2Z-10849-B > -
+Ford | E-350 | climate panel | 2005 table - > 5C2Z-19980-AA+5C2Z-19980-BA
+Ford | E-350 | window switch | 2009 both E6DZ-14529-C > 7C3Z-14529-BA
+Ford | E-350 Super Duty | gauge cluster | 1994 table - > F4UZ-10849-E, 1996 table F4UZ-10849-E+F5UZ-10849-ER > -, 1999 table - > XC2Z-10849-DA+XC2Z-10849-FA, 2002 table YC2Z-10849-DA+YC2Z-10849-EA > -, 2004 table - > 4C2Z-10849-AA+4C2Z-10849-AB, 2005 table 4C2Z-10849-AA+4C2Z-10849-AB > -, 2006 table - > 6C2Z-10849-AA+6C2Z-10849-AB, 2007 both 6C2Z-10849-AA+6C2Z-10849-AB > 7C2Z-10849-A+7C2Z-10849-B, 2009 table 8C2Z-10849-A+8C2Z-10849-B > -
+Ford | E-350 Super Duty | climate panel | 2005 table - > 5C2Z-19980-AA+5C2Z-19980-BA
+Ford | E-350 Super Duty | window switch | 2009 both E6DZ-14529-C > 7C3Z-14529-BA
+Ford | E-450 Super Duty | gauge cluster | 2004 table - > 4C2Z-10849-AA+4C2Z-10849-AB, 2005 table 4C2Z-10849-AA+4C2Z-10849-AB > -, 2006 table - > 6C2Z-10849-AA+6C2Z-10849-AB, 2007 both 6C2Z-10849-AA+6C2Z-10849-AB > 7C2Z-10849-A+7C2Z-10849-B, 2009 table 8C2Z-10849-A+8C2Z-10849-B > -
+Ford | E-450 Super Duty | climate panel | 2005 table - > 5C2Z-19980-AA+5C2Z-19980-BA
+Ford | E-450 Super Duty | window switch | 2009 both E6DZ-14529-C > 7C3Z-14529-BA
+Ford | Edge | gauge cluster | 2008 dash - > -, 2011 dash - > -, 2013 list - > DT4Z-10849-AA+DT4Z-10849-BA, 2014 list DT4Z-10849-AA+DT4Z-10849-BA > -
+Ford | Edge | climate panel | 2008 second 7T4Z-19980-A+7T4Z-19980-B > -, 2011 second - > BA1Z-19980-A+BA1Z-19980-B
+Ford | Edge | window switch | 2008 both 6L2Z-14529-BAA > 8L1Z-14529-AA, 2011 both 8L1Z-14529-AA > BT4Z-14529-AA
+Ford | Escape | gauge cluster | 2003 list - > 3L8Z-10849-AA+3L8Z-10849-CA, 2005 both 3L8Z-10849-JA+3L8Z-10849-KA > 5L8Z-10849-AA+5L8Z-10849-AB, 2015 table DJ5Z-10849-SA+DJ5Z-10849-TA > -, 2016 table - > FJ5Z-10849-B+FJ5Z-10849-D
+Ford | Escape | climate panel | 2017 second - > GJ5Z-19980-AA+GJ5Z-19980-B
+Ford | Escort | climate panel | 1995 table - > F8XZ-19980-AA
+Ford | Excursion | gauge cluster | 2002 both XC3Z-10849-KA+XC3Z-10849-LA > 2C3Z-10849-FA+2C3Z-10849-GA, 2004 both 2C3Z-10849-FA+2C3Z-10849-FB > 4C3Z-10849-FA+4C3Z-10849-FB
+Ford | Excursion | window switch | 2002 second - > 1L2Z-14529-BA+YF1Z-14529-ABA
+Ford | Expedition | gauge cluster | 1999 list F75Z-10849-LR+F75Z-10849-MR > -, 2000 list - > YL3Z-10849-CA+YL3Z-10849-DA, 2004 list 2L1Z-10849-AA+2L1Z-10849-BA > -, 2008 both 7L1Z-10849-AA+7L1Z-10849-BA > 8L1Z-10849-A+8L1Z-10849-B, 2009 table 8L1Z-10849-A+8L1Z-10849-B > -, 2013 table - > DL1Z-10849-AA+DL1Z-10849-BA, 2014 table DL1Z-10849-AA+DL1Z-10849-BA > -, 2015 dash - > -
+Ford | Expedition | climate panel | 1999 second F65Z-19980-AB > XL3Z-19980-AA, 2015 both 7L1Z-19980-CA+8L1Z-19980-C > FL1Z-19980-K
+Ford | Expedition | window switch | 2008 both 6L2Z-14529-BAA > 8L1Z-14529-AA, 2015 second 8L1Z-14529-AA > -
+Ford | Expedition EL | gauge cluster | 2008 both 7L1Z-10849-AA+7L1Z-10849-BA > 8L1Z-10849-A+8L1Z-10849-B, 2009 table 8L1Z-10849-A+8L1Z-10849-B > -, 2013 table - > DL1Z-10849-AA+DL1Z-10849-BA, 2014 table DL1Z-10849-AA+DL1Z-10849-BA > -, 2015 dash - > -
+Ford | Expedition EL | climate panel | 2015 both 7L1Z-19980-CA+8L1Z-19980-C > FL1Z-19980-K
+Ford | Expedition EL | window switch | 2008 both 6L2Z-14529-BAA > 8L1Z-14529-AA, 2015 second 8L1Z-14529-AA > -
+Ford | Explorer | gauge cluster | 2008 table 7L2Z-10849-CA > -, 2012 table - > CB5Z-10849-EA, 2016 both CB5Z-10849-EA > GB5Z-10849-AA+GB5Z-10849-AJ
+Ford | Explorer | climate panel | 2015 table BB5Z-19980-F > -, 2016 second - > GB5Z-19980-AA+GB5Z-19980-B
+Ford | Explorer | window switch | 2009 both 6L2Z-14529-BAA+YF1Z-14529-ABA > 8L1Z-14529-AA
+Ford | Explorer Sport | climate panel | 2003 table 1L5Z-19980-AB > -
+Ford | Explorer Sport Trac | gauge cluster | 2008 second 6L2Z-10849-EB+7L2Z-10849-CA > -
+Ford | Explorer Sport Trac | climate panel | 2003 list 1L5Z-19980-AB > -
+Ford | Explorer Sport Trac | window switch | 2008 both 6L2Z-14529-BAA > 8L1Z-14529-AA
+Ford | F-150 | gauge cluster | 1994 list - > F4TZ-10849-N+F4TZ-10849-P, 1996 both F4TZ-10849-N+F4TZ-10849-P > F6TZ-10849-CE+F6TZ-10849-JE, 1999 list F75Z-10849-AB+F75Z-10849-CA > -, 2000 list - > YL3Z-10849-AA+YL3Z-10849-BA, 2011 second AL3Z-10849-AA+AL3Z-10849-AAA > -, 2013 list - > DL3Z-10849-A+DL3Z-10849-AA, 2014 list DL3Z-10849-A+DL3Z-10849-AA > -, 2017 list GL3Z-10849-AA+GL3Z-10849-AAE > -
+Ford | F-150 | climate panel | 2006 table 4L3Z-19980-AC+4L3Z-19980-AD > -, 2010 table - > AL3Z-19980-A+AL3Z-19980-AC, 2011 both AL3Z-19980-A+AL3Z-19980-AC > BL3Z-19980-A+BL3Z-19980-AA
+Ford | F-150 | window switch | 2011 both 9L3Z-14529-AE+9L3Z-14529-CC > BL3Z-14529-BA+BL3Z-14529-CA
+Ford | F-250 | gauge cluster | 1994 table - > F4TZ-10849-N+F4TZ-10849-P
+Ford | F-250 Super Duty | gauge cluster | 2005 list 1C3Z-10849-GA+4C3Z-10849-AA > -, 2013 table - > DC3Z-10849-AA+DC3Z-10849-BA, 2014 table DC3Z-10849-AA+DC3Z-10849-BA > -
+Ford | F-250 Super Duty | climate panel | 2005 list - > 5C3Z-19980-AC+6C3Z-19980-AA
+Ford | F-350 | gauge cluster | 1994 table - > F4TZ-10849-N+F4TZ-10849-P, 1996 both F4TZ-10849-N+F4TZ-10849-P > F6TZ-10849-CE+F6TZ-10849-JE
+Ford | F-350 Super Duty | gauge cluster | 2002 both XC3Z-10849-KA+XC3Z-10849-LA > 2C3Z-10849-AA+2C3Z-10849-BA, 2004 both 2C3Z-10849-AA+2C3Z-10849-BA > 4C3Z-10849-AA+4C3Z-10849-AB, 2005 list 4C3Z-10849-AA+4C3Z-10849-AB > -, 2013 table - > DC3Z-10849-AA+DC3Z-10849-BA, 2014 table DC3Z-10849-AA+DC3Z-10849-BA > -
+Ford | F-350 Super Duty | climate panel | 2005 table - > 5C3Z-19980-AC+6C3Z-19980-AA
+Ford | F-350 Super Duty | window switch | 2002 second - > 1L2Z-14529-BA+5C3Z-14529-AAA
+Ford | F-450 Super Duty | gauge cluster | 2002 both XC3Z-10849-KA+XC3Z-10849-LA > 2C3Z-10849-AA+2C3Z-10849-BA, 2004 both 2C3Z-10849-AA+2C3Z-10849-BA > 4C3Z-10849-AA+4C3Z-10849-AB, 2005 table 4C3Z-10849-AA+4C3Z-10849-AB > -, 2013 table - > DC3Z-10849-AA+DC3Z-10849-BA, 2014 table DC3Z-10849-AA+DC3Z-10849-BA > -
+Ford | F-450 Super Duty | climate panel | 2005 table - > 5C3Z-19980-AC+6C3Z-19980-AA
+Ford | F-450 Super Duty | window switch | 2002 second - > 1L2Z-14529-BA+5C3Z-14529-AAA
+Ford | F-550 Super Duty | gauge cluster | 2002 both XC3Z-10849-KA+XC3Z-10849-LA > 2C3Z-10849-AA+2C3Z-10849-BA, 2004 both 2C3Z-10849-AA+2C3Z-10849-BA > 4C3Z-10849-AA+4C3Z-10849-AB, 2005 table 4C3Z-10849-AA+4C3Z-10849-AB > -, 2013 table - > DC3Z-10849-AA+DC3Z-10849-BA, 2014 table DC3Z-10849-AA+DC3Z-10849-BA > -
+Ford | F-550 Super Duty | climate panel | 2005 table - > 5C3Z-19980-AC+6C3Z-19980-AA
+Ford | F-550 Super Duty | window switch | 2002 second - > 1L2Z-14529-BA+5C3Z-14529-AAA
+Ford | Fiesta | gauge cluster | 2014 dash - > -
+Ford | Fiesta | climate panel | 2014 second BE8Z-19980-A+BE8Z-19980-B > -
+Ford | Fiesta | window switch | 2014 second BE8Z-14529-AA+BE8Z-14529-BA > -
+Ford | Flex | gauge cluster | 2010 list 8A8Z-10849-B+8A8Z-10849-C > -
+Ford | Flex | climate panel | 2013 table 8A8Z-19980-B+8A8Z-19980-C > -
+Ford | Focus | gauge cluster | 2006 table - > 6S4Z-10849-AA+6S4Z-10849-BA, 2010 list - > AS4Z-10849-AA+AS4Z-10849-BA
+Ford | Focus | climate panel | 2009 table - > 9S4Z-19980-A+AS4Z-19980-A, 2015 second CM5Z-19980-A+CM5Z-19980-B > F1EZ-19980-A+F1EZ-19980-B
+Ford | Freestar | gauge cluster | 2005 list 3F2Z-10849-AA+3F2Z-10849-BA > -
+Ford | Freestyle | gauge cluster | 2007 table 6F9Z-10849-BC > -
+Ford | Fusion | gauge cluster | 2008 list - > 8E5Z-10849-A+8E5Z-10849-C, 2010 second 8E5Z-10849-A+8E5Z-10849-C > AE5Z-10849-AA+AE5Z-10849-AB, 2014 list - > ES7Z-10849-AA+ES7Z-10849-BA
+Ford | Fusion | climate panel | 2010 second 6E5Z-19980-AA+6E5Z-19980-BD > 9E5Z-19980-A+9E5Z-19980-D
+Ford | Fusion | window switch | 2010 both 6H6Z-14529-AAB+8E5Z-14529-AA > 9E5Z-14529-AA+9H6Z-14529-AA
+Ford | Mustang | gauge cluster | 2001 list XR3Z-10849-AB+XR3Z-10849-CB > -, 2006 list - > 6R3Z-10849-AA+6R3Z-10849-BA, 2007 list 6R3Z-10849-AA+6R3Z-10849-BA > -
+Ford | Mustang | climate panel | 2001 table F4DZ19980AB > -
+Ford | Ranger | gauge cluster | 2002 table F8YZ-10849-AA > -
+Ford | Taurus | gauge cluster | 1995 list - > F5DZ-10849-DFFVR, 2013 second BG1Z-10849-AB+BG1Z-10849-AD > DG1Z-10849-AA+DG1Z-10849-AB, 2014 list DG1Z-10849-AA+DG1Z-10849-AB > -
+Ford | Taurus | climate panel | 1994 table - > F4DZ19980AB, 2012 table AG1Z-19980-J+AG1Z-19980-K > -, 2013 table - > DG1Z-19980-F+DG1Z-19980-G, 2014 table DG1Z-19980-F+DG1Z-19980-G > -
+Ford | Taurus | window switch | 2013 both 8A8Z-14529-AA+8A8Z-14529-BA > BB5Z-14529-AC+BB5Z-14529-BA
+Ford | Transit Connect | gauge cluster | 2012 table 9T1Z-10849-C > -, 2016 list DT1Z-10849-A+DT1Z-10849-B > -
+Ford | Transit Connect | climate panel | 2019 second DT1Z-19980-A+DT1Z-19980-B > -
+Ford | Windstar | gauge cluster | 2001 both YF2Z-10849-AA+YF2Z-10849-BA > 3F2Z-10849-KA+3F2Z-10849-LA
+Ford | Windstar | window switch | 2000 list - > YF1Z-14529-ABA
+Ford | Windstar | window regulator | 2003 table - > 3F2Z-1623208-AA+3F2Z-1623209-AA
+GMC | Acadia | gauge cluster | 2013 table 23161137+23161138 > -
+GMC | Acadia | climate panel | 2013 table 20917131 > -
+GMC | C1500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16243725
+GMC | C1500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+GMC | C1500 | window switch | 1995 both 19179861+22101071 > 19244656
+GMC | C1500 | window regulator | 1992 table 12487666+22071950 > -, 1995 list - > 12487666+19151982
+GMC | C2500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16249435
+GMC | C2500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+GMC | C2500 | window switch | 1995 both 19179861+22101071 > 19244656
+GMC | C2500 | window regulator | 1992 table 12487666+22071950 > -, 1995 table - > 12487666+19151982
+GMC | C3500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16249435
+GMC | C3500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+GMC | C3500 | window switch | 1995 both 19179861+22101071 > 15686634+19244656
+GMC | C3500 | window regulator | 1992 both 12487666+22071950 > 19151990+19151996
+GMC | Canyon | climate panel | 2007 table 15858832 > -
+GMC | C/K 1500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16243725
+GMC | C/K 1500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+GMC | C/K 1500 | window switch | 1995 both 19179861+22101071 > 19244656
+GMC | C/K 1500 | window regulator | 1992 table 12487666+22071950 > -, 1995 list - > 12487666+19151982
+GMC | C/K 2500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16249435
+GMC | C/K 2500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+GMC | C/K 2500 | window switch | 1995 both 19179861+22101071 > 19244656
+GMC | C/K 2500 | window regulator | 1992 table 12487666+22071950 > -, 1995 table - > 12487666+19151982
+GMC | C/K 3500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16249435
+GMC | C/K 3500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+GMC | C/K 3500 | window switch | 1995 both 19179861+22101071 > 15686634+19244656
+GMC | C/K 3500 | window regulator | 1992 both 12487666+22071950 > 19151990+19151996
+GMC | Envoy | gauge cluster | 2005 both 15115881+15115883 > 15238342+15238347, 2006 table 15238342+15238347 > -
+GMC | Envoy | window switch | 2006 both 15114257+15114258 > 25866992+25866993
+GMC | Envoy Xl | gauge cluster | 2005 both 15115881+15115883 > 15238342+15238347, 2006 table 15238342+15238347 > -
+GMC | Envoy Xuv | gauge cluster | 2005 both 15115881+15115883 > 15238342+15238347
+GMC | G2500 | gauge cluster | 1993 table - > 16164045+16164065
+GMC | G3500 | gauge cluster | 1993 table - > 16164045+16164065
+GMC | Jimmy | gauge cluster | 1998 table 16206795+16206815 > -
+GMC | Jimmy | climate panel | 1998 both 16205775 > 15098963+9351325
+GMC | Jimmy | window switch | 1993 both 15644465 > 15701206+15701208
+GMC | K1500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16243725
+GMC | K1500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+GMC | K1500 | window switch | 1995 both 19179861+22101071 > 19244656
+GMC | K1500 | window regulator | 1992 table 12487666+22071950 > -, 1995 table - > 12487666+19151982
+GMC | K2500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16249435
+GMC | K2500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+GMC | K2500 | window switch | 1995 both 19179861+22101071 > 19244656
+GMC | K2500 | window regulator | 1992 table 12487666+22071950 > -, 1995 table - > 12487666+19151982
+GMC | K3500 | gauge cluster | 1989 table - > 25088960+25088961, 1992 both 16155085+16155115 > 16182455, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221495+16249435
+GMC | K3500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+GMC | K3500 | window switch | 1995 both 19179861+22101071 > 15686634+19244656
+GMC | K3500 | window regulator | 1992 both 12487666+22071950 > 19151990+19151996
+GMC | S-15 | gauge cluster | 1989 table - > 16158305+16159945
+GMC | S-15 | climate panel | 1986 table - > 16068285
+GMC | S-15 | window switch | 1991 both 20106274 > 15644465
+GMC | Safari | gauge cluster | 1990 table - > 16186155, 1996 table 16186155 > -
+GMC | Safari | climate panel | 1992 table - > 16220935, 1996 both 16220935 > 15130957+15130958
+GMC | Safari | window switch | 1996 second - > 19244649
+GMC | Savana | gauge cluster | 2001 both 9370105+9370125 > 15769924+15769925, 2008 table - > 25895657+25895658, 2012 both 20763163+20763164 > 22784422, 2018 table 84294385+84294386 > -
+GMC | Savana | climate panel | 2001 both 15130957+15130958 > 15858577+15858578, 2008 both 15858577+15858578 > 84793087+84793088
+GMC | Savana | window switch | 2001 list 15728438 > -, 2008 both 25725880 > 84806723
+GMC | Savana 1500 | gauge cluster | 2001 both 9370105+9370125 > 15769924+15769925, 2008 table - > 25895657+25895658, 2012 both 20763163+20763164 > 22784422, 2018 table 84294385+84294386 > -
+GMC | Savana 1500 | climate panel | 2001 both 15130957+15130958 > 15858577+15858578, 2008 both 15858577+15858578 > 84793087+84793088
+GMC | Savana 1500 | window switch | 2001 list 15728438 > -, 2008 both 25725880 > 84806723
+GMC | Savana 2500 | gauge cluster | 2001 both 9370105+9370125 > 15769924+15769925, 2008 table - > 25895657+25895658, 2012 both 20763163+20763164 > 22784422, 2018 table 84294385+84294386 > -
+GMC | Savana 2500 | climate panel | 2001 both 15130957+15130958 > 15858577+15858578, 2008 both 15858577+15858578 > 84793087+84793088
+GMC | Savana 2500 | window switch | 2001 list 15728438 > -, 2008 both 25725880 > 84806723
+GMC | Savana 3500 | gauge cluster | 2001 both 9370105+9370125 > 15769924+15769925, 2008 table - > 25895657+25895658, 2012 both 20763163+20763164 > 22784422, 2018 table 84294385+84294386 > -
+GMC | Savana 3500 | climate panel | 2001 both 15130957+15130958 > 15858577+15858578, 2008 both 15858577+15858578 > 84793087+84793088
+GMC | Savana 3500 | window switch | 2001 list 15728438 > -, 2008 both 25725880 > 84806723
+GMC | Sierra | gauge cluster | 2000 both 9362985+9362995 > 15055362+15055363, 2003 both 15055360+15055361 > 15135666+15135667, 2006 both 15135664+15135665 > 15783815, 2015 table 22838406+22838409 > -
+GMC | Sierra | climate panel | 2003 second 15054698+15126604 > 10367042+21997350, 2015 table 20921713+20921714 > -
+GMC | Sierra | window switch | 2000 both 19259957 > 19259958, 2003 both 19259958+19259961 > 15077858+15883318
+GMC | Sierra | window regulator | 2020 table 22921493+22921498 > -
+GMC | Sierra 1500 | gauge cluster | 2000 both 9362985+9362995 > 15055362+15055363, 2003 both 15055360+15055361 > 15135666+15135667, 2006 both 15135664+15135665 > 15783815, 2015 table 22838406+22838409 > -
+GMC | Sierra 1500 | climate panel | 2003 second 15054698+15126604 > 10367042+21997350, 2015 table 20921713+20921714 > -
+GMC | Sierra 1500 | window switch | 2000 both 19259957 > 19259958, 2003 both 19259958+19259961 > 15077858+15883318
+GMC | Sierra 1500 | window regulator | 2020 table 22921493+22921498 > -
+GMC | Sierra 1500 Classic | gauge cluster | 2003 both 15055360+15055361 > 15135666+15135667, 2006 both 15135664+15135665 > 15783815+15908647
+GMC | Sierra 1500 Classic | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+GMC | Sierra 1500 Classic | window switch | 2003 both 19259958+19259961 > 15077858+15883318
+GMC | Sierra 2500 | gauge cluster | 2000 both 9362985+9362995 > 15758073+15758074, 2003 both 15055360+15055361 > 15135666+15135667, 2006 both 15135664+15135665 > 15783815
+GMC | Sierra 2500 | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+GMC | Sierra 2500 | window switch | 2003 both 19259958+19259961 > 15077858+15883318
+GMC | Sierra 2500HD | gauge cluster | 2000 both 9362985+9362995 > 15758073+15758074, 2003 both 15055360+15055361 > 15135666+15135667, 2006 both 15135664+15135665 > 15783815
+GMC | Sierra 2500HD | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+GMC | Sierra 2500HD | window switch | 2003 both 19259958+19259961 > 15077858+15883318
+GMC | Sierra 2500HD Classic | gauge cluster | 2003 both 15055360+15055361 > 15135666+15135667, 2006 both 15135664+15135665 > 15783815+15908647
+GMC | Sierra 2500HD Classic | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+GMC | Sierra 2500HD Classic | window switch | 2003 both 19259958+19259961 > 15077858+15883318
+GMC | Sierra 3500 | gauge cluster | 2000 both 9362985+9362995 > 15758073+15758074, 2003 both 15055360+15055361 > 15135666+15135667, 2006 both 15135664+15135665 > 15783815
+GMC | Sierra 3500 | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+GMC | Sierra 3500 | window switch | 2003 both 19259958+19259961 > 15077858+15883318
+GMC | Sierra 3500 Classic | gauge cluster | 2003 both 15055360+15055361 > 15135666+15135667, 2006 both 15135664+15135665 > 15783815+15908647
+GMC | Sierra 3500 Classic | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+GMC | Sierra 3500 Classic | window switch | 2003 both 19259958+19259961 > 15077858+15883318
+GMC | Sierra Classic | gauge cluster | 2000 both 9362985+9362995 > 15758073+15758074, 2003 both 15055360+15055361 > 15135666+15135667, 2006 both 15135664+15135665 > 15783815+15908647
+GMC | Sierra Classic | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+GMC | Sierra Classic | window switch | 2003 both 19259958+19259961 > 15077858+15883318
+GMC | Sonoma | gauge cluster | 1995 table - > 16168115+16197939, 1998 table 16206795+16206815 > -
+GMC | Sonoma | climate panel | 1995 table - > 16205775, 1998 both 16205775 > 15098963+9351325, 2004 table 15098963 > -
+GMC | Sonoma | window switch | 1993 both 15644465 > 15701206+15701208
+GMC | Suburban | gauge cluster | 1990 table - > 25088290+25088292, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221455+16243725
+GMC | Suburban | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+GMC | Suburban | window switch | 1995 second - > 15686634+19244656
+GMC | Suburban 1500 | gauge cluster | 1990 table - > 25088290+25088292, 1994 table 16182455 > -, 1995 dash - > -, 1996 table - > 16221455+16243725
+GMC | Suburban 1500 | climate panel | 1995 both 15169225+16167575 > 16233142+16233143, 1996 both 16233142+16233143 > 16240135+9378805
+GMC | Suburban 1500 | window switch | 1995 second - > 15686634+19244656
+GMC | Terrain | gauge cluster | 2012 table - > 20907583+20907584, 2013 table 20907583+20907584 > -
+GMC | Yukon | gauge cluster | 1996 table - > 16221455+16243725, 2003 both 15055360+15055361 > 15135666+15135667, 2006 both 15135666+15135667 > 15908649+15908650
+GMC | Yukon | climate panel | 1996 both 16233142+16233143 > 16240135+9378805, 2003 second 15054698+15126604 > 10367042+21997350
+GMC | Yukon | window switch | 2003 both 19259961 > 15883319+15883320
+GMC | Yukon Denali | gauge cluster | 2003 both 15055360+15055361 > 15135666+15135667, 2006 both 15135666+15135667 > 15908649+15908650
+GMC | Yukon Denali | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+GMC | Yukon Denali | window switch | 2003 both 19259961 > 15883319+15883320
+GMC | Yukon XL | gauge cluster | 2003 both 15055360+15055361 > 15135666+15135667, 2006 both 15135666+15135667 > 15908649+15908650
+GMC | Yukon XL | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+GMC | Yukon XL | window switch | 2003 both 19259961 > 15883319+15883320
+GMC | Yukon XL 1500 | gauge cluster | 2003 both 15055360+15055361 > 15135666+15135667, 2006 both 15135666+15135667 > 15908649+15908650
+GMC | Yukon XL 1500 | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+GMC | Yukon XL 1500 | window switch | 2003 both 19259961 > 15883319+15883320
+GMC | Yukon XL 2500 | gauge cluster | 2003 both 15055360+15055361 > 15135666+15135667, 2006 both 15135666+15135667 > 15908649+15908650
+GMC | Yukon XL 2500 | climate panel | 2003 second 15054698+15126604 > 10367042+21997350
+GMC | Yukon XL 2500 | window switch | 2003 both 19259961 > 15883319+15883320
+Honda | Accord | gauge cluster | 2001 table - > 78100-S87-A73, 2010 table 78100-TA0-A11+78100-TA6-A01 > -, 2011 table - > 78100-TA0-A13+78100-TA6-A03, 2014 list 78100-T2A-A01+78100-T2G-A61 > -
+Honda | Accord | climate panel | 2001 table - > 79600-S84-A31ZA+79600-S84-A51ZA, 2016 table 79600-T2F-A41ZB+79600-T2F-A61ZA > -
+Honda | Accord | window switch | 2001 second - > 35750-S87-A03ZA, 2005 both 35754-SDA-306+35754-SDA-307 > 35754-SDA-309+35754-SDA-405
+Honda | Civic | gauge cluster | 1999 dash - > -, 2004 table - > 78120-S5B-A72, 2008 table - > 78220-SNA-A15+78220-SNA-L15, 2013 table 78100-TR0-A02+78100-TR0-A12 > -
+Honda | Civic | climate panel | 1999 table - > 79510-S04-A01ZA+79510-S04-A11ZA, 2003 both 79500-S5D-A01 > 79500-S5D-A02, 2013 table 79500-TR0-Y01ZD+79500-TR3-C11ZH > -
+Honda | Civic | window switch | 1999 second - > 35750-S04-A11ZA
+Honda | CR-V | gauge cluster | 2005 table 78100-S9A-A41 > -, 2010 table 78120-SWA-A01+78120-SWA-A03 > -
+Honda | CR-V | climate panel | 2010 table 79500-SWA-A01ZA+79500-SWA-A11ZA > -
+Honda | Element | gauge cluster | 2005 table 78100-SCV-A01ZA+78100-SCV-A01ZB > -
+Honda | Element | climate panel | 2007 table 79600-SCV-A01ZA > -
+Honda | Fit | gauge cluster | 2008 list - > 78120-SLN-A22+78120-SLN-A32, 2018 table 78100-T5R-A21+78100-T5R-A41 > -
+Honda | Insight | gauge cluster | 2011 list 78100-TM8-A03+78100-TM8-A13 > -
+Honda | Insight | climate panel | 2011 table 79600-TM8-A43ZA+79600-TM8-A53ZA > -
+Honda | Odyssey | gauge cluster | 2014 table 78100-TK8-A02+78100-TK8-A42 > -
+Honda | Odyssey | window switch | 2014 second 35750-TK8-A02+35750-TK8-A22 > -
+Honda | Pilot | gauge cluster | 2006 table - > 78100-S9V-A62+78100-STW-A02, 2008 table 78100-S9V-A62+78100-STW-A02 > -, 2012 table 78100-SZA-L61+78100-SZB-L11 > -
+Honda | Pilot | climate panel | 2006 table - > 79600-S9V-A03ZA+79600-S9V-A52ZA, 2012 table 79500-SZA-A01ZA+79600-SZA-A51ZA > -
+Honda | Pilot | window switch | 2006 second - > 35750-S9V-A11ZA, 2012 second 35750-SZA-A01+35750-SZA-A21 > -
+Honda | Ridgeline | gauge cluster | 2007 list 78100-SJC-A04+78100-SJC-A14 > -
+Hummer | H-3 | gauge cluster | 2008 table 25819959+25819961 > -
+Hyundai | Accent | gauge cluster | 2015 table 94001-1R000+94001-1R005 > -, 2016 table 94001-1R000+94001-1R005 > -
+Hyundai | Accent | climate panel | 2015 table 97250-1R120-9Y+97250-1R120-B1 > -, 2016 table 97250-1R120-9Y+97250-1R120-B1 > -
+Hyundai | Azera | gauge cluster | 2015 list 94001-3V100+94001-3V110 > -, 2016 list 94001-3V100+94001-3V110 > -
+Hyundai | Elantra | gauge cluster | 2014 both 94001-3Y000+94001-3Y090 > 94004-3Y000+94004-3Y010, 2019 both 94001-F3000+94001-F3001 > 94041-F3050+94041-F3070
+Hyundai | Elantra | climate panel | 2014 both 97250-3X140-GU+97250-3X140-RA5 > 97250-3XCC0-GU+97250-3XCD0-GU, 2019 both 97250-F2060-4X+97250-F2061-4X > 97250-F2AH0-SSH+97250-F2DF0-SSH
+Hyundai | Elantra | window switch | 2014 both 93570-3X010-RAS+93570-3X010-RY > 93570-3X012-RY+93570-3X032-RY
+Hyundai | Elantra GT | gauge cluster | 2016 table 94043-A5510+94043-A5511 > -
+Hyundai | Elantra GT | climate panel | 2016 table 97250-A5200-GU+97250-A5201 > -
+Hyundai | Genesis Coupe | gauge cluster | 2013 table 94001-2M060+94001-2M070 > -
+Hyundai | Genesis Coupe | climate panel | 2013 table 97250-2M000-9P+97250-2M000-S4 > -
+Hyundai | Genesis Coupe | window switch | 2013 second 93571-2M000-9P+93571-2M200-9P > -
+Hyundai | Santa Fe | gauge cluster | 2011 table 94001-0W230 > -, 2012 table 94001-0W230 > -, 2016 table 94001-B8041+94001-B8240 > -
+Hyundai | Santa Fe | climate panel | 2010 second 97250-2B151-CA+97250-2B151-WK > -, 2016 list 97250-4Z000-4X+97250-4Z400-4X > -
+Hyundai | Santa Fe | window switch | 2010 second 93570-2B000-J4+93570-2B000-J9 > -
+Hyundai | Santa Fe Sport | gauge cluster | 2016 table 94001-4Z000+94001-4Z001 > -
+Hyundai | Santa Fe Sport | climate panel | 2016 list 97250-4Z000-4X+97250-4Z200-4X > -
+Hyundai | Santa Fe Sport | window switch | 2016 both 93570-2W000+93570-2W200 > 93570-4Z305
+Hyundai | Sonata | gauge cluster | 2002 table - > 94001-3D000+94001-3D001, 2007 table - > 94011-0A020+94011-0A030, 2008 table - > 94011-0A020+94011-0A030, 2018 both 94001-C2000+94001-C2100 > 94041-C2000+94041-C2010
+Hyundai | Sonata | climate panel | 2002 table - > 97250-3C000-AX+97250-3C050-AX, 2007 table - > 97250-3K340+97250-3KAA0, 2008 table - > 97250-3K340+97250-3KAA0, 2018 both 97250-C2000-GU+97250-C2001-GU > 97250-C2AA0-ZL5+97250-C2AB0-ZL5
+Hyundai | Sonata Hybrid | gauge cluster | 2018 list 94011-E6200+94011-E6201 > -, 2019 list 94011-E6200+94011-E6201 > -
+Hyundai | Tucson | gauge cluster | 2014 both 94001-2S010+94001-2S015 > 94011-2S020+94011-2S040, 2019 table 94001-D3160+94001-D3170 > -
+Hyundai | Tucson | climate panel | 2014 both 97250-2S020-TAN+97250-2S020-TAP > 97250-2S240-TJN+97250-2S240-TJP, 2019 table 97250-D3110-TGG+97250-D3110-TRY > -
+Hyundai | Tucson | window switch | 2014 both 93570-2S110-9P+93570-2S110-MBS > 93570-2S100-9P+93570-2S100-MBS
+Hyundai | Veloster | gauge cluster | 2015 table 94001-2V300-RDR+94001-2V301-RDR > -, 2016 table 94001-2V300-RDR+94001-2V301-RDR > -
+Infiniti | EX35 | gauge cluster | 2011 table 24820-1BA0A+24820-1BA1A > -
+Infiniti | G35 | gauge cluster | 2004 table - > 24820-AC700+24820-AC701
+Infiniti | Q45 | gauge cluster | 1993 table - > 24820-67U00+24820-67U01
+Infiniti | Q45 | climate panel | 1994 table - > 28525-67U01
+Infiniti | QX4 | gauge cluster | 1998 table - > 24820-2W602
+Infiniti | QX56 | gauge cluster | 2006 table - > 24810-7S62A+24810-7S62B
+Infiniti | QX56 | climate panel | 2005 table - > 27500-ZC500
+Infiniti | QX60 | gauge cluster | 2018 table 24810-9NB0A+24810-9NB5A > -
+Jeep | Cherokee | gauge cluster | 2018 table 68241291AE+68241292AE > -
+Jeep | Cherokee | climate panel | 2015 table - > 5VC84DX9AB+5VC89DX9AB, 2018 table 5VC84DX9AB+5VC89DX9AB > -
+Jeep | Cherokee | window regulator | 1997 list 55075928+55075929 > -
+Jeep | Commander | climate panel | 2008 list 55111009AO > -
+Jeep | Compass | gauge cluster | 2014 second - > 56054257AD+56054257AE, 2022 table 6RX36DX9AL > -
+Jeep | Compass | window switch | 2011 second 56040691AD+56046219AA > 4602780AA+4602780AD
+Jeep | Grand Cherokee | gauge cluster | 2014 table 68186246AB > -
+Jeep | Grand Cherokee | climate panel | 2008 list 55111009AO > -, 2014 list 55111833AO+55111927AR > -
+Jeep | Grand Cherokee | window switch | 2014 second 68030822AE+68030823AF > 68085690AB
+Jeep | Grand Cherokee | window regulator | 2000 table - > 55363286AE+55363287AE
+Jeep | Liberty | gauge cluster | 2009 table 5172023AK+5172024AK > -
+Jeep | Liberty | climate panel | 2010 both 55111935AB+55111955AC > 55111943AD+55111943AE
+Jeep | Liberty | window regulator | 2007 table 68059644AA+68059645AA > -
+Jeep | Patriot | window switch | 2011 second 56040701AD+56046219AA > 4602780AA+4602780AD
+Jeep | Renegade | gauge cluster | 2019 table 6QW75KXHAA+6RU96KXHAA > -
+Jeep | Renegade | climate panel | 2019 table 6LW58LXHAA+6LW60LXHAA > -
+Jeep | Wrangler | climate panel | 2001 table 55037341AB > -
+Kia | Amanti | gauge cluster | 2006 table - > 940113F000+940113F020, 2007 table - > 940113F000+940113F020
+Kia | Cadenza | gauge cluster | 2020 table 94001F6050+94011F6040 > -
+Kia | Cadenza | climate panel | 2020 table 97250F6600+97250F6700 > -
+Kia | Forte | gauge cluster | 2017 list 94001A7300+94001A7310 > -, 2022 table 94011M7410+94011M7420 > -
+Kia | Forte | climate panel | 2017 list 97250A7050WK+97250A7051WK > -, 2022 table 97250M6120GBU+97250M6120WK > -
+Kia | Forte | window switch | 2017 second 93570A7260K3S+93570A7270K3S > -
+Kia | Forte5 | gauge cluster | 2017 list 94001A7300+94001A7310 > -
+Kia | Forte5 | climate panel | 2017 list 97250A7050WK+97250A7051WK > -
+Kia | Forte5 | window switch | 2017 second 93570A7260K3S+93570A7270K3S > -
+Kia | Optima | gauge cluster | 2014 both 940012T270+940012T310 > 940312T270+940412T460, 2019 both 94001D5000+94001D5010 > 94021D5030+94021D5050
+Kia | Optima | climate panel | 2014 both 972502T100CA+972502T101CA > 972502TLE0+972502TNN0, 2019 both 97250D5000WK+97250D5001WK > 97250D5AA0WK+97250D5BA0WK
+Kia | Optima | window switch | 2014 both 935702T000+935702T030 > 935702T500+935702T530
+Kia | Rio | gauge cluster | 2016 table 940021W000+940021W002 > -, 2017 table 940021W000+940021W002 > -, 2021 table 94001H9040+94001H9050 > -, 2022 table 94001H9040+94001H9050 > -
+Kia | Rio | climate panel | 2016 table 972501W010+972501W011 > -, 2017 table 972501W010+972501W011 > -, 2021 table 97250H9020WK+97250H9080WK > -, 2022 table 97250H9020WK+97250H9080WK > -
+Kia | Rio5 | gauge cluster | 2016 table 940021W000+940021W002 > -, 2017 table 940021W000+940021W002 > -, 2021 table 94001H9040+94001H9050 > -, 2022 table 94001H9040+94001H9050 > -
+Kia | Rio5 | climate panel | 2016 table 972501W010+972501W011 > -, 2017 table 972501W010+972501W011 > -, 2021 table 97250H9020WK+97250H9080WK > -, 2022 table 97250H9020WK+97250H9080WK > -
+Kia | Sedona | gauge cluster | 2019 table 94003A9020+94003A9021 > -
+Kia | Sedona | window switch | 2019 second 93570A9300DGH+93570A9301DGH > -
+Kia | Sorento | gauge cluster | 2007 table - > 940113E210+940113E211, 2014 table 940011U000+940011U001 > -, 2019 table 94001C6000+94001C6001 > -
+Kia | Sorento | climate panel | 2014 table 972501U250CA+972501U251CA > -, 2019 table 97250C6000WK+97250C6010WK > -
+Kia | Sorento | window switch | 2019 second 93570C6100AWD+93570C6100KHG > -
+Kia | Soul | gauge cluster | 2012 table - > 940092K320+940092K330, 2017 table 94006B2510+94006B2520 > -, 2018 table 94006B2510+94006B2520 > -
+Kia | Soul | climate panel | 2012 table - > 972502KAE0DS5+972502KAE0WK, 2017 table 97250B2AS0ASB+97250B2AS0AUN > -, 2018 table 97250B2AS0ASB+97250B2AS0AUN > -
+Kia | Spectra | gauge cluster | 2007 both 940012F200+940012F210 > 940112F000+940112F010
+Kia | Spectra | climate panel | 2007 both 972502F050+972502F150 > 972502F060LK+972502F061LK
+Kia | Sportage | gauge cluster | 2014 both 940013W000+940013W005 > 940213W020+940213W025, 2020 table 94001D9180+94011D9190 > -
+Kia | Sportage | climate panel | 2014 both 972503W020+972503W021 > 972503W220+972503W330BLH, 2020 table 97250D9020AK5+97250D9021AK5 > -
+Lexus | ES | gauge cluster | 2010 table 83800-33B71+83800-33B81 > -
+Lexus | ES | climate panel | 2011 table 55900-33C11 > -
+Lexus | ES 350 | gauge cluster | 2010 table 83800-33B71+83800-33B81 > -
+Lexus | ES 350 | climate panel | 2011 table 55900-33C11 > -
+Lexus | IS | gauge cluster | 2016 table 83800-53C13+83800-53C33 > -
+Lexus | IS 350 | gauge cluster | 2016 table 83800-53C13+83800-53C33 > -
+Lexus | LS | climate panel | 1999 table 55902-50030 > -
+Lexus | LS 400 | climate panel | 1999 table 55902-50030 > -
+Lexus | RX 400h | gauge cluster | 2008 table 83800-48490+83800-48500 > -
+Lexus | SC 300 | window regulator | 1995 second 69801-24030+69802-24030 > -
+Lexus | SC 400 | window regulator | 1995 second 69801-24030+69802-24030 > -
+Lexus | SC 430 | gauge cluster | 2007 table 83800-24120+83800-24130 > -
+Lincoln | Aviator | gauge cluster | 2004 list - > 4C5Z-10849-AA+4C5Z-10849-BA
+Lincoln | Continental | gauge cluster | 1999 table - > YF3Z-10849-CA+YF3Z-10849-CB, 2001 list YF3Z-10849-AA+YF3Z-10849-AB > -
+Lincoln | Continental | climate panel | 1994 table - > F5PZ-19980-CB, 1999 table F8XZ-19980-AA > -
+Lincoln | LS | gauge cluster | 2004 table - > 4W4Z-10849-AA+4W4Z-10849-AB, 2006 list 4W4Z-10849-AA+4W4Z-10849-AB > -
+Lincoln | LS | window switch | 2003 second - > 3W4Z-14529-CA
+Lincoln | Mark VIII | climate panel | 1995 table - > F8XZ-19980-AA
+Lincoln | MKS | gauge cluster | 2010 list 8A5Z-10849-A+8A5Z-10849-B > -
+Lincoln | MKS | window switch | 2013 second 8A5Z-14529-AA > -
+Lincoln | MKX | gauge cluster | 2008 list 7A1Z-10849-A+7A1Z-10849-B > -, 2011 second - > BA1Z-10849-AA+BA1Z-10849-AB
+Lincoln | MKX | climate panel | 2011 second - > BA1Z-19980-A+BA1Z-19980-B
+Lincoln | MKX | window switch | 2008 list 6H6Z-14529-AAB > -, 2011 second - > BA1Z-14529-AA
+Lincoln | MKZ | gauge cluster | 2008 list - > 8E5Z-10849-A+8E5Z-10849-C, 2010 second 8E5Z-10849-A+8E5Z-10849-C > AE5Z-10849-AA+AE5Z-10849-AB, 2014 list - > EP5Z-10849-AA+EP5Z-10849-BA, 2015 list EP5Z-10849-AA+EP5Z-10849-BA > -
+Lincoln | MKZ | climate panel | 2010 second 6E5Z-19980-AA+6E5Z-19980-BD > 9E5Z-19980-A+9E5Z-19980-D, 2015 table DP5Z-19980-N+DP5Z-19980-P > -
+Lincoln | MKZ | window switch | 2010 both 6H6Z-14529-AAB+8E5Z-14529-AA > 9E5Z-14529-AA+9H6Z-14529-AA
+Lincoln | Navigator | gauge cluster | 1999 table - > XL7Z-10849-AA, 2004 list - > 4L7Z-10849-AA+4L7Z-10849-BA, 2005 list 4L7Z-10849-AA+4L7Z-10849-BA > -, 2008 list 7L7Z-10849-AA+7L7Z-10849-BA > -, 2015 dash - > -
+Lincoln | Navigator | climate panel | 2000 table - > YL1Z-19980-AA+YL1Z19980BA, 2015 second - > FL1Z-19980-K+FL7Z-19980-B
+Lincoln | Navigator | window switch | 2011 both 6H6Z-14529-AAB > BA1Z-14529-AA, 2015 both BA1Z-14529-AA > FL7Z-14529-AB
+Lincoln | Town Car | gauge cluster | 2000 list - > YW1Z-10849-AA+YW1Z-10849-BA, 2002 table YW1Z-10849-AA+YW1Z-10849-BA > -, 2005 second 3W1Z-10849-AA+3W1Z-10849-BA > -
+Lincoln | Town Car | climate panel | 1995 table - > F8XZ-19980-AA, 1999 table F8XZ-19980-AA > -
+Mazda | 5 | climate panel | 2008 both CC43-61-190C+CC99-61-190B > CE49-61-190B+CE5561190A, 2010 table CE49-61-190B > -
+Mazda | CX-5 | gauge cluster | 2019 table KC9E-55-430B > -
+Mazda | CX-5 | climate panel | 2016 table KD33-61-190H+KE40-61-190D > -, 2019 table KB8A-61-190B+KB8B-61-190A > -
+Mazda | CX-7 | gauge cluster | 2010 table - > EH44-55-471E+EH4555471C, 2012 table EH4555471C+EH50-55-471E > -
+Mazda | CX-7 | climate panel | 2010 table - > EH44-61-190B+EH45-61-190A
+Mazda | CX-9 | gauge cluster | 2010 table TD19-55-471B+TD68-55-471B > -
+Mazda | CX-9 | climate panel | 2010 table TD11-61-190F+TD12-61-190F > -
+Mazda | Mazda3 | gauge cluster | 2007 table - > BAP755471A+BAR8-55-471A, 2012 both BBM5-55-471H > BGD2-55-471B+BGW4-55-471H, 2017 table BHN6-55-471J > -
+Mazda | Mazda3 | climate panel | 2007 table - > BAN9-61-190+BAP3-61-190, 2012 both BBM4-61-190J+BBM5-61-190K > BFD1-61-190A+BGV4-61-190A, 2017 both BHP1-61-190C+BHP2-61-190D > BABF-61-190B+BAES-61-190D
+Mazda | Mazda6 | gauge cluster | 2018 table GLK8-55-471G > -
+Mazda | Mazda6 | climate panel | 2017 table GJR9-61-190B+GJS1-61-190E > -
+Mazda | Mazda6 | window switch | 2006 second - > GP7A-66-350C+GP9A-66-350
+Mazda | Millenia | climate panel | 2001 table - > TC86-61-190F-30
+Mazda | Millenia | window regulator | 1998 table - > T001-58-590+T001-59-590
+Mazda | MPV | gauge cluster | 2004 table - > LE49-55-430
+Mazda | MPV | climate panel | 1996 table LA01-61-190 > -
+Mazda | MX-5 Miata | gauge cluster | 2009 table NE61-55-471B+NF53-55-471B > -
+Mazda | MX-5 Miata | climate panel | 2009 table NE51-61-190B > -
+Mazda | Protege | gauge cluster | 2003 table - > BL8F-55-471A
+Mazda | Protege | climate panel | 1997 table - > BG2R-61-190E, 2001 list - > BL8F-61-190D+BL8T-61-190D
+Mazda | Protege5 | gauge cluster | 2003 list - > BL8F-55-471A
+Mazda | RX-8 | gauge cluster | 2006 table FE0155471A > -, 2009 dash - > -
+Mazda | RX-8 | climate panel | 2009 table FE81-61-190 > -
+Mazda | RX-8 | window switch | 2009 second FE01-66-350 > -
+Mazda | Tribute | gauge cluster | 2002 table - > EF21-55-430, 2006 table EF21-55-430 > -, 2009 table ZZC5-55-430C+ZZCA-55-430A > -
+Mercedes-Benz | C230 | gauge cluster | 1998 second - > 202-540-52-48, 2006 table - > 203-540-50-48
+Mercedes-Benz | C300 | gauge cluster | 2009 both 204-540-39-48 > 204-900-46-07, 2012 second 204-900-45-07+204-900-46-07 > 204-900-38-10+204-900-39-10
+Mercedes-Benz | C350 | gauge cluster | 2009 both 204-540-39-48 > 204-900-46-07, 2012 second 204-900-45-07+204-900-46-07 > 204-900-01-09+204-900-38-08
+Mercedes-Benz | C-Class | gauge cluster | 2006 table - > 203-540-50-48, 2009 both 204-540-39-48 > 204-900-46-07, 2012 second 204-900-45-07+204-900-46-07 > 204-900-01-09+204-900-38-08
+Mercedes-Benz | CL500 | gauge cluster | 2003 both 220-540-77-47+220-540-88-47 > 220-540-79-47
+Mercedes-Benz | CLK | gauge cluster | 2000 table - > 208-540-41-11+208-540-48-11, 2005 both 209-540-33-11+209-540-55-11 > 209-540-60-48, 2009 both 209-540-74-48 > 209-540-60-48+209-540-62-48
+Mercedes-Benz | CLK320 | gauge cluster | 2000 table - > 208-540-41-11+208-540-48-11, 2005 both 209-540-33-11 > 209-540-60-48
+Mercedes-Benz | CLK350 | gauge cluster | 2008 table 209-540-60-48 > -, 2009 table - > 209-540-60-48+209-540-62-48
+Mercedes-Benz | CLK430 | gauge cluster | 2000 table - > 208-540-41-11+208-540-48-11
+Mercedes-Benz | CLK500 | gauge cluster | 2005 both 209-540-33-11+209-540-55-11 > 209-540-60-48
+Mercedes-Benz | CLK-Class | gauge cluster | 2000 table - > 208-540-41-11+208-540-48-11, 2005 both 209-540-33-11+209-540-55-11 > 209-540-60-48, 2009 both 209-540-74-48 > 209-540-60-48+209-540-62-48
+Mercedes-Benz | CLS550 | gauge cluster | 2009 table 219-540-56-11 > -
+Mercedes-Benz | E320 | gauge cluster | 2000 second - > 210-540-59-48-80
+Mercedes-Benz | E320 | window switch | 2007 second - > 211-821-36-79-7167
+Mercedes-Benz | E350 | window switch | 2007 second - > 211-821-36-79-7167
+Mercedes-Benz | E430 | gauge cluster | 2000 second - > 210-540-33-11-80+210-540-59-48-80
+Mercedes-Benz | E-Class | gauge cluster | 2000 second - > 210-540-33-11-80+210-540-59-48-80
+Mercedes-Benz | E-Class | window switch | 2007 second - > 211-821-36-79-7167
+Mercedes-Benz | S320 | gauge cluster | 1997 table 140-540-90-48-80 > -
+Mercedes-Benz | S420 | gauge cluster | 1997 second 140-540-96-48-80 > -
+Mercedes-Benz | S430 | window switch | 2003 second - > 220-821-32-79-7C45
+Mercedes-Benz | S500 | gauge cluster | 1997 second 140-540-96-48-80 > -
+Mercedes-Benz | S500 | window switch | 2003 second - > 220-821-32-79-7C45
+Mercedes-Benz | S550 | gauge cluster | 2010 second 221-900-48-03-80 > -
+Mercedes-Benz | S-Class | gauge cluster | 1997 second 140-440-06-11-80+140-540-90-48-80 > -, 2010 second 221-440-03-11+221-540-76-48 > -
+Mercedes-Benz | S-Class | window switch | 2003 second - > 220-821-32-79-7C45
+Mercedes-Benz | SLK230 | gauge cluster | 2001 both 170-540-39-11 > 170-540-57-11
+Mercedes-Benz | SLK230 | window regulator | 2001 table 210-820-45-42+210-820-46-42 > -
+Mercury | Cougar | gauge cluster | 2001 table XS8Z-10849-CL+XS8Z-10849-DN > -
+Mercury | Cougar | climate panel | 2001 table F8RZ19980BA+XS8Z19980BA > -
+Mercury | Grand Marquis | gauge cluster | 1996 table - > F6AZ-10849-AR, 2008 table - > 8W7Z-10849-G+8W7Z-10849-H, 2009 table 8W7Z-10849-G+8W7Z-10849-H > -
+Mercury | Grand Marquis | climate panel | 1995 table - > F8XZ-19980-AA, 1999 table F8AZ-19980-AA+F8XZ-19980-AA > -, 2003 table - > 3W7Z-19980-AA
+Mercury | Grand Marquis | window switch | 2009 both 4L1Z-14529-AAA+5L1Z-14529-AA > 8E5Z-14529-AA
+Mercury | Milan | gauge cluster | 2008 list - > 8E5Z-10849-A+8E5Z-10849-C, 2010 second 8E5Z-10849-A+8E5Z-10849-C > AE5Z-10849-AA+AE5Z-10849-AB
+Mercury | Milan | climate panel | 2010 second 6E5Z-19980-AA+6E5Z-19980-BD > 9E5Z-19980-A+9E5Z-19980-D
+Mercury | Milan | window switch | 2010 both 6H6Z-14529-AAB+8E5Z-14529-AA > 9E5Z-14529-AA+9H6Z-14529-AA
+Mercury | Monterey | gauge cluster | 2005 list 3F2Z-10849-AA+3F2Z-10849-BA > -
+Mercury | Mountaineer | gauge cluster | 2003 list 1L2Z-10849-GA+1L2Z-10849-JA > -, 2007 list - > 7L2Z-10849-CA+7L9Z-10849-BA, 2008 list 7L2Z-10849-CA+7L9Z-10849-BA > -
+Mercury | Mountaineer | window switch | 2009 both 6L2Z-14529-BAA+YF1Z-14529-ABA > 8L1Z-14529-AA
+Mercury | Mystique | climate panel | 1999 table F8XZ-19980-AA > -
+Mercury | Sable | climate panel | 1994 table - > F4DZ19980AB
+Mercury | Tracer | climate panel | 1995 table - > F8XZ-19980-AA
+Mitsubishi | Endeavor | climate panel | 2006 table 7820A066HA > -
+Mitsubishi | Galant | climate panel | 2011 table 7820A263HA > -
+Mitsubishi | Galant | window switch | 2007 second - > MR587943+MR587946
+Mitsubishi | Lancer | gauge cluster | 2010 list 8100A489+8100A632 > -
+Mitsubishi | Lancer | window switch | 2004 second - > MR587943+MR587944
+Mitsubishi | Lancer | window regulator | 2007 table MR991315+MR991316 > -
+Mitsubishi | Mirage | gauge cluster | 2021 list 8100B573+8100C432 > -
+Mitsubishi | Mirage G4 | gauge cluster | 2021 list 8100C432+8100C577 > -
+Mitsubishi | Outlander | gauge cluster | 2008 list - > 8100A489, 2010 list 8100A489 > -, 2017 table 8100B902 > -
+Mitsubishi | Outlander | climate panel | 2017 both 7820A995XA+7820A996XA > 7820B057XA, 2019 table 7820B057XA > -
+Mitsubishi | Outlander | window switch | 2016 both 8608A238+8608A242 > 8608A319+8608A347
+Mitsubishi | Outlander Sport | gauge cluster | 2014 table - > 8100B954+8100B964, 2017 table 8100B954+8100B964 > -
+Mitsubishi | Outlander Sport | climate panel | 2013 both 7820A073XA+7820A081XB > 7820A809+7820A812, 2022 table 7820B081 > -
+Nissan | 350Z | gauge cluster | 2007 table 24820-CF000+24820-CF001 > -
+Nissan | 350Z | climate panel | 2007 table 27500-CF000 > -
+Nissan | Altima | gauge cluster | 1999 table - > 24820-0Z800+24820-0Z900
+Nissan | Altima | climate panel | 1999 table - > 27510-0Z801+27515-0Z800
+Nissan | Armada | climate panel | 2009 table 27500-ZC30A+27500-ZC40A > -
+Nissan | Cube | gauge cluster | 2012 table 24820-1FC4A+24820-1FC4B > -
+Nissan | Frontier | climate panel | 2019 table 27510-9BA0A+27510-9BH0B > -
+Nissan | Juke | gauge cluster | 2016 table 24820-1TU0A+24820-1TU0B > -
+Nissan | Maxima | gauge cluster | 1993 table 24820-85E00+24820-86E00 > -, 2003 table 24820-4Y905+24820-4Y906 > -, 2007 table 24810-7Y001+24810-7Y005 > -, 2019 table 24810-4RA0A+24810-4RA1A > -
+Nissan | Murano | gauge cluster | 2005 table - > 24820-CC20A+24820-CC20B
+Nissan | Pathfinder | gauge cluster | 1998 table - > 24820-2W600+24820-2W610, 2004 table 24820-3W404+24820-5W500 > -, 2017 table 24810-9PB0A > -
+Nissan | Pathfinder | climate panel | 2018 table 27500-3KA2A > -
+Nissan | Quest | climate panel | 2005 table - > 27500-ZM00B+27500-ZM20B
+Nissan | Rogue | gauge cluster | 2020 table 24810-7FH0A > -
+Nissan | Sentra | gauge cluster | 2003 table - > 24810-6Z571+24810-6Z604
+Nissan | Sentra | climate panel | 2002 table - > 27510-6Z503
+Nissan | Titan | climate panel | 2008 second 27500-ZH01B+27500-ZH11B > -
+Oldsmobile | 88 | gauge cluster | 1993 table 16160423 > -
+Oldsmobile | 88 | climate panel | 1995 table - > 16206833
+Oldsmobile | 98 | gauge cluster | 1993 table 16160423 > -
+Oldsmobile | 98 | climate panel | 1989 table - > 16137829+16137830, 1992 table 16137829+16137830 > -, 1995 table - > 16206833, 1996 table 16206833 > -
+Oldsmobile | Achieva | gauge cluster | 1997 table - > 9377933
+Oldsmobile | Alero | gauge cluster | 2000 table - > 9351743+9351753, 2003 table 9351743+9351753 > -
+Oldsmobile | Alero | climate panel | 2001 table - > 9376433
+Oldsmobile | Aurora | gauge cluster | 1998 table - > 9369933+9369943
+Oldsmobile | Bravada | gauge cluster | 1998 table 16206795+16206815 > -
+Oldsmobile | Bravada | climate panel | 1998 both 16205775 > 15098963+9351325
+Oldsmobile | Cutlass | climate panel | 1998 table 16171183+16211493 > -
+Oldsmobile | Delta 88 | climate panel | 1989 table - > 16137829+16137830
+Oldsmobile | Eighty-Eight | gauge cluster | 1993 table 16160423 > -
+Oldsmobile | Eighty-Eight | climate panel | 1995 table - > 16206833
+Oldsmobile | Intrigue | gauge cluster | 2000 table 9364533+9364543 > -
+Oldsmobile | Ninety-Eight | gauge cluster | 1993 table 16160423 > -
+Oldsmobile | Ninety-Eight | climate panel | 1989 table - > 16137829+16137830, 1992 table 16137829+16137830 > -, 1995 table - > 16206833, 1996 table 16206833 > -
+Oldsmobile | Silhouette | gauge cluster | 1996 table - > 16203213, 2000 table - > 10447111+10447114, 2001 both 10447111+10447114 > 10317702
+Oldsmobile | Silhouette | climate panel | 2000 table - > 10448412, 2001 both 10448412 > 10338466
+Oldsmobile | Silhouette | window switch | 2000 list - > 10387305
+Pontiac | Bonneville | climate panel | 2005 table 25732792+9391122 > -
+Pontiac | Firebird | gauge cluster | 1990 table - > 25089622, 1992 table 25089622 > -, 1994 table - > 16180202, 1996 table 16180202+16194292 > -
+Pontiac | Firebird | climate panel | 1994 table - > 16183772+16183782, 1997 table 16183772+16183782 > -
+Pontiac | G5 | gauge cluster | 2008 table 25836179+25836182 > -
+Pontiac | G6 | gauge cluster | 2008 table - > 15925798+15925799, 2010 table 15925798+15925799 > -
+Pontiac | G6 | climate panel | 2010 table 25878428+25878429 > -
+Pontiac | Grand Am | gauge cluster | 1997 table - > 16206612
+Pontiac | Grand Prix | gauge cluster | 1998 table - > 10316907+10316908, 2006 table - > 10351098+10351100, 2007 table 10351098+10351100 > -
+Pontiac | Grand Prix | climate panel | 2001 table - > 10308119
+Pontiac | Montana | gauge cluster | 2001 table - > 10317706, 2008 table 15925998+15925999 > -
+Pontiac | Montana | climate panel | 2001 table - > 10338465+10338467
+Pontiac | Pursuit | gauge cluster | 2006 table - > 15855362
+Pontiac | Sunfire | climate panel | 2000 table 16242842+16242862 > -, 2003 table - > 89018240+89018242
+Pontiac | Torrent | gauge cluster | 2007 table 15853242 > -
+Ram | 1500 | gauge cluster | 2013 list 56046556AD+56046558AB > -
+Ram | 1500 | climate panel | 2013 second 55111290AD+55111290AF > -
+Ram | 1500 | window switch | 2013 second 4602864AB+4602864AC > -
+Ram | 2500 | gauge cluster | 2013 list 56046556AD+56046558AB > -, 2020 table - > 68437726AC+68437733AD, 2021 table 68437726AC+68437733AD > -, 2022 list - > 68525478AC+68525481AC, 2023 list 68525478AC+68525481AC > -
+Ram | 2500 | climate panel | 2014 table 55111290AF+55111291AD > -
+Ram | 3500 | gauge cluster | 2013 list 56046556AD+56046558AB > -, 2020 table - > 68437726AC+68437733AD, 2023 list 68437726AC+68437733AD > -
+Ram | 3500 | climate panel | 2014 table 55111290AF+55111291AD > -
+Ram | C/V | gauge cluster | 2013 list - > 5091632AA+5091633AA
+Ram | ProMaster 1500 | gauge cluster | 2021 list 68340906AC > -
+Ram | ProMaster 1500 | climate panel | 2020 table 5NC24DX9AF > -
+Ram | ProMaster 2500 | gauge cluster | 2021 list 68340906AC > -
+Ram | ProMaster 2500 | climate panel | 2020 table 5NC24DX9AF > -
+Ram | ProMaster 3500 | gauge cluster | 2021 list 68340906AC > -
+Ram | ProMaster 3500 | climate panel | 2020 table 5NC24DX9AF > -
+Ram | ProMaster City | climate panel | 2020 table 68270205AA > -
+Saturn | ION | gauge cluster | 2005 table - > 10373952+10373954
+Saturn | L200 | gauge cluster | 2003 both 22690489 > 22696697+22696698
+Saturn | L300 | gauge cluster | 2003 both 22690489 > 22696697+22696698
+Saturn | LW200 | gauge cluster | 2003 both 22690489 > 22696697+22696698
+Saturn | LW300 | gauge cluster | 2003 both 22690489 > 22696697+22696698
+Saturn | SC1 | gauge cluster | 1998 table - > 21024577+21024578, 2000 table 21024577+21024578 > -
+Saturn | SC1 | climate panel | 1995 table - > 21031071, 2000 table 21031071 > -
+Saturn | SC2 | gauge cluster | 1998 table - > 21024577+21024578, 2000 table 21024577+21024578 > -
+Saturn | SC2 | climate panel | 1995 table - > 21031071, 2000 table 21031071 > -
+Saturn | SL | gauge cluster | 1998 table - > 21024577+21024578
+Saturn | SL1 | gauge cluster | 1998 table - > 21024577+21024578
+Saturn | SL2 | gauge cluster | 1998 table - > 21024577+21024578
+Saturn | SW1 | gauge cluster | 1998 table - > 21024577+21024578
+Saturn | SW2 | gauge cluster | 1998 table - > 21024577+21024578
+Saturn | VUE | gauge cluster | 2006 table - > 10369366+10369367, 2010 table 25995908+25995909 > -
+Saturn | VUE | climate panel | 2006 table - > 15803277
+Scion | tC | gauge cluster | 2008 table 83800-21360 > -, 2013 table - > 83800-21480+83800-21490
+Scion | tC | climate panel | 2013 table - > 55901-21040+55902-21120
+Scion | tC | window switch | 2014 both 84820-21050 > 84820-52460
+Scion | xA | gauge cluster | 2006 table - > 83800-52D30+83800-52D40
+Scion | xB | gauge cluster | 2005 table - > 83800-5C751+83800-5C761, 2011 table - > 83800-12Q40, 2014 table 83800-12Q40 > -
+Scion | xD | gauge cluster | 2010 table 83800-52N10 > -
+Subaru | B9 Tribeca | gauge cluster | 2007 table 85021XA00A+85021XA01A > -, 2012 list 85021XA11A+85021XA11B > -
+Subaru | Forester | gauge cluster | 2001 list - > 85015FC100+85015FC110, 2002 list 85015FC100+85015FC110 > -, 2004 list - > 85012SA121+85012SA131, 2005 list 85012SA121+85012SA131 > -, 2010 list - > 85021SC940+85021SC950, 2011 list 85021SC940+85021SC950 > -, 2015 list 85000SG020+85000SG040 > -
+Subaru | Forester | climate panel | 2001 second 72311FC020+72311FC030 > 72311FC060+72311FC061, 2016 second 72311SG010+72311SG040 > -
+Subaru | Forester | window switch | 2005 second 83071SA020 > -
+Subaru | Forester | window regulator | 2013 second 61041SC000+61041SC010 > -
+Subaru | Impreza | gauge cluster | 1997 table - > 85013FA200+85013FA210, 1998 both 85013FA200+85013FA210 > 85013FA250+85013FA260, 1999 list 85013FA250+85013FA260 > -, 2005 list - > 85021FE170+85021FE180, 2006 both 85021FE170+85021FE180 > 85021FE300+85021FE310, 2009 list 85021FG070+85021FG080 > -, 2013 list 85002FJ051+85002FJ071 > -, 2015 dash - > -, 2019 table 85002FL02A+85002FL03A > -
+Subaru | Impreza | climate panel | 1997 second - > 72311FA101+72311FA111, 1998 second 72311FA101+72311FA111 > 72311FC020+72311FC030, 2010 second 72311FG010 > -, 2015 table 72311FJ050 > -
+Subaru | Impreza | window switch | 1997 second - > 83081FA110+83081FA130, 1998 both 83081FA110+83081FA130 > 83081FA150+83081FA180, 2007 both 83071FE130 > 83071FE200, 2015 second 83071FJ010+83071FJ011 > -
+Subaru | Legacy | gauge cluster | 1998 table - > 85014AC500+85014AC510, 1999 both 85014AC500+85014AC510 > 85014AC700+85014AC710, 2006 list 85021AG49A+85021AG50A > -, 2011 list - > 85021AJ13A+85021AJ14A, 2012 both 85021AJ13A+85021AJ14A > 85021AJ26A+85021AJ27A, 2013 both 85021AJ26A+85021AJ27A > 85021AJ45A+85021AJ46A, 2016 list 85002AL00A+85002AL01A > -, 2018 table - > 85012AL00A+85012AL01A, 2019 table 85012AL00A+85012AL01A > -
+Subaru | Legacy | climate panel | 1991 table - > 72030AA200+72030AA210, 1997 table - > 72311AC111, 2018 second 72311AL20A+72311AL21A > -
+Subaru | Legacy | window switch | 2013 second 83071AJ010+83071AJ020 > 83071AJ21A+83071AJ22A
+Subaru | Legacy Outback | gauge cluster | 1998 table - > 85014AC500+85014AC510, 1999 both 85014AC500+85014AC510 > 85014AC700+85014AC710, 2006 list 85021AG49A+85021AG50A > -, 2011 list - > 85021AJ13A+85021AJ14A, 2012 both 85021AJ13A+85021AJ14A > 85021AJ26A+85021AJ27A, 2013 both 85021AJ26A+85021AJ27A > 85021AJ45A+85021AJ46A, 2016 list 85002AL00A+85002AL01A > -, 2018 list - > 85012AL00A+85012AL01A, 2019 list 85012AL00A+85012AL01A > -
+Subaru | Legacy Outback | climate panel | 1997 table - > 72311AC111, 2018 second 72311AL20A+72311AL21A > -
+Subaru | Legacy Outback | window switch | 2013 second 83071AJ010+83071AJ020 > 83071AJ21A+83071AJ22A
+Subaru | Outback | gauge cluster | 1998 table - > 85014AC500+85014AC510, 1999 both 85014AC500+85014AC510 > 85014AC700+85014AC710, 2006 list 85021AG49A+85021AG50A > -, 2011 list - > 85021AJ13A+85021AJ14A, 2012 both 85021AJ13A+85021AJ14A > 85021AJ26A+85021AJ27A, 2013 both 85021AJ26A+85021AJ27A > 85021AJ45A+85021AJ46A, 2016 list 85002AL00A+85002AL01A > -, 2018 list - > 85012AL00A+85012AL01A, 2019 list 85012AL00A+85012AL01A > -
+Subaru | Outback | climate panel | 1997 table - > 72311AC111, 2018 second 72311AL20A+72311AL21A > -
+Subaru | Outback | window switch | 2013 second 83071AJ010+83071AJ020 > 83071AJ21A+83071AJ22A
+Subaru | Tribeca | gauge cluster | 2007 table 85021XA00A+85021XA01A > -, 2012 list 85021XA11A+85021XA11B > -
+Subaru | XV Crosstrek | gauge cluster | 2014 list 85002FJ890+85002FJ900 > -
+Subaru | XV Crosstrek | climate panel | 2015 table 72311FJ050 > -
+Toyota | 4Runner | gauge cluster | 2004 table 83800-3G470+83800-3G480 > -
+Toyota | 4Runner | climate panel | 1998 both 55910-35090 > 55910-35121, 2005 table 55900-35420+55900-35430 > -
+Toyota | 4Runner | window switch | 1999 list 84820-33060+84820-60090 > -, 2006 second 84820-35091 > -
+Toyota | Avalon | gauge cluster | 2001 table 83800-07020+83800-07110 > -, 2007 table 83800-07211+83800-07220 > -
+Toyota | Avalon | window switch | 1998 both 84820-AC010 > 84820-AA011, 2003 second 84040-AC010+84040-AC020 > -
+Toyota | Camry | gauge cluster | 2004 table 83800-06630+83800-06640 > -, 2005 table - > 83800-06B50+83800-06B70, 2013 table 83800-0X160+83800-0X180 > -, 2015 list - > 83800-0X830+83800-0X850, 2020 table 83800-0XG70+83800-33Q10 > -
+Toyota | Camry | climate panel | 2000 both 55910-06020 > 55910-06021, 2015 both 55900-06350+55900-06360 > 55900-06300+55900-06320
+Toyota | Camry | window switch | 1995 list - > 84820-33060, 2015 both 84820-06061+84820-33251 > 84820-06120, 2021 list 84040-06070+84040-06080 > -
+Toyota | Camry Hybrid | gauge cluster | 2013 table 83800-0X160+83800-0X180 > -, 2015 list - > 83800-0X830+83800-0X850, 2020 table 83800-0XG70+83800-33Q10 > -
+Toyota | Camry Hybrid | climate panel | 2015 both 55900-06350+55900-06360 > 55900-06300+55900-06320
+Toyota | Camry Hybrid | window switch | 2015 both 84820-06061+84820-33251 > 84820-06120, 2021 list 84040-06070+84040-06080 > -
+Toyota | Camry Solara | gauge cluster | 2007 table 83800-AA010+83800-AA020 > -
+Toyota | Camry Solara | climate panel | 2002 table - > 55910-06021, 2005 table - > 55900-AA011+55900-AA020, 2007 both 55900-AA011+55900-AA020 > 55900-06251+55900-06261
+Toyota | Celica | gauge cluster | 2003 table 83800-2B051+83800-2B061 > -
+Toyota | Corolla | gauge cluster | 2005 both 83800-02680+83800-02690 > 83800-02D40+83800-02D70, 2008 table 83800-02D40+83800-02D70 > -, 2011 table 83800-02V61+83800-12N40 > -
+Toyota | Corolla | climate panel | 1994 table - > 55910-12571, 2001 table - > 55910-02060-B0+55910-02060-C0, 2023 table 55900-12F30-B0+55900-12J60-B0 > -
+Toyota | Corolla | window switch | 1997 both 84820-22320 > 84820-12330
+Toyota | Echo | gauge cluster | 2003 table 83800-52350+83800-52360 > -
+Toyota | FJ Cruiser | window switch | 2012 list - > 84820-52260+84820-52410
+Toyota | Highlander | gauge cluster | 2004 table - > 83800-48430+83800-48440, 2009 table 83800-48A10+83800-48A20 > -
+Toyota | Highlander | climate panel | 2011 table 55900-0E080+55900-0E090 > -
+Toyota | Highlander | window switch | 2004 second - > 84040-48122
+Toyota | Matrix | gauge cluster | 2005 table 83800-01030+83800-01110 > -, 2011 table 83800-02T70+83800-02T80 > -
+Toyota | Matrix | climate panel | 2011 both 55903-02150 > 55901-02030+55902-02030
+Toyota | MR2 | window switch | 1994 both 84820-89105 > 84820-16060
+Toyota | Prius | window switch | 2019 second 84040-47070 > -
+Toyota | Prius C | gauge cluster | 2013 table - > 83800-5CF81, 2014 table 83800-5CF81 > -
+Toyota | Prius C | climate panel | 2015 table 55900-52740 > -
+Toyota | Prius Plug-In | window switch | 2015 both 84040-06020+84040-33100 > 84040-60160
+Toyota | RAV4 | gauge cluster | 2004 table 83800-4A030+83800-4A041 > -, 2009 table 83800-42C30+83800-42C40 > -
+Toyota | RAV4 | climate panel | 2004 table 55910-42080 > -
+Toyota | RAV4 | window switch | 1998 both 84820-10070+84820-33060 > 84820-42030+84820-42060
+Toyota | RAV4 | window regulator | 2022 table - > 85710-12530+85710-12540
+Toyota | Sequoia | window switch | 2005 second 84040-0C010 > -
+Toyota | Sienna | gauge cluster | 2006 table 83800-08131+83800-08141 > -, 2017 table 83800-08370+83800-08420 > -
+Toyota | Sienna | climate panel | 2001 table 55910-08012+55910-08022 > -, 2016 table 55900-08141-B0+55900-08141-E0 > -
+Toyota | Sienna | window switch | 2015 list 84040-08020 > -
+Toyota | Solara | gauge cluster | 2007 table 83800-AA010+83800-AA020 > -
+Toyota | Solara | climate panel | 2002 table - > 55910-06021, 2005 table - > 55900-AA011+55900-AA020, 2007 both 55900-AA011+55900-AA020 > 55900-06251+55900-06261
+Toyota | Tacoma | gauge cluster | 2009 table - > 83800-04E20+83800-04E30, 2012 table 83800-04E41+83800-04E50 > -
+Toyota | Tacoma | climate panel | 1998 both 55910-35090 > 55910-35121, 2001 table 55910-35121 > -, 2012 table 55900-04050+55900-04060 > -
+Toyota | Tercel | climate panel | 1997 both 55910-16220 > 55910-16280
+Toyota | Tercel | window switch | 1994 both 84820-89105 > 84820-16060
+Toyota | Tundra | gauge cluster | 2008 table 83800-0C470+83800-0C480 > -
+Toyota | Venza | window regulator | 2022 table - > 85710-12530+85710-12540
+Toyota | Yaris | gauge cluster | 2007 table - > 83800-52B70+83800-52C70, 2008 table 83800-52B70+83800-52C70 > -
+Toyota | Yaris | climate panel | 2010 table 55901-52150+55903-52010 > -
+Toyota | Yaris | window regulator | 2007 list - > 69801-52070+69801-52120
+Volkswagen | Beetle | gauge cluster | 2002 both 1C0-919-950-A+1C0-919-950-B > 1C0-920-921-B+1C0-920-951, 2006 both 1C0-920-921-B+1C0-920-941-C > 1C0-920-501-S+1C0-920-501-T, 2008 both 1C0-920-501-S+1C0-920-501-T > 1C0-920-801-K+1C0-920-801-L
+Volkswagen | CC | gauge cluster | 2012 list - > 3C8-920-970-T+3C8-920-980-T, 2013 list 3C8-920-970-T+3C8-920-980-T > -
+Volkswagen | Eos | gauge cluster | 2012 dash - > -
+Volkswagen | Eos | climate panel | 2012 both 5K0-907-044-HA-ZJU+5K0-907-044-HB-ZJU > 5K0-907-044-GP-ZJU+7N0-907-426-CM-ZJU, 2013 both 5K0-907-044-GP-ZJU+7N0-907-426-CM-ZJU > 3AA-907-044-CJ-ZJU+3AA-907-044-CK-ZJU
+Volkswagen | Eos | window switch | 2012 both 1K3-959-857-C-REH+7L6-959-855-B-REH > 5K0-959-855-XSH
+Volkswagen | Golf | gauge cluster | 1995 table 1HM-919-035-A+1HM-919-035-D > -, 1996 list - > 1HM-919-910-H+1HM-919-910-J, 1998 list 1HM-919-910-H+1HM-919-910-J > -, 2011 both 5K0-920-970-KX+5K0-920-970-L > 5K0-920-971-B+5K0-920-971-C, 2012 both 5K0-920-971-B+5K0-920-971-C > 5K0-920-972-B+5K0-920-972-C, 2013 list 5K0-920-972-B+5K0-920-972-C > -, 2016 list - > 5G0-920-961-B+5G1-920-840-A, 2017 list 5G0-920-961-B+5G1-920-840-A > -
+Volkswagen | Golf | climate panel | 1994 table - > 1C0-820-045-E-01C, 1995 table 1C0-820-045-E-01C > -, 1996 table - > 1C0-820-045-E-01C
+Volkswagen | Golf Sportwagen | gauge cluster | 2016 table - > 5G1-920-840-A, 2017 table 5G1-920-840-A > -
+Volkswagen | GTI | gauge cluster | 2008 list 1K6-920-972-EX-Z01 > -, 2012 list 5K0-920-971-B+5K6-920-971-C > -
+Volkswagen | GTI | climate panel | 2012 both 3C8-907-336-AH-ZJU+3C8-907-336-AJ-ZJU > 5K0-907-044-HA-ZJU+5K0-907-044-HB-ZJU
+Volkswagen | GTI | window switch | 2018 both 5G0-959-855-L-WZU+5G0-959-857-E-WZU > 5G0-959-855-M-WHS+5G0-959-857-D-WHS
+Volkswagen | Jetta | gauge cluster | 1996 both 1HM-919-035-A+1HM-919-035-D > 1HM-919-910-H+1HM-919-910-J, 1998 list 1HM-919-910-H+1HM-919-910-J > -, 2009 both 1K0-920-953-CX-Z01+1K0-920-972-K > 1K0-920-954-R+1K0-920-954-S, 2012 both 5C6-920-950-D+5C6-920-950-E > 5C6-920-951+5C6-920-951-A, 2016 list 5C6-920-953+5C6-920-953-B > -, 2021 table 17A-920-840-A+17A-920-890-A > -
+Volkswagen | Jetta | climate panel | 1994 table - > 1C0-820-045-E-01C, 1996 table 1C0-820-045-E-01C > -, 1998 table - > 1C0-820-045-E-01C, 2022 table 5GM-907-426-H-WZU > -
+Volkswagen | Jetta | window switch | 2021 both 5G0-959-855-M-WHS+5G0-959-857-D-WHS > 5G0-959-857-E-WZU
+Volkswagen | New Beetle | gauge cluster | 2002 both 1C0-919-950-A+1C0-919-950-B > 1C0-920-921-B+1C0-920-951, 2006 both 1C0-920-921-B+1C0-920-941-C > 1C0-920-501-S+1C0-920-501-T, 2008 both 1C0-920-501-S+1C0-920-501-T > 1C0-920-801-K+1C0-920-801-L
+Volkswagen | Passat | gauge cluster | 2001 table - > 3B0-920-920-BX+3B0-920-929-BX, 2008 list - > 3C0-920-971-FX-Z04, 2009 list 3C0-920-971-FX-Z04 > -, 2016 table 561-920-970-G > -, 2019 list - > 561-920-961-B+561-920-971-D
+Volkswagen | Passat | climate panel | 1995 table - > 3A0-819-045-C+3A0-820-045-A
+Volkswagen | Routan | gauge cluster | 2010 list 7B0-920-951-L+7B0-920-961-L > -
+Volkswagen | Taos | window regulator | 2025 table 5Q6-959-811-A+5Q6-959-812-A > -
+Volkswagen | Tiguan | gauge cluster | 2012 list - > 5N0-920-972-E, 2013 list 5N0-920-972-E > -, 2020 table 5NA-920-891-C > -
+Volkswagen | Tiguan | climate panel | 2016 both 5K0-907-044-HB-ZJU+7N0-907-426-CM-ZJU > 1K8-907-044-CE-ZJU+1K8-907-044-CM-ZJU, 2020 table 5NN-907-044-AG-WZU+5NN-907-426-B-WZU > -
+Volkswagen | Touareg | gauge cluster | 2007 table 7L6-920-970-RX+7L6-920-981-BX > -, 2014 list - > 7P6-920-982-KX+7P6-920-982-LX, 2015 list 7P6-920-982-KX+7P6-920-982-LX > -
+Volkswagen | Touareg | window switch | 2008 second 7L6-959-855-B-REH > -
+Volvo | 240 | climate panel | 1991 table - > 1347690
+Volvo | 940 | window regulator | 1992 both 3538178 > 3528567+6848882
+Volvo | C70 | climate panel | 2004 both 8691952 > 8691878
+Volvo | C70 | window regulator | 2001 both 9187276 > 8626127+8626128
+Volvo | S40 | window switch | 2001 second - > 30638536+30887569
+Volvo | S60 | gauge cluster | 2014 list 36001837+36001842 > -
+Volvo | S60 | window switch | 2004 both 30658116+30658117 > 30658146+31334467, 2014 second 31334345+31334346 > -
+Volvo | S80 | gauge cluster | 2014 list 36001837+36001842 > -
+Volvo | S80 | climate panel | 2002 table - > 8651237, 2012 list 30782904+30782906 > -
+Volvo | S80 | window switch | 2004 both 30658116+30658117 > 30658146+31334467
+Volvo | V40 | climate panel | 2003 list - > 30662245
+Volvo | V70 | window switch | 2004 both 30658116+30658117 > 30658146+31334467
+Volvo | XC60 | gauge cluster | 2014 list 36001837+36001842 > -
+Volvo | XC60 | climate panel | 2012 list 30782904+31328830 > -
+Volvo | XC70 | gauge cluster | 2014 list 36001837+36001842 > -
+Volvo | XC70 | climate panel | 2005 both 8691874+8691878 > 30782690+30782695, 2012 list 30782904+30782906 > -
+Volvo | XC70 | window switch | 2004 both 30658116+30658117 > 30658146+31334467
+Volvo | XC90 | gauge cluster | 2005 table - > 36002768
+Volvo | XC90 | climate panel | 2005 table - > 30782691+30782693
+Volvo | XC90 | window switch | 2007 both 31334466+31334467 > 31334464+31334465

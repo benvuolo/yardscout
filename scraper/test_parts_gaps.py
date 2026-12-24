@@ -755,6 +755,7 @@ check("§23.6 1500s keep their own entry",
 _EVER = {p["name"] for p, _t in js._EVERGREEN_PARTS}
 _VWIN = {"Window Regulator + Motor (front)", "Power Window Master Switch"}
 _LAMPS44 = {r["name"] for r in js._GENERIC_LAMP_ROWS}   # §44: with windows of their own
+_DASH51 = _VWIN | {"Gauge Cluster", "Climate Control Panel (works, knobs intact)"}   # §51: the carmakers' numbers cut their years
 _bad = []
 for _mo, (_lo, _hi), _disp in (("ProMaster 1500", (2014, 2021), "Ram ProMaster (van)"),
                                ("ProMaster 2500", (2014, 2021), "Ram ProMaster (van)"),
@@ -769,7 +770,8 @@ for _mo, (_lo, _hi), _disp in (("ProMaster 1500", (2014, 2021), "Ram ProMaster (
                 _bad.append((_y, _mo, "pickup", _c))
             elif _lo <= _y <= _hi and (_c != [_disp] or set(_p) != _EVER | _LAMPS44
                                        or any(_p[n].get("trim_status") != "unconfirmed" for n in _VWIN)
-                                       or any(_p[n].get("fits") != f"{_lo}–{_hi}" for n in set(_p) - _LAMPS44)):
+                                       or any(_p[n].get("fits") != f"{_lo}–{_hi}" for n in set(_p) - _LAMPS44 - _DASH51)
+                                       or any(not _lo <= int(_p[n]["fits"][:4]) <= _y <= int(_p[n]["fits"][-4:]) <= _hi for n in _DASH51)):
                 _bad.append((_y, _mo, "rows", _c, sorted(_p)))
             elif not _lo <= _y <= _hi and _p:
                 _bad.append((_y, _mo, "suppressor", sorted(_p)))

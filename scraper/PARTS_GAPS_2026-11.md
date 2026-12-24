@@ -5255,3 +5255,99 @@ Grand Marquis tail lights 99 -> 31, 2012 Traverse liftgate 794 -> 336, 2003 325i
 - The app could check a group donor's own row years as well, as it does for cars of the same model
   (§ "a donor's own row decides", 2026-12-23): then a group that is too wide could do no harm.
 - The Mercedes AMG groups rest on "same platform" alone; the crawl has no number for either side.
+
+## 51. Dash parts, window switches and regulators: the years one number covers (2026-12-24, hub)
+
+Gauge cluster, climate panel, window switch and window regulator claimed the whole body ("fits
+2007-2014" on a Ford Edge, although the dash was new in 2011). The Parts tab takes a donor's years
+from these rows, so an owner of a 2009 Edge was offered the panel of a 2013 one. The carmakers'
+part numbers in our own crawl (`oem-raw`) say where such a part changes inside a body.
+
+### 51.1 The rule
+
+`scraper/oem_fitment/number_breaks.py` writes `scraper/number_breaks.txt` (950 lines: one per car
+name and part, with the numbers on both sides); the matcher reads it and shortens the "fits"
+years, never lengthens them. One part = a number with the numbers that replaced it. A break before
+model year S needs that no part lists both S-1 and S, and one of:
+
+| How | Breaks | What else is known | Wrong when one list is hidden |
+|---|---|---|---|
+| both | 479 | numbers for S-1 and for S | 1 of 157 |
+| list | 215 | numbers for one of the years; the catalog's list for this part was read for one of them | 0 of 7 |
+| table | 834 | numbers for one of the years; their own tables end there | 13 of 201 (6%) |
+| second | 170 | weaker, and the lamps or another of the four parts change in the same year | 10 of 96 before the second source is asked for |
+| dash | 35 | cluster only: the climate panel and the window switch both change | 1 of 42 |
+
+- The kinds with numbers on one side only also need six numbers of any part of that car that run
+  across the year. Without them the name just ends in the catalog (Dodge Ram 1500 becomes Ram 1500).
+- Hyundai and Kia label many parts with production years: their change-over year stands alone
+  unless a second source names the year.
+- A wrong break hides a donor that would have fit, and the Parts tab says how many cars of the same
+  generation it left out and why. A missing break sends someone to a part that does not fit.
+- Tried and dropped: "the climate panel changes when the cluster and the switch do" (19 of 61
+  panels ran across), "the dash changes with the lamps" (wrong in 47 to 89% of the known cases).
+
+Examples (parts of one body):
+
+| Car | Cluster | Climate panel | Window switch |
+|---|---|---|---|
+| Ford Edge 2007-14 | 07, 08-10, 11-12, 13, 14 | 07, 08-10, 11-14 | 07, 08-10, 11-14 |
+| Ford Focus 2012-18 | | 12-14, 15-18 | |
+| Silverado 1500 1999-2006 | 99, 00-02, 03-05, 06 | 99-02, 03-06 | 99, 00-02, 03-06 |
+| Honda Pilot 2003-08 | 03-05, 06-07, 08 | 03-05, 06-08 | 03-05, 06-08 |
+| Hyundai Elantra 2011-16 | 11-13, 14-16 | 11-13, 14-16 | 11-13, 14-16 |
+| GMC Acadia 2007-16 | 07-12, 13-16 | 07-12, 13-16 | |
+
+### 51.2 Shared groups the numbers contradict
+
+| Group | Was | Is | Why |
+|---|---|---|---|
+| Impreza WRX 2008-14 and Impreza: climate panel | with the plain Impreza of 2008-11 | WRX names only | 72311FG000 to -060 are automatic units (WRX, STI), 72311FG010 is the manual one (2.5i, Outback Sport) |
+| WRX 2015-21 and Impreza: window switch | Impreza 2012-16 | Impreza 2015-16 | 83071FJ010 and -011 end with 2014 |
+| Crown Victoria, Grand Marquis, Marauder: window switch | 2003-11 | 2003-08 and 2009-11 | 5L1Z14529AA; 8E5Z14529AA |
+| BMW 5 Series 2004-10: window switch | one | to 2007, from 2008 | 61319122110 to -113 start with 2008 |
+| E55 AMG and E-Class: window switch | 2003-09 | 2003-06 | 2118213679 starts with the facelift of 2007 |
+
+No shared group of these four parts reaches across a break any more. The groups' notes are in plain
+words now (no "SWB", "K2XX", "Lambda", "HVAC", "switchgear"): they show in the Parts tab and on the
+car's own row.
+
+### 51.3 Model years nobody could buy
+
+"Fits 2009-2015" on a Maxima names a car that was never sold: Nissan went from 2014 to 2016. 39 names
+skip years between two bodies (`_YEARS_NOT_SOLD`: Maxima 2015, Murano 2008, Durango 2010, Pathfinder
+2021, Titan 2016 other than the XD, Fit 2014, Camaro 2003-09 ...). Basis: not one VIN of that year
+among 656,000 decodes, and the model history. Left in on purpose: names whose car was sold under
+another name in that year (BMW 328i 2001-06, Lexus IS 300 2014-15), and years with few cars that do
+exist (Tahoe 2000, Versa 2012, Jetta 1999 and 2005, F-250 1997 and 1999, C-Class 2015 ...).
+
+`model_generations.txt`: the 2007 Sierra Classic trucks have the body of 2001-07 like the
+Silverado's, not one of their own.
+
+### 51.4 Before and after
+
+All 327,784 cars of the scan of 08:23 UTC: no car lost or gained a list, no row, name or price
+changed, no years got wider. Narrower on 172,461 cars:
+
+| Part | Cars | Average years before -> after | One year only |
+|---|---|---|---|
+| Gauge cluster | 136,568 | 6.5 -> 3.2 | 17,047 |
+| Climate panel | 77,745 | 6.7 -> 3.6 | 4,488 |
+| Window switch | 54,982 | 7.4 -> 4.0 | 1,775 |
+| Window regulator | 10,922 | 7.1 -> 5.4 | 420 |
+| Years nobody could buy (all parts) | 8,021 | 8.4 -> 7.4 | 53 |
+
+Donors near Chicago in the browser, before -> after: 2009 Edge climate panel 278 -> 105, 2012 Edge
+cluster 278 -> 66, 2016 Focus climate panel 417 -> 120, 2013 Elantra cluster 134 -> 93, 2005 Pilot
+climate panel 151 -> 78, 2002 Accord cluster 78 -> 39, 2005 Silverado 1500 window switch 221 -> 113,
+2006 Silverado 1500 cluster 113 -> 31, 2010 Impreza WRX climate panel 20 -> 1, 2007 530i window
+switch 40 -> 23. Unchanged: 2008 Altima cluster 246, 2010 Camry climate panel 150.
+
+### 51.5 Open
+
+- The same tool, pointed at lamps, mirrors and tailgates, finds changes inside our windows too
+  (headlights on about 20,700 cars, tail lights 20,100, mirrors 31,800, tailgates 3,300; counted with
+  the looser rule before the six-numbers test). Measure it for these parts first.
+- No catalog in our crawl: MINI, Fiat, Jaguar, Land Rover, Isuzu, Suzuki, Saab, Porsche, Smart, Geo.
+- Body parts that change with a facelift (liftgate, trunk lid, bumpers, hood, fenders, grille) are
+  still offered across the whole body in the Parts tab.

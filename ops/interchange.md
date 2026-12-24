@@ -6733,7 +6733,7 @@ Where that row is "if equipped", the donor could say so (and count under "to
 check first"); where the donor's list has no such row although its model has one,
 it could be left out. The same would serve tow mirrors and other option parts.
 
-## 2026-12-24 08:55 UTC (hub) Hand-made platform groups checked against the crawl
+## 2026-12-24 08:52 UTC (hub) Hand-made platform groups checked against the crawl
 
 `scraper/PARTS_GAPS_2026-11.md` §49 and §50. `PLATFORM_FAMILIES` groups can now carry `"also"` (the
 same cars under the names yards list them by), `"eras"` (one group per version of the part, each with
@@ -6741,3 +6741,12 @@ its own note) and `"tier": "likely"`; `TRIM_PLATFORM_GROUPS` can name the cars t
 `SERIES_GROUPS` joins 1500, 2500 and 3500 of one model line by the carmaker's number. A new or
 changed group should be compared with `oem-raw` first: no year of a member may have only numbers that
 no other member has. The part-number groups of this workstream (`oemGroups`) are untouched.
+
+## 2026-12-24 10:18 UTC (hub) The crawl now also cuts our own rows (PARTS_GAPS §51)
+
+`scraper/oem_fitment/number_breaks.py` reads the raw files offline and writes
+`scraper/number_breaks.txt`: the model years in which a gauge cluster, climate panel, window switch
+or window regulator changes inside one body. The scraper shortens the "fits" years of those rows with
+it, the Parts tab takes a donor's years from there. Run it again after a new crawl (README, "Year
+breaks for the scraper's own rows"). Five hand-made groups were corrected by the same numbers.
+Your part-number groups (`oemGroups`) are untouched.

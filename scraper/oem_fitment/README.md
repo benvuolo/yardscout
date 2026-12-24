@@ -275,6 +275,17 @@ Crawler requirements (R1-R7), fully offline, no cache needed:
   pre-R4 records, Mercedes badges and Volvo product rules, no extra
   requests).
 - `tests/run_all.py` runs every test file and prints one line each.
+## Year breaks for the scraper's own rows (offline, no network)
+
+`python3 scraper/oem_fitment/number_breaks.py <raw dir>` reads the raw files
+(list manifests included) and writes `scraper/number_breaks.txt`: the model
+years in which a car's gauge cluster, climate panel, window switch or window
+regulator gets another number inside one body. The scraper shortens the "fits"
+years of those rows with it. Rules, error rates and results:
+`scraper/PARTS_GAPS_2026-11.md` §51. Run it again after a new crawl or when
+`scraper/model_generations.txt` changes, then `python3
+scraper/test_number_breaks.py` and compare all cars before and after.
+
 ## Curation (CURATION_SPEC.md; offline, no network)
 
 ```

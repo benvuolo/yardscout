@@ -7847,7 +7847,7 @@ PLATFORM_FAMILIES: dict[str, dict] = {
              "members": {"silverado 2007-2013": (2007, 2013),
                          "sierra 2007-2013": (2007, 2013)},
              "also": _GMT900_HALF_TONS,
-             "note": "new-body 07+ only — 2007 Classic uses GMT800 mirrors"},
+             "note": "new body (2007 on) only — the 2007 Classic uses the older mirrors"},
             {"part": "Tailgate (straight)",
              "members": {"silverado 2007-2013": (2007, 2013),
                          "sierra 2007-2013": (2007, 2013)},
@@ -7867,7 +7867,7 @@ PLATFORM_FAMILIES: dict[str, dict] = {
              "members": {"tahoe 1995-2006": (2000, 2006),
                          "yukon": (2000, 2006),
                          "escalade": (2002, 2006)},
-             "note": "SWB seats only — Suburban/Yukon XL differ; match color"},
+             "note": "short-body seats only — Suburban/Yukon XL differ; match color"},
             {"part": "AutoRide Rear Shocks (pair)",
              "names": {"yukon": "Autoride Rear Air Shocks"},
              "members": {"tahoe 1995-2006": (2000, 2006),
@@ -7886,7 +7886,7 @@ PLATFORM_FAMILIES: dict[str, dict] = {
              "members": {"tahoe 2007-2014": (2007, 2014),
                          "yukon": (2007, 2014),
                          "escalade": (2007, 2014)},
-             "note": "SWB seats; manual vs power-fold NOT interchangeable"},
+             "note": "short-body seats; manual and power-fold ones don't swap"},
             {"part": "AutoRide Rear Shocks (pair)",
              "names": {"yukon": "Autoride Rear Air Shocks"},
              "members": {"tahoe 2007-2014": (2007, 2014),
@@ -7905,11 +7905,11 @@ PLATFORM_FAMILIES: dict[str, dict] = {
              "members": {"tahoe 2015-2024": (2015, 2020),
                          "yukon": (2015, 2020),
                          "escalade": (2015, 2020)},
-             "note": "K2XX 15–20 only (21+ T1XX differs); Suburban/XL/ESV differ"},
+             "note": "2015–20 body only; Suburban, Yukon XL and Escalade ESV seats differ"},
             {"part": "Power Liftgate Motor",
              "members": {"tahoe 2015-2024": (2015, 2020),
                          "yukon": (2015, 2020)},
-             "note": "K2XX 15–20 gate motor; 21+ T1XX differs"},
+             "note": "2015–20 gate motor; 2021 and newer differs"},
         ],
     },
     "lambda": {
@@ -7922,12 +7922,12 @@ PLATFORM_FAMILIES: dict[str, dict] = {
              "members": {"traverse": (2009, 2017),
                          "acadia": (2007, 2016),
                          "enclave": (2008, 2017)},
-             "note": "Lambda platform; manual vs power-fold NOT interchangeable"},
+             "note": "same body; manual and power-fold seats don't swap"},
             {"part": "Power Liftgate Motor",
              "members": {"traverse": (2009, 2017),
                          "acadia": (2007, 2016),
                          "enclave": (2008, 2017)},
-             "note": "1st-gen Lambda; verify connector"},
+             "note": "first body only; verify connector"},
         ],
     },
     "s10-sonoma": {
@@ -7938,11 +7938,11 @@ PLATFORM_FAMILIES: dict[str, dict] = {
              "members": {"s10": (1982, 1993), "sonoma": (1991, 1993)},
              # GMC called the truck S-15 through 1990
              "also": [("GMC", "S-15", 1982, 1990), ("Chevrolet|GMC", "S10/S15/Sonoma", 1982, 1993)],
-             "note": "1st-gen beds identical Chevy/GMC"},
+             "note": "Chevy and GMC beds of 1982–93 are the same"},
             {"part": "Tailgate (straight)",
              "members": {"s10": (1994, 2004), "sonoma": (1994, 2004)},
              "also": [("Chevrolet|GMC", "S10/S15/Sonoma", 1994, 2004)],
-             "note": "2nd-gen beds identical Chevy/GMC"},
+             "note": "Chevy and GMC beds of 1994–2004 are the same"},
         ],
     },
     # ---------------------------------------------------------------- Ford
@@ -7990,11 +7990,11 @@ PLATFORM_FAMILIES: dict[str, dict] = {
             {"part": "3rd Row Seat",
              "members": {"explorer 2002-2010": (2002, 2005),
                          "mountaineer": (2002, 2005)},
-             "note": "U152 twins, 02–05 gen; match color"},
+             "note": "2002–05 body only; match color"},
             {"part": "3rd Row Seat",
              "members": {"explorer 2002-2010": (2006, 2010),
                          "mountaineer": (2006, 2010)},
-             "note": "U251 twins, 06–10 gen; match color"},
+             "note": "2006–10 body only; match color"},
         ],
     },
     "escape-cd2": {
@@ -8010,8 +8010,8 @@ PLATFORM_FAMILIES: dict[str, dict] = {
              "eras": [{"escape": (2001, 2007), "tribute": (2001, 2007), "mariner": (2005, 2007)},
                       {"escape": (2008, 2012), "tribute": (2008, 2011), "mariner": (2008, 2011)}],
              "copy_to": ["tribute", "mariner"],
-             "note": ["CD2 triplets share doors; match heated/signal type",
-                      "CD2 triplets share doors; match heated/signal type; 2010+ has a blind-spot glass"]},
+             "note": ["same doors on all three; match heated/signal type",
+                      "same doors on all three; match heated/signal type; 2010+ has a blind-spot glass"]},
         ],
     },
     "f150-expedition": {
@@ -9332,7 +9332,11 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
         ],
         "cats": {
             "window-regulator": "same E60 sedan door shell across the range",
-            "window-switch": "switch packs shared across the E60 range",
+            # BMW's numbers of the 528i, 535i and 550i (61319122110 to -113)
+            # start with 2008, the year the lamps change
+            "window-switch": [("switches up to 2007; the ones from 2008 on have other numbers", _E60_07),
+                              ("switches from 2008 on (61319122110 to -113); they differ with mirror and rear-shade options",
+                               _e60_08(2010))],
             "climate-control": "same panel; high/low IHKA versions — match "
                                "button layout",
             "headlights": [
@@ -9371,9 +9375,9 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
         "trim_apps": [("Cadillac", "Cts-V", 2004, 2007)],
         "platform_apps": [("Cadillac", "CTS", 2003, 2007)],
         "cats": {
-            "window-regulator": "same Sigma-platform door shell as the CTS",
-            "window-switch": "switchgear shared with the 03-07 CTS",
-            "climate-control": "same HVAC panel as the 03-07 CTS",
+            "window-regulator": "same doors as the 03-07 CTS",
+            "window-switch": "switches shared with the 03-07 CTS",
+            "climate-control": "same climate panel as the 03-07 CTS",
             "headlights": "same housings as the 03-07 CTS",
             "tail-lights": "same lenses as the 03-07 CTS",
         },
@@ -9386,9 +9390,9 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
             ("Dodge", "Neon Pl", 2001, 2005),
         ],
         "cats": {
-            "window-regulator": "same PL door shell as the 00-05 Neon",
-            "window-switch": "switchgear shared with the 00-05 Neon",
-            "climate-control": "same HVAC panel as the 00-05 Neon",
+            "window-regulator": "same doors as the 00-05 Neon",
+            "window-switch": "switches shared with the 00-05 Neon",
+            "climate-control": "same climate panel as the 00-05 Neon",
             "headlights": [("03–05 facelift housings", _NEON_0305)],
             "tail-lights": [("03–05 facelift lenses", _NEON_0305)],
         },
@@ -9406,8 +9410,8 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
         "cats": {
             "window-regulator": "SVT is the 3/5-door hatch — match the donor "
                                 "body style and door count",
-            "window-switch": "switchgear shared across the 00-04 Focus range",
-            "climate-control": "same HVAC panel across the 00-04 Focus",
+            "window-switch": "switches shared across the 00-04 Focus range",
+            "climate-control": "same climate panel across the 00-04 Focus",
             "headlights": "00-04 housings shared (SVT HID option differs — "
                           "halogen cars only)",
         },
@@ -9422,10 +9426,14 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
             # numbers of these years name the other two only
         ],
         "cats": {
-            "window-regulator": "same 03+ Panther door hardware (chassis "
-                                "revision in 2003 — stick to 03+ donors)",
-            "window-switch": "switchgear shared by the 03+ Marauder, Grand "
-                             "Marquis and Crown Victoria",
+            "window-regulator": "same door parts from 2003 on; the frame "
+                                "changed then, so stick to 03+ donors",
+            "window-switch": [
+                ("one driver's switch up to 2008 (5L1Z14529AA); the 2009 and newer cars have another",
+                 [("Mercury", "Marauder", 2003, 2004), ("Mercury", "Grand Marquis", 2003, 2008),
+                  ("Ford", "Crown Victoria", 2003, 2008)]),
+                ("one driver's switch from 2009 on (8E5Z14529AA)",
+                 [("Mercury", "Grand Marquis", 2009, 2011), ("Ford", "Crown Victoria", 2009, 2011)])],
             # never the Crown Victoria's or Town Car's: Ford has a number for each
             "headlights": [("Marauder uses Grand Marquis housings (dark trim is cosmetic)", _MARAUDER_LAMPS)],
             "tail-lights": [("Marauder uses Grand Marquis lamps (dark lenses are cosmetic)", _MARAUDER_LAMPS)],
@@ -9440,10 +9448,13 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
         "cats": {
             "window-regulator": "WRX was sedan and hatch — match the donor "
                                 "body style",
-            "window-switch": "switchgear shared by the 08-11 Impreza and the "
-                             "08-14 WRX",
-            "climate-control": "same panel in the 08-11 Impreza and the 08-14 "
-                               "WRX",
+            "window-switch": "same switches as the 2008–2011 Impreza; the STI "
+                             "has its own",
+            # not the plain Impreza: Subaru lists automatic units for the WRX
+            # and STI (72311FG000 to -060) and a manual one for the 2.5i and
+            # Outback Sport (72311FG010)
+            "climate-control": [("WRX only: the plain Impreza has manual climate control, the WRX automatic",
+                                 [("Subaru", "Impreza WRX", 2008, 2014), ("Subaru", "WRX", 2008, 2014)])],
         },
     },
     "subaru-va-wrx-body": {
@@ -9455,7 +9466,9 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
                                 "shell (aftermarket fitment lists cover "
                                 "both) — sedan donors only, verify the part "
                                 "number",
-            "window-switch": "switchgear shared with the 12-16 Impreza sedan",
+            # the 2012-14 Impreza's own switch (83071FJ010, -011) ends with 2014
+            "window-switch": [("same switches as the 2015–2016 Impreza sedan; the 2012–2014 ones have their own number",
+                               [("Subaru", "WRX", 2015, 2021), ("Subaru", "Impreza", 2015, 2016)])],
         },
     },
     "vw-mk5-r32-body": {
@@ -9471,7 +9484,7 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
         "cats": {
             "window-regulator": "R32 is the 2-door MkV shell — match the "
                                 "donor door count",
-            "window-switch": "switchgear shared across the MkV Golf range",
+            "window-switch": "switches shared across the MkV Golf range",
             "climate-control": "same Climatic/Climatronic panel — match "
                                "manual vs auto climate",
         },
@@ -9493,7 +9506,7 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
                           ("Mercedes-Benz", "Mercedes E-Class", 1996, 2002)],
         "cats": {
             "window-regulator": "same W210 sedan door shell",
-            "window-switch": "switchgear shared across the W210 range",
+            "window-switch": "switches shared across the W210 range",
             "climate-control": "same panel across the W210 range",
         },
     },
@@ -9508,7 +9521,9 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
                           ("Mercedes-Benz", "Mercedes E-Class", 2003, 2009)],
         "cats": {
             "window-regulator": "same W211 sedan door shell",
-            "window-switch": "switchgear shared across the W211 range",
+            "window-switch": [("switches up to 2006; the 2007 facelift has another number (2118213679)",
+                               [("Mercedes-Benz", "E55 Amg", 2003, 2006), ("Mercedes-Benz", "E-Class", 2003, 2006),
+                                ("Mercedes-Benz", "Mercedes E-Class", 2003, 2006)])],
             "climate-control": "same panel across the W211 range",
         },
     },
@@ -9524,7 +9539,7 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
         "cats": {
             "window-regulator": "W208 coupe/cabrio door shell — match body "
                                 "style",
-            "window-switch": "switchgear shared across the W208 range",
+            "window-switch": "switches shared across the W208 range",
         },
     },
     "mb-w215-cl55": {
@@ -9538,7 +9553,7 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
                           ("Mercedes-Benz", "Mercedes Cl-Class", 2000, 2006)],
         "cats": {
             "window-regulator": "same C215 coupe door shell",
-            "window-switch": "switchgear shared across the C215 range",
+            "window-switch": "switches shared across the C215 range",
         },
     },
     "mb-w163-ml55": {
@@ -9553,7 +9568,7 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
                           ("Mercedes-Benz", "Mercedes Ml-Class", 1998, 2005)],
         "cats": {
             "window-regulator": "same W163 door shell across the range",
-            "window-switch": "switchgear shared across the W163 range",
+            "window-switch": "switches shared across the W163 range",
             "climate-control": "same panel across the W163 range",
         },
     },
@@ -9568,7 +9583,7 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
                           ("Mercedes-Benz", "Mercedes S-Class", 2007, 2013)],
         "cats": {
             "window-regulator": "same W221 sedan door shell",
-            "window-switch": "switchgear shared across the W221 range",
+            "window-switch": "switches shared across the W221 range",
             "climate-control": "same panel across the W221 range",
         },
     },
@@ -9583,7 +9598,7 @@ TRIM_PLATFORM_GROUPS: dict[str, dict] = {
         "cats": {
             "window-regulator": "same W205 door shell — match sedan/coupe "
                                 "body style",
-            "window-switch": "switchgear shared across the W205 range",
+            "window-switch": "switches shared across the W205 range",
         },
     },
 }
@@ -10170,19 +10185,101 @@ def _body_key(make: str, model: str) -> tuple[str, str]:
 
 _BODY_WINDOWS = {_body_key(mk, md): wins for mk, md, wins in MODEL_GENERATIONS}
 
+# Model years a maker skipped between two bodies (§51): "fits 2009-2015" on a
+# Maxima names a car nobody could buy. Basis: not one VIN of that year among
+# 656,000 decodes, and the model history. (2016 Titan: only the XD, which has
+# the next body.) A name whose car was sold under another name in that year
+# (BMW 328i 2001-06, Lexus IS 300 2014-15) is left out on purpose.
+_YEARS_NOT_SOLD: dict[tuple[str, str], tuple[int, ...]] = {
+    ("acura", "cl"): (2000,), ("acura", "mdx"): (2021,),
+    ("audi", "a3"): (2014, 2021), ("audi", "a3quattro"): (2014, 2021),
+    ("audi", "q7"): (2016,), ("audi", "s4"): (2017,),
+    ("audi", "tt"): (2007,), ("audi", "ttquattro"): (2007,),
+    ("bmw", "650i"): (2011,), ("bmw", "6series"): (2011,),
+    ("cadillac", "escalade"): (2001,),
+    ("chevrolet", "camaro"): (2003, 2004, 2005, 2006, 2007, 2008, 2009),
+    ("chevrolet", "corvette"): (1983,), ("chevrolet", "malibuclassic"): (2006, 2007),
+    ("dodge", "durango"): (2010,), ("ford", "f350"): (1998,), ("honda", "fit"): (2014,),
+    ("hyundai", "tiburon"): (2002,), ("hyundai", "veloster"): (2018,),
+    ("infiniti", "m45"): (2005,), ("kia", "sorento"): (2010,),
+    ("mazda", "mpv"): (1999,), ("mazda", "mx5miata"): (1998,), ("mazda", "rx7"): (1992,),
+    ("mazda", "tribute"): (2007,), ("mercury", "cougar"): (1998,),
+    ("nissan", "armada"): (2016,), ("nissan", "maxima"): (2015,), ("nissan", "murano"): (2008,),
+    ("nissan", "pathfinder"): (2021,), ("nissan", "quest"): (2003, 2010), ("nissan", "titan"): (2016,),
+    ("oldsmobile", "bravada"): (1995,), ("subaru", "brz"): (2021,), ("toyota", "mr2"): (1990,),
+    ("volkswagen", "beetle"): (2011,),
+    ("volvo", "c70"): (2005,), ("volvo", "s60"): (2010,), ("volvo", "xc90"): (2015,),
+}
+
 
 def _own_body_years(year: int, make: str, model: str) -> tuple[int, int]:
     """(first, last) model year a part of this car may claim to fit: from the
     year after the body before it to the year before the next one (§41). The
     years between stay in: a 2000 Tahoe came with either body, and after the
-    328i of 2000 the same car was a 330i. Open at an end where the name has no
-    other body, and at both ends for a name or a year without a window."""
-    wins = _BODY_WINDOWS.get(_body_key(make, model)) or ()
+    328i of 2000 the same car was a 330i. Not a year in which the car was not
+    sold (§51). Open at an end where the name has no other body, and at both
+    ends for a name or a year without a window."""
+    key = _body_key(make, model)
+    wins, skipped = _BODY_WINDOWS.get(key) or (), _YEARS_NOT_SOLD.get(key, ())
     for i, (first, last) in enumerate(wins):
         if first <= year <= last:
-            return (wins[i - 1][1] + 1 if i else 0,
-                    wins[i + 1][0] - 1 if i + 1 < len(wins) else 9999)
+            lo = wins[i - 1][1] + 1 if i else 0
+            hi = wins[i + 1][0] - 1 if i + 1 < len(wins) else 9999
+            while lo in skipped:
+                lo += 1
+            while hi in skipped:
+                hi -= 1
+            return lo, hi
     return 0, 9999
+
+
+# First model year of a changed dash part, window switch or window regulator
+# inside one body, from the carmakers' part numbers (§51). Written by
+# oem_fitment/number_breaks.py; its docstring has the rules.
+NUMBER_BREAKS_FILE = SCRIPT_DIR / "number_breaks.txt"
+_NUMBER_PARTS = {
+    "gauge cluster": re.compile(r"cluster|combination meter", re.IGNORECASE),
+    "climate panel": re.compile(r"climate", re.IGNORECASE),
+    "window switch": re.compile(r"window (?:master )?switch", re.IGNORECASE),
+    "window regulator": re.compile(r"window regulator \+", re.IGNORECASE),
+}
+
+
+def _read_number_breaks(text: str) -> dict[tuple[str, str], dict[str, list[int]]]:
+    """{(make, model): {part: [year, ...]}} of "make | model | part | year how
+    numbers > numbers, ..." lines; "#" lines are comments. Raises on a line it
+    cannot read."""
+    out: dict[tuple[str, str], dict[str, list[int]]] = {}
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        cells = [c.strip() for c in line.split(" | ")]
+        if len(cells) != 4 or cells[2] not in _NUMBER_PARTS:
+            raise ValueError(f"number_breaks.txt line {n}: want 'make | model | part | year how numbers > numbers, ...': {line!r}")
+        years = [re.match(r"(\d{4}) (both|list|table|second|dash) \S+ > \S+$", c) for c in cells[3].split(", ")]
+        if not all(years):
+            raise ValueError(f"number_breaks.txt line {n}: {cells[3]!r}")
+        parts = out.setdefault(_body_key(cells[0], cells[1]), {})
+        if parts.setdefault(cells[2], []):
+            raise ValueError(f"number_breaks.txt line {n}: named twice: {line!r}")
+        parts[cells[2]] += sorted(int(m[1]) for m in years)
+    return out
+
+
+NUMBER_BREAKS = _read_number_breaks(NUMBER_BREAKS_FILE.read_text(encoding="utf-8"))
+
+
+def _number_years(breaks: dict[str, list[int]], name: str, year: int, first: int, last: int) -> tuple[int, int]:
+    """The claimed years cut down to the car's own side of every break of this
+    part. A row that names two parts (radio with climate panel) obeys both."""
+    for part, years in breaks.items():
+        if _NUMBER_PARTS[part].search(name):
+            for y in years:
+                if y <= year:
+                    first = max(first, y)
+                else:
+                    last = min(last, y - 1)
+    return first, last
 
 
 # ===========================================================================
@@ -18680,6 +18777,7 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
     else:
         entries = _entries
     body_low, body_high = _own_body_years(year, make, model)   # §41
+    number_breaks = NUMBER_BREAKS.get(_body_key(make, model), {})   # §51
     for keyword, info in entries:
         low, high = info["year_range"]
         low, high = max(low, body_low), min(high, body_high)
@@ -18871,10 +18969,13 @@ def match_vehicle(year: int, make: str, model: str, vin_decode: dict | None = No
                 enriched.update({"low": eb["low"], "high": eb["high"], "src": eb["src"], "n": eb["n"]})
             # Provenance: the model years this part actually fits — the
             # entry's (generation) year range narrowed by the part's own
-            # yr_min/yr_max gates and by the car's own body (§41). Shipped to
-            # the UI as "fits 1996–2002".
+            # yr_min/yr_max gates, by the car's own body (§41) and by the
+            # carmakers' part numbers (§51). Shipped to the UI as "fits
+            # 1996–2002".
             if not p.get("no_span"):  # §37: "this car has one", no years claimed
-                enriched["fits"] = f"{max(low, p.get('yr_min', low))}–{min(high, p.get('yr_max', high))}"
+                first, last = _number_years(number_breaks, p["name"], year,
+                                            max(low, p.get("yr_min", low)), min(high, p.get("yr_max", high)))
+                enriched["fits"] = f"{first}–{last}"
             if trim_status:
                 enriched["trim_status"] = trim_status
             # Interchange provenance is scoped to the family group's year

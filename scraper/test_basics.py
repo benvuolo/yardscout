@@ -118,11 +118,12 @@ for label, q in (("no decode", (2006, "Kia", "Amanti")), ("no engine", (2006, "K
 check("a model with an entry never takes the fallback", "fits" in rows(2004, "Toyota", "Camry", dec("2.4L 4-cyl"))[ALT])
 
 # ---- 6. dashboards and generations ----------------------------------------
-for q, want in (((2015, "Dodge", "Grand Caravan"), "2011–2020"), ((2008, "Dodge", "Grand Caravan"), "2008–2010"),
-                ((2007, "Ford", "Fusion"), "2006–2009"), ((2000, "Chevrolet", "Silverado 1500"), "1999–2002"),
-                ((2020, "Ram", "1500 Classic"), "2019–2024")):
+# DASH_BREAKS cuts both rows; the carmakers' numbers cut some of them again (§51)
+for q, clu, cli in (((2015, "Dodge", "Grand Caravan"), "2013–2020", "2011–2020"), ((2008, "Dodge", "Grand Caravan"), "2008–2008", "2008–2010"),
+                    ((2007, "Ford", "Fusion"), "2006–2007", "2006–2009"), ((2000, "Chevrolet", "Silverado 1500"), "2000–2002", "1999–2002"),
+                    ((2020, "Ram", "1500 Classic"), "2019–2024", "2019–2024")):
     r = rows(*q)
-    check(f"{q}: cluster and climate panel fit {want}", r[CLUSTER]["fits"] == want == r[CLIMATE]["fits"], f"{r[CLUSTER]['fits']} / {r[CLIMATE]['fits']}")
+    check(f"{q}: cluster fits {clu}, climate panel {cli}", (r[CLUSTER]["fits"], r[CLIMATE]["fits"]) == (clu, cli), f"{r[CLUSTER]['fits']} / {r[CLIMATE]['fits']}")
 check("dashboard years are real breaks inside an entry's generation",
       not [(k, y) for k, ys in js.DASH_BREAKS.items() for y in ys if y in js.GENERATION_BREAKS.get(k, [])])
 spans = {p["fits"] for p in rows(2005, "Mercedes-Benz", "S-Class").values() if p.get("fits")}

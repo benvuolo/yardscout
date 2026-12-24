@@ -38,10 +38,10 @@ p = parts_for(2009, "GMC", "Yukon").get("3rd Row Seat (complete)", {})
 check("2009 Yukon 3rd row cites GMT900 group",
       "Tahoe 2007\u201314" in p.get("sharedWith", ""), p.get("sharedWith", ""))
 p = parts_for(2017, "GMC", "Yukon").get("3rd Row Seat (complete)", {})
-check("2017 Yukon 3rd row cites K2XX group",
+check("2017 Yukon 3rd row cites the 2015-20 group",
       "Tahoe 2015\u201320" in p.get("sharedWith", ""), p.get("sharedWith", ""))
 p = parts_for(2004, "Cadillac", "Escalade").get("3rd Row Seat", {})
-check("2004 Escalade cites GMT800 SWB caveat",
+check("2004 Escalade cites the short-body caveat",
       "Suburban/Yukon XL differ" in p.get("sharedWith", ""),
       p.get("sharedWith", ""))
 
@@ -443,7 +443,9 @@ for (cat, y, mk, md, donor), want in {
     ("headlights", 2005, "Lincoln", "Town Car", (2005, "Mercury", "Grand Marquis")): [],
     ("tail-lights", 2004, "Mercury", "Marauder", (2004, "Mercury", "Grand Marquis")): ["likely"],
     ("headlights", 2004, "Mercury", "Marauder", (2007, "Mercury", "Grand Marquis")): [],
-    ("window-switch", 2005, "Ford", "Crown Victoria", (2009, "Mercury", "Grand Marquis")): ["likely"],
+    ("window-switch", 2005, "Ford", "Crown Victoria", (2007, "Mercury", "Grand Marquis")): ["likely"],
+    ("window-switch", 2005, "Ford", "Crown Victoria", (2009, "Mercury", "Grand Marquis")): [],      # §51: another number
+    ("window-switch", 2011, "Ford", "Crown Victoria", (2009, "Mercury", "Grand Marquis")): ["likely"],
     ("window-switch", 2005, "Ford", "Crown Victoria", (2009, "Lincoln", "Town Car")): [],
     ("headlights", 2003, "BMW", "325i", (2004, "BMW", "330i")): ["likely"],
     ("headlights", 2003, "BMW", "325i", (2003, "BMW", "325ci")): [],                                # sedan, coupe
@@ -458,7 +460,15 @@ for (cat, y, mk, md, donor), want in {
     ("tail-lights", 2010, "BMW", "M5", (2009, "BMW", "528i")): ["likely"],
     ("headlights", 2004, "Dodge", "Neon SRT-4", (2005, "Dodge", "Neon")): ["likely"],
     ("headlights", 2004, "Dodge", "Neon SRT-4", (2001, "Dodge", "Neon")): [],
-    ("climate-control", 2009, "Subaru", "Impreza WRX", (2011, "Subaru", "Impreza")): ["likely"],
+    ("climate-control", 2009, "Subaru", "Impreza WRX", (2011, "Subaru", "Impreza")): [],            # §51: automatic / manual
+    ("climate-control", 2009, "Subaru", "Impreza WRX", (2011, "Subaru", "WRX")): ["likely"],
+    ("window-switch", 2009, "Subaru", "Impreza WRX", (2011, "Subaru", "Impreza")): ["likely"],
+    ("window-switch", 2016, "Subaru", "WRX", (2013, "Subaru", "Impreza")): [],
+    ("window-switch", 2016, "Subaru", "WRX", (2016, "Subaru", "Impreza")): ["likely"],
+    ("window-switch", 2006, "BMW", "525i", (2008, "BMW", "528i")): [],
+    ("window-switch", 2009, "BMW", "528i", (2010, "BMW", "535i")): ["likely"],
+    ("window-switch", 2005, "Mercedes-Benz", "E55 Amg", (2006, "Mercedes-Benz", "E-Class")): ["likely"],
+    ("window-switch", 2005, "Mercedes-Benz", "E55 Amg", (2008, "Mercedes-Benz", "E-Class")): [],
     ("climate-control", 2009, "Subaru", "Impreza WRX", (2013, "Subaru", "Impreza")): [],
     ("window-switch", 2008, "Volkswagen", "GTI", (2007, "Volkswagen", "Rabbit")): ["likely"],
     ("window-switch", 2008, "Volkswagen", "GTI", (2006, "Volkswagen", "Golf")): [],                 # still the MkIV
