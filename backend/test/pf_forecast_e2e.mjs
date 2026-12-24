@@ -205,7 +205,7 @@ try {
     check('models line: three, most arrivals first, then "and 3 more"', /2000-09 Tundra, 2003-09 4Runner, 2001-09 Sequoia and 3 more/.test(f.text), f && f.text);
     const more = await page.evaluate(() => { const d = document.querySelector('#pf-results .ysf-models-more'); const t = d.querySelector('summary').title; d.querySelector('summary').click(); return { t, rest: d.querySelector('.ysf-models-rest').innerText, open: d.open }; });
     check('"and 3 more" opens the rest (and names them in its title)', more.open && /GX 470/.test(more.rest) && /LX 470/.test(more.rest) && /Land Cruiser/.test(more.t), JSON.stringify(more));
-    check('the caveat and the "not a promise" label', /The 8-week counts include every car of these models and years, whatever its engine or options\./.test(f.text) && /Past weeks, not a promise\./.test(f.text), f && f.text);
+    check('the caveat and the "not a promise" label', /The 8-week counts include every car of these models and years, whatever its engine, body style or options\./.test(f.text) && /Past weeks, not a promise\./.test(f.text), f && f.text);
     check('never "donor cars", "carry", "have the part", "first", "only", "largest" in the forecast', !/donor car|carr(y|ies)|have the part|\bfirst\b|\bonly\b|largest/i.test(f.text.replace(/^Cars of the donor models/i, '').replace(/ (is a donor|are donors) for this part\./, '')), f && f.text);
     check('no horizontal overflow', f.right <= f.vw + 1 && f.scrollW <= f.vw + 1, JSON.stringify(f));
     const ev = await page.evaluate(() => window.__ev.filter(e => e === 'pf-forecast/donor-models').length);
