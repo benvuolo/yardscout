@@ -1005,7 +1005,7 @@ const SCREENS = [
       const box = document.getElementById('yard-rows-body');
       if (!document.querySelector('#yard-rows.open') || !box.querySelector('.yr-row')) throw new Error('row view did not open');
       if (marked && (!box.querySelector('.yr-item.is-pull') || !box.querySelector('.yr-item.is-watch'))) throw new Error('pull-sheet / watch cars not marked');
-      const heads = [...box.querySelectorAll('.yr-row-plate')].map(e => e.textContent.replace('Row', '').trim()).filter(r => r !== '?');
+      const heads = [...box.querySelectorAll('.yr-row[data-label]')].map(e => e.dataset.label).filter(Boolean);
       const sorted = [...heads].sort(compareRows);
       if (heads.join('|') !== sorted.join('|')) throw new Error('rows not in number order: ' + heads.slice(0, 8).join(','));
       if (!localStorage.getItem('jh_pro') && /\$\d/.test(box.textContent)) throw new Error('a value leaked to a free user');
@@ -1108,6 +1108,38 @@ const SCREENS = [
     });
     await settle(page, 500);
   }, async (page) => { await page.evaluate(() => { if (window.__llOrig) { window.__llOrig[0].dateAdded = window.__llOrig[1]; window.__llOrig = null; } hideYardRows(); }); await resetUi(page); }],
+  // Where the car stands at Pick Your Part: section, row and space on the sign
+  // (2026-12-24), with the longest word and the longest label on the lots. The
+  // spaces are put on the three cars here and taken off again.
+  ...['spot-car', 'spot-walk', 'spot-sheet'].map((name) => [name, async (page) => {
+    await tab(page, 'live');
+    await page.evaluate((name) => {
+      const P = liveInventory.filter(v => /^Pick Your Part/.test(v.location) && rowSplit(v.row, v.location)[0]);
+      if (!P.length) throw new Error('no Pick Your Part car with a section');
+      const top = (f) => P.reduce((a, b) => (f(b) > f(a) ? b : a));
+      const cars = [top(v => Math.max(...v.row.split(/[\s-]+/).map(w => w.length))), top(v => v.row.length), P[0]];
+      window.__spot = { ex: cars.map(v => [String(v.id), vehicleExtras[String(v.id)]]), saved: savedCars };
+      cars.forEach((v, i) => { const e = [...(extrasFor(v) || [])]; e[extraIdx.space] = ['105', '12B', '7'][i]; vehicleExtras[String(v.id)] = e; });
+      if (name === 'spot-car') {
+        openCarDetail(vehicleKey(cars[0]));
+        const plate = document.querySelector('#car-detail .locator .row-plate-lg');
+        if (!plate.querySelector('.row-plate-sec') || !plate.querySelector('.row-plate-space')) throw new Error('car screen: no section or space on the sign');
+        plate.scrollIntoView({ block: 'center' });
+      } else if (name === 'spot-walk') {
+        openYardRows(cars[0].location);
+        const it = document.querySelector(`#yard-rows .yr-item[data-vkey="${CSS.escape(vehicleKey(cars[0]))}"]`);
+        if (!/Space 105/.test(it.textContent)) throw new Error('row view: no space on the car');
+        const sc = document.getElementById('yard-rows-scroll');
+        sc.scrollTop += it.getBoundingClientRect().top - sc.getBoundingClientRect().top - 140;
+      } else {
+        savedCars = {};
+        for (const v of cars) toggleSaved(vehicleKey(v));
+        openSavedSheet();
+        if (document.querySelectorAll('#saved-list .row-plate-space').length !== new Set(cars).size) throw new Error('pull sheet: a car without its space');
+      }
+    }, name);
+    await settle(page, 500);
+  }, async (page) => { await page.evaluate(() => { const s = window.__spot; if (s) { for (const [k, e] of s.ex) { if (e === undefined) delete vehicleExtras[k]; else vehicleExtras[k] = e; } savedCars = s.saved; persistSaved(); updateSavedPill(); window.__spot = null; } closeSavedSheet(); hideYardRows(); }); await resetUi(page); }]),
   // Yard list freshness (2026-11-18): a yard whose own list has not changed
   // for a while (scraper/yard_freshness.py). The data on main may not carry
   // the yard rows' list columns yet, so these screens set the app's table

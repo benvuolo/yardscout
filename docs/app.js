@@ -1508,8 +1508,8 @@ function photoFill(img) {
   if (slide) stripSync(slide.closest('.photo-strip'));
 }
 /* Positions in a car's extras row, by the published extraFields names
- * (photo, color, engine, trans, transSrc, body); defaults match today's order. */
-let extraIdx = { photo: 0, color: 1, engine: 2, trans: 3, transSrc: 4, body: 5 };
+ * (photo, color, engine, trans, transSrc, body, space); defaults match today's order. */
+let extraIdx = { photo: 0, color: 1, engine: 2, trans: 3, transSrc: 4, body: 5, space: 6 };
 function setExtraFields(f) {
   if (!Array.isArray(f)) return;
   const next = { ...extraIdx };
@@ -1646,6 +1646,12 @@ function tilePhotoHtml(v, key) {
 }
 function extrasFor(v) {
   return (vehicleExtras && vehicleExtras[String(v.id)]) || null;
+}
+/* The numbered space a car stands on in its row ("16"), '' where the yard
+ * lists none. Pick Your Part lists it; most yards name only the row. */
+function spaceOf(v) {
+  const ex = extrasFor(v), s = ex && ex[extraIdx.space];
+  return s ? String(s) : '';
 }
 /* 1 when this car's photo shows in lists, else 0 (the newest-first order uses
  * it). Remembered on the car and worked out again whenever the photo rules
@@ -4115,7 +4121,7 @@ function proSheetCarHtml(enc) {
   const bucket = [1500, 1000, 500, 250, 100].find(b => high >= b);
   const fast = v.topParts.some(p => p.sell_speed === 'Fast');
   const d = vehicleDistanceMi(v);
-  const where = [v.location, d != null ? Math.round(d) + '\u00a0mi' : '', v.row ? 'Row ' + v.row : ''].filter(Boolean).map(escapeHtml).join(' &middot; ');
+  const where = [v.location, d != null ? Math.round(d) + '\u00a0mi' : '', v.row ? rowText(v.row, v.location) : ''].filter(Boolean).map(escapeHtml).join(' &middot; ');
   return `<div class="pro-car-name">${escapeHtml(`${v.year} ${v.make} ${v.model}`)}</div>
     <div class="pro-car-where">${where}</div>
     <div class="pro-car-facts">${v.topParts.length} part${v.topParts.length === 1 ? '' : 's'} worth checking${bucket ? ` &middot; <strong>$${bucket.toLocaleString()}+</strong> to buy them used online` : ''}${fast ? ' &middot; some get picked over fast' : ''}</div>`;
@@ -4630,7 +4636,8 @@ function toggleSaved(key) {
   }
   persistSaved();
   updateSavedPill();
-  renderSavedSheet();
+  // Closed, the sheet is written when it opens.
+  if (document.getElementById('saved-sheet').classList.contains('open')) renderSavedSheet();
   if (typeof refreshPullBtns === 'function') refreshPullBtns(key);
 }
 
@@ -4685,21 +4692,23 @@ function renderSavedSheet() {
     list.innerHTML = '<div class="saved-empty">Tap \u201cAdd to pull sheet\u201d on any car to build your list for the yard.</div>';
     return;
   }
-  // Group by yard; inside each yard sort by row number so the list matches a
-  // physical walk through the lot.
+  // Where each car stands as the yard lists it now: a yard can move a car
+  // after you saved it. A car no longer listed keeps its saved row.
+  const now = {};
+  for (const v of liveInventory) { const k = vehicleKey(v); if (savedCars[k]) now[k] = v; }
+  // Group by yard; inside each yard the order of a walk through the lot.
   const byYard = {};
   entries.forEach(([key, s]) => {
-    const yard = s.location || 'Unknown yard';
-    (byYard[yard] = byYard[yard] || []).push([key, s]);
+    const yard = s.location || 'Unknown yard', v = now[key];
+    (byYard[yard] = byYard[yard] || []).push([key, s, (v && v.row) || s.row, v ? spaceOf(v) : '']);
   });
-  const rowNum = r => { const n = parseInt(String(r).replace(/\D/g, ''), 10); return isNaN(n) ? 9999 : n; };
   list.innerHTML = Object.keys(byYard).sort().map(yard => {
-    const items = byYard[yard].sort((a, b) => rowNum(a[1].row) - rowNum(b[1].row));
+    const items = byYard[yard].sort((a, b) => compareSpots(a[2], a[3], b[2], b[3]));
     return `
       <div class="saved-yard-group">
         <div class="saved-yard-name">${escapeHtml(yard)} &middot; ${items.length} car${items.length > 1 ? 's' : ''}</div>
         ${(() => { const u = yardMapsUrl(yard, items[0][1].city, items[0][1].state); return u ? `<a class="saved-yard-link" href="${escapeHtml(u)}" target="_blank" rel="noopener" title="Opens this yard in Maps, which shows today’s hours">${ICON.pin} Hours and directions</a>` : ''; })()}
-        ${items.map(([key, s]) => {
+        ${items.map(([key, s, row, space]) => {
           const gone = savedIsGone(key);
           const parts = s.topParts || [];
           // Part names are free, top picks first; prices stay Pro.
@@ -4709,7 +4718,7 @@ function renderSavedSheet() {
           const setOut = s.dateAdded ? (setOutWords(s.dateAdded) || 'Set out ' + s.dateAdded) : '';
           return `
             <div class="saved-item${gone ? ' saved-gone' : ''}"${gone ? ' title="Not on the yard\u2019s current list \u2014 pulled or crushed since you saved it"' : ''}>
-              ${rowPlateHtml(s.row)}
+              ${rowPlateHtml(row, space, yard)}
               <div class="saved-item-info">
                 ${gone ? `<div class="saved-item-name">${escapeHtml(`${s.year} ${s.make} ${s.model}`)}</div>`
                   : `<button type="button" class="saved-item-name saved-open" data-vkey="${escapeHtml(key)}">${escapeHtml(`${s.year} ${s.make} ${s.model}`)}</button>`}
@@ -5132,7 +5141,7 @@ function renderCarDetail() {
     ${notableTrimOf(v) ? `<p class="cd-spec cd-trim">${notableTrimBadgeHtml(v)} The VIN names this trim (NHTSA decode).</p>` : ''}
     ${isConfirmedManual(v) ? `<p class="cd-spec"><span class="badge badge-manual">Manual</span> ${escapeHtml(manualSourceInfo(v).tip)}</p>` : ''}
     <section class="locator">
-      ${rowPlateHtml(v.row)}
+      ${rowPlateHtml(v.row, spaceOf(v), v.location)}
       <div class="locator-text">
         <h3>${escapeHtml(v.location)}${saleBadgeHtml(v.location)}</h3>
         ${where ? `<p>${where}</p>` : ''}
@@ -5522,7 +5531,7 @@ function alertPushCardHtml(c) {
   return `
       <article class="car-card match-card is-alerted alert-push-card" data-alert-id="${escapeHtml(c.id)}">
         <div class="cc-head">
-          ${rowPlateHtml(c.row)}
+          ${rowPlateHtml(c.row, '', c.yard)}
           <div class="cc-id">
             <h3 class="car-name">${escapeHtml(name)}</h3>
             ${c.yard ? `<div class="live-card-location">${ICON.pin} <span class="loc-name">${escapeHtml(c.yard)}</span></div>` : ''}
@@ -5628,7 +5637,7 @@ async function shareVehicle(key, fromBtn) {
         ...(added.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}),
       }) : '';
   const bits = [`${v.year} ${v.make} ${v.model}`];
-  if (v.row) bits.push(`Row ${v.row}`);
+  if (v.row) bits.push(rowText(v.row, v.location) + (spaceOf(v) ? ', space ' + spaceOf(v) : ''));
   const text = `${bits.join(' — ')} at ${v.location}${arrived ? ', set out ' + arrived : ''}`;
   const url = shareUrlFor(v);
   track('share-used');
@@ -6434,9 +6443,23 @@ document.addEventListener('click', (e) => {
     if (pitch) pitch.focus({ preventScroll: true });
   }
 });
-function rowPlateHtml(row) {
+/* Pick Your Part names a section and the row in it, and our list joins the two
+ * ("CARS FRONT-68"). Taken apart again where people read it: [section, row],
+ * with '' as the section where a yard's label is just a row. */
+function rowSplit(row, loc) {
+  const s = String(row || '').trim();
+  const m = /^Pick Your Part\b/.test(loc || '') ? /^(.*\S)-([^-\s][^-]*)$/.exec(s) : null;
+  return m ? [/^rows?$/i.test(m[1]) ? '' : m[1], m[2]] : ['', s];
+}
+/* The same in a line of text: "Row 31", "CARS FRONT, row 68". */
+function rowText(row, loc) {
+  const [section, r] = rowSplit(row, loc);
+  return section ? `${section}, row ${r}` : `Row ${r}`;
+}
+function rowPlateHtml(row, space, loc) {
+  const [section, r] = rowSplit(row, loc);
   return row
-    ? `<div class="row-plate-lg" title="The yard's row number for this car"><small>Row</small><b>${escapeHtml(String(row))}</b></div>`
+    ? `<div class="row-plate-lg" title="The yard's row ${space ? 'and space ' : ''}number for this car">${section ? `<span class="row-plate-sec">${escapeHtml(section)}</span>` : ''}<small>Row</small><b>${escapeHtml(r)}</b>${space ? `<span class="row-plate-space">Space ${escapeHtml(space)}</span>` : ''}</div>`
     : '<div class="row-plate-lg row-plate-none" title="The yard hasn’t published a row for this car yet — ask at the counter"><small>Row</small><b>&mdash;</b></div>';
 }
 /* Stay meter: day on the lot against the yard's typical stay (estimate). */
@@ -6675,7 +6698,8 @@ function carTileHtml(v, sampleKey) {
   const d = vehicleDistanceMi(v);
   // Where in the yard goes with the yard: "Pick-n-Pull - Fremont · 12 mi · Row 31".
   const when = dateStr ? setOutWords(v.dateAdded) : 'Set-out date unknown';
-  const row = v.row ? `Row ${escapeHtml(String(v.row))}` : 'No row yet';
+  const [section, rowNo] = rowSplit(v.row, v.location);
+  const row = v.row ? `${section ? escapeHtml(section) + ', row' : 'Row'} ${escapeHtml(rowNo)}` : 'No row yet';
   // The photo opens the car screen from a tile (the capture handler below);
   // keyboard focus goes to the tile's own button, not to the picture.
   const photo = tilePhotoHtml(v, key);
@@ -9502,14 +9526,28 @@ function rowPullLabel(on, name) {
   return on ? { text: 'On pull sheet', aria: `On your pull sheet: ${name}. Tap to remove` } : { text: 'Pull sheet', aria: `Add to pull sheet: ${name}` };
 }
 const _rowsOpen = new Set();   // all-checked rows the user re-opened
-const rowSortKey = (r) => {
-  const s = String(r || '').trim();
-  const m = /^(\D*?)\s*(\d+)(.*)$/.exec(s);
-  return m ? [m[1].toUpperCase(), +m[2], m[3].toUpperCase()] : [s.toUpperCase(), Infinity, ''];
-};
+/* A row label in its words and numbers: "Mix2-25" is MIX, 2, -, 25. */
+const rowSortKey = (r) => (String(r || '').toUpperCase().match(/\d+|\D+/g) || []).map(p => (/^\d/.test(p) ? +p : p.trim()));
+/* Rows in the yard's own numbering: every number in the label counts as a
+ * number (Mix2-9 before Mix2-10), numbers before words, 12 before 12A, and a
+ * label that ends where another goes on with a number comes after it. */
 function compareRows(a, b) {
   const x = rowSortKey(a), y = rowSortKey(b);
-  return x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : (x[1] - y[1]) || (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : 0);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const p = x[i], q = y[i];
+    if (p === q) continue;
+    if (p === undefined) return typeof q === 'number' ? 1 : -1;
+    if (q === undefined) return typeof p === 'number' ? -1 : 1;
+    if (typeof p !== typeof q) return typeof p === 'number' ? -1 : 1;
+    return p < q ? -1 : 1;
+  }
+  return 0;
+}
+/* Cars in walking order: by row, then by the space in it where the yard
+ * lists one. A car with no row (or no space in its row) comes last. */
+function compareSpots(rowA, spaceA, rowB, spaceB) {
+  const last = (a, b) => (String(a || '').trim() === '') - (String(b || '').trim() === '');
+  return last(rowA, rowB) || compareRows(rowA, rowB) || last(spaceA, spaceB) || compareRows(spaceA, spaceB);
 }
 function watchMatchesFor(v, list) {
   for (const e of list) { try { if (watchlistMatches(e, v)) return true; } catch (err) { /* malformed watch: skip */ } }
@@ -9559,7 +9597,7 @@ function yardRowItemHtml(v, flags) {
         ${yardRowThumb(v)}
         <span class="yr-main">
           <span class="yr-name">${escapeHtml(`${v.year} ${v.make} ${v.model}`)}</span>
-          ${color ? `<span class="yr-sub">${escapeHtml(color)}</span>` : ''}
+          ${color || flags.space ? `<span class="yr-sub">${[flags.space ? `<b>Space ${escapeHtml(flags.space)}</b>` : '', escapeHtml(color)].filter(Boolean).join(' &middot; ')}</span>` : ''}
           ${tags ? `<span class="yr-tags">${tags}</span>` : ''}
           ${val && val.partsSummary ? `<span class="yr-parts">${val.partsSummary}</span>` : ''}
           ${(() => { const lc = carLotClock(v); return lc.longListed ? `<span class="long-listed yr-long" role="note">Listed ${lc.daysOn.toLocaleString()} days, longer than usual here. Yards\u2019 lists can fall behind; call before going for this one.</span>` : ''; })()}
@@ -9582,7 +9620,7 @@ function renderYardRows() {
   }
   const watches = loadWatchlist();
   const checks = loadYardChecks()[loc] || {};
-  const items = cars.map(v => ({ v, pull: !!savedCars[vehicleKey(v)], watch: watches.length ? watchMatchesFor(v, watches) : false, fresh: isNewArrival(v), checked: !!checks[vehicleKey(v)] }));
+  const items = cars.map(v => ({ v, space: spaceOf(v), pull: !!savedCars[vehicleKey(v)], watch: watches.length ? watchMatchesFor(v, watches) : false, fresh: isNewArrival(v), checked: !!checks[vehicleKey(v)] }));
   const n = { all: items.length, pull: items.filter(i => i.pull).length, watch: items.filter(i => i.watch).length, fresh: items.filter(i => i.fresh).length };
   if (yardRowsFilter !== 'all' && !n[yardRowsFilter]) yardRowsFilter = 'all';
   const shown = items.filter(i => yardRowsFilter === 'all' || i[yardRowsFilter]);
@@ -9608,18 +9646,22 @@ function renderYardRows() {
     ${(() => { const c = shown.filter(i => i.checked).length; return `<div class="yr-progress" role="status"><span><b>${c.toLocaleString()}</b> of <b>${shown.length.toLocaleString()}</b> seen</span>${c ? '<button type="button" class="yr-reset">Reset seen</button>' : ''}<span class="yr-bar" aria-hidden="true"><i style="width:${shown.length ? Math.round(100 * c / shown.length) : 0}%"></i></span></div>`; })()}
     ${isPro() ? '' : proBoxHtml('See what each car’s parts are worth', 'yard-rows-value', '', 'yr-pro')}
     ${(() => { let off = false; try { off = localStorage.getItem('ys_rows_tip_off') === '1'; } catch (e) { off = !!window.__rowsTipOff; } return off || window.__rowsTipOff ? '' : `<div class="yr-tip" role="note"><p><b>Seen</b> &mdash; tap as you walk past a car. <b>+&nbsp;Pull sheet</b> &mdash; saves it to come back to.</p><button type="button" class="yr-tip-x" aria-label="Dismiss tip">Got it</button></div>`; })()}
-    <p class="yr-hint">Rows in number order. Yards move cars and the row is what the yard listed, so check the plate at the row end.</p>
+    <p class="yr-hint">${shown.some(i => i.space)
+      ? 'Rows in number order, the cars of a row by their space. Yards move cars and this is what the yard listed, so check the plate at the row end.'
+      : 'Rows in number order. Yards move cars and the row is what the yard listed, so check the plate at the row end.'}</p>
     ${rows.map(r => {
-      const list = byRow.get(r).sort((a, b) => (a.checked - b.checked) || (b.pull - a.pull) || (b.watch - a.watch) || (parseYardDate(b.v.dateAdded) - parseYardDate(a.v.dateAdded)));
+      // Where the yard numbers its spaces, the cars come in the order they stand.
+      const list = byRow.get(r).sort((a, b) => (a.checked - b.checked) || compareSpots('', a.space, '', b.space) || (b.pull - a.pull) || (b.watch - a.watch) || (parseYardDate(b.v.dateAdded) - parseYardDate(a.v.dateAdded)));
       const sum = rowCheckSummary(list.map(i => vehicleKey(i.v)), Object.fromEntries(list.map(i => [vehicleKey(i.v), i.checked])));
       const rowId = loc + '|' + r;
       if (sum.done && !_rowsOpen.has(rowId)) {
         return `<section class="yr-row yr-row-done"><button type="button" class="yr-row-toggle" data-row="${escapeHtml(rowId)}" aria-expanded="false">
-          <span class="yr-row-plate">${r ? `<small>Row</small>${escapeHtml(r)}` : '<small>Row</small>?'}</span>
-          <span class="yr-row-count">${ICON.check} ${r ? 'Row ' + escapeHtml(r) + ' &middot; ' : 'Row not listed &middot; '}all seen (${sum.total})</span><span class="yr-row-chev" aria-hidden="true">&rsaquo;</span></button></section>`;
+          <span class="yr-row-plate">${r ? `<small>Row</small>${escapeHtml(rowSplit(r, loc)[1])}` : '<small>Row</small>?'}</span>
+          <span class="yr-row-count">${ICON.check} ${r ? escapeHtml(rowText(r, loc)) + ' &middot; ' : 'Row not listed &middot; '}all seen (${sum.total})</span><span class="yr-row-chev" aria-hidden="true">&rsaquo;</span></button></section>`;
       }
-      return `<section class="yr-row${sum.done ? ' yr-row-open' : ''}" aria-label="${r ? 'Row ' + escapeHtml(r) : 'Row not listed'}">
-        <h3 class="yr-row-head"><span class="yr-row-plate">${r ? `<small>Row</small>${escapeHtml(r)}` : '<small>Row</small>?'}</span><span class="yr-row-count">${r ? '' : 'Row not listed &middot; '}${list.length} car${list.length === 1 ? '' : 's'}${sum.checked ? ` &middot; ${sum.checked} seen` : ''}${list.some(i => i.pull) ? ' &middot; <em>pull sheet</em>' : ''}${list.some(i => i.watch) ? ' &middot; <em>watch match</em>' : ''}</span>${sum.done ? `<button type="button" class="yr-row-toggle yr-row-fold" data-row="${escapeHtml(rowId)}" aria-expanded="true">Fold</button>` : ''}</h3>
+      const [section, rowNo] = rowSplit(r, loc);
+      return `<section class="yr-row${sum.done ? ' yr-row-open' : ''}" data-label="${escapeHtml(r)}" aria-label="${r ? escapeHtml(rowText(r, loc)) : 'Row not listed'}">
+        <h3 class="yr-row-head"><span class="yr-row-plate">${r ? `<small>Row</small>${escapeHtml(rowNo)}` : '<small>Row</small>?'}</span><span class="yr-row-count">${section ? `<b>${escapeHtml(section)}</b> &middot; ` : ''}${r ? '' : 'Row not listed &middot; '}${list.length} car${list.length === 1 ? '' : 's'}${sum.checked ? ` &middot; ${sum.checked} seen` : ''}${list.some(i => i.pull) ? ' &middot; <em>pull sheet</em>' : ''}${list.some(i => i.watch) ? ' &middot; <em>watch match</em>' : ''}</span>${sum.done ? `<button type="button" class="yr-row-toggle yr-row-fold" data-row="${escapeHtml(rowId)}" aria-expanded="true">Fold</button>` : ''}</h3>
         <ul class="yr-list">${list.map(i => yardRowItemHtml(i.v, i)).join('')}</ul>
       </section>`;
     }).join('')}`;
@@ -14177,7 +14219,7 @@ function alertMatchCardHtml(v, watchlist, alerted) {
   return `
       <article class="car-card match-card${alerted ? ' is-alerted' : ''}" data-vkey="${escapeHtml(key)}">
         <div class="cc-head">
-          ${rowPlateHtml(v.row)}
+          ${rowPlateHtml(v.row, spaceOf(v), v.location)}
           <div class="cc-id">
             <h3 class="car-name"><button type="button" class="car-open" data-vkey="${escapeHtml(key)}">${escapeHtml(`${v.year} ${v.make} ${v.model}`)}</button></h3>
             <div class="live-card-location">${ICON.pin} <span class="loc-name">${escapeHtml(v.location)}</span>${d != null ? ' <span class="dist">&middot; ' + Math.round(d) + ' mi</span>' : ''}${saleBadgeHtml(v.location)}</div>
