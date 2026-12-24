@@ -5500,3 +5500,39 @@ decode takes the basics when the lots' own decoded cars show what it is.
 On the 09:22 UTC data: 1,300 cars of 289 models get a list (Eighty-Eight 21, Town & Country 20, Aztek 19, MKT
 17, Roadmaster 17, Leaf 17 ...), 2,728 stay without one: 1,865 are older than 1988, 863 have a name no decoded
 car shares ("L-Series", "1500 Pickup", "60 Series") or no kind that fits. Test: `scraper/test_basics.py`, 5b.
+
+### 54.1 Pickups listed by their number alone
+
+"1500 Pickup", "Pickup 1500 Series", "1500 Ext Cab", "2500 HD", "3500 Pickup" (Chevrolet, GMC, Dodge), Dodge
+"D2500" and Ford "500": 82 cars, all without a VIN. The name says pickup (or extended cab), the year says which:
+a Chevrolet 1500 Pickup of 1988-98 is a C/K 1500, from 1999 a Silverado 1500; GMC's are Sierras from 1988 on; the
+Ford 500 of 2005-07 is the Five Hundred. They take those rows through `_CARRYOVER_RULES`; the listed name stays.
+Not covered on purpose: a bare "1500", "2500" or "3500" (30 cars, could be a van), a 2500 Pickup of 1999-2000 (sold in two
+bodies).
+
+Still open: a search or a watch for "Silverado 1500" does not find "1500 Silverado Pickup" (13), nor "F-150"
+"Pickup F150 Series" (23), "Ram 1500" "1500 Pickup" (124; watches do, search does not). Renaming them needs the
+same entries in the name tables of the app and the server.
+
+### 54.2 A decode that names the body and not the engine size
+
+vPIC leaves the engine out for many cars of the early 1990s (26 of 28 Mazda B2200, Volvo 740 and 960, Mercedes
+560) and gives only "Diesel" or "4-cyl" for some later ones (Sprinter 2500). `_basics_engine()`: cylinders or
+"diesel" name an engine, and before model year 1997 no electric or hybrid car was sold in the US (the first were the
+GM EV1 and the S-10 Electric), so the seven basics hold for any car with a normal body. 94 cars.
+
+### 54.3 Names for a whole line, and cars sold in Canada only
+
+- `_BASICS_LINES`: "L-Series" (35 Saturns), "60 Series" and the other Volvo lines (36), "7 Series", "5 Series", "FX
+  Series", "B-Series": the cars of the line count as siblings, with the same test (all of one kind of powertrain).
+  F-450, F-550 and E-450 with and without "Super Duty" are one truck; Ford's catalog lists the F-350's alternators,
+  starters, clusters, climate panels, regulators and switches for the F-450 and F-550 too (all but one of 343 numbers).
+- `_BASICS_KNOWN`: Acura EL 1997-2005 (1.6 and 1.7 L) and CSX 2006-11 (2.0 L), Mercedes B200 2006-11 (2.0 L), Nissan
+  Micra 2015-19 (1.6 L). The US decoder answers them with nothing, 55 cars. All are plain 4-cylinder petrol cars:
+  wikipedia.org/wiki/Acura_EL, mymotorlist.com/models/acura-csx, auto123.com/en/news/mercedes-benz-b-class-used/50528,
+  auto123.com/en/news/2019-nissan-micra-end-canada-production-mexico/66402. Basics only: the EL has its own lamps and
+  bumpers, so nothing is taken over from the Civic.
+
+With 54.1-54.3: about 1,640 cars get a list, 2,390 stay without one, about 520 of them from 1988 on (motorcycles, trailers,
+heavy trucks, buses, bare numbers, hybrids whose kind the lots do not settle). Tests: `test_basics.py` 5b and 5c,
+`test_carryover_bodies.py`.

@@ -19111,23 +19111,51 @@ _BASICS_ROWS = [{**_part, "no_span": True, **({"option": True} if _is_window_row
 _BASICS_PICKUP_ROWS = [*_BASICS_ROWS, {**_LAMP_PARTS["tailgate"][0], "no_span": True}]
 
 
+def _basics_engine(engine: str, year: int) -> bool:
+    """True when the car burns fuel for sure: the text names a size, cylinders
+    or diesel, or the car is older than the first electric and hybrid cars sold
+    in the US (model year 1997). vPIC leaves the engine of many cars of the
+    early 1990s out (Mazda B2200, Volvo 740: §54.2)."""
+    liters, cylinders = _parse_engine_str(engine)
+    return bool(liters or cylinders or "diesel" in (engine or "").lower() or year < 1997)
+
+
 def _basics_entry(year: int, make: str, model: str, vin_decode: dict | None, engine: str, power: str) -> dict | None:
     body = str((vin_decode or {}).get("bodyClass") or "").lower()
     if (year < _BASICS_FIRST_YEAR
             or not _BASICS_BODY_RE.search(body)
-            or (power != "ev" and _parse_engine_str(engine)[0] is None)):
+            or (power != "ev" and not _basics_engine(engine, year))):
         return None
     pickup = body == "pickup" and "blackwood" not in model.lower()
     return {"display": f"{make} {model}".strip(), "make": make, "year_range": (year, year),
             "top_parts": _BASICS_PICKUP_ROWS if pickup else _BASICS_ROWS}
 
 
+# §54.3: a yard's word for a whole line, and one car under two names: the cars
+# that count as its siblings, by their squashed names.
+_BASICS_LINES = {
+    ("saturn", "lseries"): r"l\d00|l[sw]\d?|lw\d00",
+    ("volvo", "40series"): r"[sv]40", ("volvo", "60series"): r"(s|v|xc)60(crosscountry)?",
+    ("volvo", "70series"): r"(s|v|c|xc)70|v70xc", ("volvo", "80series"): r"s80",
+    ("bmw", "5series"): r"5\d\d[a-z]*", ("bmw", "7series"): r"7\d\d[a-z]*",
+    ("infiniti", "fxseries"): r"fx\d\d", ("mazda", "bseries"): r"b\d{4}",
+    ("ford", "f450"): "f450superduty", ("ford", "f450superduty"): "f450",
+    ("ford", "f550"): "f550superduty", ("ford", "f550superduty"): "f550",
+    ("ford", "e450"): "e450superduty", ("ford", "e450superduty"): "e450",
+}
+# Sold in Canada only: the US decoder answers with nothing. All of them plain
+# 4-cylinder petrol cars (sources in PARTS_GAPS §54.3). First and last year.
+_BASICS_KNOWN = {("acura", "el"): (1997, 2005), ("acura", "csx"): (2006, 2011),
+                 ("mercedesbenz", "b200"): (2006, 2011), ("nissan", "micra"): (2015, 2019)}
+
+
 def _basics_from_siblings(vehicles: list[dict]) -> int:
     """§54: a car without a usable VIN and without a list takes the basics
     when the lots' own decoded cars show what such a car is: at least two of
     the same make and model, at most a year apart from it, every one of them
-    with the same kind of powertrain and a normal body. Nothing of a sibling's
-    own (engine, trim, body) goes on the car. Returns the number of cars."""
+    with the same kind of powertrain and a normal body; or a car of
+    _BASICS_KNOWN. Nothing of a sibling's own (engine, trim, body) goes on the
+    car. Returns the number of cars."""
     known: dict[tuple[str, str], list[tuple[int, str, bool]]] = {}
     without = []
     for v in vehicles:
@@ -19137,17 +19165,22 @@ def _basics_from_siblings(vehicles: list[dict]) -> int:
             continue
         dec = dec if isinstance(dec, dict) and not v.get("_vin_other_vehicle") else {}
         body, engine = str(dec.get("bodyClass") or "").lower(), str(dec.get("engine") or "")
-        if body and engine:
+        if body and (engine or year < 1997):
             if v.get("_vpic_mismatch"):
                 continue
             power = _powertrain(year, v.get("make") or "", v.get("model") or "", dec, engine, v.get("vin") or "")
-            car = _BASICS_BODY_RE.search(body) and (power == "ev" or _parse_engine_str(engine)[0] is not None)
+            car = _BASICS_BODY_RE.search(body) and (power == "ev" or _basics_engine(engine, year))
             known.setdefault(key, []).append((year, power if car else "?", body == "pickup"))
         elif not v.get("_matches"):
             without.append((v, key, year))
+    lines = {key: [s for k, cars in known.items() if k[0] == key[0] and re.fullmatch(names, k[1]) for s in cars]
+             for key, names in _BASICS_LINES.items()}
     named = 0
     for v, key, year in without:
-        near = [s for s in known.get(key, ()) if abs(s[0] - year) <= 1]
+        near = [s for s in [*known.get(key, ()), *lines.get(key, ())] if abs(s[0] - year) <= 1]
+        first, last = _BASICS_KNOWN.get(key, (0, 0))
+        if first <= year <= last:
+            near = [(year, "", False)] * 2
         power = {s[1] for s in near}
         if len(near) < 2 or len(power) != 1 or not power <= {"", "ev", "hybrid"}:
             continue
@@ -19466,6 +19499,24 @@ _CARRYOVER_RULES: list[tuple[str, str, int, int, str, str, int | str]] = [
     ("Volvo", "S40", 2004, 2004, r"...MS", "", 2005),
     ("Kia", "Optima", 2006, 2006, r"KNAGE", "", 2007),
     ("Kia", "Spectra", 2004, 2004, r"KNAFE", "", 2005),
+    # --- pickups listed by their number alone (§54.1): the name says pickup, the
+    # year says which. A bare "1500" could be a van and stays without rows; a
+    # 2500 of 1999-2000 was sold in two bodies.
+    ("Chevrolet", "1500 Pickup;1500 Pickups;Pickup 1500 Series", 1988, 1998, "", "", "C/K 1500"),
+    ("Chevrolet", "1500 Pickup;1500 Pickups;Pickup 1500 Series", 1999, 2024, "", "", "Silverado 1500"),
+    ("Chevrolet", "1500 Ext Cab", 1988, 1998, "", "", "C/K 1500 ext cab"),
+    ("Chevrolet", "1500 Ext Cab", 1999, 2024, "", "", "Silverado 1500 ext cab"),
+    ("Chevrolet", "1500 Crew Cab", 2001, 2024, "", "", "Silverado 1500 crew cab"),
+    ("Chevrolet", "2500 Pickup", 1988, 1998, "", "", "C/K 2500"),
+    ("Chevrolet", "2500 HD", 2001, 2024, "", "", "Silverado 2500HD"),
+    ("Chevrolet", "3500 Pickup;Pickup 3500 Series", 1988, 2000, "", "", "C/K 3500"),
+    ("GMC", "1500 Pickup;Pickup 1500 Series", 1988, 2024, "", "", "Sierra 1500"),
+    ("GMC", "2500 Pickup", 1988, 1998, "", "", "Sierra 2500"),
+    ("GMC", "2500 HD", 2001, 2024, "", "", "Sierra 2500HD"),
+    ("GMC", "3500 Pickup", 1988, 2000, "", "", "Sierra 3500"),
+    ("Dodge", "2500 Pickup;D2500", 1994, 2024, "", "", "Ram 2500"),
+    ("Dodge", "3500 Pickup", 1994, 2024, "", "", "Ram 3500"),
+    ("Ford", "500", 2005, 2007, "", "", "Five Hundred"),
     # --- another body listed under the plain name ---
     ("Ford", "Explorer", 2001, 2005, r"1FM.U[67]7", "Explorer Sport Trac", 0),
     ("Ford", "F-250", 1997, 1997, r".....2[56]", "F-250 HD", 0),

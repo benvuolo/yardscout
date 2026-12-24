@@ -161,6 +161,36 @@ check("a car with a list of its own keeps it", js._basics_from_siblings([me, *tw
 me = car(2024, "GMC", "Terrain", dec("2.4L 4-cyl", "Pickup"), _vin_other_vehicle=True)
 check("a car whose VIN is no use counts as one without", js._basics_from_siblings([me, *[sibling(2024, "GMC", "Terrain", V6)] * 2]) == 1)
 
+# family names, one car under two names, Canadian cars (§54.3)
+SEDAN = "Sedan/Saloon"
+n, r = given(car(2002, "Saturn", "L-Series"), sibling(2002, "Saturn", "L200", dec("2.2L 4-cyl", SEDAN)), sibling(2003, "Saturn", "LW300", dec("3.0L 6-cyl", "Wagon")))
+check("a yard's name for the whole line takes the line's cars as siblings", n == 1 and set(r) == BASICS, str((n, sorted(r))))
+n, r = given(car(2002, "Saturn", "L-Series"), *[sibling(2002, "Saturn", "Ion", dec("2.2L 4-cyl", SEDAN))] * 2)
+check("cars of another line are none", n == 0)
+n, r = given(car(2018, "Volvo", "60 Series"), sibling(2018, "Volvo", "S60", dec("2.0L 4-cyl", SEDAN)), sibling(2018, "Volvo", "XC60", dec("2.0L 4-cyl Electric", SEDAN)))
+check("a line with a plug-in among its cars: no list", n == 0, str(sorted(r)))
+cab = dec("6.0L 8-cyl Diesel", "Incomplete - Chassis Cab (Single Cab)")
+n, r = given(car(2006, "Ford", "F-450"), sibling(2006, "Ford", "F-450", cab), sibling(2006, "Ford", "F-450 Super Duty", cab))
+check("F-450 and F-450 Super Duty are one truck; no tailgate on it", n == 1 and set(r) == BASICS, str((n, sorted(r))))
+n, r = given(car(2006, "Ford", "F-450"), sibling(2006, "Ford", "F-450 Super Duty", cab))
+check("one sibling is not counted twice", n == 0)
+for year, make, model, want in ((2003, "Acura", "EL", 1), (2009, "Acura", "CSX", 1), (2008, "Mercedes-Benz", "B200", 1), (2017, "Nissan", "Micra", 1),
+                                (2012, "Acura", "EL", 0), (1991, "Nissan", "Micra", 0), (2014, "Mercedes-Benz", "B200", 0)):
+    n, r = given(car(year, make, model, {"make": "", "model": "", "engine": "", "bodyClass": ""}))
+    check(f"{year} {make} {model}, a car the US decoder does not know: {'the basics' if want else 'outside its years, no list'}",
+          n == want and set(r) == (BASICS if want else set()), str((n, sorted(r))))
+
+# ---- 5c. a decode that names the body but no engine size (§54.2) ----------
+for year, make, model, d, want in (
+        (1990, "Mazda", "B2200", dec("", "Pickup"), True), (1996, "Volvo", "960", dec("", SEDAN), True),
+        (1997, "Volvo", "960", dec("", SEDAN), False), (1987, "Mazda", "B2200", dec("", "Pickup"), False),
+        (2012, "Mercedes-Benz", "Sprinter 2500", dec("Diesel", "Cargo Van"), True), (2005, "MINI", "1", dec("4-cyl", "Hatchback/Liftback/Notchback"), True),
+        (1992, "Kawasaki", "Vulcan", dec("", "Motorcycle - Cruiser"), False), (1992, "Utility", "Trailer", dec("", "Trailer"), False)):
+    r = rows(year, make, model, d)
+    check(f"{year} {make} {model}, engine {d['engine']!r}: {'the basics' if want else 'no list'}",
+          bool(r) == want and (not want or BASICS - {REG, SWITCH} <= set(r)), str(sorted(r)))
+check("and the pickup its tailgate", any(k.startswith("Tailgate") for k in rows(1990, "Mazda", "B2200", dec("", "Pickup"))))
+
 # ---- 6. dashboards and generations ----------------------------------------
 # DASH_BREAKS cuts both rows; the carmakers' numbers cut some of them again (§51)
 for q, clu, cli in (((2015, "Dodge", "Grand Caravan"), "2013–2020", "2011–2020"), ((2008, "Dodge", "Grand Caravan"), "2008–2008", "2008–2010"),

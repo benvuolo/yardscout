@@ -70,6 +70,25 @@ BODIES = [
     ("Chevrolet", "Silverado 3500", 2007, "1GCJK33D07F100001", "Silverado 3500 Classic", 0, ("Gauge Cluster", "2006–2007")),
     ("GMC", "Sierra 2500", 2007, "1GTHK23U07F100001", "Sierra 2500HD Classic", 0, ("Gauge Cluster", "2006–2007")),
     ("GMC", "Sierra 3500", 2007, "1GTJK33D07F100001", "Sierra 3500 Classic", 0, ("Gauge Cluster", "2006–2007")),
+    # pickups listed by their number alone, no VIN (§54.1)
+    *[(make, listed, year, "", listed, rows, sign) for make, listed, year, rows, sign in (
+        ("Chevrolet", "1500 Pickup", 1995, "C/K 1500", "Chevy C/K OBS Truck"),
+        ("Chevrolet", "Pickup 1500 Series", 1998, "C/K 1500", "Chevy C/K OBS Truck"),
+        ("Chevrolet", "1500 Pickup", 1999, "Silverado 1500", ("Headlights", "1999–2002")),
+        ("Chevrolet", "1500 Ext Cab", 1998, "C/K 1500 ext cab", "Chevy C/K OBS Truck"),
+        ("Chevrolet", "1500 Ext Cab", 2000, "Silverado 1500 ext cab", ("Headlights", "1999–2002")),
+        ("Chevrolet", "1500 crew Cab", 2003, "Silverado 1500 crew cab", ("Headlights", "2003–2006")),
+        ("Chevrolet", "2500 Pickup", 1994, "C/K 2500", "Chevy C/K OBS Truck"),
+        ("Chevrolet", "2500 Hd", 2006, "Silverado 2500HD", "Chevy Silverado HD (GMT800 HD)"),
+        ("Chevrolet", "3500 Pickup", 2000, "C/K 3500", "Chevy C/K OBS Truck"),
+        ("GMC", "1500 Pickup", 1990, "Sierra 1500", "GMC Sierra (C/K)"),
+        ("GMC", "2500 Pickup", 1998, "Sierra 2500", "GMC Sierra (C/K)"),
+        ("GMC", "2500 Hd", 2002, "Sierra 2500HD", "GMC Sierra HD (GMT800 HD)"),
+        ("GMC", "3500 Pickup", 1999, "Sierra 3500", "GMC Sierra HD (1999–2000 HD (GMT400 carry-over or GMT800))"),
+        ("Dodge", "2500 Pickup", 2018, "Ram 2500", ("Headlights", "2013–2018")),
+        ("Dodge", "D2500", 2004, "Ram 2500", ("Headlights", "2003–2005")),
+        ("Dodge", "3500 Pickup", 2001, "Ram 3500", ("Headlights", "1994–2002")),
+        ("Ford", "500", 2006, "Five Hundred", "Ford Five Hundred"))],
     ("Cadillac", "CTS", 2014, "1G6DE5E50E0100001", "CTS", 2013, ("Tail Lights", "2008–2013")),
     ("Ford", "F-150", 2004, "2FTRF17W04C100001", "F-150 Heritage", 2003, ("Gauge Cluster", "1997–2003")),
     ("Ford", "Explorer", 2001, "1FMYU60E01U100001", "Explorer Sport", 0, ("Headlights", "2001–2003")),
@@ -260,6 +279,10 @@ KEEP = [
     ("a wrong name is corrected by VIN only", "Chevrolet", "Silverado Classic", 2007, ""),
     ("another make's car of the same name", "Buick", "Classic", 2005, ""),
     ("a model without a rule", "Honda", "Civic", 2012, "19XFB2F50CE000001"),
+    ("a bare number, a pickup or a van", "Chevrolet", "1500", 1994, ""),
+    ("another make's 500", "Fiat", "500", 2015, ""),
+    ("a 2500 of a year with two bodies", "Chevrolet", "2500 Pickup", 2000, ""),
+    ("before the body", "GMC", "1500 Pickup", 1984, ""),
 ]
 bad = [(why, js._carryover_body(*c)) for why, *c in KEEP if js._carryover_body(*c) != (c[1], c[1], c[2])]
 check(f"{len(KEEP)} cars stay as listed", not bad, str(bad))

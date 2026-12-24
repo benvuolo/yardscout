@@ -172,7 +172,8 @@ check("Camry 1995 / 1999: mechanical rows bounded to their own generation",
       parts(1995, "Toyota", "Camry", FWD)["A/C Compressor (clutch spins free)"]["fits"] == "1993–1996"
       and parts(1999, "Toyota", "Camry", FWD)["Fuel Pump Module (in-tank, test before listing)"]["fits"] == "1997–2001"
       and parts(1999, "Toyota", "Camry", FWD)["Sunroof Glass + Motor"]["fits"] == "1997–2001")
-check("Camry 1991: still outside the entry", not names(1991, "Toyota", "Camry", FWD))
+ONLY_BASICS = {p["name"] for p, _ in js._EVERGREEN_PARTS}   # §54.2: a VIN decode and a normal body, before 1997
+check("Camry 1991: still outside the entry", names(1991, "Toyota", "Camry", FWD) <= ONLY_BASICS)
 a09, a14 = parts(2009, "Hyundai", "Accent", FWD), parts(2014, "Hyundai", "Accent", FWD)
 check("Accent 2009/2014: pump, fan, tail lights in their generation", MECH3 <= set(a09) and MECH3 <= set(a14)
       and a09["Tail Lights (pair, uncracked)"]["fits"] == "2006–2011" and a14["Radiator Fan Assembly"]["fits"] == "2012–2017")
@@ -212,7 +213,7 @@ check("Corolla 1995/2002: pump + fan in their generation; A/C and sunroof 'if eq
       and r02["A/C Compressor (clutch spins free)"]["trim_status"] == "unconfirmed" and r95["Sunroof Glass + Motor"]["trim_status"] == "unconfirmed")
 check("Corolla 2005: A/C is the plain 2003+ row (one row, not 'if equipped')",
       parts(2005, "Toyota", "Corolla", FWD)["A/C Compressor (clutch spins free)"].get("trim_status") is None)
-check("Corolla 1991: still outside the entry", not names(1991, "Toyota", "Corolla", FWD))
+check("Corolla 1991: still outside the entry", names(1991, "Toyota", "Corolla", FWD) <= ONLY_BASICS)
 
 k12, k16 = parts(2012, "Kia", "Soul", FWD), parts(2016, "Kia", "Soul", FWD)
 check("Soul 2012/2016: mechanical rows, tail lights, mirrors in their generation", MECH3 <= set(k12) and MECH3 <= set(k16)
