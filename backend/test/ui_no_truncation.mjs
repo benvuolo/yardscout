@@ -1529,6 +1529,44 @@ const SCREENS = [
       pfPlanView = { key: '', order: 'most', yard: '', all: false };
     });
   }]),
+  // Which body is yours (2026-12-24): tail lights for a car sold in four
+  // bodies. ask = the question at the top of the list; mine = answered with
+  // the longest word; none, other = the headings over the cars that list no
+  // body and over those of another. Fixture: three donors get one body each.
+  ...['ask', 'mine', 'none', 'other'].map((kind) => [`pf-body-${kind}`, async (page) => {
+    await tab(page, 'parts');
+    const s = await page.evaluate(() => {
+      const r = effectiveRadiusMi(), n = new Map();
+      for (const v of liveInventory) {
+        const d = vehicleDistanceMi(v); if (d == null || (r && d > r)) continue;
+        const mk = canonicalMake(v.make), md = canonicalModel(v.make, v.model);
+        if (pfBodies(mk, md, v.year).length < 4) continue;
+        const k = [v.year, mk, md].join('|'); n.set(k, (n.get(k) || 0) + 1);
+      }
+      const best = [...n].sort((a, b) => b[1] - a[1])[0];
+      return best && best[1] >= 3 ? best[0].split('|') : null;
+    });
+    if (!s) throw new Error('fewer than three cars of a name sold in four bodies near the test zip');
+    await page.selectOption('#pf-year', s[0]);
+    await page.selectOption('#pf-make', s[1]);
+    await page.waitForFunction((md) => [...document.getElementById('pf-model').options].some(o => o.value === md), s[2], { timeout: 8000 });
+    await page.selectOption('#pf-model', s[2]);
+    await page.evaluate((kind) => {
+      pfCat = interchangeData.categories.find(c => c.id === 'tail-lights'); pfPartInput.value = pfCat.label;
+      pfMyBody = ''; pfRunSearch();
+      const by = new Map(liveInventory.map(v => [vehicleKey(v), String(v.id)])), cards = [...document.querySelectorAll('#pf-results .pf-row-card')].slice(0, 3);
+      window.__fxOrig = cards.map(c => by.get(c.dataset.vkey)).map(id => [id, vehicleExtras[id]]);
+      window.__fxOrig.forEach(([id], i) => { const e = (vehicleExtras[id] || ['', '', '', '', '', '']).slice(); e[extraIdx.body] = ['convertible', '', 'sedan'][i]; vehicleExtras[id] = e; });
+      pfMyBody = kind === 'ask' ? '' : 'convertible'; pfRunSearch();
+      const heads = document.querySelectorAll('#pf-results .pf-body-split');
+      if (document.querySelectorAll('#pf-results .pf-body-ask .pf-chip').length !== (kind === 'ask' ? 4 : 5) || heads.length !== (kind === 'ask' ? 0 : 2)) throw new Error('the question or the groups are missing');
+      (kind === 'none' ? heads[0] : kind === 'other' ? heads[1] : document.querySelector('#pf-results .pf-results-head')).scrollIntoView({ block: 'start' });
+      window.scrollBy(0, -90);
+    }, kind);
+    await settle(page, 400);
+  }, async (page) => {
+    await page.evaluate(() => { for (const [k, v] of window.__fxOrig || []) { if (v === undefined) delete vehicleExtras[k]; else vehicleExtras[k] = v; } window.__fxOrig = null; pfMyBody = ''; });
+  }]),
   // Donor models (2026-11-19): the card's forecast for a 2004 4Runner
   // alternator (2UZ family: Toyota and Lexus models), with real arrivals;
   // "-open" has "and N more" opened.

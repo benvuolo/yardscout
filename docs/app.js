@@ -11297,7 +11297,7 @@ function pfBodyAskHtml(ask) {
 }
 function pfBodyPick(body) {
   pfMyBody = body;
-  track('pf-body/' + (body || 'any'));
+  try { sendEvent('pf-body/' + (body || 'any')); } catch (e) { /* analytics must never break the app */ }
   pfRunSearch();
   const now = document.querySelector('#pf-results .pf-body-ask .active') || document.querySelector('#pf-results .pf-body-ask .pf-chip');
   if (now) now.focus({ preventScroll: true });   // the list was drawn again
