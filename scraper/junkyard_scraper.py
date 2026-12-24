@@ -2445,7 +2445,7 @@ UNOBTANIUM_DB = {
         "make": "Mitsubishi",
         "year_range": (1990, 2012),
         "top_parts": [
-            {"name": "4G63T Turbo Drivetrain Parts (1G/2G DSM)", "rarity": "Legendary", "low": 200, "high": 600, "cost": 40, "yr_max": 1999},
+            {"name": "4G63T Turbo / Intercooler Parts (1G/2G DSM)", "rarity": "Legendary", "low": 200, "high": 500, "cost": 40, "yr_max": 1999},
             {"name": "AWD Rear Diff + Driveshaft (GSX)", "rarity": "Legendary", "low": 200, "high": 500, "cost": 60, "yr_max": 1999, "drive": ["awd"]},
             {"name": "OEM Seats (pair)", "rarity": "Rare", "low": 100, "high": 300, "cost": 40},
             {"name": "Sunroof / Spoiler", "rarity": "Rare", "low": 60, "high": 175, "cost": 15, "option": True},
@@ -2464,7 +2464,7 @@ UNOBTANIUM_DB = {
         "make": "Mitsubishi",
         "year_range": (2002, 2017),
         "top_parts": [
-            {"name": "Ralliart Turbo / TC-SST Parts", "rarity": "Epic", "low": 200, "high": 500, "cost": 40, "trim": ["Ralliart"]},
+            {"name": "Ralliart Turbo / Intercooler Parts", "rarity": "Epic", "low": 200, "high": 500, "cost": 40, "trim": ["Ralliart"]},
             {"name": "Recaro Seats (pair)", "rarity": "Epic", "low": 300, "high": 700, "cost": 50, "trim": ["Ralliart", "Evolution", "GTS"], "option": True},
             {"name": "OEM Spoiler", "rarity": "Uncommon", "low": 50, "high": 150, "cost": 15, "option": True},
         ],
@@ -2819,7 +2819,7 @@ UNOBTANIUM_DB = {
         "make": "Dodge",
         "year_range": (1995, 2005),
         "top_parts": [
-            {"name": "SRT-4 Turbo Drivetrain (gold if present)", "rarity": "Legendary", "low": 300, "high": 800, "cost": 60, "trim": ["SRT"]},
+            {"name": "SRT-4 Turbo / Intercooler Parts", "rarity": "Legendary", "low": 200, "high": 500, "cost": 55, "trim": ["SRT"]},
             {"name": "SRT-4 Seats (pair)", "rarity": "Epic", "low": 200, "high": 500, "cost": 45, "trim": ["SRT"]},
         ],
     },
@@ -3147,7 +3147,6 @@ UNOBTANIUM_DB = {
         "make": "Geo",
         "year_range": (1989, 2001),
         "top_parts": [
-            {"name": "1.0L 3-Cylinder Engine Parts", "rarity": "Rare", "low": 60, "high": 200, "cost": 15},
             {"name": "XFi-Specific Parts", "rarity": "Epic", "low": 80, "high": 250, "cost": 15, "trim": ["XFi"]},
         ],
     },
@@ -17824,7 +17823,7 @@ _ENGINE_ROWS: dict[tuple[str, str], list[tuple[int, int, str, str]]] = {
     ("Ram 3500 (Cummins candidates)", "Cummins Parts (injectors, turbo — verify engine)"): [
         (1994, 2007, "5.9L 6-cyl Diesel", "all"), (2007, 2024, "6.7L Diesel", "all")],
     ("Dodge Magnum", "HEMI Accessories (5.7)"): [(2005, 2008, "5.7L 8-cyl", "all")],
-    ("Dodge Neon (SRT-4 hunt)", "SRT-4 Turbo Drivetrain (gold if present)"): [(2003, 2005, "2.4L 4-cyl", "all")],
+    ("Dodge Neon (SRT-4 hunt)", "SRT-4 Turbo / Intercooler Parts"): [(2003, 2005, "2.4L 4-cyl", "all")],
     ("Dodge Neon (SRT-4 hunt)", "SRT-4 Seats (pair)"): [(2003, 2005, "2.4L 4-cyl", "all")],
     ("Dodge Caliber", "SRT-4 Turbocharger"): [(2008, 2009, "2.4L 4-cyl", "some")],
     ("Dodge Caliber", "SRT-4 Recaro-style Seats (pair)"): [(2008, 2009, "2.4L 4-cyl", "some")],
@@ -17836,8 +17835,6 @@ _ENGINE_ROWS: dict[tuple[str, str], list[tuple[int, int, str, str]]] = {
     # L67 = 1, L32 = 4; the plain 3.8 is K (L36) or 2 (L26)
     ("Pontiac Grand Prix", "GTP Supercharger Accessories (pulleys/brackets)"): [(1997, 2007, "3.8L 6-cyl", "....[14]")],
     ("Pontiac Vibe (Matrix twin)", "GT (2ZZ) Engine Accessories"): [(2003, 2006, "1.8L 4-cyl", "....L")],
-    ("Geo Metro (mileage cult)", "1.0L 3-Cylinder Engine Parts"): [
-        (1989, 1994, "1.0L 3-cyl", "only"), (1995, 2000, "1.0L 3-cyl", "all")],
     ("Mazda Mazda3", "Mazdaspeed Turbo / Intercooler"): [
         (2007, 2009, "2.3L 4-cyl", "....[LM]"), (2010, 2013, "2.3L 4-cyl", "all")],
     ("Mazda CX-7", "Turbo Intercooler (2.3 DISI)"): [(2007, 2009, "2.3L 4-cyl", "only"), (2010, 2012, "2.3L 4-cyl", "all")],
@@ -17845,8 +17842,8 @@ _ENGINE_ROWS: dict[tuple[str, str], list[tuple[int, int, str, str]]] = {
         (1999, 2005, "1.8L 4-cyl", "all"), (2012, 2019, "2.0L 4-cyl", "all"), (2014, 2017, "1.8L 4-cyl", "all")],
     # Cooper S (supercharged) against Cooper: R53 RE, R52 RH / R50 RC, R52 RF
     ("MINI Cooper", "Supercharger (R53 Cooper S — verify)"): [(2002, 2006, "1.6L 4-cyl", "R[EH]")],
-    ("Mitsubishi Eclipse (DSM + 3G)", "4G63T Turbo Drivetrain Parts (1G/2G DSM)"): [(1990, 1999, "2.0L 4-cyl", "....[FU]")],
-    ("Mitsubishi Lancer", "Ralliart Turbo / TC-SST Parts"): [(2009, 2015, "2.0L 4-cyl", "..6.V")],
+    ("Mitsubishi Eclipse (DSM + 3G)", "4G63T Turbo / Intercooler Parts (1G/2G DSM)"): [(1990, 1999, "2.0L 4-cyl", "....[FU]")],
+    ("Mitsubishi Lancer", "Ralliart Turbo / Intercooler Parts"): [(2009, 2015, "2.0L 4-cyl", "..6.V")],
     # C until 1993, K after. J is the plain DOHC, also where the decode or the yard says "VR-4".
     ("Mitsubishi 3000GT / Dodge Stealth", "VR-4 Twin Turbo / AWD Parts"): [
         (1991, 1993, "3.0L 6-cyl", "....C"), (1994, 1999, "3.0L 6-cyl", "....K")],

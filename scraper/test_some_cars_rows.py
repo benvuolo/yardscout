@@ -37,7 +37,7 @@ def has_gate(p, *keys):
 
 # ---- 1. rule 4 -------------------------------------------------------------
 NEVER = re.compile(r"\b(?:transmission|transaxle|gearbox|cvt)\b(?! control module)|speed manual|\bcatalytic|\bcats?\b"
-                   r"|\b(?:long|short) block\b|\bcomplete engine|\bengine (?:assembly|swap)\b", re.IGNORECASE)
+                   r"|\b(?:long|short) block\b|\bcomplete engine|\bengine (?:assembly|swap|parts)\b|\bdrivetrain\b|\btc-?sst\b", re.IGNORECASE)
 overlay = json.loads((js.Path(js.__file__).parent / "parts_overlay.json").read_text(encoding="utf-8"))
 names = {p["name"] for _, p in ROWS} | {p["name"] for x in overlay["entries"] for p in x.get("parts", [])}
 names = {n for n in names if not n.startswith("Anything — ")}      # a note about the car, not a part
