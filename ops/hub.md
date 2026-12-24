@@ -1,4 +1,4 @@
-# Ops hub — status (this top part rewritten 2026-12-24 05:10 UTC)
+# Ops hub — status (this top part rewritten 2026-12-24 05:03 UTC)
 
 This workstream stays in the long-running session because the scheduled
 watches are bound to it. The log below is oldest first; the newest entries are
@@ -6067,7 +6067,7 @@ it with the next release.
   that all had it (Acura TL and RL, Infiniti M, G and FX), which rule 3 flags as an option
   today; "ship" for 1.13.9 once Apple has decided on 1.13.8.
 
-## 2026-12-24 05:10 UTC (hub) 1.13.8 approved, 1.13.9 on test phones, three refused commands
+## 2026-12-24 05:03 UTC (hub) 1.13.8 approved, 1.13.9 on test phones, three refused commands
 
 - **Apple approved 1.13.8**; it is on sale. **1.13.9** is on TestFlight (57) and Play internal
   (55) and waits for the owner's "ship" (`ops/release.md`, last section).

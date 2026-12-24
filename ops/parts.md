@@ -1032,7 +1032,7 @@ Scan 51481977464 (started 01:23 UTC, published 03:12) against the one published 
 | Years | outside the car's own model year on 1,560 cars of 85 names; the 33 largest names (1,491 cars) are all old bodies sold on (Cruze Limited, Rogue Select ...), as meant in §39 |
 
 - `docs/data/inv/partsets.json`, which every launch loads, more than doubled: 2,815 to 6,409
-  lists, 7.5 to 15.2 MB unpacked, 831 kB as the site sends it. **Fixed at 05:10 UTC**
+  lists, 7.5 to 15.2 MB unpacked, 831 kB as the site sends it. **Fixed at 05:05 UTC**
   (`_sort_part_sets`): lists that look alike now stand next to each other, which packs to 296 kB
   (330 kB before the parts work). In effect with the first scan started after the push, for
   every app version. Test: `scraper/test_part_sets_order.py`.
