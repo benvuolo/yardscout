@@ -20,7 +20,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import {
   handleFreeAlertSignup, handleFreeAlertConfirmPage, handleFreeAlertConfirm, handleFreeAlertStatus,
   handleFreeAlertOff, handleFreeAlertUnsubscribe, dispatchFreeEmailAlerts, pruneFreeAlerts, freeAlertStats,
-  sanitizeFreeAlertWatch, freeAlertUnsubUrl, buildFreeAlertEmail, buildFreeAlertConfirmEmail, nearBox,
+  sanitizeFreeAlertWatch, freeAlertUnsubUrl, buildFreeAlertEmail, buildFreeAlertConfirmEmail, freeAlertConfirmSubject, nearBox,
   FREE_ALERT_RADIUS_MI, FREE_ALERT_MAX_PER_SCAN, FREE_ALERT_CATCHUP_MS,
   sendFreeAlertQuietNotes, FREE_ALERT_QUIET_DAYS, FREE_ALERT_QUIET_HOUR_UTC,
 } from '../src/free_email_alert.js';
@@ -148,10 +148,17 @@ let r = await jsonOf(await signup(env, { email: EMAIL, watch: browserWatch, src:
 check('sign-up accepted', r.status === 200 && r.data.state === 'confirm-sent', JSON.stringify(r.data));
 check('reply carries no token and no link outside DEV', !r.data.sub && !r.data.dev_link);
 check('one confirmation email', outbox.length === 1 && outbox[0].to[0] === LOWER
-  && outbox[0].subject === 'Confirm your free YardScout email alert', JSON.stringify(outbox.map((m) => m.subject)));
+  && outbox[0].subject === 'Confirm your Toyota 4Runner alert', JSON.stringify(outbox.map((m) => m.subject)));
 check('it names the car and the 50 mi', /2003–2009 Toyota 4Runner is set out at a yard within 50 mi/.test(outbox[0].text), outbox[0].text.split('\n')[0]);
 check('it is honest about the budget and the cadence', /can arrive late or be skipped/.test(outbox[0].text) && /same day/.test(outbox[0].text)
   && !/instant|every time/i.test(outbox[0].text + outbox[0].html));
+check('subject: only a make the yards list and a plain model name, never other text from a browser',
+  freeAlertConfirmSubject({ make: 'Jeep', model: 'Cherokee' }) === 'Confirm your Jeep Cherokee alert'
+  && freeAlertConfirmSubject({ make: 'Mazda', model: 'Miata (MX-5)' }) === 'Confirm your Mazda Miata (MX-5) alert'
+  && freeAlertConfirmSubject({ make: 'Toyota', model: null }) === 'Confirm your Toyota alert'
+  && ['visit evil.example', 'http://evil.example', 'x'.repeat(40), 'Tacoma\nBcc: a@b.c', '$$$'].every((m) => freeAlertConfirmSubject({ make: 'Toyota', model: m }) === 'Confirm your Toyota alert')
+  && freeAlertConfirmSubject({ make: 'Cheap Pills', model: 'Now' }) === 'Confirm your YardScout email alert');
+check('the inbox preview says what the tap does', /<body[^>]*>\s*<div style="display:none[^>]*>One tap turns it on\./.test(outbox[0].html));
 check('honest sender', outbox[0].from === 'YardScout <hello@yardscout.io>');
 let row = rows(env, 'SELECT * FROM free_email_alerts')[0];
 check('address stored lowercased, unconfirmed, no active watch', row && row.email === LOWER && row.confirmed_at === null && row.watch_json === null);

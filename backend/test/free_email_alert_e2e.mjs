@@ -76,7 +76,7 @@ let before = (await sent()).length;
 let r = await api('/v1/free-alert/signup', J({ email: EMAIL, watch: WATCH, src: 'reddit', cmp: 'e2e', med: 'post' }));
 check('sign-up accepted', r.status === 200 && r.data.state === 'confirm-sent', JSON.stringify(r.data));
 let mails = await mailSince(before, 1);
-check('exactly one email: the confirmation', mails.length === 1 && mails[0].subject === 'Confirm your free YardScout email alert' && mails[0].to[0] === EMAIL,
+check('exactly one email: the confirmation', mails.length === 1 && mails[0].subject === 'Confirm your Toyota Tacoma alert' && mails[0].to[0] === EMAIL,
   JSON.stringify(mails.map((m) => m.subject)));
 check('it names the car and the 50 mi (the watch said 250)', /Toyota Tacoma is set out at a yard within 50 mi/.test((mails[0] && mails[0].text) || ''));
 const link = ((mails[0] && mails[0].text) || '').match(/https?:\/\/\S+\/v1\/free-alert\/confirm\?t=\S+/);
@@ -185,7 +185,7 @@ check('...all seven are held and counted (2 + 7)', d1('SELECT COUNT(*) AS n FROM
   && d1("SELECT n FROM ops_counters WHERE metric = 'email:free-alert:held'")[0]?.n === 9);
 before = (await sent()).length;
 r = await api('/v1/free-alert/signup', J({ email: 'still.room@example.com', watch: WATCH }));
-check('other mail is not starved: a confirmation email still goes out', r.status === 200 && (await mailSince(before, 1)).some((x) => /Confirm your free YardScout email alert/.test(x.subject)));
+check('other mail is not starved: a confirmation email still goes out', r.status === 200 && (await mailSince(before, 1)).some((x) => /^Confirm your Toyota Tacoma alert$/.test(x.subject)));
 
 /* ---- 7. the daily ops email says all of it ---- */
 r = await api('/v1/admin/ops/daily/run', J({ dryRun: true }, ADMIN));

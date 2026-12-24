@@ -164,10 +164,26 @@ async function seedSent(env, email, watch, now) {
 
 /* ===== confirmation email ===== */
 
+/* The car in the subject line, so the mail is found and recognised in a full
+ * inbox (2026-12-24: of 13 addresses given in two weeks 5 were confirmed).
+ * Make and model come from a browser and the mail goes to an address nobody
+ * has confirmed yet, so nothing gets in but a make the yards list and a plain
+ * model name: no dots or slashes, so no web address. */
+const SUBJECT_MAKES = new Set(['acura', 'alfa romeo', 'amc', 'audi', 'bmw', 'buick', 'cadillac', 'chevrolet', 'chrysler',
+  'datsun', 'dodge', 'eagle', 'fiat', 'ford', 'geo', 'gmc', 'honda', 'hummer', 'hyundai', 'infiniti', 'isuzu', 'jaguar',
+  'jeep', 'kia', 'land rover', 'lexus', 'lincoln', 'mazda', 'mercedes-benz', 'mercury', 'mg', 'mini', 'mitsubishi',
+  'nissan', 'oldsmobile', 'plymouth', 'pontiac', 'porsche', 'ram', 'saab', 'saturn', 'scion', 'smart', 'subaru',
+  'suzuki', 'toyota', 'volkswagen', 'volvo']);
+export function freeAlertConfirmSubject(watch) {
+  if (!SUBJECT_MAKES.has(String(watch.make).toLowerCase())) return 'Confirm your YardScout email alert';
+  const model = /^[a-z0-9][a-z0-9 ()-]{0,27}$/i.test(watch.model || '') ? ` ${watch.model}` : '';
+  return `Confirm your ${watch.make}${model} alert`;
+}
+
 export function buildFreeAlertConfirmEmail(env, email, watch, link, { replaces = null } = {}) {
   const label = watchLabel(watch);
   const postal = postalLine(env);
-  const subject = 'Confirm your free YardScout email alert';
+  const subject = freeAlertConfirmSubject(watch);
   const what = `when a ${label} is set out at a yard within ${watch.radius_mi} mi`;
   const repl = replaces ? `This replaces your current alert (${watchLabel(replaces)}): the free alert covers one car.` : '';
   const how = 'One car, one address, no account. Scans run about every 4 hours, so an alert usually reaches you the same day a car is listed. '
@@ -184,6 +200,7 @@ export function buildFreeAlertConfirmEmail(env, email, watch, link, { replaces =
     `YardScout · ${appUrl(env)}${postal ? `\n${postal}` : ''}\n`;
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;background:#141414;color:#eee;font-family:system-ui,-apple-system,sans-serif;">
+<div style="display:none;max-height:0;overflow:hidden;">One tap turns it on. Nothing is sent until you do.</div>
 <div style="max-width:540px;margin:0 auto;padding:24px 16px;">
   <p style="color:#bbb;font-size:14px;margin:0 0 4px;">YardScout</p>
   <h2 style="margin:0 0 12px;font-size:19px;color:#fff;">Confirm your free email alert</h2>

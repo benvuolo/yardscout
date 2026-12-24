@@ -15208,7 +15208,7 @@ function falertAskHtml(choices, email, picked) {
 }
 function falertPendingHtml(st) {
   return `${falertHeadHtml('Free email alert')}
-    <p class="fa-line"><strong>Check your inbox.</strong> Tap the link we sent to ${escapeHtml(recapMask(st.email))} to turn on your email alert${st.label ? ` for <strong>${escapeHtml(st.label)}</strong>` : ''}. Nothing is sent until you do.</p>
+    <p class="fa-line"><strong>Check your inbox.</strong> Tap the link we sent to ${escapeHtml(recapMask(st.email))} to turn on your email alert${st.label ? ` for <strong>${escapeHtml(st.label)}</strong>` : ''}. Nothing is sent until you do. Not there? Look in spam.</p>
     <div class="fa-actions"><button type="button" class="btn" data-act="fa-restart">Use a different address or car</button></div>
     <span class="watch-zip-msg fa-msg" role="status">${escapeHtml(_falertMsg)}</span>`;
 }
@@ -15508,7 +15508,7 @@ async function falertToastSubmit(el, e, done) {
   const ask = el.querySelector('.mail-ask');
   if (ask) ask.innerHTML = st && st.state === 'on'
     ? `<span class="mail-line"><strong>Your free email alert is on</strong> for ${escapeHtml(falertLabel(e))}, to ${escapeHtml(recapMask(email))}.</span>`
-    : `<span class="mail-line"><strong>Check your inbox.</strong> Tap the link we sent to ${escapeHtml(recapMask(email))} to turn on your email alert for ${escapeHtml(falertLabel(e))}. Nothing is sent until you do.</span>`;
+    : `<span class="mail-line"><strong>Check your inbox.</strong> Tap the link we sent to ${escapeHtml(recapMask(email))} to turn on your email alert for ${escapeHtml(falertLabel(e))}. Nothing is sent until you do. Not there? Look in spam.</span>`;
   renderAlerts();
   done();
 }
