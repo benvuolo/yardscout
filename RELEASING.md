@@ -120,6 +120,9 @@ is always allowed.
 - iOS `CURRENT_PROJECT_VERSION` (build number) must be unique per marketing
   version; blank = the workflow run number, which only ever goes up.
 - Keep both marketing versions in step by hand (e.g. 1.10 on both stores).
+- An iPhone run that ends after 15 minutes with "The job was not acquired by
+  Runner" never began (GitHub had no free Mac). Start it again. Each run uses
+  up a build number, also one that was cancelled or never began.
 
 ## Update prompts and forcing an update (1.12.9+)
 

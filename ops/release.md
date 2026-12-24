@@ -1019,8 +1019,11 @@ count next to five of its own, with its version and build (from Capacitor's App 
   `jh-v266`. The first build whose counts carry a tag (`appv/1-13-9-57`).
 - **iPhone: build 63** (run 51665019486, 13 minutes, 12 of them waiting for a Mac): VALID, internal testing, group "Main
   Tester" (asc-status 51667495180, 21:10 UTC). From `main` at `jh-v267`: the right Settings path for the location on iPhones.
-- Run 51667837186 (from `jh-v268`) was withdrawn while it waited for a Mac; the next iPhone build comes from `jh-v269`
-  (the calm first screen on wide layouts, which an iPhone held sideways gets too, and the saved-zip fix). See below.
+- **iPhone: build 66**, run 51672356614 (uploaded 21:48 UTC), from `jh-v269`: the calm first screen on wide layouts (an iPhone held
+  sideways gets one too) and the saved-zip fix. Two runs before it never began: 51667837186 was withdrawn for the zip fix,
+  51670185080 ended after 15 minutes because GitHub had no free Mac ("not acquired by Runner"). Start such a run again;
+  the two used up the numbers 64 and 65. **VALID, internal testing, group "Main Tester" (asked 21:53 UTC): this is the
+  iPhone build to submit on the owner's "ship"** (`submit_only`, `build_number` 66).
 - New since the builds of 11:18 UTC: a car or a part in one search box, the first screen (cars higher up, nothing moves),
   honest engine entries on the Parts tab, links that open the Parts tab filled in, counts per build.
 - **Notes, both stores** (replaces the text above): "Type a car or a part, like 2004 Tacoma tailgate. Search by year or
