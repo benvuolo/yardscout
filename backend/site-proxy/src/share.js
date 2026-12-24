@@ -677,9 +677,9 @@ export async function renderCarPage(token) {
     return layout({ title: 'YardScout', desc: 'Live self-service junkyard inventory.', canonical: SITE + '/', status: 404, robots: 'noindex', body: `<div class="car-card gone-card"><h1 class="car-name">Not a car link</h1><div class="share-sub" style="margin:.4rem 0 0">Car links look like yardscout.io/car/&lt;VIN or id&gt;.</div></div>${HUB_LINKS}` });
   }
   const canonical = `${SITE}/car/${encodeURIComponent(token)}`;
-  // The junkyards index only adds links (city and state pages), so a failed
-  // load never fails the page.
-  const [det, dir, idx, midx] = await Promise.all([apiJson('/v1/vehicles/' + encodeURIComponent(token), 300), apiJson('/v1/yards', 300), junkyardIndex().catch(() => null), modelIndex().catch(() => null)]);
+  // The three index files only add links (city and state, model, which years
+  // fit), so a failed load never fails the page.
+  const [det, dir, idx, midx, fidx] = await Promise.all([apiJson('/v1/vehicles/' + encodeURIComponent(token), 300), apiJson('/v1/yards', 300), junkyardIndex().catch(() => null), modelIndex().catch(() => null), fitsIndex().catch(() => null)]);
 
   if (!det.data || !det.data.vehicle) {
     // A car that was shared and then pulled/crushed is the normal case here,
@@ -726,6 +726,7 @@ ${HUB_LINKS}${storesLine()}`,
   const makeHref = v.make ? `${SITE}/landed/${slugify(v.make)}` : '';
   const isNew = !ahead && daysOn != null && daysOn <= 7 && !yardListHeld(list, v.dateAdded);
   const modelHref = modelPageUrl(midx, v.make, v.model);
+  const fitsHref = fitsPageByName(fidx, v.make, v.model);
 
   const descBits = [`${name} at ${yardName}`];
   if (v.row) descBits.push(`Row ${v.row}`);
@@ -777,6 +778,7 @@ ${carCard({ name: '', yardName, where, row: v.row, metaHtml: meta, specs: [trim,
 ${listStale ? yardListNote(list) : `<div class="clock${cw.soon ? ' soon' : ''}">${esc(cw.line)}${ahead ? '' : `<small>Based on how long departed cars sat on this lot before they left — an estimate, not a schedule. Call the yard before a long drive.</small>`}</div>`}
 </div>
 ${yardLinks}
+${fitsHref ? `<p class="links">Will a part from it fit yours? <a href="${fitsHref}">Which ${esc(v.make)} ${esc(v.model)} years share headlights, mirrors and more</a></p>` : ''}
 <div class="section">In the app</div>
 <p class="share-sub">YardScout reads every tracked yard's published list every 4 hours. Set an alert and it tells you when another ${esc(nextName)} is set out at a yard near you.</p>
 <div class="cta">${v.make && v.model ? appBtn(appHref('car', `${v.make} ${v.model}`, watchHash), `Get an alert when another ${esc(nextName)} lands near you`, true) : ''}${appBtn(appHref('car', `${v.make} ${v.model}`, `#car=${encodeURIComponent(key)}`), 'Open in YardScout', !(v.make && v.model), ` data-app-path="/car/${encodeURIComponent(key)}"`)}</div>
@@ -789,9 +791,9 @@ ${storesLine()}
 
 export async function renderYardPage(slug) {
   slug = safeDecode(slug).toLowerCase();
-  // The junkyards index only adds links (city, state, nearest yards), so a
-  // failed load never fails the page.
-  const [dirRes, jidx, midx] = await Promise.all([apiJson('/v1/yards', 300), junkyardIndex().catch(() => null), modelIndex().catch(() => null)]);
+  // The three index files only add links (city, state, nearest yards, model,
+  // which years fit), so a failed load never fails the page.
+  const [dirRes, jidx, midx, fidx] = await Promise.all([apiJson('/v1/yards', 300), junkyardIndex().catch(() => null), modelIndex().catch(() => null), fitsIndex().catch(() => null)]);
   const dir = dirRes.data;
   if (!dir) return layout({ title: 'YardScout', desc: 'Live self-service junkyard inventory.', canonical: SITE + '/', status: 503, robots: 'noindex', cache: 60, body: '<div class="car-card"><h1 class="car-name">Inventory is briefly unavailable</h1><div class="share-sub" style="margin:.4rem 0 0">Try again in a minute.</div></div>' });
   const yf = dir.yardFields || [];
@@ -910,7 +912,7 @@ export async function renderYardPage(slug) {
 <p class="note" style="margin-top:.5rem">${allMakes.length > topMakes.length ? `The ${topMakes.length} most common of ${allMakes.length} makes on this lot. ` : ''}Each make links to its arrivals at every tracked yard this week.</p>` : '';
   const modelsBlock = topModels.length ? `<div class="section">Most common models on this lot <span>· ${modelStat.size > topModels.length ? `top ${topModels.length} of ${modelStat.size.toLocaleString()}` : plural(topModels.length, 'model')}</span></div>
 <ul class="grid">${topModels.map((s) => { const inner = `${esc(s.label)}<small>${plural(s.n, 'car')}${years(s) ? ' · ' + years(s) : ''}</small>`; return `<li>${s.url ? `<a href="${s.url}">${inner}</a>` : `<span class="tile">${inner}</span>`}</li>`; }).join('')}</ul>
-<p class="note" style="margin-top:.5rem">Cars on the lot and the span of their model years. Yards list cars, not the parts still on them.</p>` : '';
+<p class="note" style="margin-top:.5rem">Cars on the lot and the span of their model years. Yards list cars, not the parts still on them.${fidx ? ` Not sure a part fits yours? <a href="${SITE}/fits">Which model years share a part</a>` : ''}</p>` : '';
   const placeLinks = place ? [
     place.city ? `<a href="${place.cityUrl}">Junkyards in ${esc(place.city.name)}, ${esc(place.st.code)}</a>` : '',
     `<a href="${place.stateUrl}">Junkyards in ${esc(place.st.name)}</a>`,
@@ -1079,7 +1081,7 @@ ${topBlock}<ul class="grid">${makes.map(([mk, m]) => `<li><a href="${SITE}/lande
 <div class="section">In the app</div>
 <p class="share-sub">YardScout reads every tracked yard's published list every 4 hours. Tell it the car you want and it can alert you when one is set out at a yard near you.</p>
 <div class="cta">${appBtn(appHref('landed', 'all', '#tab=alerts'), 'Get an alert when the car you want lands near you', true)}${appBtn(appHref('landed', 'all'), 'Search near your zip')}</div>
-<p class="links"><a href="${SITE}/junkyards">Junkyards by state and city</a> · <a href="${SITE}/yards">All covered yards</a>${fidx ? ` · <a href="${SITE}/fits">Which model years share a part</a>` : ''}</p>${storesLine()}`;
+<p class="links"><a href="${SITE}/junkyards">Junkyards by state and city</a> · <a href="${SITE}/yards">All covered yards</a>${fitsHubLink(fidx)}</p>${storesLine()}`;
     return layout({ title: `Junkyard new arrivals this week: ${weekTotal.toLocaleString()} cars set out at ${plural(activeYards, 'self-service yard')}, by make — YardScout`, ogTitle: 'What landed in the junkyards this week', desc: `${weekTotal.toLocaleString()} cars set out at ${plural(activeYards, 'self-service junkyard')} in the last ${landed.days} days, by make, with row numbers and yards. As of ${fmtStamp(landed.scrapedAt)}.`, ogDesc: `New set-outs at ${plural(activeYards, 'self-service yard')} in the last ${landed.days} days, by make.`, canonical: SITE + '/landed', body, cache: 900, spec: `${weekTotal.toLocaleString()} NEW THIS WEEK`, lastModified: landed.scrapedAt, utm: ['landed', 'all'] });
   }
   slug = safeDecode(slug).toLowerCase();
@@ -1338,7 +1340,7 @@ export async function renderLandedModelStatePage(makeArg, modelArg, stateArg) {
   const modelUrl = `${makeUrl}/${entry[1]}`;
   const pageStates = modelStatesOf(entry[4]);
   if (!pageStates.includes(code)) return notFound(`<div class="cta"><a class="btn btn-primary" href="${modelUrl}">${esc(mk)} ${esc(entry[0])} in every state</a></div>`);
-  const fileRes = await dataFetch(`landed/${me.slug}.json`, 900);
+  const [fileRes, fidx] = await Promise.all([dataFetch(`landed/${me.slug}.json`, 900), fitsIndex().catch(() => null)]);
   const file = fileRes.data;
   const m = file && Array.isArray(file.models) && file.models.find((x) => x.slug === modelSlug);
   if (!m || !Array.isArray(m.lots)) return modelMissing('What landed', 'Briefly unavailable', 'The inventory data could not be read. Try again in a minute.', 503);
@@ -1384,6 +1386,7 @@ export async function renderLandedModelStatePage(makeArg, modelArg, stateArg) {
   const otherBlock = others.length ? `<div class="section">${esc(name)} in other states <span>· ${others.length}</span></div>
 <ul class="grid">${others.map((c) => `<li><a href="${modelStateUrl(me.slug, m.slug, c)}">${esc(STATE_NAMES[c])}<small>${((m.states && m.states[c]) || 0).toLocaleString()} on lots</small></a></li>`).join('')}</ul>` : '';
   const stUrl = `${SITE}/junkyards/${stateSlug(code)}`;
+  const fitsUrl = fitsPageUrl(fidx, me.slug, m.slug);
   const h1 = `${name} at junkyards in ${st}`;
   const lead = `${onLots.toLocaleString()} ${esc(name)} ${onLots === 1 ? 'is' : 'are'} on the lots at ${plural(yardCount, 'self-service junkyard')} in ${esc(st)} right now${n ? `, and ${n.toLocaleString()} set out there in the last ${days} days` : `; none set out there in the last ${days} days`}. Inventory as of ${esc(stamp)}, refreshed every 4 hours.`;
   const title = fitTitle([`${h1} — YardScout`, h1]);
@@ -1393,6 +1396,7 @@ export async function renderLandedModelStatePage(makeArg, modelArg, stateArg) {
 <p class="share-sub">${lead}</p>
 <div class="stats-bar"><div class="stat-card"><span class="label">On the lots now</span><span class="value accent">${onLots.toLocaleString()}</span></div><div class="stat-card"><span class="label">Set out this week</span><span class="value">${n.toLocaleString()}</span></div><div class="stat-card"><span class="label">Yards</span><span class="value">${yardCount}</span></div></div>
 <div class="cta">${appBtn(carsLink(mk, md, cmp), `See every ${esc(md)} near you`, true)}${appBtn(watchLink(mk, md, cmp), `Alert me when the next ${esc(md)} sets out near me`)}</div>
+${fitsUrl ? `<p class="links">Need a part? <a href="${fitsUrl}">Which ${esc(md)} years share headlights, mirrors and more</a></p>` : ''}
 ${weekBlock}
 ${lotsBlock}
 <p class="note">Yards move cars around and crush them to make room, so a car here may be gone or on another row: call the yard before a long drive. Drive (4x4, AWD or 2WD) and trim come from each car's VIN decode and are left out when the VIN does not say. Rows and set-out dates are each yard's own published list (as of ${esc(stamp)}).</p>
@@ -1554,7 +1558,7 @@ function junkyardsMissing(title, msg, back, backLabel) {
 }
 
 export async function renderJunkyardsPage(stateArg, cityArg) {
-  const idx = await junkyardIndex();
+  const [idx, fidx] = await Promise.all([junkyardIndex(), fitsIndex().catch(() => null)]);
   if (!idx) return layout({ title: 'Junkyards — YardScout', desc: 'Self-service junkyards YardScout tracks.', canonical: SITE + '/junkyards', status: 503, robots: 'noindex', cache: 60, body: '<div class="car-card"><h1 class="car-name">Yard list is briefly unavailable</h1><div class="share-sub" style="margin:.4rem 0 0">Try again in a minute.</div></div>' });
   const stamp = esc(fmtStamp(idx.scrapedAt));
   const dec = (s) => { try { return decodeURIComponent(s || '').trim().toLowerCase(); } catch (e) { return '\u0000'; } };
@@ -1573,7 +1577,7 @@ export async function renderJunkyardsPage(stateArg, cityArg) {
 <div class="section">United States <span>· ${plural(us.length, 'state')}</span></div>${grid(us)}
 ${ca.length ? `<div class="section">Canada <span>· ${ca.length} province${ca.length === 1 ? '' : 's'}</span></div>${grid(ca)}` : ''}
 ${jyCta('state', 'all')}
-<p class="links"><a href="${SITE}/yards">All ${idx.all.length} covered yards on one page</a> · <a href="${SITE}/landed">What landed this week, by make</a> · <a href="${SITE}/prices">Yard price lists</a></p>
+<p class="links"><a href="${SITE}/yards">All ${idx.all.length} covered yards on one page</a> · <a href="${SITE}/landed">What landed this week, by make</a> · <a href="${SITE}/prices">Yard price lists</a>${fitsHubLink(fidx)}</p>
 ${storesLine()}${junkyardNote(stamp)}`;
     // This page lists states, so its ItemList is the state pages; the yards
     // themselves are listed (and marked up) on each state and city page.
@@ -1610,7 +1614,9 @@ ${storesLine()}${junkyardNote(stamp)}`;
 <p class="share-sub">The ${plural(yc, 'pick-and-pull yard')} in ${esc(st.name)} that YardScout tracks, with what's on each lot right now. As of ${stamp}.</p>
 ${cityNav ? `<p class="statenav">${cityNav}</p>` : ''}
 ${makes}${groups}
-${jyCta('state', st.slug, nearHash(pointAmongYards(st.yards), st.name), `See the cars in ${st.name} yards`)}${storesLine()}${junkyardNote(stamp)}`;
+${jyCta('state', st.slug, nearHash(pointAmongYards(st.yards), st.name), `See the cars in ${st.name} yards`)}
+<p class="links"><a href="${SITE}/junkyards">Junkyards in every state</a> · <a href="${SITE}/landed">What landed this week, by make</a>${fitsHubLink(fidx)}</p>
+${storesLine()}${junkyardNote(stamp)}`;
     return layout({ title: `Junkyards in ${st.name}: ${plural(yc, 'self-service yard')} with live inventory (${plural(st.cars, 'car')}) — YardScout`, ogTitle: `${plural(yc, 'self-service junkyard')} in ${st.name}`, desc, canonical: stateUrl, body, cache: 900, spec: `${yc} YARD${yc === 1 ? '' : 'S'} · ${st.cars.toLocaleString()} CARS · ${st.code}`, ld: [ldBreadcrumb(crumbs), ldItemList(`Self-service junkyards in ${st.name}`, yardItems(st.metros.flatMap((m) => m.yards)))], lastModified: idx.scrapedAt, utm: ['state', st.slug] });
   }
 
@@ -1659,7 +1665,7 @@ ${near.length ? `<div class="section">Within ${NEAR_MILES} miles <span>· ${plur
 <div class="section">Newest arrivals <span>· ${pool.length === 1 ? 'this yard' : `${pool.length} yards`}</span></div>
 <div class="car-card">${items ? `<ul class="rowlist">${items}</ul><p class="note">The newest set-outs on ${pool.length === 1 ? "the yard's" : "these yards'"} published lists. Each yard's page has its full week; search and alerts are in the app.</p>` : `<p style="margin:0;color:var(--text-dim);font-size:.875rem">${pool.length === 1 ? "This yard doesn't" : "These yards don't"} publish set-out dates, so there's no arrivals list. The cars are on the yard ${pool.length === 1 ? 'page' : 'pages'} above.</p>`}</div>
 ${jyCta('city', `${st.code}-${city.slug}`, nearHash(city.yards.length ? pointAmongYards(city.yards) : city, place), `See the cars ${alias ? 'near' : 'in'} ${city.name}`)}
-<p class="links"><a href="${stateUrl}">All junkyards in ${esc(st.name)}</a> · <a href="${SITE}/landed">What landed this week, by make</a></p>
+<p class="links"><a href="${stateUrl}">All junkyards in ${esc(st.name)}</a> · <a href="${SITE}/landed">What landed this week, by make</a>${fitsHubLink(fidx)}</p>
 ${storesLine()}${junkyardNote(stamp)}`;
   return layout({ title: `${title} — YardScout`, ogTitle: alias ? `${plural(sc, 'self-service junkyard')} near ${place}` : `${plural(yc, 'self-service junkyard')} in ${place}`, desc, canonical: cityUrl, body, cache: 900, spec: `${sc} YARD${sc === 1 ? '' : 'S'} · ${cars.toLocaleString()} CARS · ${place}`, ld: [ldBreadcrumb([...crumbs, [city.name, cityUrl]]), ldItemList(alias || !near.length ? heading : `Self-service junkyards in and near ${place}`, yardItems(pool))], lastModified: idx.scrapedAt, utm: ['city', `${st.code}-${city.slug}`] });
 }
@@ -1707,7 +1713,7 @@ function priceRanges(book, locs) {
 const yardWhere = (y) => [y.city, y.state].filter(Boolean).join(', ');
 
 export async function renderPricesPage(chainArg, yardArg) {
-  const idx = await junkyardIndex().catch(() => null);
+  const [idx, fidx] = await Promise.all([junkyardIndex().catch(() => null), fitsIndex().catch(() => null)]);
   // The chain's tracked yards, from the junkyards index (null: index down).
   const yardsOf = (chain) => (idx ? idx.all.filter((y) => priceChainFor(y.loc) === chain).sort((a, b) => a.loc.localeCompare(b.loc)) : null);
 
@@ -1722,7 +1728,7 @@ export async function renderPricesPage(chainArg, yardArg) {
 <p class="share-sub">What a part costs at the counter when you pull it yourself, from the price lists these yards publish. ${chains.length} chains and yards, covering ${covered} of the ${idx.all.length} yards YardScout tracks. The other tracked yards have no price list on YardScout yet.</p>
 <div class="car-card"><ul class="rowlist">${chains.map(({ c, yards }) => `<li><a href="${priceUrl(c)}">${esc(c.label)} price list<span class="where">${esc([...new Set(yards.map((y) => y.state))].sort().join(', '))}</span></a><span class="meta">${plural(yards.length, 'yard')}</span></li>`).join('')}</ul></div>
 ${jyCta('prices', 'all')}
-<p class="links"><a href="${SITE}/junkyards">Junkyards by state and city</a> · <a href="${SITE}/yards">All covered yards</a> · <a href="${SITE}/landed">What landed this week</a></p>
+<p class="links"><a href="${SITE}/junkyards">Junkyards by state and city</a> · <a href="${SITE}/yards">All covered yards</a> · <a href="${SITE}/landed">What landed this week</a>${fitsHubLink(fidx)}</p>
 ${storesLine()}<p class="note">${PRICE_NOTE}</p>`;
     return layout({ title: `Junkyard price lists: pull prices at ${plural(covered, 'self-service yard')} — YardScout`, ogTitle: 'Self-service junkyard price lists', desc, canonical: PRICES_URL, body, cache: 3600, spec: `${chains.length} PRICE LISTS · ${covered} YARDS`, ld: [ldItemList('Self-service junkyard price lists', chains.map(({ c }) => [`${c.label} price list`, priceUrl(c)]))], utm: ['prices', 'all'] });
   }
@@ -1735,7 +1741,7 @@ ${storesLine()}<p class="note">${PRICE_NOTE}</p>`;
   if (!book) return pricesMissing(`${chain.label} price list is briefly unavailable`, 'Try again in a minute.', 503);
   const chainUrl = priceUrl(chain);
   const hubCrumb = ['Price lists', PRICES_URL];
-  const backLinks = `<p class="links"><a href="${PRICES_URL}">All junkyard price lists</a> · <a href="${SITE}/junkyards">Junkyards by state and city</a></p>`;
+  const backLinks = `<p class="links"><a href="${PRICES_URL}">All junkyard price lists</a> · <a href="${SITE}/junkyards">Junkyards by state and city</a>${fitsHubLink(fidx)}</p>`;
 
   if (yardArg) {
     const key = safeDecode(yardArg).toLowerCase();
@@ -2019,6 +2025,13 @@ function fitsPageUrl(idx, makeSlug, modelSlug) {
   const e = idx && Object.values(idx.makes).find((x) => x.slug === makeSlug);
   return e && e.models.some(([, s]) => s === modelSlug) ? `${SITE}/fits/${makeSlug}/${modelSlug}` : '';
 }
+/** The same by the names a yard list carries ("Ford", "Escape"). */
+function fitsPageByName(idx, make, model) {
+  const e = idx && idx.makes[make], hit = e && e.models.find(([md]) => md === model);
+  return hit ? `${SITE}/fits/${e.slug}/${hit[1]}` : '';
+}
+/** The hub as one more entry of a page's link line, '' while its data is not there. */
+const fitsHubLink = (idx) => (idx ? ` · <a href="${SITE}/fits">Which model years share a part</a>` : '');
 function fitsSitemapUrls(idx) {
   if (!idx) return '';
   return sitemapUrl('/fits', idx.scrapedAt) + Object.values(idx.makes).map((e) => sitemapUrl(`/fits/${e.slug}`, idx.scrapedAt)

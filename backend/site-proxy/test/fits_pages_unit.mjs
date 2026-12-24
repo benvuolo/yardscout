@@ -11,7 +11,8 @@
  *   - "Same part" only for groups the data calls sure, else "Likely ..."
  *   - no prices; JSON-LD is BreadcrumbList and ItemList only
  *   - every internal link answers 200; app buttons are tagged and nofollow
- *   - links from /landed, the sitemap and /llms.txt only while the data is there
+ *   - links from /landed, a car, a yard, the junkyard and price pages, the sitemap
+ *     and /llms.txt only while the data is there
  * Run: node test/fits_pages_unit.mjs   (from backend/site-proxy/) */
 import worker from '../src/index.js';
 import { fitSummary } from '../src/share.js';
@@ -50,13 +51,16 @@ const MAZDA = { scrapedAt: SCAN, make: 'Mazda', slug: 'mazda', models: [
 const LANDED = { scrapedAt: SCAN, days: 7, yards: [['Pick-n-Pull - Phoenix', 'Phoenix', 'AZ', 700, 20]], makes: {
   Ford: { total: 30000, recentCount: 1, recent: [[2008, null, 'Escape', '12', '2026-12-22', '1FMCU03178KA00001', 0]] } } };
 const LANDED_INDEX = { scrapedAt: SCAN, days: 7, minOnLots: 100, minWeek: 10, stateMinOnLots: 25, stateMinWeek: 5, makes: {
-  Ford: { slug: 'ford', total: 30000, recentCount: 1, models: [['Escape', 'escape', 5118, 1], ['Fiesta', 'fiesta', 1274, 0]] } } };
+  Ford: { slug: 'ford', total: 30000, recentCount: 1, models: [['Escape', 'escape', 5118, 1, ['AZ']], ['Fiesta', 'fiesta', 1274, 0, ['AZ']]] } } };
 const LANDED_FORD = { scrapedAt: SCAN, days: 7, make: 'Ford', slug: 'ford', total: 30000, recentCount: 1, yards: [['Pick-n-Pull - Phoenix', 'Phoenix', 'AZ']], models: [
-  { model: 'Escape', slug: 'escape', total: 5118, recentCount: 1, states: [['AZ', 40, 1]], recent: [[2008, 'Limited', '', '12', '2026-12-22', '1FMCU03178KA00001', 0]] },
-  { model: 'Fiesta', slug: 'fiesta', total: 1274, recentCount: 0, states: [['AZ', 10, 0]], recent: [] },
+  { model: 'Escape', slug: 'escape', total: 5118, recentCount: 1, states: { AZ: 40 }, lots: [[0, 40]], recent: [[2008, 0, '12', '2026-12-22', '', 'Limited', '1FMCU03178KA00001']] },
+  { model: 'Fiesta', slug: 'fiesta', total: 1274, recentCount: 0, states: { AZ: 10 }, lots: [[0, 10]], recent: [] },
 ] };
 const JUNKYARDS = { scrapedAt: SCAN, days: 7, stateMakes: { AZ: [['Ford', 1]] }, yards: [['Pick-n-Pull - Phoenix', 'Phoenix', 'AZ', 33.4, -112, 700, 20]], newest: [[]] };
 const DIRECTORY = { scrapedAt: SCAN, yardFields: ['location', 'city', 'state', 'lat', 'lng'], yards: [['Pick-n-Pull - Phoenix', 'Phoenix', 'AZ', 33.4, -112]] };
+const carOf = (model) => ({ scrapedAt: SCAN, vehicle: { id: 1, vin: '1FMCU03178KA00001', year: 2008, make: 'Ford', model, row: '12', dateAdded: '2026-12-22' }, yard: { id: 0, location: 'Pick-n-Pull - Phoenix', city: 'Phoenix', state: 'AZ' } });
+const SHARD = { vehicles: [[1, '1FMCU03178KA00001', 2008, 'Ford', 'Escape', '12', '2026-12-22', 0, 0, 0, 0]], vpic: {} };
+const PRICES = [{ description: 'ALTERNATOR', price: '30.00', core: '5.00' }, { description: 'DOOR', price: '60.00', core: '0.00' }];
 
 let mode = 'ok';   // the fits files: ok | down | none | half (index there, make file not) | panels (the index counts pages with body panels)
 globalThis.fetch = async (u) => {
@@ -75,6 +79,10 @@ globalThis.fetch = async (u) => {
   if (u.endsWith('/data/landed.json')) return json(LANDED);
   if (u.endsWith('/data/junkyards.json')) return json(JUNKYARDS);
   if (u.endsWith('/v1/yards')) return json(DIRECTORY);
+  if (u.endsWith('/v1/vehicles/1FMCU03178KA00001')) return json(carOf('Escape'));
+  if (u.endsWith('/v1/vehicles/1FMCU03178KA00002')) return json(carOf('Escape Hybrid'));
+  if (u.endsWith('/v1/inventory/shard/0')) return json(SHARD);
+  if (u.endsWith('/data/picknpull_pricing.json')) return json(PRICES);
   return no();
 };
 const get = async (path) => {
@@ -192,6 +200,16 @@ r = await get('/landed/ford/escape');
 check('/landed model page links to its /fits page', r.status === 200 && r.html.includes('<a href="https://yardscout.io/fits/ford/escape">Which Escape years share headlights, mirrors and more</a>'), r.status);
 check('/landed model page without a /fits page has no link', !(await get('/landed/ford/fiesta')).html.includes('/fits/'));
 check('/landed make page and /landed link too', (await get('/landed/ford')).html.includes('href="https://yardscout.io/fits/ford"') && (await get('/landed')).html.includes('href="https://yardscout.io/fits"'));
+const HUB = 'href="https://yardscout.io/fits">Which model years share a part</a>', ESCAPE = 'href="https://yardscout.io/fits/ford/escape">Which ';
+r = await get('/car/1FMCU03178KA00001');
+check('a car page links to its model\'s /fits page', r.status === 200 && r.html.includes(`Will a part from it fit yours? <a ${ESCAPE}Ford Escape years share headlights, mirrors and more</a>`), r.status);
+r = await get('/car/1FMCU03178KA00002');
+check('a car whose model has no /fits page has no link (an Escape Hybrid is not an Escape)', r.status === 200 && r.html.includes('2008 Ford Escape Hybrid') && !r.html.includes('/fits'), r.status);
+r = await get('/landed/ford/escape/az');
+check('/landed model page of a state links too', r.status === 200 && r.html.includes(`Need a part? <a ${ESCAPE}Escape years share headlights, mirrors and more</a>`) && !(await get('/landed/ford/fiesta/az')).html.includes('/fits/'), r.status);
+// Every other page that names the hub, with a word that proves it is that page.
+const HUB_PAGES = [['/yard/pick-n-pull-phoenix', 'Most common models on this lot'], ['/junkyards', 'United States'], ['/junkyards/arizona', 'Self-service junkyards in Arizona'], ['/junkyards/arizona/phoenix', 'Newest arrivals'], ['/prices', 'Price lists'], ['/prices/pick-n-pull', 'ALTERNATOR']];
+for (const [path, word] of HUB_PAGES) { r = await get(path); check(`${path} links to the hub, once`, r.status === 200 && r.html.includes(word) && r.html.split(HUB).length === 2, `${r.status} ${r.html.split(HUB).length - 1}`); }
 const locs = async () => [...(await get('/sitemap.xml')).html.matchAll(/<url><loc>https:\/\/yardscout\.io([^<]*)<\/loc><lastmod>([^<]*)<\/lastmod>/g)].map((m) => m[1] + ' ' + m[2]);
 let sm = await locs();
 check('sitemap: all six pages, dated by the scan', pages.every((p) => sm.includes(`${p} ${SCAN}`)), sm.filter((x) => x.startsWith('/fits')).join(', '));
@@ -214,6 +232,9 @@ for (const how of ['down', 'none']) {
   check(`${how}: 503 noindex, short cache`, r.status === 503 && meta(r.html, 'robots') === 'noindex' && /max-age=60/.test(r.headers.get('cache-control')) && r.html.includes(how === 'none' ? 'not built yet' : 'Briefly unavailable'), `${r.status} ${r.headers.get('cache-control')}`);
   sm = await locs();
   check(`${how}: sitemap, llms.txt and the /landed pages work without the links`, sm.length > 3 && !sm.some((x) => x.startsWith('/fits')) && !(await get('/llms.txt')).html.includes('/fits') && !(await get('/landed/ford/escape')).html.includes('/fits') && !(await get('/landed/ford')).html.includes('/fits') && !(await get('/landed')).html.includes('/fits') && (await get('/landed/ford/escape')).status === 200);
+  const bad = [];
+  for (const [path, word] of [...HUB_PAGES, ['/car/1FMCU03178KA00001', '2008 Ford Escape'], ['/landed/ford/escape/az', 'On the lots in Arizona now']]) { r = await get(path); if (r.status !== 200 || !r.html.includes(word) || r.html.includes('/fits') || /undefined|null</.test(text(r.html))) bad.push(`${path} ${r.status}`); }
+  check(`${how}: the car, yard, junkyard, price and state pages work without the link`, !bad.length, bad.join(', '));
 }
 
 console.log(failures ? `\n${failures} FAILED` : `\nALL PASS (${passes})`);

@@ -579,3 +579,12 @@ mirrors, window and dash parts, the other cars that carry the same part, and how
 - The data file has a new field per model, `panels` (`scraper/fits_pages.py`), and `index.json` says
   how many pages have it. A page without the field looks as before.
 - Checked: 434 pages rendered, 871 links answer, descriptions 60 to 160 characters, no price.
+
+## 2026-12-24 12:07 UTC (hub) Links to the `/fits` pages from the other public pages
+
+- A car page asks "Will a part from it fit yours?" and links to its model's page (94% of the cars on the
+  lots have one, matched by the exact name: an Escape Hybrid gets no Escape link). The state pages of a
+  model link to it under the buttons.
+- The yard pages, the junkyard pages (all states, a state, a city) and the price lists link to the hub.
+- As before, every link is left out while the data file cannot be read, and the page works without it.
+- Tests: `backend/site-proxy/test/fits_pages_unit.mjs` (86 checks).
