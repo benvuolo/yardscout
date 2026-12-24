@@ -15,7 +15,7 @@ at the end of the file.
   (`docs/sw.js`) says which web version is out: `jh-v260` since 10:25 UTC on
   12-24. What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
   apps yet: that is 1.13.9 (`ops/release.md`, last section). Its test builds are
-  out (TestFlight 57, Play internal 55); the stores take a new "ship".
+  out (TestFlight 60, Play internal 56); the stores take a new "ship".
 - **Scan**: `scan.yml` runs from GitHub's own timer (`0 */4`, often late or
   skipped) or from `scan-watchdog.yml`, once the last good scan started 3 h 45
   or more ago. About 60 to 110 minutes. Published at 09:22 UTC on 12-24:
@@ -6123,3 +6123,11 @@ live count once it has loaded).
 - **Pages** `/fits` (`ops/seo.md`, last entry): 383 models, 41 makes. The first data files were made from
   the 09:22 scan with the new years; the next scan overwrites them. Footer link, `jh-v260`.
 - The branch `hub/body-style-1224` needs `jh-v261` now.
+
+## 2026-12-24 11:18 UTC (hub) Bumpers, grille, hood, fenders, doors and lids on the `/fits` pages; new test builds
+
+- **Pages:** 392 models now, 349 of them also say which years share each body panel, by the carmaker's
+  part number (`ops/seo.md`, `ops/parts.md`, `scraper/PARTS_GAPS_2026-11.md` §52). First data files from
+  the 09:22 scan, the next scan overwrites them. The Parts tab gets one line each for bumpers, hood,
+  trunk lid and liftgate with that scan; it still offers every donor of the body.
+- **1.13.9 test builds with the speed work:** TestFlight 60 and Play internal 56 (`ops/release.md`).

@@ -926,7 +926,8 @@ play-status 51390906474, asc-status 51390910840, usage-stats 51390914092.
 
 ## 1.13.9: what is in it (hub, 2026-12-24)
 
-Everything the website got after 1.13.8 was built (12-22, `jh-v248`), up to `jh-v258`:
+Everything the website got after 1.13.8 was built (12-22, `jh-v248`), up to `jh-v260` (the first
+pair of test builds, 57 and 55, stopped at `jh-v258` and lacks the speed work):
 
 - **"Already have Pro?" works.** From 1.12.12 (2026-11-05) to 1.13.8 the form was on screen in
   both apps, but the code that listens to its buttons was behind an early return for the apps,
@@ -939,10 +940,12 @@ Everything the website got after 1.13.8 was built (12-22, `jh-v248`), up to `jh-
 - Search by year ("2002 tacoma") and by engine; a car's photos to swipe through; Parts tab:
   the photo that shows the part, donors from the other side of a facelift left out, the
   regular headlights before HID "if equipped".
+- The first cars show up faster (`ops/hub.md`, 12-24): a smaller parts file, fewer steps at the
+  start.
 - **Notes, both stores** (no price words, 2.3.7; nothing about buying outside the app, 3.1.1):
-  "Search by year or engine, like 2002 Tacoma or 5.3 Silverado. Swipe through a car's photos.
-  The Parts tab shows the photo with the part you need. Already have Pro? Your emailed code
-  now unlocks the app."
+  "Search by year or engine, like 2002 Tacoma or 5.3 Silverado. The first cars show up faster.
+  Swipe through a car's photos. The Parts tab shows the photo with the part you need. Already
+  have Pro? Your emailed code now unlocks the app."
 - **Order:** test builds first. iPhone: never submit while 1.13.8 waits in Apple's queue, the
   submit step would withdraw it. Android: 1.13.8 goes to everyone first. Stores only on the
   owner's "ship".
@@ -950,8 +953,13 @@ Everything the website got after 1.13.8 was built (12-22, `jh-v248`), up to `jh-
   are out: TestFlight **57** (VALID, group "Main Tester"), Play internal **versionCode 55**
   (completed). Both are from `main` at `jh-v258`. The first iPhone run failed because GitHub
   had no free Mac; the second went through. Android 1.13.8 (54) is still at 20%.
+- **State 2026-12-24 11:18 UTC:** second pair of test builds, from `main` at `jh-v260`, confirmed by the
+  status checks: TestFlight **60** (VALID, group "Main Tester"), Play internal **versionCode 56**
+  (completed). Two iPhone runs before it ended after 15 minutes because GitHub had no free Mac
+  (the message is "The job was not acquired by Runner of type hosted"); they used up the numbers
+  58 and 59. Nothing to fix, start it again.
 - **Waiting for the owner's "ship".** iPhone can go at once: `release-ios.yml` with
-  `submit_only` for build 57. Android waits until 1.13.8 is with everyone (next look 12-24
+  `submit_only` for build **60**. Android waits until 1.13.8 is with everyone (next look 12-24
   18:10 UTC).
 - The body style question of the Parts tab (`hub/body-style-1224`) is not in these builds; it
   goes into the version after.
