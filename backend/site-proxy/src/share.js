@@ -1819,14 +1819,25 @@ async function priceSitemapUrls(idx) {
 /* ---------- /fits, /fits/<make>, /fits/<make>/<model> (2026-12-24) ----------
  * Which model years share a part. From docs/data/fits/ (scraper/fits_pages.py,
  * every scan; the format is documented there):
- *   index.json   {scrapedAt, makes: {make: {slug, models: [[model, slug, onLots, windows], ...]}}}
- *   <make>.json  {scrapedAt, make, slug, models: [{model, slug, total, gens, mixed, parts, bodies, shared, more}]}
+ *   index.json   {scrapedAt, panels, makes: {make: {slug, models: [[model, slug, onLots, windows], ...]}}}
+ *   <make>.json  {scrapedAt, make, slug, models: [{model, slug, total, gens, mixed, parts, panels, bodies, shared, more}]}
  * Nothing is decided here: the years are the ones the app shows for free on a
- * car's screen and in the Parts tab. Years in one group share the part. What
- * lies between two groups is a changed part or one nothing we trust calls the
- * same, and the page says so. A group of one year is a year without a known
- * neighbour. No prices, no promise that a part fits. */
+ * car's screen and in the Parts tab, and for bumpers, hood, fenders, doors and
+ * lids (panels) the ones a carmaker's part number covers. Years in one group
+ * share the part. What lies between two groups is a changed part or one
+ * nothing we trust calls the same, and the page says so. In `parts` a group of
+ * one year is a year without a known neighbour. No prices, no promise that a
+ * part fits. Data without panels gives the page without that section. */
 const FIT_TIPS = {
+  'Front bumper': 'Fog lamps, parking sensors and sport trims take their own cover, even in the same year.',
+  'Grille': 'Trims differ in chrome, mesh and emblem, and some hold a camera or radar.',
+  'Hood': 'Check for a scoop, the washer jets and the lamp cutouts.',
+  'Front fender': 'Left and right differ. Check the holes for side lamps, badges and flares.',
+  'Front door': 'Left and right differ, and so do two- and four-door cars. Glass, motor and wiring go by trim.',
+  'Rear door': 'Left and right differ. Glass, motor and wiring go by trim.',
+  'Rear bumper': 'Match the exhaust cutouts, the parking sensors and a tow hitch opening.',
+  'Trunk lid': 'Match the spoiler holes, the lamps in the lid and the camera.',
+  'Liftgate': 'Match the wiper, the opening glass, the camera and a power closer.',
   'Headlights': 'Halogen, HID and LED lamps are different parts, even in the same year.',
   'Coupe headlights': 'Halogen, HID and LED lamps are different parts, even in the same year.',
   'Tail lights': 'Bulb, LED and tinted lamps are different parts, even in the same year.',
@@ -1870,10 +1881,19 @@ export function fitSummary(m) {
   return out.join(' ');
 }
 
-/** The page's description: the year groups themselves, as many as fit. */
+/** What the /fits pages cover, for the sentences on the hub, the make pages
+ * and in /llms.txt. */
+const fitWords = (panels) => (panels ? 'headlights, tail lights, mirrors, bumpers, hood, fenders, doors, window and dash parts' : 'headlights, tail lights, mirrors, window and dash parts');
+
+/** The fullest description a search result shows whole (160 characters). */
+const fitDesc = (candidates) => candidates.find((d) => d.length <= 160) || candidates[candidates.length - 1];
+
+/** The page's description: the year groups themselves, as many as fit; the
+ * front bumper and the hood come right after the headlights. */
 function fitDescription(name, m) {
   let d = `Which ${name} years share a part.`;
-  for (const [part, ws] of m.parts) {
+  const first = (m.panels || []).filter(([part]) => part === 'Front bumper' || part === 'Hood');
+  for (const [part, ws] of [...m.parts.slice(0, 1), ...first, ...m.parts.slice(1)]) {
     const more = ` ${part}: ${ws.map(yearsText).join(', ')}.`;
     if ((d + more).length <= 158) d += more;
   }
@@ -1897,13 +1917,13 @@ export async function renderFitsPage(makeArg = '', modelArg = '') {
     const canonical = SITE + '/fits';
     const body = `<p class="kicker">Which years fit</p>
 <h1 class="share-h">Which model years share a part? ${n.toLocaleString()} models, year by year</h1>
-<p class="share-sub">A part from another year only helps if it is the same part. Pick your model to see which years share its headlights, tail lights, mirrors, window and dash parts, which other cars carry the same one, and how many are on self-service junkyard lots right now.</p>
+<p class="share-sub">A part from another year only helps if it is the same part. Pick your model to see which years share its ${fitWords(idx.panels)}, which other cars carry the same one, and how many are on self-service junkyard lots right now.</p>
 <p class="statenav">Jump to: ${makes.map(([mk, e]) => `<a href="#${esc(e.slug)}">${esc(mk)}</a>`).join(' · ')}</p>
 ${makes.map(([mk, e]) => `<h2 class="section" id="${esc(e.slug)}"><a href="${SITE}/fits/${e.slug}">${esc(mk)}</a> <span>· ${plural(e.models.length, 'model')}</span></h2>
 <ul class="grid">${e.models.map(([md, s, total]) => `<li><a href="${SITE}/fits/${e.slug}/${s}">${esc(md)}<small>${total.toLocaleString()} on lots</small></a></li>`).join('')}</ul>`).join('\n')}
 <p class="note">${base} Cars on the lots as of ${stamp}, refreshed every 4 hours.</p>
 ${storesLine()}${HUB_LINKS}`;
-    return layout({ title: 'Which years fit? Junkyard parts by model year — YardScout', desc: `Which model years share headlights, tail lights, mirrors, window and dash parts, for ${n.toLocaleString()} models, with the cars on self-service junkyard lots now.`, canonical, body, cache: 900, spec: `${n.toLocaleString()} MODELS BY YEAR`, ld: [ldBreadcrumb([hub])], lastModified: idx.scrapedAt, utm: ['fits', 'all'], tail: landedCountScript('fits') });
+    return layout({ title: 'Which years fit? Junkyard parts by model year — YardScout', desc: fitDesc([', with the cars on self-service junkyard lots now.', ', with cars on the lots now.', '.'].map((end) => `Which model years share ${fitWords(idx.panels)}, for ${n.toLocaleString()} models${end}`)), canonical, body, cache: 900, spec: `${n.toLocaleString()} MODELS BY YEAR`, ld: [ldBreadcrumb([hub])], lastModified: idx.scrapedAt, utm: ['fits', 'all'], tail: landedCountScript('fits') });
   }
   const hit = makes.find(([, e]) => e.slug === makeSlug);
   if (!hit) return fitsMissing(404, 'No page by that name', 'These pages exist for models with enough cars on the lots.');
@@ -1923,11 +1943,11 @@ ${storesLine()}${HUB_LINKS}`;
     const total = file.models.reduce((k, m) => k + m.total, 0);
     const body = `${crumbKicker([hub], mk)}
 <h1 class="share-h">${esc(mk)} parts by year: which model years share a part</h1>
-<p class="share-sub">Body and dash parts rarely carry over from one body of a model to the next. These are the bodies of each ${esc(mk)} on the lots we track, by model year. Pick a model for its headlights, mirrors, window and dash parts year by year.</p>
+<p class="share-sub">Body and dash parts rarely carry over from one body of a model to the next. These are the bodies of each ${esc(mk)} on the lots we track, by model year. Pick a model for its ${fitWords(file.models.some((m) => m.panels))}, year by year.</p>
 <div class="car-card"><ul class="rowlist">${file.models.map((m) => `<li><a href="${makeUrl}/${m.slug}">${esc(m.model)}<span class="where">${esc(m.gens.map(yearsText).join(' · '))}</span></a><span class="meta">${m.total.toLocaleString()}<br>on lots</span></li>`).join('')}</ul></div>
 <p class="note">${base} Cars on the lots as of ${stamp}, refreshed every 4 hours.</p>
 ${storesLine()}<p class="links"><a href="${SITE}/fits">Every make</a> · <a href="${SITE}/landed/${me.slug}">${esc(mk)} arrivals this week</a> · <a href="${SITE}/junkyards">Junkyards by state</a></p>`;
-    return layout({ title: fitTitle([`${mk} parts by year: which model years fit — YardScout`, `${mk} parts by year: which years fit`]), desc: `Which model years share a part, for ${plural(file.models.length, `${mk} model`)}: headlights, tail lights, mirrors, window and dash parts. ${total.toLocaleString()} on self-service lots now.`, canonical: makeUrl, body, cache: 900, spec: `${file.models.length} ${mk.toUpperCase()} MODELS`, ld: [ldBreadcrumb([hub, [mk, makeUrl]]), ldItemList(`${mk} models: which years share a part`, file.models.map((m) => [`${mk} ${m.model}`, `${makeUrl}/${m.slug}`]))], lastModified: file.scrapedAt, utm: ['fits', me.slug], tail: landedCountScript(`fits-${me.slug}`) });
+    return layout({ title: fitTitle([`${mk} parts by year: which model years fit — YardScout`, `${mk} parts by year: which years fit`]), desc: fitDesc([` ${total.toLocaleString()} on self-service lots now.`, ` ${total.toLocaleString()} on lots now.`, ''].map((end) => `Which model years share a part, for ${plural(file.models.length, `${mk} model`)}: ${fitWords(file.models.some((m) => m.panels))}.${end}`)), canonical: makeUrl, body, cache: 900, spec: `${file.models.length} ${mk.toUpperCase()} MODELS`, ld: [ldBreadcrumb([hub, [mk, makeUrl]]), ldItemList(`${mk} models: which years share a part`, file.models.map((m) => [`${mk} ${m.model}`, `${makeUrl}/${m.slug}`]))], lastModified: file.scrapedAt, utm: ['fits', me.slug], tail: landedCountScript(`fits-${me.slug}`) });
   }
 
   const m = file.models.find((x) => x.slug === modelSlug);
@@ -1942,6 +1962,11 @@ ${storesLine()}<p class="links"><a href="${SITE}/fits">Every make</a> · <a href
     return `<div class="fit" id="${slugify(part)}"><h3>${esc(part)}</h3>${groups.length ? `<ul>${groups.map(chip).join('')}</ul>` : ''}
 ${alone.length ? `<p>For ${andList(alone.map((w) => `<a href="${esc(cars(w))}" rel="nofollow">${w[0]}</a>`))} we can only confirm the same year.</p>` : ''}${tip ? `<p>${tip}</p>` : ''}</div>`;
   };
+  // A panel's group is covered by one part number; single years come in `open`.
+  const panelBlock = ([part, ws, open]) => `<div class="fit" id="${slugify(part)}"><h3>${esc(part)}</h3><ul>${ws.map(chip).join('')}</ul>
+${open && open.length ? `<p>For ${andList(open.map((w) => `<a href="${esc(cars(w))}" rel="nofollow">${yearsText(w)}</a>`))} we can only confirm the same year.</p>` : ''}${FIT_TIPS[part] ? `<p>${FIT_TIPS[part]}</p>` : ''}</div>`;
+  const panels = m.panels || [], sheetNames = panels.map(([part]) => part);
+  const jump = [...m.parts, ...panels].map(([part]) => `<a href="#${slugify(part)}">${esc(part)}</a>`);
   const pageOf = (mk2, md2) => { const e = idx.makes[mk2]; const r = e && e.models.find(([x]) => x === md2); return r ? `<a href="${SITE}/fits/${e.slug}/${r[1]}">${esc(md2)}</a>` : esc(md2); };
   const shared = (m.shared || []).map(([part, sure, w, cars2, note]) => `<div class="fit"><h3>${esc(part)}, ${yearsText(w)}</h3>
 <p class="fit-on">${sure ? 'Same part' : 'Likely the same part, check the number'}: ${cars2.map(([mk2, mds, a, b]) => `${esc(mk2)} ${andList(mds.map((x) => pageOf(mk2, x)))} ${yearsText([a, b])}`).join('; ')}.</p>${note ? `<p>${esc(upFirst(note))}.</p>` : ''}</div>`).join('');
@@ -1955,6 +1980,7 @@ ${m.mixed && m.mixed.length ? `<p class="note">The old and the new body were bot
   // "fits across all years" is about years, a coupe's mirror is not a sedan's.
   const top = gens.slice().sort((a, b) => b[2] - a[2])[0];
   const kinds = top ? styles(top) : [];
+  const panelSummary = fitSummary({ gens, parts: panels });
   const summary = [fitSummary(m), kinds.length > 1 ? `The ${yearsText(top)} ${md} comes as ${andList(kinds)}: match the body style too, not only the year.` : ''].filter(Boolean).join(' ');
   const cta =`<div class="cta">${appBtn(cars(), `See every ${esc(md)} near you`, true)}${appBtn(appHref('fits', cmp, `#watch=${encodeURIComponent(mk)}|${encodeURIComponent(md)}`), `Alert me when the next ${esc(md)} sets out near me`)}</div>`;
   const body = `${crumbKicker([hub, [mk, makeUrl]], md)}
@@ -1962,9 +1988,13 @@ ${m.mixed && m.mixed.length ? `<p class="note">The old and the new body were bot
 <p class="share-sub">Which ${esc(name)} years share a part, and which don\u2019t. ${esc(count)}</p>
 ${summary ? `<p class="share-sub" id="summary">${esc(summary)}</p>` : ''}
 ${cta}
-<h2 class="section">Years that share each part</h2>
+${jump.length > 5 ? `<p class="statenav" id="jump">Jump to: ${jump.join(' · ')}</p>
+` : ''}${m.parts.length ? `<h2 class="section">Years that share each part</h2>
 <div class="car-card">${m.parts.map(partBlock).join('\n')}</div>
-<p class="note">A part fits across the years of its group. Between two groups the part changed, or nothing we trust says it is the same. Tap a group to see those cars near you.</p>
+` : ''}${panels.length ? `<h2 class="section">${esc(upFirst(andList([[['Front bumper', 'Rear bumper'], 'bumpers'], [['Grille'], 'grille'], [['Hood'], 'hood'], [['Front fender'], 'fenders'], [['Front door', 'Rear door'], 'doors'], [['Trunk lid'], 'trunk lid'], [['Liftgate'], 'liftgate']].filter(([ps]) => ps.some((p) => sheetNames.includes(p))).map(([, w]) => w))))}</h2>
+${panelSummary || byBody ? `<p class="share-sub" id="panel-summary">${esc([panelSummary, byBody ? 'Match the body style too: a coupe\u2019s panels are not a sedan\u2019s.' : ''].filter(Boolean).join(' '))}</p>
+` : ''}<div class="car-card">${panels.map(panelBlock).join('\n')}</div>
+` : ''}<p class="note">A part fits across the years of its group. Between two groups the part changed, or nothing we trust says it is the same. Tap a group to see those cars near you.</p>
 ${shared ? `<h2 class="section">The same part on other cars</h2>
 <div class="car-card">${shared}</div>` : ''}
 <h2 class="section">${esc(md)} bodies on the lots <span>· ${m.total.toLocaleString()} cars</span></h2>
@@ -2060,7 +2090,7 @@ export async function renderLlmsTxt() {
   if (srow && scode) L.push(`- [${mk} ${srow[0]} at junkyards in ${STATE_NAMES[scode]}](${SITE}/landed/${me.slug}/${srow[1]}/${scode.toLowerCase()}): a model in one state, on the lots and set out this week, by yard (${statePages.toLocaleString()} such pages)`);
   if (fidx) {
     const fits = Object.entries(fidx.makes).flatMap(([fmk, e]) => e.models.map(([md, s, total]) => ({ name: `${fmk} ${md}`, url: `${SITE}/fits/${e.slug}/${s}`, total }))).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
-    L.push(`- [Which years fit](${SITE}/fits): which model years share headlights, tail lights, mirrors, window and dash parts, by model (${fits.length.toLocaleString()} model pages)`);
+    L.push(`- [Which years fit](${SITE}/fits): which model years share ${fitWords(fidx.panels)}, by model (${fits.length.toLocaleString()} model pages)`);
     if (fits[0]) L.push(`- [${fits[0].name}: which years fit](${fits[0].url}): one model, the year groups of each part, the same part on other cars, and the cars on the lots`);
   }
   L.push(`- [Yard price lists](${SITE}/prices): each chain's own published part prices`);

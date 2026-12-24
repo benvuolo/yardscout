@@ -6,12 +6,14 @@ cars' own parts lists already name ("fits 2008-2010"), the generations and the
 bodies shared between models are the ones the app's Parts tab uses
 (docs/data/interchange.json). This file only counts and sorts:
 
-  index.json     {scrapedAt, makes: {make: {slug, models: [[model, slug, onLots, part lines], ...]}}}
+  index.json     {scrapedAt, panels: pages with body panels,
+                  makes: {make: {slug, models: [[model, slug, onLots, part lines], ...]}}}
   <make>.json    {scrapedAt, make, slug, models: [{
                     model, slug, total, lines,
                     gens:   [[first, last, onLots], ...],
                     mixed:  [year, ...],
                     parts:  [[part, [[first, last, onLots], ...]], ...],
+                    panels: [[part, [[first, last, onLots], ...], [[first, last], ...]], ...],
                     bodies: [[first, last, [body, ...]], ...],
                     shared: [[part, sure?, [first, last], [[make, [model, ...], first, last], ...], note], ...],
                     more:   ["Chrysler 300", ...]}]}
@@ -22,13 +24,19 @@ parts   A window is named only when nearly all cars of its model years agree
         year is a year for which we know no neighbour with the same part; the
         page says so. Parts that go by the engine (alternator, starter, engine
         computer) are not here: the years alone would mislead.
+panels  Bumpers, grille, hood, fenders, doors and lids. No car's list has a row
+        for them: their years come from the carmakers' part numbers
+        (panel_years.txt, PARTS_GAPS §52). A group is named only when one
+        number covers all of its years; where another one starts or ends
+        inside, only for a model with one body style. The third list names
+        the years of the same body for which we know no such number.
 shared  The hand-checked groups of models with one body (platformGroups):
         sure = tier "verified". Never the one-year samples of the part-number
         catalogs; `more` only names the models they lead to, as a pointer to
         the app's Parts tab.
 
 A model has a page when it has one on /landed (landed_index) and at least
-MIN_LINES windows to show. No prices anywhere: these pages are free.
+MIN_LINES windows to show, panels included. No prices anywhere: these pages are free.
 """
 from __future__ import annotations
 
@@ -59,6 +67,10 @@ _PARTS = [
     ("Third-row seat", re.compile(r"^(stow-n-go )?3rd row seat\b", re.I)),
 ]
 PART_NAMES = [label for label, _ in _PARTS]
+# The body panels, and what the scraper calls them (PANEL_CATS).
+_PANELS = [("Front bumper", "bumper-front"), ("Grille", "grille"), ("Hood", "hood"), ("Front fender", "fender"),
+           ("Front door", "door-front"), ("Rear door", "door-rear"), ("Rear bumper", "bumper-rear"),
+           ("Trunk lid", "trunk-lid"), ("Liftgate", "liftgate")]
 _YEARS = re.compile(r"^(\d{4})(?:\s*[-\u2013]\s*(\d{4}))?$")
 # Cars of a model year have to agree: when fewer than this share name one
 # window, the year is left out (a yard's own model name can hide another car).
@@ -130,6 +142,29 @@ def windows(by_year: dict[int, collections.Counter], gens: list[list[int]], mixe
     clash = {i for i, v in enumerate(out) for j, w in enumerate(out)
              if i != j and any(y not in mixed for y in range(max(v[0], w[0]), min(v[1], w[1]) + 1))}
     return [w for i, w in enumerate(out) if i not in clash]
+
+
+def panel_windows(groups, cars, gens, styles=()) -> tuple[list[list[int]], list[list[int]]]:
+    """([[first, last, cars on the lots], ...], [[first, last], ...]) of one
+    panel: the groups one part number covers, and in the same body the years
+    for which none does. A single year is of the second kind: that a part fits
+    its own year is no news. groups: [(first, last, kind, number)] as in
+    panel_years.txt. styles: [[first, last, [body style, ...]], ...]."""
+    out, other = [], []
+    for lo, hi in gens:
+        if sum(cars[y] for y in range(lo, hi + 1)) < MIN_CARS:
+            continue
+        sure, open_ = [], []
+        for a, b, _, number in groups:
+            if lo <= a and b <= hi and (n := sum(cars[y] for y in range(a, b + 1))):
+                both = number.startswith("~") and any(len(s) > 1 and x <= b and a <= y for x, y, s in styles)
+                if number and a < b and not both:
+                    sure.append([a, b, n])
+                else:
+                    open_.append([a, b])
+        out += sure
+        other += open_ if sure else []
+    return out, other
 
 
 def mixed_years(by_part: dict[str, dict[int, collections.Counter]], gens: list[list[int]]) -> list[int]:
@@ -233,9 +268,10 @@ def _more(groups, pages: list[tuple[str, str]], shown: dict) -> dict[tuple[str, 
     return out
 
 
-def build(payload: dict, interchange: dict, landed_index: dict, oem_groups=()) -> tuple[dict, dict[str, dict]]:
+def build(payload: dict, interchange: dict, landed_index: dict, oem_groups=(), panels=None) -> tuple[dict, dict[str, dict]]:
     """(index, {file name: content}). oem_groups: the part-number groups of
-    docs/data/oem, read for `more` only."""
+    docs/data/oem, read for `more` only. panels(make, model): the car's groups
+    of panel_years.txt, {panel: [(first, last, kind, number), ...]}."""
     fi = {n: i for i, n in enumerate(payload["fields"])}
     # Per parts list: {page part: its window, or None when it names no years}.
     of_list = []
@@ -277,7 +313,11 @@ def build(payload: dict, interchange: dict, landed_index: dict, oem_groups=()) -
             spans = gens[key]
             mixed = mixed_years(found[key], spans)
             parts = [[label, ws] for label in PART_NAMES if (ws := windows(found[key].get(label) or {}, spans, mixed))]
-            lines = sum(len(ws) for _, ws in parts)
+            styles = sorted(bodies.get((make.lower(), squash(row[0], make))) or [])
+            own = panels(*key) if panels else {}
+            sheet = [[label, ws, *([other] if other else [])] for label, cat in _PANELS if cat in own
+                     for ws, other in [panel_windows(own[cat], cars[key], spans, styles)] if ws]
+            lines = sum(len(ws) for _, ws, *_ in parts + sheet)
             if lines < MIN_LINES:
                 continue
             on_lots = [[lo, hi, sum(cars[key][y] for y in range(lo, hi + 1))] for lo, hi in spans]
@@ -285,14 +325,16 @@ def build(payload: dict, interchange: dict, landed_index: dict, oem_groups=()) -
                         "gens": [g for g in on_lots if g[2] >= MIN_CARS],
                         **({"mixed": mixed} if mixed else {}),
                         "parts": parts,
-                        **({"bodies": b} if (b := sorted(bodies.get((make.lower(), squash(row[0], make))) or [])) else {}),
+                        **({"panels": sheet} if sheet else {}),
+                        **({"bodies": styles} if styles else {}),
                         **({"shared": s} if (s := shared.get(key)) else {}),
                         **({"more": o} if (o := more.get(key)) else {}),
                         "lines": lines})
         if out:
             files[f"{e['slug']}.json"] = {"scrapedAt": payload.get("scrapedAt"), "make": make, "slug": e["slug"], "models": out}
             index[make] = {"slug": e["slug"], "models": [[m["model"], m["slug"], m["total"], m["lines"]] for m in out]}
-    return {"scrapedAt": payload.get("scrapedAt"), "makes": index}, files
+    with_panels = sum(1 for f in files.values() for m in f["models"] if m.get("panels"))
+    return {"scrapedAt": payload.get("scrapedAt"), **({"panels": with_panels} if with_panels else {}), "makes": index}, files
 
 
 def write(out_dir: Path, index: dict, files: dict[str, dict]) -> None:

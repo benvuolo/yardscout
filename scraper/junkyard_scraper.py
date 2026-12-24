@@ -10282,6 +10282,47 @@ def _number_years(breaks: dict[str, list[int]], name: str, year: int, first: int
     return first, last
 
 
+# Bumpers, grille, hood, fenders, doors and lids have no row in a parts list.
+# Which years of one body share one comes from the carmakers' part numbers
+# (§52): written by oem_fitment/panel_years.py, whose docstring has the rules.
+# Read when needed, by the public "which years fit" pages and by the Parts
+# tab's per-category files; a scan goes on without it.
+PANEL_YEARS_FILE = SCRIPT_DIR / "panel_years.txt"
+PANEL_CATS = ("bumper-front", "bumper-rear", "grille", "hood", "fender", "door-front", "door-rear", "trunk-lid", "liftgate")
+
+
+def _read_panel_years(text: str) -> dict[tuple[str, str], dict[str, list[tuple[int, int, str, str]]]]:
+    """{(make, model): {panel: [(first, last, kind, number), ...]}} of "make |
+    model | panel | first-last kind number, ..." lines. kind: why the panel
+    changes in the group's first year, "" where a body starts. number: the one
+    that covers every year of the group, "~" before it when another one starts
+    or ends inside, "" when none does. Raises on a line it cannot read."""
+    out: dict[tuple[str, str], dict[str, list[tuple[int, int, str, str]]]] = {}
+    for n, line in enumerate(text.splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        cells = [c.strip() for c in line.split(" | ")]
+        if len(cells) != 4 or cells[2] not in PANEL_CATS:
+            raise ValueError(f"panel_years.txt line {n}: want 'make | model | panel | first-last kind number, ...': {line!r}")
+        found = [re.fullmatch(r"(\d{4})-(\d{4})(?: (both|list|table|second|facelift))? (\?|~?[\w.\-/]+)", c) for c in cells[3].split(", ")]
+        if not all(found):
+            raise ValueError(f"panel_years.txt line {n}: {cells[3]!r}")
+        groups = [(int(m[1]), int(m[2]), m[3] or "", "" if m[4] == "?" else m[4]) for m in found]
+        if any(a > b for a, b, *_ in groups) or any(x[1] >= y[0] for x, y in zip(groups, groups[1:])):
+            raise ValueError(f"panel_years.txt line {n}: years out of order: {cells[3]!r}")
+        if out.setdefault(_body_key(cells[0], cells[1]), {}).setdefault(cells[2], groups) is not groups:
+            raise ValueError(f"panel_years.txt line {n}: named twice: {line!r}")
+    return out
+
+
+def _panel_years_safe() -> dict[tuple[str, str], dict[str, list[tuple[int, int, str, str]]]]:
+    try:
+        return _read_panel_years(PANEL_YEARS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        print(f"[panel years] left out: {type(e).__name__}: {e}", file=sys.stderr)
+        return {}
+
+
 # ===========================================================================
 # PART-FIRST INTERCHANGE (v2) — "I need an alternator" search.
 #
@@ -10552,7 +10593,9 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
             "hood-truck", "=hood"],
         "notes": ["Color code must match or plan to paint — check the "
                   "door-jamb sticker on both cars. Scoops/vents are "
-                  "trim-specific — match yours."],
+                  "trim-specific — match yours.",
+                  "Some facelifts reshape the hood while the body stays the "
+                  "same: compare its front edge with yours."],
         "rowWarn": "match the paint code on the door-jamb sticker"},
     "bumper-front": {
         "label": "Front bumper", "kind": "body",
@@ -10562,7 +10605,10 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
             "=bumper"],
         "notes": ["Color code must match or plan to paint. Park-sensor and "
                   "fog-light cutouts differ by trim — count the holes "
-                  "before you pull."],
+                  "before you pull.",
+                  "A facelift often brings a new front bumper while the "
+                  "body stays the same: match the front end, not just the "
+                  "generation."],
         "rowWarn": "match paint code + sensor/fog cutouts"},
     "grille": {
         "label": "Grille", "kind": "body",
@@ -10582,7 +10628,9 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
             "trunk no lights", "=trunk lid", "=deck lid", "=decklid"],
         "notes": ["Color code must match or plan to paint. Spoiler holes, "
                   "camera and badge cutouts differ by trim — check the "
-                  "underside before you pull."],
+                  "underside before you pull.",
+                  "Some facelifts change the lid along with the tail "
+                  "lights: compare the lamp cutouts."],
         "rowWarn": "match the paint code on the door-jamb sticker"},
     "liftgate": {
         "label": "Liftgate / hatch", "kind": "body",
@@ -10592,7 +10640,9 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
             "liftgate"],
         "notes": ["Color code must match or plan to paint. Glass, wiper "
                   "and camera variants differ within a generation — match "
-                  "yours before pulling."],
+                  "yours before pulling.",
+                  "Some facelifts change the liftgate along with the tail "
+                  "lights: compare the lamp cutouts."],
         "rowWarn": "match paint code + glass/wiper/camera variant"},
     # ---- Intake system + P1 lights-up (owner request, 2026-10-25) ---------
     # Intake manifold: class A (engine-family), rides the 177 families the
@@ -10670,7 +10720,9 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
             "=bumper"],
         "notes": ["Color code must match or plan to paint. Park-sensor and "
                   "tow-hitch cutouts differ by trim — count the holes "
-                  "before you pull."],
+                  "before you pull.",
+                  "A facelift can change the rear bumper too: compare the "
+                  "rear of both cars, not just the generation."],
         "rowWarn": "match paint code + sensor/hitch cutouts"},
     # Wheels (owner 2026-11-09: "start on ... wheels"; ops/interchange.md
     # "Wheels"). Same-model generation donors only, always Likely: no
@@ -33118,8 +33170,10 @@ def _write_fits_pages_safe(payload: dict) -> None:
         read = lambda p: json.loads(p.read_text(encoding="utf-8"))  # noqa: E731
         groups = [g for p in sorted((DATA_DIR / OEM_LAZY_DIR).glob("*.json"))
                   for k, v in read(p).items() if k.startswith("oemGroups") for g in v or []]
+        panels = _panel_years_safe()
         index, files = _fits.build(payload, read(DATA_DIR / "interchange.json"),
-                                   read(DATA_DIR / LANDED_MODELS_DIR / "index.json"), groups)
+                                   read(DATA_DIR / LANDED_MODELS_DIR / "index.json"), groups,
+                                   lambda make, model: panels.get(_body_key(make, model)) or {})
         pages = sum(len(e["models"]) for e in index["makes"].values())
         if not pages:
             print("  [fits pages] nothing to show; previous files kept", file=sys.stderr)

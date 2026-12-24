@@ -12,7 +12,7 @@ at the end of the file.
   Check: `play-status.yml`; the rest with `play-rollout.yml` (RELEASING.md).
 - **Web**: a push to `main` deploys `docs/` to GitHub Pages; a push that touches
   `backend/` deploys the Workers. The service worker's cache name
-  (`docs/sw.js`) says which web version is out: `jh-v260` since 10:22 UTC on
+  (`docs/sw.js`) says which web version is out: `jh-v260` since 10:25 UTC on
   12-24. What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
   apps yet: that is 1.13.9 (`ops/release.md`, last section). Its test builds are
   out (TestFlight 57, Play internal 55); the stores take a new "ship".

@@ -135,8 +135,11 @@ def tool(records, lists=(), lamps=(), bodies=((2007, 2012), (2013, 2018)), make=
 A, B = number("A", 2007, 2009), number("B", 2010, 2012)
 check("numbers on both sides", tool([A, B]) == {2010: "both"})
 check("one number across: no break", tool([A, B, number("C", 2008, 2011)]) == {})
-check("a number and its successor are one part", tool([number("A", 2007, 2010, replaced_by="B"), B]) == {}
-      and tool([number("A", 2007, 2009, replaced_by="B"), B]) == {})
+B1 = number("B1", 2010, 2012)
+check("a number and its successor are one part", tool([number("A1", 2007, 2010, replaced_by="B1"), B1]) == {}
+      and tool([number("A1", 2007, 2009, replaced_by="B1"), B1]) == {})
+check("Nissan's (MultiSupersession) is a word, not a number both share",
+      tool([number("A1", 2007, 2009, replaced_by="(MultiSupersession)"), number("B1", 2010, 2012, replaced_by="(MultiSupersession)")], lamps=[2010]) == {2010: "second"})
 check("one side only, next to a list we read",
       tool([A], [page(2009, "A")]) == {2010: "list"} and tool([A], [page(2008, "A"), page(2010)]) == {2010: "list"})
 check("one side only: no evidence where the catalog stops carrying the car",

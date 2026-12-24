@@ -567,3 +567,15 @@ mirrors, window and dash parts, the other cars that carry the same part, and how
   the published data).
 - **Next:** see in January which pages search engines and ChatGPT send people to. Ideas: a link that
   opens the Parts tab with the car filled in (needs the app), and links from the car pages.
+
+## 2026-12-24 11:13 UTC (hub) `/fits` pages: bumpers, grille, hood, fenders, doors and lids
+
+- 349 of 392 model pages (9 new ones) have a second section, "Bumpers, grille, hood, fenders and
+  doors": which years share each panel, by the carmaker's part number, and how many are on the lots
+  (`scraper/PARTS_GAPS_2026-11.md` §52). For the other years of a body the page says "we can only
+  confirm the same year". Models sold in several body styles say "match the body style too".
+- A "Jump to" list under the buttons when a page has more than five parts; bumper and hood years in
+  the page descriptions; the hub, the make pages and `llms.txt` name the panels.
+- The data file has a new field per model, `panels` (`scraper/fits_pages.py`), and `index.json` says
+  how many pages have it. A page without the field looks as before.
+- Checked: 434 pages rendered, 871 links answer, descriptions 60 to 160 characters, no price.

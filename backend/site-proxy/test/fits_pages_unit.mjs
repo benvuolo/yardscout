@@ -5,6 +5,9 @@
  *   - every year group, count and sentence follows the data file
  *   - a year without a known neighbour is "we can only confirm the same year",
  *     never "only the same year fits"
+ *   - bumpers, hood, fenders, doors and lids: a group for the years one part
+ *     number covers, the rest "we can only confirm the same year"; data
+ *     without them gives the page without that section
  *   - "Same part" only for groups the data calls sure, else "Likely ..."
  *   - no prices; JSON-LD is BreadcrumbList and ItemList only
  *   - every internal link answers 200; app buttons are tagged and nofollow
@@ -41,6 +44,7 @@ const FORD = { scrapedAt: SCAN, make: 'Ford', slug: 'ford', models: [
 const MAZDA = { scrapedAt: SCAN, make: 'Mazda', slug: 'mazda', models: [
   { model: 'Tribute', slug: 'tribute', total: 520, lines: 4, gens: [[2001, 2006, 420]],
     bodies: [[2001, 2006, ['sedan', 'coupe', 'wagon']]],
+    panels: [['Front bumper', [[2001, 2001, 40], [2002, 2004, 260]], [[2005, 2006]]], ['Hood', [[2001, 2006, 420]]], ['Front fender', [[2001, 2006, 420]]], ['Rear door', [[2001, 2006, 420]]]],
     parts: [['Headlights', [[2001, 2004, 300], [2005, 2006, 120]]], ['Tail lights', [[2001, 2004, 300], [2005, 2006, 120]]], ['Power window switch', [[2003, 2003, 90]]]] },
 ] };
 const LANDED = { scrapedAt: SCAN, days: 7, yards: [['Pick-n-Pull - Phoenix', 'Phoenix', 'AZ', 700, 20]], makes: {
@@ -54,7 +58,7 @@ const LANDED_FORD = { scrapedAt: SCAN, days: 7, make: 'Ford', slug: 'ford', tota
 const JUNKYARDS = { scrapedAt: SCAN, days: 7, stateMakes: { AZ: [['Ford', 1]] }, yards: [['Pick-n-Pull - Phoenix', 'Phoenix', 'AZ', 33.4, -112, 700, 20]], newest: [[]] };
 const DIRECTORY = { scrapedAt: SCAN, yardFields: ['location', 'city', 'state', 'lat', 'lng'], yards: [['Pick-n-Pull - Phoenix', 'Phoenix', 'AZ', 33.4, -112]] };
 
-let mode = 'ok';   // the fits files: ok | down | none | half (index there, make file not)
+let mode = 'ok';   // the fits files: ok | down | none | half (index there, make file not) | panels (the index counts pages with body panels)
 globalThis.fetch = async (u) => {
   u = String(u);
   const json = (o) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } });
@@ -62,7 +66,7 @@ globalThis.fetch = async (u) => {
   if (u.includes('/data/fits/')) {
     if (mode === 'down') return new Response('down', { status: 502 });
     if (mode === 'none') return no();
-    if (u.endsWith('/index.json')) return json(FITS_INDEX);
+    if (u.endsWith('/index.json')) return json(mode === 'panels' ? { ...FITS_INDEX, panels: 1 } : FITS_INDEX);
     if (mode === 'half') return new Response('down', { status: 502 });
     return u.endsWith('/ford.json') ? json(FORD) : u.endsWith('/mazda.json') ? json(MAZDA) : no();
   }
@@ -125,6 +129,26 @@ check('one body: says so', text(r.html).includes('Nearly all on the lots are one
 check('several body styles: named, and to be matched', text(r.html).includes('The 2001–2006 Tribute comes as sedan, coupe and wagon: match the body style too, not only the year.'), (r.html.match(/id="summary">([^<]*)/) || [])[1]);
 check('several body styles: the tail lights say so too', text(block(r.html, 'tail-lights')).includes('Sedan, coupe, hatchback and wagon ones usually differ too: match the body style.'), text(block(r.html, 'tail-lights')));
 check('a part known for single years only', text(block(r.html, 'power-window-switch')).includes('For 2003 we can only confirm the same year.') && !block(r.html, 'power-window-switch').includes('<ul>'));
+
+/* ---------- bumpers, hood, fenders, doors and lids ---------- */
+const sheet = r.html, fb = block(sheet, 'front-bumper'), TT = 'https://yardscout.io/?utm_source=page&amp;utm_medium=fits&amp;utm_campaign=mazda-tribute';
+check('body panels: a section of their own, named after what is in it', /<h2 class="section">Bumpers, hood, fenders and doors<\/h2>/.test(sheet), (sheet.match(/<h2 class="section">[^<]*/g) || []).join());
+check('body panels: every group one part number covers, one year too, with its cars', [...fb.matchAll(/title="([^"]+?) Mazda/g)].map((x) => x[1]).join() === '2001,2002–2004' && fb.includes(`<a href="${TT}#cars=Mazda|Tribute|2001" rel="nofollow" title="2001 Mazda Tribute on the lots near you">2001 <small>40 cars</small></a>`), fb);
+check('body panels: years without such a number are not a group', text(fb).includes('For 2005–2006 we can only confirm the same year.') && fb.includes(`${TT}#cars=Mazda|Tribute|2005-2006"`), text(fb));
+check('body panels: all years known → no such sentence', !text(block(sheet, 'hood')).includes('confirm') && [...block(sheet, 'hood').matchAll(/<li>/g)].length === 1);
+check('body panels: each with its caution', text(fb).includes('Fog lamps, parking sensors and sport trims') && text(block(sheet, 'rear-door')).includes('Left and right differ.'));
+check('body panels: what fits across all years, and the body style', text(sheet).includes('On the 2001–2006 body the hood, front fender and rear door fit across all years. Match the body style too: a coupe’s panels are not a sedan’s.'), (sheet.match(/id="panel-summary">([^<]*)/) || [])[1]);
+check('body panels: the description names the bumper and the hood after the headlights', meta(sheet, 'description') === 'Which Mazda Tribute years share a part. Headlights: 2001–2004, 2005–2006. Front bumper: 2001, 2002–2004. Hood: 2001–2006. Tail lights: 2001–2004, 2005–2006.', meta(sheet, 'description'));
+const jump = (sheet.match(/<p class="statenav" id="jump">([\s\S]*?)<\/p>/) || [])[1] || '';
+check('jump list: every part of the page, each to its block', [...jump.matchAll(/href="#([^"]+)"/g)].map((x) => x[1]).join() === 'headlights,tail-lights,power-window-switch,front-bumper,hood,front-fender,rear-door' && [...jump.matchAll(/href="#([^"]+)"/g)].every((x) => block(sheet, x[1])), jump);
+check('no body panels in the data: no section, no jump list for four parts', !/bumper|fender/i.test(text(page)) && !page.includes('id="jump"') && !page.includes('panel-summary'));
+check('what the pages cover is said by the data: without body panels', !/bumper/i.test(text((await get('/fits')).html)) && !/bumper/i.test(text((await get('/fits/ford')).html)) && !/bumper/i.test((await get('/llms.txt')).html));
+mode = 'panels';
+const WITH = 'headlights, tail lights, mirrors, bumpers, hood, fenders, doors, window and dash parts';
+r = await get('/fits');
+check('... and with them: hub, make page and llms.txt', text(r.html).includes(`which years share its ${WITH}, which other cars`) && meta(r.html, 'description').includes(`share ${WITH}, for 3 models`) && meta(r.html, 'description').length <= 160
+  && text((await get('/fits/mazda')).html).includes(`Pick a model for its ${WITH}, year by year.`) && (await get('/llms.txt')).html.includes(`which model years share ${WITH}, by model (3 model pages)`), meta(r.html, 'description'));
+mode = 'ok';
 
 /* ---------- the sentence about the most common body ---------- */
 const S = (gens, parts) => fitSummary({ gens, parts });

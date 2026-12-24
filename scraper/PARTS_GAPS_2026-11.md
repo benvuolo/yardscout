@@ -5350,4 +5350,85 @@ switch 40 -> 23. Unchanged: 2008 Altima cluster 246, 2010 Camry climate panel 15
   the looser rule before the six-numbers test). Measure it for these parts first.
 - No catalog in our crawl: MINI, Fiat, Jaguar, Land Rover, Isuzu, Suzuki, Saab, Porsche, Smart, Geo.
 - Body parts that change with a facelift (liftgate, trunk lid, bumpers, hood, fenders, grille) are
-  still offered across the whole body in the Parts tab.
+  still offered across the whole body in the Parts tab (§52).
+
+## 52. Bumpers, grille, hood, fenders, doors and lids: which years of a body share one (2026-12-24, hub)
+
+"Will a 2012 Edge bumper fit my 2009?" No car's parts list has a row for these parts, so neither the
+public pages (`yardscout.io/fits/...`) nor the Parts tab knew: the pages said nothing, the Parts tab
+offers every donor of the body. The carmakers' part numbers in our own crawl answer it.
+
+### 52.1 The rule
+
+`scraper/oem_fitment/panel_years.py` writes `scraper/panel_years.txt` (3,490 lines, one per car name
+and panel): the groups of years inside each body, each with the number that covers all of its years,
+or `?` when no single number does. **Only a group with such a number is ever claimed.** `~` = another
+number starts or ends inside the group (one body style or trim changed): claimed only for a model
+sold in one body style.
+
+A facelift is no answer by itself. Where the headlights and tail lights both change inside a body and
+the numbers of the panel are known on both sides, the panel changed in:
+
+| Grille | Front bumper | Rear bumper | Trunk lid | Hood | Fender | Liftgate | Rear door | Front door |
+|---|---|---|---|---|---|---|---|---|
+| 72% | 62% | 37% | 22% | 21% | 14% | 15% | 6% | 5% |
+
+(Headlights alone new: grille 60%, front bumper 33%, hood 5%. Tail lights alone: front bumper 15%,
+rear bumper 13%.) So the numbers decide. Two groups are apart when
+
+| How | Changes | What is known | Wrong when one list is hidden |
+|---|---|---|---|
+| both | 418 | numbers for S-1 and for S, none lists both | 0 of 314 |
+| facelift | 311 | new lamps in S, one number ends there and another starts there | |
+| list | 316 | numbers for one of the years, the catalog's list was read for one of them | 0 of 20 |
+| table | 529 | numbers for one of the years; their own tables end there | 35 of 415 (8%) |
+| second | 69 | weaker still: a successor we never read | 1 of 66 |
+
+`list`, `table` and `second` also need a second source: new lamps in S, or another panel that changes
+in S by one of the first three kinds. A lone list was not enough: it had the F-150 fender change in
+1998 and the Forester door in 2011 (114 such changes went).
+
+Mistakes found on the way, each now a test: Nissan's "(MultiSupersession)" was read as a part number
+and joined unrelated parts (a grille showed up under a door); the number of the older body, sold on
+for two years beside the new one (Malibu Classic), "proved" years of the new body; names were thrown
+out for GM's instructions behind them ("HOOD, (INCLUDES ... LATCH ...)"); a number that knows only
+the two years around a facelift split the Camry hood of 1997-2001. GM's catalog lists all Silverado
+and Sierra series under one name: the trim list tells them apart, and the 1500HD (the name of one
+truck, the front of the other) gets nothing.
+
+**"Bumper" is the one you see.** The catalogs file its pieces under the same heading, and they run on
+where the bumper changes: a lower strip ran 2005-2019 on the Frontier, whose front changed in 2009; the
+bar behind the cover ran 2009-2019 on the Flex (new front in 2013) and 2000-2005 on the Sable (2004).
+Left out: bars, lower and side pieces, rubber stops, a grille's frame. Ford's part code tells: 17D957
+and 17K835 are covers, 17757 and 17906 the metal bumper, which on a car hides behind the cover and on a
+truck is the bumper. Trucks and vans with a metal bumper count only that one: a cover in the book is
+another trim's (Silverado SS, Sierra Denali), so the Silverado's and Sierra's front bumper gets no
+claim (our crawl has only covers). The Ram's metal one (55077946AB) runs 2002-08 across its facelift.
+
+Read against what is known of the 160 most common bodies: Camry front bumper 97-99, 00-01, 02-04,
+05-06, 07-09, 10-11, 12-14, 15-17 while the hood runs 07-11; Altima 07-09, 10-12, 13-15, 16-18 with
+one door each for 07-12 and 13-18; Fusion 06-09, 10-12, 13-16, 17-18, 19-20; Silverado 1500 grille,
+hood and fender 99-02, 03-06; F-150 front bumper 97-98, 99-03; Civic 01-03, 04-05 with the hood.
+
+### 52.2 Where it shows
+
+- **Public pages**: a section of its own, "Bumpers, grille, hood, fenders and doors", on 349 of 392
+  model pages (9 of them new: with the panels they have enough to say). A year group with its cars on
+  the lots; for the other years of that body, and for a group of one year, "we can only confirm the
+  same year". Share of the cars in a group of two years or more: hood 78%, rear bumper 72%, front
+  bumper 67%, front door 67%, fender 66%, rear door 62%, grille 58%, trunk lid 33%, liftgate 25% (many
+  cars have none).
+- **Parts tab**: today only words. The caveat lines of bumpers, hood, trunk lid and liftgate say what
+  a facelift does to them (data, so the apps in the field show it too).
+
+### 52.3 Open
+
+- **Parts tab by year group.** `pfFitWindow` should cut the seeker's years with these groups, and the
+  "Left out: N cars" line should count the rest. An app change; it goes with the body style question
+  (§48), on whose branch the same lines of code already changed. For the app a wrong cut costs a donor,
+  so only `both` and `facelift` should cut doors, hoods and fenders; bumpers and grilles, which do
+  change at a facelift, can take all kinds.
+- Not covered, no catalog in our crawl: MINI, Fiat, Jaguar, Land Rover, Isuzu, Suzuki, Saab, Porsche,
+  Smart, Geo; and 42 page models without a proven group (Chrysler 200 2011-14 front end, Kia Sorento
+  2011-15, Buick Century and other cars whose numbers are gone from the books).
+- Run it again after a new crawl or when `model_generations.txt` or the lamp years change.

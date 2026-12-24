@@ -1150,6 +1150,23 @@ Scan 51544926111 (started 08:23 UTC, published 09:22); 326,508 cars are also in 
 - **Next, by value** (on top of the list of 05:05 UTC):
   - Measure the same tool on lamps, mirrors and tailgates (§51.5), then use it there.
   - Body parts that change with a facelift (liftgate, trunk lid, bumpers, hood, fenders, grille) are
-    offered across the whole body in the Parts tab. Idea: publish per model the years in which the
-    front lamps and the rear lamps change, and let the app leave the other side out or say so.
+    offered across the whole body in the Parts tab. The year groups exist now (§52, entry below).
   - In the app, let a group donor's own row years decide too (§50.5).
+
+## 2026-12-24 11:13 UTC (hub) Body panels: which years share a bumper, grille, hood, fender, door or lid (PARTS_GAPS §52)
+
+- `scraper/oem_fitment/panel_years.py` writes `scraper/panel_years.txt` from our own crawl of the
+  carmakers' part numbers: 3,490 lines, a group of years per number, "?" where no number covers a
+  group. Only groups with a number are claimed. When one catalog list is hidden, 0 of 314 firm
+  changes are wrong; the weakest kind is wrong in 8% and needs a second source.
+- A facelift is no answer by itself: where both lamps change, the grille changed in 72%, the front
+  bumper in 62%, the hood in 21%, a fender in 14%, a door in 5%.
+- **"Bumper" is the one you see.** Before the pages went out I read what the catalogs call each
+  number: bars behind the cover, lower strips and side pieces stood behind claims (Frontier 2005-19,
+  Flex 2009-19, Sable 2000-05). They are out, and trucks count their metal bumper only.
+- Shown on the public `/fits` pages (`ops/seo.md`). No parts list, no price and no donor count
+  changes. In the Parts tab only the caveat lines of bumpers, hood, trunk lid and liftgate say what a
+  facelift does to them, with the next scan, also in the apps people have.
+- Checked: all 71 scraper tests, the pages of all 392 models, the 160 most common bodies by eye.
+- **Next:** let the Parts tab use the groups (§52.3). An app change on the same lines as the body
+  style question (`hub/body-style-1224`), so it goes there, after the owner's OK for that one.

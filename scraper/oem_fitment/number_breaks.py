@@ -103,20 +103,32 @@ def _aslist(x) -> list:
     return x if isinstance(x, list) else [x] if x else []
 
 
+def _numbers(x) -> list:
+    """The part numbers in a replaces/replaced_by field. Nissan's "(MultiSupersession)" is a word, not a number: read as
+    one it made one part of everything that carries it."""
+    return [p for p in map(_pn, _aslist(x)) if any(c.isdigit() for c in p)]
+
+
+def skipped(cat: str, name: str) -> bool:
+    """A record that is not one of the four parts (a rear climate panel, a cluster's lens)."""
+    return cat not in PARTS or cat in SKIP and bool(SKIP[cat].search(name))
+
+
 class Catalog:
     """part[(make, model, category)] = {part id: years}; listed[(make, model, category)] = {year: {site: numbers}};
     runs[(make, model)] = {year: how many numbers of any part list this year and the one before}.
     Part ids are union-find roots over "replaces"."""
 
-    def __init__(self, records, lists):
-        """records: [(site, record as crawl.py writes it)]; lists: [(site, list manifest line)]"""
+    def __init__(self, records, lists, skip=skipped):
+        """records: [(site, record as crawl.py writes it)]; lists: [(site, list manifest line)]; skip(category, name):
+        records to leave out (panel_years.py reads other parts)"""
         self.up, self.part = {}, collections.defaultdict(lambda: collections.defaultdict(set))
         self.names, self.open, self.runs = collections.defaultdict(set), set(), collections.defaultdict(collections.Counter)
         self.listed = collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(set)))
         have = {(site, _pn(d["pn"])) for site, d in records}
         for site, d in records:
-            for other in _aslist(d.get("replaced_by")) + _aslist(d.get("replaces")):
-                self.up[self.find((site, _pn(d["pn"])))] = self.find((site, _pn(other)))
+            for other in _numbers(d.get("replaced_by")) + _numbers(d.get("replaces")):
+                self.up[self.find((site, _pn(d["pn"])))] = self.find((site, other))
         for site, d in lists:
             s = d.get("seed") or {}
             if d.get("read") is True and s.get("year"):
@@ -129,7 +141,7 @@ class Catalog:
                 span[(sq(f["make"]), sq(f["model"]))] |= set(range(int(f["years"][0]), int(f["years"][-1]) + 1))
             for car, years in span.items():
                 self.runs[car].update(y for y in years if y - 1 in years)
-            if cat not in PARTS or cat in SKIP and SKIP[cat].search(str(d.get("name") or "")):
+            if skip(cat, str(d.get("name") or "")):
                 continue
             key = self.find((site, _pn(d["pn"])))
             self.names[key].add(str(d["pn"]))
@@ -155,8 +167,8 @@ class Catalog:
                 if any(self.complete.get((s, car[2]), 0) >= COMPLETE for s in sites)}
 
 
-def read_raw(raw: Path) -> tuple[list, list]:
-    """(records of every part, list pages of the four); the lists run to a gigabyte, so those are picked by their text."""
+def read_raw(raw: Path, parts=PARTS) -> tuple[list, list]:
+    """(records of every part, list pages of `parts`); the lists run to a gigabyte, so those are picked by their text."""
     records, lists = [], []
     for p in sorted(raw.glob("*.jsonl")):
         site = p.name.split(".")[1]
@@ -167,9 +179,9 @@ def read_raw(raw: Path) -> tuple[list, list]:
                 records += [(site, json.loads(line)) for line in fh]
                 continue
             for line in fh:
-                if any(f'"cat": "{c}"' in line[:700] for c in PARTS):
+                if any(f'"cat": "{c}"' in line[:700] for c in parts):
                     d = json.loads(line)
-                    if d.get("cat") in PARTS:
+                    if d.get("cat") in parts:
                         lists.append((site, d))
     return records, lists
 
@@ -276,11 +288,10 @@ def leave_one_out(cat: Catalog, bodies: dict) -> dict:
     return dict(out)
 
 
-def build(cat: Catalog, inv: dict) -> list[str]:
-    """The file's lines, for every car name listed today and every other one with body years (a name may be gone today
-    and back tomorrow; without cars it only lacks the lamps as a second source)."""
-    lamps, mm = lamp_years(inv), model_map.ModelMap(model_map.load())
-    f = {n: i for i, n in enumerate(inv["fields"])}
+def cars(cat: Catalog, inv: dict):
+    """(make, model, what the catalogs call it, its bodies) for every car name listed today and every other one with
+    body years (a name may be gone today and back tomorrow; without cars it only lacks the lamps as a second source)."""
+    mm, f = model_map.ModelMap(model_map.load()), {n: i for i, n in enumerate(inv["fields"])}
     listed = sorted({(v[f["make"]], v[f["model"]]) for v in inv["vehicles"]})
     mapped = collections.defaultdict(set)
     for (_ns, mk, md), ts in mm.by_feed.items():
@@ -289,14 +300,21 @@ def build(cat: Catalog, inv: dict) -> list[str]:
     known = collections.defaultdict(set)
     for mk, md, _ in cat.part:
         known[mk].add(md)
-    lines, seen = {}, set()
+    seen = set()
     for mk, md in listed + sorted((mk, md) for mk, md, _ in js.MODEL_GENERATIONS):
         key = (sq(mk), sq(md))
         names = {n for n in known[key[0]] if n == key[1] or n in mapped.get(key, ()) or re.fullmatch(SAME_CAR.get(key, "-"), n)}
-        if not names or not bodies.get(key) or key in seen:
-            continue
-        seen.add(key)
-        got = breaks_of(cat, sorted(names), mk, bodies[key], lamps.get((mk, md), set()))
+        if names and bodies.get(key) and key not in seen:
+            seen.add(key)
+            yield mk, md, sorted(names), bodies[key]
+
+
+def build(cat: Catalog, inv: dict) -> list[str]:
+    """The file's lines."""
+    lamps, lines = lamp_years(inv), {}
+    for mk, md, names, bodies in cars(cat, inv):
+        key = (sq(mk), sq(md))
+        got = breaks_of(cat, names, mk, bodies, lamps.get((mk, md), set()))
         for c, word in PARTS.items():
             cells = [f"{s} {how} {'+'.join(a[:2]) or '-'} > {'+'.join(b[:2]) or '-'}"
                      for s, (how, a, b) in sorted(got[c].items())]

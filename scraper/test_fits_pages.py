@@ -9,6 +9,7 @@ Covers:
   3. Windows: cars of a year have to agree, a window stays inside its body, two
      that overlap are both left out, a changeover year belongs to both bodies.
   4. The whole build on a small payload: pages, counts, shared groups, no price.
+     Bumpers, hood, fenders, doors and lids: only what one part number covers.
   5. The files: makes before the index, files without a page go.
   6. With --real: the same rules on docs/data as published.
 
@@ -153,7 +154,29 @@ check("an engine part is never on a page", "alternator" not in json.dumps(files)
 check("the part-number groups only name models", esc["more"] == ["Mercury Milan"], str(esc.get("more")))
 check("too little to say: no page (cars without a parts list)",
       [m["model"] for m in files["mercury.json"]["models"]] == ["Mariner"], str([m["model"] for m in files["mercury.json"]["models"]]))
-text = json.dumps([index, files])
+check("no part numbers for the body panels: a page says nothing about them", "panels" not in esc and "panels" not in index)
+NUM = {("Ford", "Escape"): {"bumper-front": [(2001, 2004, "", "A1"), (2005, 2007, "both", ""), (2008, 2012, "", "~B1")],
+                            "hood": [(2001, 2007, "", "C1"), (2008, 2012, "", "")], "door-rear": [(2001, 2007, "", ""), (2008, 2012, "", "")]},
+       ("Mercury", "Milan"): {"hood": [(2006, 2011, "", "D1")]}}
+index2, files2 = fp.build(PAYLOAD, IC, LANDED, OEM, lambda mk, md: NUM.get((mk, md)) or {})
+got = files2["ford.json"]["models"][0]
+check("body panels: a group per part number with the cars on the lots; the years of that body without one apart; a body without any is left out",
+      got["panels"] == [["Front bumper", [[2001, 2004, 4], [2008, 2012, 6]], [[2005, 2007]]], ["Hood", [[2001, 2007, 9]]]], str(got["panels"]))
+check("they count for the page", got["lines"] == esc["lines"] + 3 and index2["panels"] == 1)
+check("everything else stays as it is", {k: v for k, v in got.items() if k not in ("panels", "lines")} == {k: v for k, v in esc.items() if k != "lines"})
+pw = lambda gs, cars, **kw: fp.panel_windows(gs, C(cars), [[2001, 2007]], **kw)  # noqa: E731
+check("another number starts inside a group: fine for one body style, not for a sedan and a coupe",
+      pw([(2001, 2007, "", "~A1")], {2002: 5}, styles=[[2001, 2007, ["sedan"]]]) == ([[2001, 2007, 5]], [])
+      and pw([(2001, 2007, "", "~A1")], {2002: 5}, styles=[[2001, 2007, ["coupe", "sedan"]]]) == ([], []))
+check("a group of a body nobody has on a lot is not shown, one car of a common body is",
+      pw([(2001, 2004, "", "A1"), (2005, 2007, "both", "B1")], {2002: 5, 2006: 1}) == ([[2001, 2004, 5], [2005, 2007, 1]], [])
+      and pw([(2001, 2004, "", "A1"), (2005, 2007, "both", "B1")], {2002: 5}) == ([[2001, 2004, 5]], [])
+      and pw([(2001, 2004, "", "A1")], {2002: 2}) == ([], []))
+check("a single year is no group: the same year always fits, and a panel with nothing else is left out",
+      pw([(2001, 2004, "", "A1"), (2005, 2005, "both", "B1"), (2006, 2007, "both", "C1")], {2002: 5, 2005: 2, 2006: 1}) == ([[2001, 2004, 5], [2006, 2007, 1]], [[2005, 2005]])
+      and pw([(2001, 2001, "", "A1"), (2002, 2007, "second", "")], {2001: 3, 2002: 5}) == ([], []))
+check("the panels are the scraper's", [c for _, c in fp._PANELS] and {c for _, c in fp._PANELS} == set(js.PANEL_CATS))
+text = json.dumps([index, files, index2, files2])
 check("no price, no place to sell, nothing of a car", not re.search(r"\$|\blow\b|\bhigh\b|cost|eBay|sell|vin|maxValue", text), text[:200])
 
 # --------------------------------------------------------------- 5. the files
@@ -172,7 +195,9 @@ if "--real" in sys.argv:
     read = lambda n: json.loads((base / n).read_text(encoding="utf-8"))  # noqa: E731
     ic = js.build_interchange_payload()
     ic = {**read("interchange.json"), "platformGroups": ic["platformGroups"], "modelGenerations": ic["modelGenerations"]}
-    index, files = fp.build(read("inventory_live.json"), ic, read("landed/index.json"))
+    panels = js._panel_years_safe()
+    index, files = fp.build(read("inventory_live.json"), ic, read("landed/index.json"), (),
+                            lambda mk, md: panels.get(js._body_key(mk, md)) or {})
     pages = [(f["make"], m) for f in files.values() for m in f["models"]]
     check(f"real data: {len(pages)} pages", len(pages) > 300, str(len(pages)))
     spans = {(mk.lower(), fp.squash(md, mk)): g for mk, md, g in ic["modelGenerations"]}
@@ -185,12 +210,17 @@ if "--real" in sys.argv:
                 if not any(lo - (lo - 1 in mixed) <= a and b <= hi + (hi + 1 in mixed) for lo, hi in g):
                     out_of_body.append((mk, m["model"], label, a, b))
             over += [(mk, m["model"], label, x, y) for x, y in zip(ws, ws[1:]) if x[1] >= y[0] and not (x[1] == y[0] and x[1] in mixed)]
+        for label, ws, *other in m.get("panels", []):
+            every = sorted([w[:2] for w in ws] + [w for o in other for w in o])
+            out_of_body += [(mk, m["model"], label, a, b) for a, b in every if not any(lo <= a and b <= hi for lo, hi in g)]
+            over += [(mk, m["model"], label, x, y) for x, y in zip(every, every[1:]) if x[1] >= y[0]]
     check("real data: every window inside one body", not out_of_body, str(out_of_body[:3]))
     check("real data: no two windows of a part name the same year", not over, str(over[:3]))
     check("real data: a shared row never names the page itself",
           not [1 for mk, m in pages for r in m.get("shared", []) for o in r[3] if o[0] == mk and m["model"] in o[1]])
     big = max(len(json.dumps(f, separators=(",", ":"))) for f in files.values())
-    check(f"real data: the largest make file is small ({big:,} bytes)", big < 60_000)
+    check(f"real data: the largest make file is small ({big:,} bytes)", big < 80_000)
+    check(f"real data: {index.get('panels')} pages say which years share a bumper, hood, fender or door", index.get("panels", 0) > 280)
 
 print()
 if failures:
