@@ -789,6 +789,13 @@ print(json.dumps([G.engine_agrees(G.parse_engine(a), G.parse_engine(b)) for a, b
   check('pfPartRow(wheels) finds the wheel-set row, never the steering wheel or a trim kit',
     ctx.pfPartRow({ topParts: [steer, trim, set] }, wc) === set
     && ctx.pfPartRow({ topParts: [steer, trim] }, wc) === null);
+  // An "if equipped" row gives way to the row every such car has (2026-12-24).
+  const hc = real.categories.find(c => c.id === 'headlights');
+  const hid = { name: 'OEM HID/LED Headlights', low: 130, high: 240, fits: '2010\u20132016', trim_status: 'unconfirmed' };
+  const plain = { name: 'Headlights (clear, non-hazed)', low: 35, high: 75, fits: '2010\u20132013' };
+  check('pfPartRow(headlights): the regular lamps before HID "if equipped"', ctx.pfPartRow({ topParts: [hid, plain] }, hc) === plain);
+  check('pfPartRow(headlights): HID alone still counts, and HID the VIN confirms is this car\u2019s lamp',
+    ctx.pfPartRow({ topParts: [hid] }, hc) === hid && ctx.pfPartRow({ topParts: [{ ...hid, trim_status: 'vin' }, plain] }, hc).trim_status === 'vin');
   const gens = { modelGenerations: [['Toyota', 'Camry', [[2007, 2011], [2012, 2017]]]] };
   const inv = [car(1, 2010, 'Toyota', 'Camry', { topParts: [set] }), car(2, 2013, 'Toyota', 'Camry'),
     car(3, 2010, 'Toyota', 'Avalon', { topParts: [set] }), car(4, 2008, 'Toyota', 'Camry')];

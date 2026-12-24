@@ -11285,12 +11285,19 @@ function pfDonorIdentity(v, opts) {
   }
   return { ok: true, warn: '' };
 }
+/* The car's row for this part. One that only some of these cars had ("if
+ * equipped": HID lamps, heated mirrors) counts only when there is no other:
+ * its price and its years are those of the option, not of the part every
+ * one of them carries. */
 function pfPartRow(v, cat) {
+  let maybe = null;
   for (const p of v.topParts || []) {
     const nl = p.name.toLowerCase();
-    if (cat.tokens.some(t => nl.includes(t))) return p;
+    if (!cat.tokens.some(t => nl.includes(t))) continue;
+    if (p.trim_status !== 'unconfirmed') return p;
+    maybe = maybe || p;
   }
-  return null;
+  return maybe;
 }
 function pfDateLabel(dateAdded) {
   const d = new Date(String(dateAdded || '').slice(0, 10) + 'T12:00:00');
