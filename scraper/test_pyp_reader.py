@@ -135,6 +135,13 @@ check("card: id is <store code>-<stock>, as before", v["id"] == "1263-274664", v
 check("card: year, make, model, VIN", (v["year"], v["make"], v["model"], v["vin"])
       == (2004, "Toyota", "Tacoma", "5TENL42N24Z274664"), v)
 check("card: row label, space, date", (v["row"], v["space"], v["dateAdded"]) == ("Mix2-25", "16", "2026-12-20"), v)
+published = js.output_json([dict(v, _vpic=None)], only_matches=False)[0]
+ex = js.compact_inventory_v2([published])["_extras"]["1263-274664"]
+check("card: the space is published as the car's seventh extra; the row label stays", ex[6:] == ["16"]
+      and published["row"] == "Mix2-25", ex)
+check("row_space: a number, with a letter or not; 0 and words are no space",
+      [js.row_space(x) for x in ("16", " 7 ", "12B", "A4", "0", "00", "", None, "N/A", "TBD", "12-14", "99999")]
+      == ["16", "7", "12B", "A4", "", "", "", "", "", "", "", ""])
 check("card: photo code from the front-left shot, color", (v["_photo"], v["_color"]) == ("p274664", "Silver"), v)
 check("card: a next page is seen", more is True)
 got, more = js._pyp_page_cars(page_html([

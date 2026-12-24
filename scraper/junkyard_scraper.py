@@ -20338,6 +20338,10 @@ def fetch_pyp_inventory(now=None, only: set | None = None) -> list[dict]:
                 if r[0] not in seen:
                     seen.add(r[0])
                     out.append(_pyp_vehicle(store, r))
+    spaces = [str(v.get("space") or "").strip() for v in out]
+    odd = sorted({s for s in spaces if s and not row_space(s)})
+    print(f"  [Pick Your Part] {sum(bool(row_space(s)) for s in spaces)} of {len(out)} cars name their space in the row"
+          + (f"; not used: {len(odd)} other value(s), e.g. {odd[:5]}" if odd else ""), file=sys.stderr)
     print(f"  [Pick Your Part] {len(out)} vehicles, {fresh} new since the kept lists; "
           f"{_PYP_STOP['asked']} pages asked", file=sys.stderr)
     return out
@@ -32484,6 +32488,16 @@ def body_style_from_vpic(vp: dict | None, make: str = "") -> str:
     return style
 
 
+_ROW_SPACE_RE = re.compile(r"[A-Za-z]?\d{1,4}[A-Za-z]?")
+
+
+def row_space(space) -> str:
+    """The numbered space a car stands on in its row, where the yard publishes
+    one ("16"; Pick Your Part does). '' for 0 and for any other text."""
+    s = str(space or "").strip()
+    return s if _ROW_SPACE_RE.fullmatch(s) and s.strip("0") else ""
+
+
 def output_json(vehicles: list[dict], only_matches: bool = True):
     output = []
     for v in vehicles:
@@ -32528,6 +32542,7 @@ def output_json(vehicles: list[dict], only_matches: bool = True):
         }
         entry["photo"] = v.get("_photo", "")
         entry["color"] = v.get("_color", "")
+        entry["space"] = row_space(v.get("space"))
         entry["engine"] = v.get("_engine", "")
         # Transmission + provenance (trans_evidence.resolve): the VIN decode
         # ("vin") > the yard's own listing ("listing") > the maker's VIN code
@@ -32851,7 +32866,7 @@ def compact_inventory_v2(entries: list[dict]) -> dict:
         # without enrichment. transSrc is non-empty exactly when trans is,
         # so the trailing-empty trim below never strands it.
         ex = [e.get("photo", ""), e.get("color", ""), e.get("engine", ""),
-              e.get("trans", ""), e.get("transSrc", ""), e.get("body", "")]
+              e.get("trans", ""), e.get("transSrc", ""), e.get("body", ""), e.get("space", "")]
         while ex and not ex[-1]:
             ex.pop()
         if ex:
@@ -32933,7 +32948,7 @@ def _write_extras_and_shards(payload: dict, extras: dict) -> None:
     published = published_photo_sources(sources)
     EXTRAS_FILE.write_text(json.dumps(
         {"version": 1, "scrapedAt": payload["scrapedAt"],
-         "extraFields": ["photo", "color", "engine", "trans", "transSrc", "body"],
+         "extraFields": ["photo", "color", "engine", "trans", "transSrc", "body", "space"],
          "photoSources": published,
          "extras": extras}, separators=(",", ":")))
     _write_inventory_shards(payload, extras, photo_sources=published)
