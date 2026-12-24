@@ -207,7 +207,7 @@ check("F19 the withheld OEM group is Likely with the Likely note, which passes V
 p = build([climate_doc("open:conditional:notes_not_own_page")], ST_CC)
 g = next(x for x in p["oemGroups"] if x["cat"] == "climate-control")
 check("F13 a body cell whose only open reason is an evidence gap contradicts nothing (stays Verified)",
-      g["tier"] == "verified" and next(x for x in p["platformGroups"] if x["id"] == "toyota-22re#2")["tier"] == "verified")
+      g["tier"] == "verified" and next(x for x in p["platformGroups"] if x["id"] == "toyota-22re#2-2")["tier"] == "verified")
 
 # --------------------------------------------------------------- F21
 for label, mut in (("no sigs key", lambda d: d.pop("sigs")), ("empty cells", lambda d: d.update(cells=[])),

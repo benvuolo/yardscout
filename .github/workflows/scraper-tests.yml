@@ -3,6 +3,7 @@
 # what the scraper says to the site and every phone, so a broken change has to
 # show up before that. It changes nothing by itself: GitHub mails the person
 # who pushed when a run fails; the log names the test and its FAIL lines.
+# Both folders: scraper/ and the parts catalog's scraper/oem_fitment/curation_tests/.
 # Only the scraper's Python tests: the app's and the Worker's tests need Node,
 # a browser or a local server and are run by hand (CLAUDE.md, "Layout").
 
@@ -40,14 +41,15 @@ jobs:
       - name: Install dependencies
         run: pip install requests beautifulsoup4 rich curl_cffi cryptography
 
-      - name: Run every scraper/test_*.py, four at a time
+      - name: Run every test, four at a time
         run: |
           logs="$RUNNER_TEMP/logs"; mkdir -p "$logs"; export logs
-          ls scraper/test_*.py | xargs -P 4 -I{} sh -c '
-            n=$(basename "$1" .py)
+          all="scraper/test_*.py scraper/oem_fitment/curation_tests/test_*.py"
+          ls $all | xargs -P 4 -I{} sh -c '
+            n=$(echo "$1" | sed "s#^scraper/##; s#/#_#g; s#\.py\$##")
             timeout 300 python "$1" > "$logs/$n.log" 2>&1
             echo "$? $n" >> "$logs/summary.txt"' _ {}
-          total=$(ls scraper/test_*.py | wc -l); ran=$(wc -l < "$logs/summary.txt")
+          total=$(ls $all | wc -l); ran=$(wc -l < "$logs/summary.txt")
           bad=$(grep -v "^0 " "$logs/summary.txt" | cut -d" " -f2 || true)
           echo "$ran of $total tests ran"
           for n in $bad; do

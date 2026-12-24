@@ -44,14 +44,6 @@ cited below.**
 ## Per-family evidence
 
 
-### acura-j32 — Acura J32 3.2 V6 (TL/CL)
-
-- **Engine:** 3.2L 6-cyl
-- **Family applications:** Acura TL 1999-2008, Acura CL 2001-2003
-- **alternator — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-0675 (105A) CL 3.2 2001-2003 (exc Type S; Type S w/ M/T 2003) and TL 3.2 2000-2003; Type S w/ A/T uses 210-0453 (120A) in both models 2001-2003. TL 2004-2008 (J32A3) uses 210-0580 — left at likely.
-  - Group 1: Acura CL 2001-2003; Acura TL 2000-2003
-- **starter:** no verified group — Likely tier only. Note: match the part number — nose cone / tooth count can differ
-
 ### acura-rdx — Acura RDX 2.3T I4 (1st gen)
 
 - **Engine:** 2.3L 4-cyl
@@ -83,11 +75,11 @@ cited below.**
   - Group 2: Acura RL 2005-2008
   - Group 3: Acura RL 2009-2010
 
-### acura-tl — Acura TL 3.2/3.5/3.7 V6
+### acura-tl — Acura TL/CL 3.2/3.5/3.7 V6
 
 - **Engine:** 3.2/3.5/3.7L 6-cyl
-- **Family applications:** Acura TL 1999-2014
-- **alternator — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22), all rows unqualified: 210-0750 (130A) TL 3.5 (J35Z6) AND 3.7 (J37A4) 2009-2014 — one unit for both engines; 210-0580 (130A) TL 3.2 (J32A3) 2004-2008 and 3.5 (J35A8) 2007-2008; 210-0675 (105A) TL 3.2 2000-2003 base — Type S 02-03 uses its own unit (210-0453), so the verified span stops at 2001; 210-0444 (105A) TL 3.2 1999.
+- **Family applications:** Acura TL 1999-2014, Acura CL 2001-2003
+- **alternator — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22), all rows unqualified: 210-0750 (130A) TL 3.5 (J35Z6) AND 3.7 (J37A4) 2009-2014 — one unit for both engines; 210-0580 (130A) TL 3.2 (J32A3) 2004-2008 and 3.5 (J35A8) 2007-2008; 210-0675 (105A) TL 3.2 2000-2003 base — Type S 02-03 uses its own unit (210-0453), so the verified span stops at 2001; 210-0444 (105A) TL 3.2 1999. 210-0675 also lists CL 3.2 2001-2003 (exc Type S; Type S w/ M/T 2003), and Type S w/ A/T of both models 2001-2003 uses 210-0453 (120A): a CL is a Type S or not in every year, so its rows stay at likely (§56).
   - Group 1: Acura TL 2009-2014
   - Group 2: Acura TL 2004-2008
   - Group 3: Acura TL 2000-2001
@@ -317,25 +309,16 @@ cited below.**
 ### ford-mzr — Ford/Mazda MZR-Duratec 2.0/2.3/2.5 I4
 
 - **Engine:** 2.0/2.3/2.5L 4-cyl
-- **Family applications:** Ford Fusion 2006-2014, Ford Escape 2005-2012, Ford Focus 2005-2011, Mazda 3 2004-2013, Mazda 5 2006-2010, Mazda 6 2003-2013, Mercury Milan 2006-2011, Mercury Mariner 2005-2011, Mazda Tribute 2005-2011, Ford Ranger 2001-2011
-- **alternator — verified evidence:** Lester 11172 application table (cautop.com; Mitsubishi A3TJ0891, Ford 6E5Z-10346-AA, retrieved 2026-10-22): Fusion 2.3 2006-2009, Milan 2.3 2006-2009. Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-4214 (90A) Mazda3 2.0 2004-2009, Mazda3 2.3 2004-2006 and non-turbo 2007-2009, Mazda5 2.3 2006-2007; 210-4303 (100A) Mazda3 2.0 2010-2011; 210-4327 (110A) Mazda5 2.3 2008-2010; 210-4238 (100A) Mazda6 2.3 2008 and 2.5 2009; 210-0615 (170A) Fusion 2.5 AND 2.0 Turbo 2013-2014 (one unit spans both engines); 210-4304 (150A) Focus 2.0 2009-2010 unqualified (2008 splits by trim vendor, 2011 is Mitsubishi-unit-qualified). Mazda6 2.3 03-05 splits by transmission and Mazdaspeed turbos differ — left at likely.
+- **Family applications:** Ford Fusion 2006-2009, Ford Fusion 2010-2012 (ambig), Ford Escape 2005-2012 (ambig), Ford Focus 2005-2011, Mazda 3 2004-2013, Mazda 5 2006-2010, Mazda 6 2003-2013, Mercury Milan 2006-2009, Mercury Milan 2010-2011 (ambig), Mercury Mariner 2005-2005, Mercury Mariner 2006-2011 (ambig), Mazda Tribute 2005-2007, Mazda Tribute 2008-2011 (ambig), Ford Ranger 2001-2011
+- **alternator — verified evidence:** Lester 11172 application table (cautop.com; Mitsubishi A3TJ0891, Ford 6E5Z-10346-AA, retrieved 2026-10-22): Fusion 2.3 2006-2009, Milan 2.3 2006-2009. Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-4214 (90A) Mazda3 2.0 2004-2009, Mazda3 2.3 2004-2006 and non-turbo 2007-2009, Mazda5 2.3 2006-2007; 210-4303 (100A) Mazda3 2.0 2010-2011; 210-4327 (110A) Mazda5 2.3 2008-2010; 210-4238 (100A) Mazda6 2.3 2008 and 2.5 2009; 210-4304 (150A) Focus 2.0 2009-2010 unqualified (2008 splits by trim vendor, 2011 is Mitsubishi-unit-qualified). Mazda6 2.3 03-05 splits by transmission and Mazdaspeed turbos differ — left at likely.
   - Group 1: Ford Fusion 2006-2009; Mercury Milan 2006-2009
   - Group 2: Mazda 3 2004-2009; Mazda 5 2006-2007
   - Group 3: Mazda 3 2010-2011
   - Group 4: Mazda 5 2008-2010
   - Group 5: Mazda 6 2008-2009
-  - Group 6: Ford Fusion 2013-2014
-  - Group 7: Ford Focus 2009-2010
-- **starter — verified evidence (added 2026-10-26):** DB Electrical 410-48124
-  (Lester 17944, Ford 6E5Z-11002-AA / Motorcraft SA-950) applications table
-  (dbelectrical.com, retrieved 2026-10-26): Fusion 2.3 2006-2009 + 2.5 2010
-  and Milan 2.3 2006-2009 + 2.5 2010 — ONE published unit across both
-  displacements, every row unqualified. **Exclusions:** Mazda 6 rides Lester
-  17908 (DB 410-48085, "Mazda 6 2003-2010") but DB 410-48090 ALSO lists
-  Mazda 6 2006-2007 on a different unit — dual-published, stays Likely;
-  Mazda 3/5, Escape, Focus and Ranger starter rows are published on separate
-  units. Fusion/Milan 2011+ aren't on the 17944 table.
-  - Group 1 (Lester 17944): Ford Fusion 2006-2010; Mercury Milan 2006-2010
+  - Group 6: Ford Focus 2009-2010
+- **starter — verified evidence:** DB Electrical 410-48124 (Lester 17944, Ford 6E5Z-11002-AA / Motorcraft SA-950) applications table (dbelectrical.com, retrieved 2026-10-26): Fusion 2.3 2006-2009 + 2.5 2010 and Milan 2.3 2006-2009 + 2.5 2010 — one published unit across both displacements, every row unqualified. Mazda 3/5/6, Escape, Focus and Ranger starters are published on OTHER units (Lester 17908 covers Mazda 6 03-10 but a second unit also lists Mazda 6 06-07, and several Mazda rows are transmission-adjacent) — all non-Fusion/Milan pairs stay Likely, match part number.
+  - Group 1: Ford Fusion 2006-2010; Mercury Milan 2006-2010
 
 ### ford-tc — Ford Transit Connect 1.6/2.0/2.5
 
@@ -458,15 +441,16 @@ cited below.**
   assembly for every family seeker (Malibu 2013-15, Malibu Limited 2016,
   Impala 2014-15): engine-assembly Verified needs only a confirming decode.
 
-### gm-ecotec22 — GM Ecotec 2.2 I4 (L61)
+### gm-ecotec22 — GM Ecotec 2.2 DOHC I4 (L61)
 
 - **Engine:** 2.2L 4-cyl
-- **Family applications:** Chevrolet Cavalier 2002-2005, Chevrolet Cobalt 2005-2010, Chevrolet Malibu 2004-2008, Chevrolet HHR 2006-2010, Saturn ION 2003-2007, Pontiac G5 2007-2009, Pontiac Sunfire 2002-2005, Saturn VUE 2002-2007
+- **Family applications:** Chevrolet Cavalier 2002-2005, Chevrolet Cobalt 2005-2010, Chevrolet Malibu 2004-2008, Chevrolet HHR 2006-2010, Saturn ION 2003-2007, Pontiac G5 2007-2009, Pontiac Sunfire 2002-2005, Saturn VUE 2002-2007, Chevrolet Malibu Classic* 2004-2008
 - **alternator — verified evidence:** Lester 11265 (Valeo, GM 15828450/22762984) application list (am-autoparts.com + maniacelectricmotors.com, retrieved 2026-10-22): Cobalt 2008-2010, Malibu 2.4 2008-2012, G5 2008-2009, Saturn Aura/Sky/Vue 2008-2010. Denso unit Lester 11140: Cobalt 2.2/2.4 2006-2007. Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-0546 (110A) Saturn Vue 2.2 2004-2007 (the same unit also serves the 2.4 and Honda-3.5 Vues those years). Earlier Cavalier/Sunfire/ION use other units — left at likely.
   - Group 1: Chevrolet Cobalt 2008-2010; Chevrolet Malibu 2008-2012; Pontiac G5 2008-2009
   - Group 2: Chevrolet Cobalt 2006-2007
   - Group 3: Saturn VUE 2004-2007
-- **starter:** no verified group — Likely tier only. Note: match the part number — nose cone / tooth count can differ
+- **starter — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5378 Cavalier 2.2 2003-2005 and Sunfire 2.2 2003-2005 (the 2002 rows carry a DOHC/Ecotec qualifier — excluded).
+  - Group 1: Chevrolet Cavalier 2003-2005; Pontiac Sunfire 2003-2005
 
 ### gm-ecotec24 — GM Ecotec 2.4 I4 (LE5/LE9/LEA)
 
@@ -508,17 +492,28 @@ cited below.**
 ### gm-gen3-truck — GM Gen III Vortec truck V8 (4.8/5.3/6.0)
 
 - **Engine:** 4.8/5.3/6.0L 8-cyl
-- **Family applications:** Chevrolet Silverado* 1999-2007, GMC Sierra* 1999-2007, Chevrolet Tahoe 2000-2006, GMC Yukon* 2000-2006, Chevrolet Suburban* 2000-2006, Chevrolet Avalanche 2002-2006, Cadillac Escalade* 2002-2006
+- **Family applications:** Chevrolet Silverado 1999-2007, Chevrolet Silverado 1500 1999-2007, Chevrolet Silverado 1500 Classic 2007-2007, Chevrolet Silverado Classic 2007-2007, GMC Sierra 1999-2007, GMC Sierra 1500 1999-2007, GMC Sierra 1500 Classic 2007-2007, GMC Sierra Classic 2007-2007, GMC Sierra Classic 1500 2007-2007, GMC Sierra Denali 1500 1999-2007, Chevrolet Tahoe 2000-2006, GMC Yukon* 2000-2006, Chevrolet Suburban* 2000-2006, Chevrolet Avalanche 2002-2006, Cadillac Escalade* 2002-2006, Chevrolet Avalanche 1500* 2002-2006
 - **alternator — verified evidence:** CarQuest weblink part 8292A (Lester 8292, Delco AD244 145A) application summary + aspwholesale.com table (retrieved 2026-10-22): Silverado/Sierra 2003-2006, Tahoe 2003-2004, Yukon 2003-2006, Suburban 2003-2006, Avalanche 2003-2006, Escalade 2003-2005. Earlier 99-02 trucks use the AD230-era unit — left at likely.
-  - Group 1: Chevrolet Silverado* 2003-2006; GMC Sierra* 2003-2006; Chevrolet Tahoe 2003-2004; GMC Yukon* 2003-2006; Chevrolet Suburban* 2003-2006; Chevrolet Avalanche 2003-2006; Cadillac Escalade* 2003-2005
-- **starter:** no verified group — Likely tier only. Note: match the part number — nose cone / tooth count can differ
+  - Group 1: Chevrolet Silverado 2003-2006; Chevrolet Silverado 1500 2003-2006; GMC Sierra 2003-2006; GMC Sierra 1500 2003-2006; Chevrolet Tahoe 2003-2004; GMC Yukon* 2003-2006; Chevrolet Suburban* 2003-2006; Chevrolet Avalanche 2003-2006; Cadillac Escalade* 2003-2005
+- **starter — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5383 Tahoe 4.8/5.3 2003-2008 and Suburban 4.8/5.3 2003-2008 — one published unit for both engines, unqualified; clipped to this family's years.
+  - Group 1: Chevrolet Tahoe 2003-2006; Chevrolet Suburban 1500 2003-2006
 
-### gm-gen4-truck — GM Gen IV Vortec truck V8 (4.8/5.3/6.0/6.2)
+### gm-gen4-truck — GM Gen IV Vortec truck V8 (4.8/5.3/6.2)
 
-- **Engine:** 4.8/5.3/6.0/6.2L 8-cyl
-- **Family applications:** Chevrolet Silverado* 2007-2013, GMC Sierra* 2007-2013, Chevrolet Tahoe 2007-2014, GMC Yukon* 2007-2014, Chevrolet Suburban* 2007-2014, Chevrolet Avalanche 2007-2013, Cadillac Escalade* 2007-2014
-- **alternator — verified evidence:** TYC catalog PDF (wordwideparts.com, retrieved 2026-10-22): 2-08302 (GM 15225927) C/K pickup 4.8/5.3 2005-2010 — clipped to this family's 2007+ window.
-  - Group 1: Chevrolet Silverado* 2007-2010; GMC Sierra* 2007-2010
+- **Engine:** 4.8/5.3/6.2L 8-cyl
+- **Family applications:** Chevrolet Silverado 2007-2013, Chevrolet Silverado 1500 2007-2013, GMC Sierra 2007-2013, GMC Sierra 1500 2007-2013, GMC Sierra Denali 1500 2007-2013, Chevrolet Tahoe 2007-2014, GMC Yukon* 2007-2014, Chevrolet Suburban* 2007-2014, Chevrolet Avalanche 2007-2013, Cadillac Escalade* 2007-2014, Chevrolet Avalanche 1500* 2007-2013
+- **alternator — verified evidence:** TYC catalog PDF (wordwideparts.com, retrieved 2026-10-22): 2-08302 (GM 15225927) C/K pickup 4.8/5.3 2005-2010 — clipped to this family's 2007+ window. Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-5381 (160A) Tahoe 5.3 2011-2012 — the one unqualified Tahoe row; every other year splits by case diameter (145 vs 156mm) and is excluded.
+  - Group 1: Chevrolet Silverado 2007-2010; Chevrolet Silverado 1500 2007-2010; GMC Sierra 2007-2010; GMC Sierra 1500 2007-2010
+  - Group 2: Chevrolet Tahoe 2011-2012
+- **starter — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5383 Tahoe 4.8/5.3 2003-2008 and Suburban 4.8/5.3 2003-2008 — one published unit for both engines, unqualified; 280-5398 Tahoe 5.3 2009-2014 (and the lone 2009 4.8), unqualified. Clipped to this family's years.
+  - Group 1: Chevrolet Tahoe 2007-2008; Chevrolet Suburban 1500 2007-2008
+  - Group 2: Chevrolet Tahoe 2009-2014
+
+### gm-gen4-60 — GM Gen IV 6.0 V8 (trucks and SUVs, incl. 2-mode Hybrid)
+
+- **Engine:** 6.0L 8-cyl
+- **Family applications:** Chevrolet Silverado 2007-2008, Chevrolet Silverado 2009-2013 (ambig), Chevrolet Silverado 1500 2007-2008, Chevrolet Silverado 1500 2009-2013 (ambig), GMC Sierra 2007-2008, GMC Sierra 2009-2013 (ambig), GMC Sierra 1500 2007-2008, GMC Sierra 1500 2009-2013 (ambig), Chevrolet Tahoe 2008-2013 (ambig), GMC Yukon* 2008-2013 (ambig), Chevrolet Suburban* 2007-2013, Chevrolet Avalanche 2007-2009, Cadillac Escalade* 2009-2013 (ambig), Chevrolet Avalanche 1500* 2007-2009
+- **alternator:** no verified group — Likely tier only. Note: same style of unit as the 4.8/5.3 of these years: pick that engine above for more donors — match amps & 2-pin plug
 - **starter:** no verified group — Likely tier only. Note: match the part number — nose cone / tooth count can differ
 
 ### gm-hv-v6 — GM High Value 3.5/3.9 V6
@@ -531,16 +526,15 @@ cited below.**
   - Group 1: Chevrolet Impala 2006-2011
   - Group 2: Chevrolet Malibu 2007-2010; Saturn Aura 2007-2008
 
-### gm-jbody22 — GM J-body 2.2 I4 (Cavalier/Sunfire)
+### gm-jbody22 — GM 2.2 OHV I4 (Cavalier/Sunfire to 2002)
 
 - **Engine:** 2.2L 4-cyl
-- **Family applications:** Chevrolet Cavalier 1995-2005, Pontiac Sunfire 1995-2005
+- **Family applications:** Chevrolet Cavalier 1995-2002, Pontiac Sunfire 1995-2002
 - **alternator — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-5117 (105A) Cavalier 2.2 1996-2002 and Sunfire 2.2 1996-2002 — one published unit, unqualified; 210-5157 (105A) both cars 1995.
   - Group 1: Chevrolet Cavalier 1996-2002; Pontiac Sunfire 1996-2002
   - Group 2: Chevrolet Cavalier 1995-1995; Pontiac Sunfire 1995-1995
-- **starter — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5378 Cavalier 2.2 2003-2005 and Sunfire 2.2 2003-2005 (the 2002 rows carry a DOHC/Ecotec qualifier — excluded); 280-5167 Cavalier 2.2 1996-1997 and Sunfire 2.2 1996-1997 (the 1998 rows carry a thru-bolt qualifier — excluded).
-  - Group 1: Chevrolet Cavalier 2003-2005; Pontiac Sunfire 2003-2005
-  - Group 2: Chevrolet Cavalier 1996-1997; Pontiac Sunfire 1996-1997
+- **starter — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5167 Cavalier 2.2 1996-1997 and Sunfire 2.2 1996-1997 (the 1998 rows carry a thru-bolt qualifier — excluded).
+  - Group 1: Chevrolet Cavalier 1996-1997; Pontiac Sunfire 1996-1997
 
 ### gm-llt36 — GM 3.6 V6 (LY7/LLT/LFX high-feature)
 
@@ -576,16 +570,6 @@ cited below.**
   - Group 5: Chevrolet Lumina 2001-2001
 - **starter:** no verified group — Likely tier only. Note: match the part number — nose cone / tooth count can differ
 
-### gm-vortec-gen3 — GM Gen-III/IV 4.8/5.3 V8 (full-size SUVs)
-
-- **Engine:** 4.8/5.3L 8-cyl
-- **Family applications:** Chevrolet Tahoe 2000-2014, Chevrolet Suburban 2000-2014, GMC Yukon 2000-2014, Chevrolet Avalanche 2002-2013, Chevrolet Avalanche 1500 2002-2006
-- **alternator — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-5381 (160A) Tahoe 5.3 2011-2012 — the one unqualified row; every other year splits by case diameter (145 vs 156mm) and is excluded.
-  - Group 1: Chevrolet Tahoe 2011-2012
-- **starter — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5383 Tahoe 4.8/5.3 2003-2008 and Suburban 4.8/5.3 2003-2008 — one published unit for both engines, unqualified; 280-5398 Tahoe 5.3 2009-2014 (and the lone 2009 4.8) — unqualified.
-  - Group 1: Chevrolet Tahoe 2003-2008; Chevrolet Suburban 2003-2008
-  - Group 2: Chevrolet Tahoe 2009-2014
-
 ### gm-vortec-van — Chevy/GMC Vortec V8 van (Express/Savana)
 
 - **Engine:** 4.8/5.0/5.3/5.7/6.0L 8-cyl
@@ -611,7 +595,7 @@ cited below.**
 ### gm-vortec57 — GM 5.7 Vortec/TBI V8 (GMT400 trucks)
 
 - **Engine:** 5.7L 8-cyl
-- **Family applications:** Chevrolet Tahoe 1995-2000, Chevrolet Suburban 1992-1999, GMC Yukon 1995-1999, Chevrolet C/K 1500 1988-1999, Chevrolet C/K 1500 Series 1988-1999, Chevrolet K1500 1988-1999, Chevrolet C1500 1988-1999, Chevrolet Gmt-400 1988-2000, Chevrolet C/K 2500 1988-2000, GMC Sierra 1989-1998, GMC Suburban 1993-1999
+- **Family applications:** Chevrolet Tahoe 1995-2000, Chevrolet Suburban 1992-1999, GMC Yukon 1995-1999, GMC Yukon Denali* 1999-2000, Chevrolet C/K 1500 1988-1999, Chevrolet C/K 1500 Series 1988-1999, Chevrolet K1500 1988-1999, Chevrolet C1500 1988-1999, Chevrolet Gmt-400 1988-2000, Chevrolet C/K 2500 1988-2000, GMC Sierra 1989-1998, GMC Suburban 1993-1999, Chevrolet Suburban 1500* 1992-1999, Chevrolet Suburban 2500* 1992-1999, Chevrolet C1500 Suburban* 1992-1999, Chevrolet K1500 Suburban* 1992-1999, Chevrolet C2500 Suburban* 1992-1999, Chevrolet K2500 Suburban* 1992-1999, GMC Suburban 1500* 1993-1999, GMC Suburban 2500* 1993-1999, GMC C1500 Suburban* 1993-1999, GMC K1500 Suburban* 1993-1999, GMC C2500 Suburban* 1993-1999, GMC K2500 Suburban* 1993-1999, GMC Sierra 1500* 1989-1998, GMC Sierra 2500* 1989-1998, GMC C1500* 1989-1998, GMC K1500* 1989-1998, GMC C2500* 1989-1998, GMC K2500* 1989-1998, Chevrolet C2500* 1988-2000, Chevrolet K2500* 1988-2000
 - **alternator:** no verified group — Likely tier only. Note: every published alternator row splits by case diameter or rear-cover style — match the case on your old unit
 - **starter — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5101 Tahoe 5.7 1995-1996 and 1999-2000, Suburban (C/K 1500-2500) 5.7 1995-1996 and 1999-2000 — one published unit across both spans, unqualified; 280-5164 both models 1997 (the 1998 rows carry a thru-bolt qualifier — excluded).
   - Group 1: Chevrolet Tahoe 1995-1996; Chevrolet Suburban 1995-1996; Chevrolet Tahoe 1999-2000; Chevrolet Suburban 1999-1999
@@ -632,10 +616,10 @@ cited below.**
 ### hk-beta20 — Hyundai/Kia Beta 1.8/2.0 I4
 
 - **Engine:** 1.8/2.0L 4-cyl
-- **Family applications:** Hyundai Elantra 1996-2012, Hyundai Tiburon 1997-2008, Hyundai Tucson 2005-2009, Kia Sportage 2005-2010, Kia Soul 2010-2011
-- **alternator — verified evidence:** Lester 13973 (Hyundai/Kia 37300-23600, Mando AB190147) application lists (qpselectric.com + partshawk.com, retrieved 2026-10-22): Elantra 2.0 2001-2006, Tiburon 2.0 2003-2004 and 2007-2008 (w/ Mando unit), Tucson 2.0 2005, Sportage 2.0 2005-2006. Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 211-6008 (90A) Elantra 2.0 2007-2012 and Soul 2.0 2010-2011 unqualified (the same published unit); 211-6012 (90A) Elantra 1.8/2.0 1996-2000 and Tiburon 1.8/2.0 1997-2001 unqualified.
+- **Family applications:** Hyundai Elantra 1996-2010, Hyundai Elantra Touring 2009-2012, Hyundai Tiburon 1997-2008, Hyundai Tucson 2005-2009, Kia Sportage 2005-2010, Kia Soul 2010-2011
+- **alternator — verified evidence:** Lester 13973 (Hyundai/Kia 37300-23600, Mando AB190147) application lists (qpselectric.com + partshawk.com, retrieved 2026-10-22): Elantra 2.0 2001-2006, Tiburon 2.0 2003-2004 and 2007-2008 (w/ Mando unit), Tucson 2.0 2005, Sportage 2.0 2005-2006. Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 211-6008 (90A) Elantra 2.0 2007-2012 and Soul 2.0 2010-2011 unqualified (the same published unit; a 2.0 Elantra of 2011-12 is the Touring wagon, §56); 211-6012 (90A) Elantra 1.8/2.0 1996-2000 and Tiburon 1.8/2.0 1997-2001 unqualified.
   - Group 1: Hyundai Elantra 2001-2006; Hyundai Tiburon 2003-2004; Hyundai Tiburon 2007-2008; Hyundai Tucson 2005-2005; Kia Sportage 2005-2006
-  - Group 2: Hyundai Elantra 2007-2012; Kia Soul 2010-2011
+  - Group 2: Hyundai Elantra 2007-2010; Hyundai Elantra Touring 2009-2012; Kia Soul 2010-2011
   - Group 3: Hyundai Elantra 1996-2000; Hyundai Tiburon 1997-2001
 - **starter:** no verified group — Likely tier only. Note: match the part number — nose cone / tooth count can differ
 
@@ -668,7 +652,7 @@ cited below.**
 ### hk-nu — Hyundai/Kia Nu 1.8/2.0 I4
 
 - **Engine:** 1.8/2.0L 4-cyl
-- **Family applications:** Hyundai Elantra 2011-2020, Hyundai Elantra GT 2013-2017, Kia Soul 2012-2019, Kia Forte 2014-2018, Hyundai Tucson 2016-2021
+- **Family applications:** Hyundai Elantra 2011-2020, Hyundai Elantra GT 2013-2017, Kia Soul 2012-2019, Kia Forte 2014-2018, Kia Forte Koup 2016-2016, Kia Forte5 2016-2018, Hyundai Tucson 2016-2021, Hyundai Elantra Coupe* 2013-2014
 - **alternator — verified evidence:** Lester 11610 (Hyundai 37300-2E200, Valeo FG10T011) fitment (TYC 2-11610 finditparts.com + dahkee.com + thenthgear.com, retrieved 2026-10-22): Elantra 1.8/2.0 2011-2016, Forte 2014-2016, Soul 2.0 2012-2013.
   - Group 1: Hyundai Elantra 2011-2016; Kia Forte 2014-2016; Kia Soul 2012-2013
 - **starter:** no verified group — Likely tier only. Note: match the part number — nose cone / tooth count can differ
@@ -684,34 +668,27 @@ cited below.**
 ### hk-theta-gdi — Hyundai/Kia Theta II 2.4 GDI I4
 
 - **Engine:** 2.4L 4-cyl
-- **Family applications:** Hyundai Sonata 2011-2019, Kia Optima 2011-2020, Hyundai Santa Fe Sport 2013-2018, Kia Sorento 2011-2020, Kia Sportage 2011-2016, Hyundai Tucson 2010-2015
-- **alternator — verified evidence:** Hyundai 37300-2G150 (Lester 11491/11492, Valeo TG11C087) listings (rareelectrical.com + amazon.com, retrieved 2026-10-22): Sonata 2.4 2011-2013, Optima 2.4 2011-2013. The 2.0T and 2014+ units differ — left at likely.
+- **Family applications:** Hyundai Sonata 2011-2015 (ambig), Hyundai Sonata 2016-2019, Kia Optima 2011-2017 (ambig), Kia Optima 2018-2020, Hyundai Santa Fe Sport 2013-2018, Kia Sorento 2011-2020, Kia Sportage 2011-2016, Hyundai Tucson 2010-2015
+- **alternator — verified evidence:** Hyundai 37300-2G150 (Lester 11491/11492, Valeo TG11C087) listings (rareelectrical.com + amazon.com, retrieved 2026-10-22): Sonata 2.4 2011-2013, Optima 2.4 2011-2013. The 2.0T and 2014+ units differ. Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 211-6030 (110A) Sonata 2.4 2014 and Optima 2.4 2012-2013 (its Sonata 2.4 11-13 rows are absent from that edition).
   - Group 1: Hyundai Sonata 2011-2013; Kia Optima 2011-2013
+  - Group 2: Hyundai Sonata 2014-2014; Kia Optima 2012-2013
 - **starter:** no verified group — Likely tier only. Note: match the part number — nose cone / tooth count can differ
 
 ### hk-theta-mpi — Hyundai/Kia Theta 2.4 MPI I4
 
 - **Engine:** 2.4L 4-cyl
 - **Family applications:** Hyundai Sonata 2006-2010, Kia Optima 2006-2010, Kia Rondo 2007-2010
-- **alternator — verified evidence:** Lester 11189 (Hyundai/Kia 37300-25201, Valeo TG11C076) fitment (WAI 11189N partshawk.com + DB Electrical 400-40062, retrieved 2026-10-22): Sonata 2.4 2006-2010, Optima 2.4 2006-2010, Rondo 2.4 2007-2010.
-  - Group 1: Hyundai Sonata 2006-2010; Kia Optima 2006-2010; Kia Rondo 2007-2010
-- **starter:** no verified group — Likely tier only. Note: match the part number — nose cone / tooth count can differ
-
-### hk-theta24 — Hyundai/Kia Theta 2.4 I4 (Sonata/Optima NF)
-
-- **Engine:** 2.4L 4-cyl
-- **Family applications:** Hyundai Sonata 2006-2010, Kia Optima 2006-2010
-- **alternator — verified evidence:** Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 211-6014 (110A) Sonata 2.4 2006-2008 and Optima 2.4 2006-2010 — one published unit, unqualified (Sonata 09-10 rows are option-qualified — excluded).
-  - Group 1: Hyundai Sonata 2006-2008; Kia Optima 2006-2010
+- **alternator — verified evidence:** Lester 11189 (Hyundai/Kia 37300-25201, Valeo TG11C076) fitment (WAI 11189N partshawk.com + DB Electrical 400-40062, retrieved 2026-10-22): Sonata 2.4 2006-2010, Optima 2.4 2006-2010, Rondo 2.4 2007-2010. Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 211-6014 (110A) Sonata 2.4 2006-2008 and Optima 2.4 2006-2010, unqualified; its Sonata 09-10 rows are option-qualified, so the Sonata span stops at 2008 (§56).
+  - Group 1: Hyundai Sonata 2006-2008; Kia Optima 2006-2010; Kia Rondo 2007-2010
 - **starter — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5372 Sonata 2.4 2006-2008 — one published unit, unqualified (Optima rows carry trans qualifiers — excluded).
   - Group 1: Hyundai Sonata 2006-2008
 
-### hk-theta2gdi — Hyundai/Kia Theta-II 2.0T/2.4 GDI (Sonata/Optima)
+### hk-theta2gdi — Hyundai/Kia Theta II 2.0 turbo I4 (Sonata/Optima)
 
-- **Engine:** 2.0/2.4L 4-cyl
+- **Engine:** 2.0L 4-cyl
 - **Family applications:** Hyundai Sonata 2011-2014, Kia Optima 2011-2015
-- **alternator — verified evidence:** Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 211-6030 (110A) Sonata 2.4 2014 and 2.0T 2011-2013 (SE and Limited rows cover the turbo lineup) and Optima 2.4 2012-2013 and 2.0T 2011-2013 — spans capped to the years where BOTH engines publish the one number (Sonata 2.4 11-13 rows are absent from this catalog edition).
-  - Group 1: Hyundai Sonata 2014-2014; Kia Optima 2012-2013
+- **alternator — verified evidence:** Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 211-6030 (110A) Sonata 2.0T 2011-2013 (SE and Limited rows cover the turbo lineup) and Optima 2.0T 2011-2013.
+  - Group 1: Hyundai Sonata 2011-2013; Kia Optima 2011-2013
 - **starter:** no verified group — Likely tier only. Note: starters were dual-sourced (Denso/Delco) across these years — pairs stay Likely, match your part number
 
 ### honda-a20 — Honda A20 2.0 I4
@@ -938,18 +915,26 @@ cited below.**
 - **starter — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5380 Genesis sedan 3.8 2009 (the 4.6 carries the same number) — unqualified.
   - Group 1: Hyundai Genesis 2009-2009
 
-### hyundai-santafe1 — Hyundai Santa Fe 2.4/2.7/3.5 (1st gen)
+### hyundai-santafe1 — Hyundai Santa Fe 3.5 V6 (1st gen)
 
-- **Engine:** 2.4/2.7/3.5L 6-cyl
-- **Family applications:** Hyundai Santa Fe 2001-2006
-- **alternator:** no verified group — Likely tier only. Note: 2.7 02-04 and 2.4 01-04 each have one clean unit, but the mixed-engine years keep cross-engine spans at Likely; 05 rows are dual-sourced
-- **starter — verified evidence:** Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 281-6004 Santa Fe — 2.7 2001-2006, 3.5 2003-2006 and 2.4 2005-2006 in one published set. The verified span is capped to 2005-2006, the years where ALL family engines carry this number (2.4 02-04 splits M/T vs A/T).
-  - Group 1: Hyundai Santa Fe 2005-2006
+- **Engine:** 3.5L 6-cyl
+- **Family applications:** Hyundai Santa Fe 2003-2006
+- **alternator:** no verified group — Likely tier only. Note: 05 rows are dual-sourced; match amperage, pulley and plug before buying — options packages used higher-amp units
+- **starter — verified evidence:** Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 281-6004 Santa Fe — 2.7 2001-2006, 3.5 2003-2006 and 2.4 2005-2006 in one published set.
+  - Group 1: Hyundai Santa Fe 2003-2006
 
-### hyundai-santafe2 — Hyundai Santa Fe 2.4 (2nd/3rd gen)
+### hyundai-santafe24 — Hyundai Santa Fe 2.4 I4 (1st gen)
 
 - **Engine:** 2.4L 4-cyl
-- **Family applications:** Hyundai Santa Fe 2010-2012, Hyundai Santa Fe Sport 2013-2016
+- **Family applications:** Hyundai Santa Fe 2001-2006
+- **alternator:** no verified group — Likely tier only. Note: one published unit covers the 2.4 of 01-04; match amperage, pulley and plug before buying — options packages used higher-amp units
+- **starter — verified evidence:** Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 281-6004 Santa Fe 2.4 2005-2006 (the 2.4 of 02-04 splits M/T vs A/T).
+  - Group 1: Hyundai Santa Fe 2005-2006
+
+### hyundai-santafe2 — Hyundai Santa Fe 2.4 (2nd gen)
+
+- **Engine:** 2.4L 4-cyl
+- **Family applications:** Hyundai Santa Fe 2010-2012
 - **alternator — verified evidence:** Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 211-6030 (110A) Santa Fe 2.4 2010-2012 — one published unit (the same number as the Sonata/Optima Theta-II GDI), unqualified.
   - Group 1: Hyundai Santa Fe 2010-2012
 - **starter:** no verified group — Likely tier only. Note: match the part number — nose cone / tooth count can differ
@@ -975,7 +960,7 @@ cited below.**
 ### kia-forte1 — Kia Forte 1.6T/2.0/2.4 I4
 
 - **Engine:** 1.6/2.0/2.4L 4-cyl
-- **Family applications:** Kia Forte 2010-2015, Kia Forte Koup 2010-2015, Kia Forte5 2010-2015
+- **Family applications:** Kia Forte 2010-2013, Kia Forte Koup 2010-2015, Kia Forte5 2010-2015
 - **alternator — verified evidence:** Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 211-6014 (100A) Forte Koup 2.0 and 2.4 2010-2013, one published unit, unqualified (sedan 2.0 splits hydraulic vs electric power steering those years and stays Likely).
   - Group 1: Kia Forte Koup 2010-2013
 - **starter — verified evidence:** Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 281-6017 Forte Koup 2.0 2014-2015 and 1.6 2014, one published unit, unqualified (sedan 14-15 rows carry start/stop-feature qualifiers; 10-11 rows split by build date).
@@ -1076,32 +1061,32 @@ cited below.**
 ### mazda-miata-16 — Mazda B6 1.6 I4 (Miata NA)
 
 - **Engine:** 1.6L 4-cyl
-- **Family applications:** Mazda Miata 1990-1993, Mazda MX-5* 1990-1993
+- **Family applications:** Mazda Miata* 1990-1993, Mazda MX-5* 1990-1993
 - **alternator — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-4184 (60A) Miata 1.6 1990 unqualified — the 1991-93 rows for the same and sibling units are transmission-qualified (M/T 210-4184 / A/T 210-4270) and excluded.
-  - Group 1: Mazda Miata 1990-1990; Mazda MX-5* 1990-1990
+  - Group 1: Mazda Miata* 1990-1990; Mazda MX-5* 1990-1990
 - **starter — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-4160 Miata 1.6 1990-1993 unqualified (the same published list covers the 94-97 1.8 M/T cars, which are transmission-qualified rows).
-  - Group 1: Mazda Miata 1990-1993; Mazda MX-5* 1990-1993
+  - Group 1: Mazda Miata* 1990-1993; Mazda MX-5* 1990-1993
 
 ### mazda-miata-18 — Mazda BP 1.8 I4 (Miata NA/NB)
 
 - **Engine:** 1.8L 4-cyl
-- **Family applications:** Mazda Miata 1994-2005, Mazda MX-5* 1994-2005
+- **Family applications:** Mazda Miata* 1994-2005, Mazda MX-5* 1994-2005
 - **alternator — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-3155 (70A) Miata 1.8 1999-2000; 210-3157 (80A) Miata 1.8 2001-2005, both unqualified. The 1994-97 (NA8) rows split by transmission (210-4157 A/T / 210-4284 M/T) and are excluded.
-  - Group 1: Mazda Miata 1999-2000; Mazda MX-5* 1999-2000
-  - Group 2: Mazda Miata 2001-2005; Mazda MX-5* 2001-2005
+  - Group 1: Mazda Miata* 1999-2000; Mazda MX-5* 1999-2000
+  - Group 2: Mazda Miata* 2001-2005; Mazda MX-5* 2001-2005
 - **starter — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-4137 Miata 1.8 1999-2005 unqualified. The 94-97 rows split by transmission and are excluded.
-  - Group 1: Mazda Miata 1999-2005; Mazda MX-5* 1999-2005
+  - Group 1: Mazda Miata* 1999-2005; Mazda MX-5* 1999-2005
 
 ### mazda-miata-nc — Mazda MZR 2.0 I4 (Miata NC)
 
 - **Engine:** 2.0L 4-cyl
-- **Family applications:** Mazda Miata 2006-2015, Mazda MX-5* 2006-2015
+- **Family applications:** Mazda Miata* 2006-2015, Mazda MX-5* 2006-2015
 - **alternator — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-4238 (100A) MX-5 Miata 2.0 2006-2008 (the same published list covers the 2006-09 Mazda6); 210-4334 (100A) MX-5 Miata 2.0 2009-2012, both unqualified. 2013-15 is past this catalog edition — left at likely.
-  - Group 1: Mazda Miata 2006-2008; Mazda MX-5* 2006-2008
-  - Group 2: Mazda Miata 2009-2012; Mazda MX-5* 2009-2012
+  - Group 1: Mazda Miata* 2006-2008; Mazda MX-5* 2006-2008
+  - Group 2: Mazda Miata* 2009-2012; Mazda MX-5* 2009-2012
 - **starter — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-4334 MX-5 Miata 2.0 2006-2008; 280-4336 MX-5 Miata 2.0 2009-2012, both unqualified.
-  - Group 1: Mazda Miata 2006-2008; Mazda MX-5* 2006-2008
-  - Group 2: Mazda Miata 2009-2012; Mazda MX-5* 2009-2012
+  - Group 1: Mazda Miata* 2006-2008; Mazda MX-5* 2006-2008
+  - Group 2: Mazda Miata* 2009-2012; Mazda MX-5* 2009-2012
 
 ### mazda-mpv30 — Mazda MPV 3.0 V6
 
@@ -1276,16 +1261,9 @@ cited below.**
 ### mopar-minivan — Chrysler 3.3/3.8 OHV V6
 
 - **Engine:** 3.3/3.8L 6-cyl
-- **Family applications:** Dodge Caravan 1996-2007, Dodge Grand Caravan 1996-2010, Chrysler Town & Country 1996-2010, Chrysler Town And Country 1996-2010, Plymouth|Chrysler Voyager 1996-2003, Jeep Wrangler 2007-2011
+- **Family applications:** Dodge Caravan 1996-2007, Dodge Grand Caravan 1996-2010, Chrysler Caravan 2001-2007, Chrysler Grand Caravan 2001-2010, Chrysler Town & Country 1996-2010, Chrysler Town And Country 1996-2010, Chrysler Town &amp; Country 1996-2010, Plymouth|Chrysler Voyager 1996-2003, Jeep Wrangler 2007-2011, Plymouth Grand Voyager* 1996-2000, Chrysler Grand Voyager* 1996-2003, Dodge Caravan* 2008-2010, Dodge Caravan/Grand Caravan* 1996-2007, Jeep Wrangler Unlimited* 2007-2011
 - **alternator — verified evidence:** TYC catalog PDF (wordwideparts.com, retrieved 2026-10-22): 2-11295 (Chrysler 4801304AC) Caravan 3.3/3.8 2008-2010.
   - Group 1: Dodge Grand Caravan 2008-2010
-- **starter:** no verified group — Likely tier only. Note: match the part number — nose cone / tooth count can differ
-
-### mopar-minivan-ohv — Chrysler minivan 3.3/3.8 OHV V6 (01-10)
-
-- **Engine:** 3.3/3.8L 6-cyl
-- **Family applications:** Dodge Grand Caravan 2001-2010, Chrysler Grand Caravan 2001-2010, Dodge Caravan 2001-2007, Chrysler Caravan 2001-2007, Chrysler Town & Country 2000-2010, Chrysler Town And Country 2000-2010, Chrysler Town &amp; Country 2000-2010, Chrysler Voyager 2001-2003
-- **alternator:** no verified group — Likely tier only. Note: every published alternator row splits Std vs Opt amperage — match the amp rating on your old unit
 - **starter — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22), Grand Caravan rows unqualified for both the 3.3 and 3.8: 280-0360 2006-2010; 280-0349 2004-2005; 280-0321 2001-2003 (the 2003 FLEX Fuel/GAS tags don't discriminate — both carry the same number). Caravan/Town & Country spans not separately verified — left at likely.
   - Group 1: Dodge Grand Caravan 2006-2010
   - Group 2: Dodge Grand Caravan 2004-2005
@@ -1543,7 +1521,7 @@ cars stay at no-data until a clean application list is found.
 ### nissan-vq-hr — Nissan/Infiniti VQ35HR/VQ37VHR 3.5/3.7 V6
 
 - **Engine:** 3.5/3.7L 6-cyl
-- **Family applications:** Nissan 350Z 2007-2009, Nissan 370Z 2009-2020, Infiniti G35 2007-2008, Infiniti G37 2008-2013, Infiniti M35 2009-2010, Infiniti Q50 2014-2019
+- **Family applications:** Nissan 350Z 2007-2009, Nissan 370Z 2009-2020, Infiniti G35 2007-2007 (ambig), Infiniti G35 2008-2008, Infiniti G35X* 2007-2008, Infiniti G37 2008-2013, Infiniti M35 2009-2010, Infiniti Q50 2014-2019, Infiniti G37* 2008-2013
 - **alternator — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-4313 (150A) in one published application set — 350Z VQ35HR 2007-2009, G35 VQ35HR 2007-2008 (both 07 trim rows carry the same number), G37 VQ37VHR 2008-2010, 370Z VQ37VHR 2009 (the 2010 370Z rows are build-date-qualified 'To 02/2010' and excluded).
   - Group 1: Nissan 350Z 2007-2009; Infiniti G35 2007-2008; Infiniti G37 2008-2010; Nissan 370Z 2009-2009
 - **starter — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-3143 370Z 3.7 2010-2011 and G37 3.7 2011, unqualified (350Z/G35 HR starter rows are build-date- or trim-qualified and excluded).
@@ -1563,14 +1541,15 @@ cars stay at no-data until a clean application list is found.
 ### nissan-vq35de — Nissan/Infiniti VQ35DE 3.5 V6
 
 - **Engine:** 3.5L 6-cyl
-- **Family applications:** Nissan Altima 2002-2006, Nissan Maxima 2002-2014, Nissan Murano 2003-2014, Nissan Pathfinder 2001-2004, Nissan Quest 2004-2009, Nissan Quest 2011-2017, Infiniti M35 2006-2008, Infiniti JX35 2013-2013, Infiniti QX60 2014-2020, Nissan 350Z 2003-2006, Infiniti G35 2003-2006, Infiniti I35 2002-2004, Infiniti FX35 2003-2008
-- **alternator — verified evidence:** OCPTY Lester 13940 listing (Hitachi LR1110-721, Nissan 23100-8J100, retrieved 2026-10-22): Altima 3.5 2002-2006, Maxima 2002-2003, Murano 2003-2007, Infiniti I35 2002-2004. Nissan OEM 23100-7Y020 (nissanpartsdeal.com): Maxima 3.5 2004-2008 is a separate unit. Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-4255 (130A) Maxima 3.5 2009-2010 and Murano 2009 — later A35 Maximas (2011-14) use the same VQ35DE but this catalog edition ends there, left at likely; 210-4211 (110A) 350Z VQ35DE 2003-2006 and G35 2004-2006 (the 2003 G35 sedan row is body-qualified and excluded); 210-4207 (110A) Pathfinder 3.5 2003-2004; 210-3150 (110A) Pathfinder 3.5 2002.
+- **Family applications:** Nissan Altima 2002-2006, Nissan Maxima 2002-2014, Nissan Murano 2003-2014, Nissan Pathfinder 2001-2004, Nissan Quest 2004-2009, Nissan Quest 2011-2017, Nissan Pathfinder 2013-2016, Infiniti M35 2006-2008, Infiniti JX35 2013-2013, Infiniti QX60 2014-2020, Nissan 350Z 2003-2006, Infiniti G35 2003-2006, Infiniti G35 2007-2007 (ambig), Infiniti I35 2002-2004, Infiniti FX35 2003-2008
+- **alternator — verified evidence:** OCPTY Lester 13940 listing (Hitachi LR1110-721, Nissan 23100-8J100, retrieved 2026-10-22): Altima 3.5 2002-2006, Maxima 2002-2003, Murano 2003-2007, Infiniti I35 2002-2004. Nissan OEM 23100-7Y020 (nissanpartsdeal.com): Maxima 3.5 2004-2008 is a separate unit. Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-4255 (130A) Maxima 3.5 2009-2010 and Murano 2009 — later A35 Maximas (2011-14) use the same VQ35DE but this catalog edition ends there, left at likely; 210-4211 (110A) 350Z VQ35DE 2003-2006 and G35 2004-2006 (the 2003 G35 sedan row is body-qualified and excluded); 210-4207 (110A) Pathfinder 3.5 2003-2004; 210-3150 (110A) Pathfinder 3.5 2002. Denso part-finder (densoautoparts.com, retrieved 2026-10-23): 210-4006 (130A) R52 Pathfinder 3.5 2013-2016 unqualified (the 2017 row carries 'To 07/2016' — the VQ35DD switch — and is excluded).
   - Group 1: Nissan Altima 2002-2006; Nissan Maxima 2002-2003; Nissan Murano 2003-2007; Infiniti I35 2002-2004
   - Group 2: Nissan Maxima 2004-2008
   - Group 3: Nissan Maxima 2009-2010; Nissan Murano 2009-2009
   - Group 4: Nissan 350Z 2003-2006; Infiniti G35 2004-2006
   - Group 5: Nissan Pathfinder 2003-2004
   - Group 6: Nissan Pathfinder 2002-2002
+  - Group 7: Nissan Pathfinder 2013-2016
 - **starter — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-3133 350Z VQ35DE 2003-2006 unqualified (the 2007 HR rows are build-date-qualified; G35 rows are drivetrain-qualified and excluded); 280-4222 Pathfinder 3.5 2001-2004 unqualified; 280-4237 Maxima 3.5 2007-2008 unqualified (02-06 Maxima splits M/T vs A/T).
   - Group 1: Nissan 350Z 2003-2006
   - Group 2: Nissan Pathfinder 2001-2004
@@ -1615,28 +1594,21 @@ cars stay at no-data until a clean application list is found.
 ### subaru-ej25na — Subaru EJ25 2.5 SOHC H4 (non-turbo)
 
 - **Engine:** 2.5L 4-cyl
-- **Family applications:** Subaru Outback 2000-2009, Subaru Legacy 2000-2009, Subaru Forester 1999-2010, Subaru Impreza 2006-2011, Subaru Baja 2003-2006
-- **Ambiguity cap:** Subaru Outback — XT models are the turbo EJ255 — same 2.5 decode string; confirm non-turbo
-- **Ambiguity cap:** Subaru Legacy — GT models are the turbo EJ255 — same 2.5 decode string; confirm non-turbo
-- **Ambiguity cap:** Subaru Forester — XT models are the turbo EJ255 — same 2.5 decode string; confirm non-turbo
-- **Ambiguity cap:** Subaru Impreza — WRX/turbo models share the 2.5 decode string; confirm non-turbo
-- **Ambiguity cap:** Subaru Baja — Baja Turbo shares the 2.5 decode string; confirm non-turbo
-- **alternator — verified evidence:** Subaru OEM 23700-AA31A/AA37A/AA430 listing (LEESENEVO/amazon.com, retrieved 2026-10-22): Legacy 2.5 2005-2009, Outback 2.5 2005-2009. Forester/Impreza 2.5 use 23700-AA52x — a different unit, left at likely.
+- **Family applications:** Subaru Outback 2000-2004, Subaru Outback 2010-2012, Subaru Outback 2005-2009 (ambig), Subaru Legacy 2000-2004, Subaru Legacy 2005-2012 (ambig), Subaru Forester 1999-2010 (ambig), Subaru Impreza 2006-2011 (ambig), Subaru Baja 2003-2006 (ambig), Subaru Legacy Outback* 2005-2009 (ambig), Subaru Legacy Outback* 2010-2012
+- **alternator — verified evidence:** Subaru OEM 23700-AA31A/AA37A/AA430 listing (LEESENEVO/amazon.com, retrieved 2026-10-22): Legacy 2.5 2005-2009, Outback 2.5 2005-2009. Forester/Impreza 2.5 use 23700-AA52x — a different unit, left at likely. Denso reman catalog (densoautoparts.com, retrieved 2026-10-22), unqualified: 210-4140 (90A) Legacy 2.5 2000 and 2002-2004 plus Outback 2.5 2002-2003 (2001 rows are M/T-qualified); 210-4309 (110A) Legacy/Outback 2.5 2010-2011 (incl. 2.5GT).
   - Group 1: Subaru Legacy 2005-2009; Subaru Outback 2005-2009
+  - Group 2: Subaru Legacy 2000-2000; Subaru Legacy 2002-2004; Subaru Outback 2002-2003
+  - Group 3: Subaru Legacy 2010-2011; Subaru Outback 2010-2011
 - **starter:** no verified group — Likely tier only. Note: match the part number — nose cone / tooth count can differ
 
 ### subaru-ej25t — Subaru EJ255/EJ257 2.5 turbo H4
 
 - **Engine:** 2.5L 4-cyl
-- **Family applications:** Subaru Impreza 2006-2014, Subaru WRX 2008-2014, Subaru Impreza WRX 2006-2014, Subaru Forester 2004-2013, Subaru Legacy 2005-2012, Subaru Outback 2005-2009, Subaru Baja 2004-2006
-- **Ambiguity cap:** Subaru Impreza — only WRX/STI trims carry the turbo EJ — confirm turbo before buying
-- **Ambiguity cap:** Subaru Forester — only XT trims are turbo — confirm before buying
-- **Ambiguity cap:** Subaru Legacy — only GT trims are turbo — confirm before buying
-- **Ambiguity cap:** Subaru Outback — only XT trims are turbo — confirm before buying
-- **Ambiguity cap:** Subaru Baja — only Baja Turbo is turbo — confirm before buying
-- **alternator — verified evidence:** Mitsubishi A3TG0491 / Subaru 23700-AA520/AA521/AA570 application list (maniacelectricmotors.com + HC-Cargo 115453, retrieved 2026-10-22): Forester XT 2006-2010, Impreza WRX/STI 2006-2010, Legacy GT 2005, Outback XT 2005, Saab 9-2X 2006. Subaru OEM 23700AA871 (subarupartsdeal.com): Forester XT 2011-2013, Impreza WRX/STI 2011-2014, WRX/WRX STI 2.5 turbo 2015-2020.
+- **Family applications:** Subaru Impreza 2006-2014 (ambig), Subaru WRX 2008-2014, Subaru Impreza WRX 2006-2014, Subaru Forester 2004-2013 (ambig), Subaru Legacy 2005-2012 (ambig), Subaru Outback 2005-2009 (ambig), Subaru Baja 2004-2006 (ambig), Subaru Legacy Outback* 2005-2009 (ambig)
+- **alternator — verified evidence:** Mitsubishi A3TG0491 / Subaru 23700-AA520/AA521/AA570 application list (maniacelectricmotors.com + HC-Cargo 115453, retrieved 2026-10-22): Forester XT 2006-2010, Impreza WRX/STI 2006-2010, Legacy GT 2005, Outback XT 2005, Saab 9-2X 2006. Subaru OEM 23700AA871 (subarupartsdeal.com): Forester XT 2011-2013, Impreza WRX/STI 2011-2014, WRX/WRX STI 2.5 turbo 2015-2020. Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-4216 (110A) Legacy/Outback 2.5 2006-2009 — one row covers EJ253 AND the EJ255 GT turbo.
   - Group 1: Subaru Forester 2006-2010; Subaru Impreza 2006-2010; Subaru Impreza WRX 2006-2010; Subaru Legacy 2005-2005; Subaru Outback 2005-2005
   - Group 2: Subaru Forester 2011-2013; Subaru Impreza 2011-2014; Subaru Impreza WRX 2011-2014; Subaru WRX 2011-2014
+  - Group 3: Subaru Legacy 2006-2009; Subaru Outback 2006-2009
 - **starter:** no verified group — Likely tier only. Note: match the part number — nose cone / tooth count can differ
 
 ### subaru-fa20dit — Subaru FA20DIT 2.0 turbo H4
@@ -1651,25 +1623,21 @@ cars stay at no-data until a clean application list is found.
 ### subaru-fb25 — Subaru FB25 2.5 H4
 
 - **Engine:** 2.5L 4-cyl
-- **Family applications:** Subaru Forester 2011-2018, Subaru Outback 2013-2019, Subaru Legacy 2013-2019
-- **Ambiguity cap:** Subaru Forester — 11–13 XT is the turbo EJ255 — same 2.5 decode string; confirm FB non-turbo
-- **alternator — verified evidence:** Subaru OEM fitment (subarupartsdeal.com, retrieved 2026-10-22): 23700AB030 (replaces 23700AA760/AA761) Forester 2014-2018 (2.5i and 2.0XT trims); 23700AA91B Legacy 2.5i 2015-2017; 23700AB01A Legacy/Outback 2.5i 2018-2019.
+- **Family applications:** Subaru Forester 2011-2018 (ambig), Subaru Outback 2013-2019, Subaru Legacy 2013-2019, Subaru Legacy Outback* 2013-2019
+- **alternator — verified evidence:** Subaru OEM fitment (subarupartsdeal.com, retrieved 2026-10-22): 23700AB030 (replaces 23700AA760/AA761) Forester 2014-2018 (2.5i and 2.0XT trims); 23700AA91B Legacy 2.5i 2015-2017; 23700AB01A Legacy/Outback 2.5i 2018-2019. Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-4203 (110A) Legacy/Outback 2.5 FB25 2013-2014.
   - Group 1: Subaru Forester 2014-2018
-  - Group 2: Subaru Legacy 2015-2017
-  - Group 3: Subaru Legacy 2018-2019; Subaru Outback 2018-2019
+  - Group 2: Subaru Legacy 2013-2014; Subaru Outback 2013-2014
+  - Group 3: Subaru Legacy 2015-2017
+  - Group 4: Subaru Legacy 2018-2019; Subaru Outback 2018-2019
 - **starter:** no verified group — Likely tier only. Note: match the part number — nose cone / tooth count can differ
 
-### subaru-legacy25 — Subaru Legacy/Outback 2.2/2.5 H4
+### subaru-legacy25 — Subaru 2.2/2.5 H4 (Legacy/Outback 90-99)
 
 - **Engine:** 2.2/2.5L 4-cyl
-- **Family applications:** Subaru Legacy 1990-2014, Subaru Outback 1995-2014
-- **alternator — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22), all rows unqualified unless noted: 210-3142 (70A) Legacy 2.2 1990-1994; 210-3144 (85A) Legacy 2.2 AND 2.5 1996-1999; 210-4140 (90A) Legacy 2.5 2000 and 2002-2004 plus Outback 2.5 2002-2003 (2001 rows are M/T-qualified); 210-4216 (110A) Legacy/Outback 2.5 2006-2009 — one row covers EJ253 AND the EJ255 GT turbo; 210-4309 (110A) Legacy/Outback 2.5 2010-2011 (incl. 2.5GT); 210-4203 (110A) Legacy/Outback 2.5 FB25 2013-2014.
+- **Family applications:** Subaru Legacy 1990-1999, Subaru Outback 1995-1999
+- **alternator — verified evidence:** Denso reman catalog (densoautoparts.com, retrieved 2026-10-22), unqualified: 210-3142 (70A) Legacy 2.2 1990-1994; 210-3144 (85A) Legacy 2.2 AND 2.5 1996-1999.
   - Group 1: Subaru Legacy 1990-1994
   - Group 2: Subaru Legacy 1996-1999
-  - Group 3: Subaru Legacy 2000-2000; Subaru Legacy 2002-2004; Subaru Outback 2002-2003
-  - Group 4: Subaru Legacy 2006-2009; Subaru Outback 2006-2009
-  - Group 5: Subaru Legacy 2010-2011; Subaru Outback 2010-2011
-  - Group 6: Subaru Legacy 2013-2014; Subaru Outback 2013-2014
 - **starter:** no verified group — Likely tier only. Note: published rows split by transmission — match part number
 
 ### toyota-1gr — Toyota 1GR-FE 4.0 V6
@@ -2447,3 +2415,14 @@ and showed Verified engine assembly, which needs no group. Now split.)
 LaCrosse eAssist 2012-16 (59 lot cars) decodes 2.4L under gm-llt36 (3.6
 only, not sole), so the decode already excludes it; Regal 2014+ is in no
 family.
+
+## One engine, one entry (2026-12-24, PARTS_GAPS §56)
+
+Four entries went into the ones they repeated, with their part lists:
+`mopar-minivan-ohv` into `mopar-minivan`, `hk-theta24` into `hk-theta-mpi`,
+`acura-j32` into `acura-tl`, `gm-vortec-gen3` into `gm-gen3-truck` and
+`gm-gen4-truck`. `gm-gen4-60` and `hyundai-santafe24` are new: the 6.0 left
+`gm-gen4-truck` (all 2-mode hybrids decode as 6.0), and the first Santa Fe's
+2.4 left the V6 entry it could never match. Older lines above that name one of
+the four are history. The sections of the changed entries were rewritten from
+the tables; other spellings of a car come from `_SAME_CAR_NAMES`.

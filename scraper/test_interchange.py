@@ -192,8 +192,11 @@ EF = js.ENGINE_FAMILIES
 # alternator row is turbo-/vendor-/OEM-number-qualified (Z32, BMW M54, VW
 # 2.0T, LT1 F-body) — those families are starter-verified and the alternator
 # honestly stays at Likely. The gate is: verified evidence SOMEWHERE.
+# §56: gm-gen4-60 was split off from gm-gen4-truck (hybrid caution); no list
+# we have names the 6.0, so everything in it stays Likely.
+_SPLIT_OFF = {"gm-gen4-60"}
 _no_group = [fid for fid, f in EF.items()
-             if not any(p.get("verified") for p in f["parts"].values())]
+             if fid not in _SPLIT_OFF and not any(p.get("verified") for p in f["parts"].values())]
 check("every family has >=1 verified group (any category)", not _no_group,
       str(_no_group[:5]))
 
@@ -295,14 +298,14 @@ check("verified tier reachable in every non-ambig family", not _unreach,
       str(_unreach[:5]))
 
 # --- payload: vg groups shipped for every family ----------------------------
-_payload_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                             "..", "docs", "data", "interchange.json")
-_payload = json.load(open(_payload_path))
+# Built here, not read from docs/data: the published file is written by the
+# scan, so it is one scan behind whenever the families change.
+_payload = js.build_interchange_payload()
 _pf = _payload["engineFamilies"]
 check("payload family count matches module", len(_pf) == len(EF),
       f"{len(_pf)} vs {len(EF)}")
 _no_vg = [pf["id"] for pf in _pf
-          if not any(p.get("vg") for p in pf["parts"].values())]
+          if pf["id"] not in _SPLIT_OFF and not any(p.get("vg") for p in pf["parts"].values())]
 check("payload ships vg for every family (some category)", not _no_vg,
       str(_no_vg[:5]))
 _bad_vg = []
@@ -353,9 +356,11 @@ check("Passat 2.0T 2010 starter NOT verified (Bosch-qualified row)",
       _tier("vw-20t", "starter",
             (2010, "Volkswagen", "Passat"),
             (2008, "Volkswagen", "Passat")) != "verified")
-check("Sonata 2012 GDI alternator NOT verified (2011-13 rows unpublished)",
+check("Sonata/Optima 2.0T 2011-13 share one alternator; the 2.4 of 2014 is not in the 2013 Sonata's list",
       _tier("hk-theta2gdi", "alternator",
-            (2012, "Hyundai", "Sonata"), (2012, "Kia", "Optima")) != "verified")
+            (2012, "Hyundai", "Sonata"), (2012, "Kia", "Optima")) == "verified"
+      and _tier("hk-theta-gdi", "alternator",
+                (2013, "Hyundai", "Sonata"), (2014, "Hyundai", "Sonata")) != "verified")
 check("Intrepid 2.7 99<->01 alternator verified",
       _tier("mopar-lh27", "alternator",
             (1999, "Dodge", "Intrepid"), (2001, "Dodge", "Intrepid")) == "verified")
@@ -603,6 +608,23 @@ check("panels are class B (body kind)",
 
 # Mandatory honesty notes (spec §4) — computed into the payload, not UI-only.
 _ea_notes = " ".join(CATS["engine-assembly"]["notes"]).lower()
+# §56: "any donor in this family carries the same long block" was wrong for the
+# 54 families that hold several sizes, and for many with one.
+_ea = {f["id"]: f["parts"]["engine-assembly"]["note"] for f in _p0["engineFamilies"]}
+check("engine assembly: a family with several sizes says so, one with one size names versions",
+      all(("more than one size" in _ea[k]) == (len(f["engine"]["liters"]) > 1)
+          and ("one size, but versions changed" in _ea[k]) == (len(f["engine"]["liters"]) == 1)
+          for k, f in EF.items())
+      and not any("same long block" in n for n in _ea.values()))
+check("engine assembly: every size can be read (in the family's name or in its note)",
+      all(all(f"{x:.1f}" in f["display"] or f"{x:.1f}" in _ea[k] for x in f["engine"]["liters"])
+          for k, f in EF.items() if len(f["engine"]["liters"]) > 1))
+check("engine assembly: the 8th VIN character only where it is the engine code",
+      "8th character" in _ea["gm-gen3-truck"] and "8th character" in _ea["ford-46-2v"]
+      and not any("8th character" in _ea[k] for k, f in EF.items()
+                  if any(m in ("Toyota", "Lexus", "Scion", "Honda", "Acura", "Nissan", "Infiniti",
+                               "Subaru", "Volkswagen", "Audi", "BMW", "MINI", "Mercedes-Benz", "Volvo")
+                         for a in f["apps"] for m in a[0].split("|"))))
 check("engine assembly ships all three §4 honesty notes",
       "long block" in _ea_notes and "mileage" in _ea_notes
       and "hours" in _ea_notes and "call ahead" in _ea_notes)
@@ -1117,20 +1139,18 @@ _HYB_AMBIG = [
     ("gm-ecotec-lcv", "Chevrolet", "Impala", 2014, 2015),  # Impala eAssist
     ("hk-theta-gdi", "Hyundai", "Sonata", 2012, 2017),
     ("hk-theta-gdi", "Kia", "Optima", 2013, 2019),
-    ("hk-theta2gdi", "Hyundai", "Sonata", 2012, None),
-    ("hk-theta2gdi", "Kia", "Optima", 2013, None),
-    ("gm-gen4-truck", "Chevrolet", "Silverado 1500", 2010, 2008),
-    ("gm-gen4-truck", "Chevrolet", "Silverado", 2011, 2007),
-    ("gm-gen4-truck", "GMC", "Sierra", 2009, 2008),
-    ("gm-gen4-truck", "GMC", "Sierra 1500", 2012, 2007),
-    ("gm-gen4-truck", "GMC", "Sierra Denali 1500", 2013, 2008),
+    # §56: the 2-mode hybrids decode as 6.0, and the 6.0 has a family of its own
+    ("gm-gen4-60", "Chevrolet", "Silverado 1500", 2010, 2008),
+    ("gm-gen4-60", "Chevrolet", "Silverado", 2011, 2007),
+    ("gm-gen4-60", "GMC", "Sierra", 2009, 2008),
+    ("gm-gen4-60", "GMC", "Sierra 1500", 2012, 2007),
     # §23.6 dropped the "Sierra*" prefix, so the yard name "Sierra Hybrid"
     # is not a family app at all (no claim): accepted below.
-    ("gm-gen4-truck", "GMC", "Sierra Hybrid", 2009, None),
-    ("gm-gen4-truck", "GMC", "Yukon Hybrid", 2009, None),  # "Yukon*" prefix catches it
-    ("gm-gen4-truck", "Chevrolet", "Tahoe", 2009, 2014),
-    ("gm-gen4-truck", "GMC", "Yukon", 2010, 2007),
-    ("gm-gen4-truck", "Cadillac", "Escalade", 2011, 2008),
+    ("gm-gen4-60", "GMC", "Sierra Hybrid", 2009, None),
+    ("gm-gen4-60", "GMC", "Yukon Hybrid", 2009, None),  # "Yukon*" prefix catches it
+    ("gm-gen4-60", "Chevrolet", "Tahoe", 2009, None),
+    ("gm-gen4-60", "GMC", "Yukon", 2010, None),
+    ("gm-gen4-60", "Cadillac", "Escalade", 2011, None),
     ("mopar-hemi57", "Chrysler", "Aspen", 2009, 2008),
     ("nissan-qr25", "Nissan", "Altima", 2008, 2005),
 ]
@@ -1204,9 +1224,15 @@ check("P0.5: 2010 Fusion Hybrid -> 2008 Milan starter is Likely",
 check("P0.5: 2007 Fusion <-> 2008 Milan MZR starter stays Verified",
       client_tier("ford-mzr", "starter", (2008, "Mercury", "Milan"),
                   (2007, "Ford", "Fusion"), "2.3L 4-cyl") == "verified")
-check("P0.5: 2010 Silverado (6.0L, maybe 2-mode) alternator is Likely",
+check("P0.5: 2010 Silverado (6.0L, maybe 2-mode) alternator is Likely, and no donor for a 5.3",
+      client_tier("gm-gen4-60", "alternator", (2008, "Chevrolet", "Silverado 1500"),
+                  (2010, "Chevrolet", "Silverado 1500"), "6.0L 8-cyl") == "likely"
+      and client_tier("gm-gen4-truck", "alternator", (2008, "Chevrolet", "Silverado 1500"),
+                      (2010, "Chevrolet", "Silverado 1500"), "6.0L 8-cyl") is None)
+check("§56: without the 6.0, a 2010 Silverado 5.3 is Verified again for a 2008 one",
       client_tier("gm-gen4-truck", "alternator", (2008, "Chevrolet", "Silverado 1500"),
-                  (2010, "Chevrolet", "Silverado 1500"), "6.0L 8-cyl") == "likely")
+                  (2010, "Chevrolet", "Silverado 1500"), "5.3L 8-cyl") == "verified"
+      and not js._app_flags(_first_app(EF["gm-gen4-truck"], 2010, "Chevrolet", "Tahoe")).get("ambig"))
 check("P0.5: 2007 <-> 2008 Silverado gen4 alternator stays Verified",
       client_tier("gm-gen4-truck", "alternator", (2008, "Chevrolet", "Silverado 1500"),
                   (2007, "GMC", "Sierra 1500"), "5.3L 8-cyl") == "verified")
@@ -1299,9 +1325,9 @@ check("P0.5 review: gm-ecotec24 Equinox/Terrain alternator group untouched",
 check("P0.5 merge: yard-named Silverado/Sierra Hybrid are not gm-gen4-truck apps",
       _first_app(EF["gm-gen4-truck"], 2010, "GMC", "Sierra Hybrid") is None
       and _first_app(EF["gm-gen4-truck"], 2010, "Chevrolet", "Silverado Hybrid") is None)
-check("P0.5 merge: 2011 Sierra Denali 1500 (6.0L, maybe 2-mode) alternator is Likely",
+check("P0.5 merge: a 2011 Sierra Denali 1500 that decodes 6.0 (maybe 2-mode) is no 5.3 donor",
       client_tier("gm-gen4-truck", "alternator", (2008, "GMC", "Sierra 1500"),
-                  (2011, "GMC", "Sierra Denali 1500"), "6.0L 8-cyl") == "likely")
+                  (2011, "GMC", "Sierra Denali 1500"), "6.0L 8-cyl") is None)
 check("P0.5: no ambig app is also sole (payload)",
       not [a for f in _pl.values() for a in f["apps"] if a[4] and a[5]])
 # The ambig flag is per app, so its note shows on EVERY engine-kind category
@@ -1331,16 +1357,89 @@ check("§23.6 HD Silverado/Sierra never join the light-duty V8 engine families",
       all(not _fam(*k) for k in _hd), str([(k, _fam(*k)) for k in _hd if _fam(*k)]))
 check("§23.6 1500s keep their families; 2007 Classic is Gen III only",
       _fam(2004, "Chevrolet", "Silverado 1500") == ["gm-gen3-truck"]
-      and _fam(2010, "GMC", "Sierra 1500") == ["gm-gen4-truck"]
+      and _fam(2010, "GMC", "Sierra 1500") == ["gm-gen4-60", "gm-gen4-truck"]
       and _fam(2005, "GMC", "Sierra") == ["gm-gen3-truck"]
       and _fam(2007, "Chevrolet", "Silverado 1500 Classic") == ["gm-gen3-truck"]
-      and _fam(2007, "Chevrolet", "Silverado 1500") == ["gm-gen3-truck", "gm-gen4-truck"]
+      and _fam(2007, "Chevrolet", "Silverado 1500") == ["gm-gen3-truck", "gm-gen4-60", "gm-gen4-truck"]
       and _fam(2000, "Chevrolet", "Silverado Classic") == [])
 check("§23.6 HD donor never verified against a 1500 seeker",
       _tier("gm-gen3-truck", "alternator", (2005, "Chevrolet", "Silverado 1500"),
             (2005, "Chevrolet", "Silverado 2500HD")) != "verified"
       and _tier("gm-gen3-truck", "alternator", (2005, "Chevrolet", "Silverado 1500"),
                 (2004, "GMC", "Sierra 1500")) == "verified")
+
+# §56 (2026-12-24): one engine, one entry. Two families may hold the same size
+# and cylinder count for one car only where the car really came with two
+# engines of that size, and its owner has to say which.
+_REAL_QUESTIONS = {
+    ("subaru-ej25na", "subaru-ej25t"): "2.5 with or without turbo",
+    ("subaru-ej25t", "subaru-fb25"): "2011-13 Forester: XT turbo or the FB",
+    ("gm-gen3-truck", "gm-gen4-truck"): "2007: Classic or new body",
+    ("gm-gen3-truck", "gm-gen4-60"): "2007: Classic or new body",
+    ("gm-ecotec22", "gm-jbody22"): "2002: OHV or DOHC",
+    ("ford-duratec30", "ford-vulcan30"): "Taurus 3.0: OHV or DOHC",
+    ("nissan-vq-hr", "nissan-vq35de"): "2007 G35: coupe or sedan",
+    ("hk-sirius24", "hk-theta-mpi"): "2006 Optima: old or new body",
+}
+_names56 = {(m, a[1].rstrip("*")) for f in EF.values() for a in f["apps"] for m in a[0].split("|")}
+_in56 = {}
+for mk, mo in _names56:
+    for fid, f in EF.items():
+        ys = {y for a in f["apps"] for y in range(a[2], a[3] + 1) if js._app_matches(a, y, mk, mo)}
+        if ys:
+            _in56.setdefault((mk, mo), {})[fid] = ys
+_twice = {}
+for car, fs in _in56.items():
+    for a in fs:
+        for b in fs:
+            ea, eb = EF[a]["engine"], EF[b]["engine"]
+            if a < b and ea["cyl"] == eb["cyl"] and set(ea["liters"]) & set(eb["liters"]) and fs[a] & fs[b]:
+                _twice.setdefault((a, b), (*car, min(fs[a] & fs[b])))
+check("§56 no car finds one engine under two names", not set(_twice) - set(_REAL_QUESTIONS),
+      str([(k, v) for k, v in _twice.items() if k not in _REAL_QUESTIONS][:4]))
+check("§56 the list of real questions has no leftovers", not set(_REAL_QUESTIONS) - set(_twice),
+      str(set(_REAL_QUESTIONS) - set(_twice)))
+check("§56 merged entries: minivan 3.3/3.8, Theta 2.4, J32, Tahoe, first Santa Fe",
+      _fam(2005, "Dodge", "Grand Caravan") == ["mopar-minivan"]
+      and _fam(2008, "Hyundai", "Sonata").count("hk-theta-mpi") == 1
+      and _fam(2002, "Acura", "TL") == ["acura-tl"] == _fam(2002, "Acura", "CL")
+      and _fam(2005, "Chevrolet", "Tahoe") == ["gm-gen3-truck"]
+      and _fam(2010, "Chevrolet", "Tahoe") == ["gm-gen4-60", "gm-gen4-truck"]
+      and _fam(2003, "Hyundai", "Santa Fe") == ["hk-delta27", "hyundai-santafe1", "hyundai-santafe24"])
+# The same car under another spelling: every row of the table adds something,
+# the added names carry "*" (the picker leaves them out), and the flags are
+# those of the base name.
+check("§56 every spelling row adds years to a family", not js._SAME_CAR_IDLE, str(js._SAME_CAR_IDLE))
+check("§56 the yards' spellings find their engines",
+      "mopar-minivan" in _fam(2009, "Dodge", "Caravan")
+      and _fam(2010, "Honda", "Accord Crosstour") == ["honda-j35-z"]
+      and "gm-vortec57" in _fam(1996, "Chevrolet", "K1500 Suburban")
+      and "gm-vortec57" in _fam(1995, "GMC", "Sierra 1500")
+      and "gm-gen3-truck" in _fam(2004, "Chevrolet", "Avalanche 1500")
+      and "gm-gen4-truck" in _fam(2008, "Chevrolet", "Avalanche 1500")
+      and "mopar-hemi57" in _fam(2006, "Chrysler", "300C")
+      and _fam(2010, "Infiniti", "G37X") == ["nissan-vq-hr"] == _fam(2010, "Infiniti", "G37 Sedan")
+      and "ford-54-3v" in _fam(2008, "Ford", "Expedition EL")
+      and "ford-cyclone" in _fam(2008, "Ford", "Taurus X")
+      and js._app_flags(_first_app(EF["subaru-ej25na"], 2007, "Subaru", "Legacy Outback")).get("ambig")
+      == js._app_flags(_first_app(EF["subaru-ej25na"], 2007, "Subaru", "Outback")).get("ambig"))
+check("§56 a spelling never pulls a truck of another size class in",
+      not _fam(1996, "Chevrolet", "K3500") and not _fam(1996, "GMC", "Sierra 3500")
+      and not _fam(2001, "Chevrolet", "K2500HD"))
+# The app shows every MX-5 as "Miata (MX-5)": that name must find the engine.
+check("§56 a Miata owner finds the engine under the name the app shows",
+      all(_fam(y, "Mazda", n) == [f] for n in ("Miata (MX-5)", "MX-5 Miata", "MX-5", "Miata")
+          for y, f in ((1991, "mazda-miata-16"), (1999, "mazda-miata-18"), (2008, "mazda-miata-nc"))),
+      str([(y, n, _fam(y, "Mazda", n)) for n in ("Miata (MX-5)", "MX-5 Miata", "MX-5", "Miata") for y in (1991, 1999, 2008)]))
+# Doubles in the model picker leave as "X*", and still match.
+_apps56 = [a for f in _pl.values() for a in f["apps"]] + [a for g in _p0["platformGroups"] for a in g["apps"]]
+check("§56 doubles are not offered in the picker, their listings still match",
+      not [a for a in _apps56 if any((m, a[1]) in js._PICKER_DOUBLES for m in a[0].split("|"))]
+      and any(js._app_matches(tuple(a[:4]), 2012, "Chrysler", "Town &amp; Country") for a in _pl["mopar-pentastar"]["apps"])
+      and any(js._app_matches(tuple(a[:4]), 2005, "Toyota", "Solara") for a in _pl["toyota-2az"]["apps"]))
+check("§56 the 2007 G35 asks which body it is",
+      _fam(2007, "Infiniti", "G35") == ["nissan-vq-hr", "nissan-vq35de"]
+      and _fam(2008, "Infiniti", "G35") == ["nissan-vq-hr"] and _fam(2007, "Infiniti", "G35X") == ["nissan-vq-hr"])
 
 # §33 (2026-12-13): the Mopar truck families named "Ram*", which also caught
 # the Dodge-filed Ram Van / Ram Wagon B-vans, the C/V and the ProMaster City

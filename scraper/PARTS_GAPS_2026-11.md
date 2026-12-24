@@ -5567,3 +5567,75 @@ Tests: `test_panel_years.py` (rule, reader, Camry and Focus as fixed cases), `te
 
 Open: the Parts tab could say the same line for these donors (needs `joins` years in the panel files and the
 app half of §52.3, which waits).
+
+## 56. Engine entries: one per engine, and what "same engine" may claim (2026-12-24)
+
+People pick the alternator more often than any other part in the Parts tab (41 of 306 picks, 11-13 to 12-24),
+the starter 19 and the engine assembly 20 times. All three go through `ENGINE_FAMILIES`. Four things were wrong.
+
+### 56.1 "Any donor in this family carries the same long block"
+
+That was the engine assembly's text, also for the 54 of 184 entries that hold more than one size (89,536 cars). A
+2005 Silverado 1500 got 120 "Verified" donors, the 4.8s and 6.0s among them. One size is no guarantee either:
+the VIN's 8th character changes inside 64 family sizes (5.7 Hemi 2009, Ford 3.0 Duratec 2009, GM 3.5).
+
+`_assembly_note()` now says "came in more than one size: open a donor to see which one it has" or "one size, but
+versions changed over the years", and what to compare: the 8th character of both VINs for the makes where it names
+the engine (`_VIN8_MAKES`), else the engine code on the block. Measured on our 656,000 NHTSA decodes, as the share of
+cars whose size follows from make, model, year and that character: 0.994 to 1.000 for GM, Ford, Chrysler, Jeep, Mazda,
+Mitsubishi, Hyundai, Kia, Isuzu, Fiat, Jaguar and Saab. Nissan and Infiniti use the 4th, Toyota, Lexus, VW, Audi
+and Suzuki the 5th, Honda, Acura, Subaru, BMW and MINI the 6th, Mercedes and Land Rover the 7th.
+
+The chip still says "Verified" for a donor of another size: that is app code (`pfRunSearch`) and waits with §48/§52.3.
+
+### 56.2 One engine, one entry
+
+22,765 cars had an owner who was asked to choose between two entries that can hold the same engine ("Chrysler 3.3/3.8
+OHV V6" or "Chrysler minivan 3.3/3.8 OHV V6 (01-10)"). Each showed part of the donors, and the published part list
+sat in only one of them. Merged or cut apart by year (182 entries, 184 before):
+
+- `mopar-minivan-ohv` into `mopar-minivan`, `hk-theta24` into `hk-theta-mpi`, `acura-j32` into `acura-tl`,
+  `gm-vortec-gen3` into `gm-gen3-truck` and `gm-gen4-truck`. Their published lists moved along unchanged.
+- `hk-theta2gdi` is the 2.0 turbo only; the 2.4 GDI is `hk-theta-gdi`. `hyundai-santafe1` is the 3.5 only, the 2.4 is
+  `hyundai-santafe24` (new), the 2.7 was `hk-delta27` already. `hyundai-santafe2` without the Santa Fe Sport.
+- `subaru-legacy25` to 1999, the later years are `subaru-ej25na`, `-ej25t` and `-fb25`. `ford-mzr` Fusion to 2012,
+  `hk-beta20` Elantra to 2010, `kia-forte1` Forte to 2013. `gm-jbody22` is the pushrod 2.2 (to 2002), `gm-ecotec22`
+  the DOHC one.
+- **GM 6.0, 2007-13:** its own entry, `gm-gen4-60`. The 2-mode hybrids decode as 6.0, and their caution had capped
+  every 4.8, 5.3 and 6.2 Tahoe, Yukon, Silverado, Sierra and Escalade of those years at "Likely". On the lots: all 73
+  Tahoes and Yukons and 25 Escalades of 2008-13 with a 6.0 carry the hybrid's engine character (5 to 2009, J from
+  2010). 317 of about 6,500 half-tons of 2007-14 are 6.0s.
+- **Infiniti G35 2007:** in both `nissan-vq35de` and `nissan-vq-hr`, with a caution. The coupe (VIN JNKCV54, 11 of 123)
+  is the 2006 car with the older engine, the sedan (JNKBV61) has the new one.
+
+Left: 4,700 cars with a real question: turbo or not (Subaru), Vulcan or Duratec 3.0 (Taurus), old or new body in the
+changeover year (2007 Silverado, 2002 Cavalier, 2006 Optima, 2007 G35, 2011-13 Forester). `test_interchange.py` names
+these eight pairs and fails on any other.
+
+### 56.3 The same car under another spelling
+
+47,892 cars matched no engine entry; for about 2,900 of them only the name was different. `_SAME_CAR_NAMES` (29 rows) adds
+the spelling to the entries of the base name, for the years they do not know it. Basis: the decoded engines of the
+cars on the lots under each spelling, for example Suburban 1500/2500 and C/K Suburban 1992-99 (497 cars: 433 5.7,
+34 7.4), GMC Sierra 1500/2500 and C/K 1989-98 (362), Avalanche 1500 (342: 306 5.3), 300C/300S (216), Malibu Classic
+(200), Caravan 2008-20 (440, all Grand Caravans), G37X and G37 Sedan (444), Legacy Outback (168), Expedition
+EL/MAX (108), Taurus X (100), Malibu Maxx (81), Armada 2004 (65), Accord Crosstour (61). `D1500` (105) has no VIN and is
+the yards' short form of Ram 1500. A published part list keeps the names it was read with, so these cars are "Likely".
+"1500 Pickup" is left out: the app strips "pickup" from the car's name and never from the entry's; it needs the rename.
+
+The app calls every Miata "Miata (MX-5)"; the entries said "Miata" and matched none of the 101 cars from the picker.
+
+### 56.4 The model picker
+
+17 names the app offered twice are sent with a "*" now ("Town &amp; Country", "Cherokee Kl", "Mercedes E-Class"
+...): they still match their listings, the picker leaves them out. Left for the app: "Dodge 1500", "Impreza WRX", "Ram".
+
+### 56.5 Tests and what is open
+
+Tests: `test_interchange.py` (section 56; it builds the payload itself now instead of reading the published file).
+`oem_fitment/curation_tests/` had three files broken since §50 and §52 (a group's id, the cuts in the lazy files): repaired,
+and GitHub runs that folder too now.
+
+Open, all in the app and with §48/§52.3: ask the size for an engine assembly, donors of another size out, "Verified" only
+with the same engine character, the donor's engine on its card; own-model donors under the car's other spelling. NHTSA
+reads 39 VW CCs (VIN WVW…AN) as "2.5L 5-cyl", an engine the US car never had.

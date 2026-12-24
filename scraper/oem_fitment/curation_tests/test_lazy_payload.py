@@ -27,6 +27,9 @@ PSHA = C.policy_sha256()
 ST = confirmed((TOY, "window-regulator"), policy_sha=PSHA)
 OLD = ("categories", "platformGroups", "engineFamilies", "trimEngineNotes", "modelGenerations", "schemaVersion")
 DEFAULT_DIR = J.SCRIPT_DIR / "oem_fitment" / "groups"
+# The body-panel years (PARTS_GAPS §52) put "cuts" into the same files, from a
+# table of their own. Off for the fixtures; checked on their own at the end.
+PANELS, J.PANEL_YEARS_FILE = J.PANEL_YEARS_FILE, Path("/nonexistent/panel_years.txt")
 
 
 def canon(p):
@@ -243,4 +246,12 @@ osz = len(json.dumps(o, separators=(",", ":"))) + 1
 d2, _ = J._lazy_trim(o, osz // 2)
 check("lazy trim: an OEM file over budget drops lowest value first (V11 order)",
       d2[:2] == ["oem:toyota:hood:L:0", "oem:toyota:hood:L:1"] and len(json.dumps(o, separators=(",", ":"))) + 1 <= osz // 2)
+
+# ---------------------------------------------------------------- panel years
+J.PANEL_YEARS_FILE = PANELS
+pk, fk = files_build(empty)
+check("panel years alone make files for the nine body panels, with cuts and no groups",
+      set(fk) == set(J.PANEL_CATS) and all(d["cuts"] and not d["oemGroups"] and not d["amGroups"] for d in fk.values())
+      and pk["oemLazy"]["cats"] == {c: {"oem": 0, "am": 0, "cuts": len(d["cuts"])} for c, d in fk.items()}
+      and canon(pk) == canon(base), json.dumps(pk.get("oemLazy"))[:300])
 done("test_lazy_payload")

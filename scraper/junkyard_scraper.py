@@ -10509,9 +10509,9 @@ INTERCHANGE_PART_CATEGORIES: dict[str, dict] = {
             "engine (no access", "engine - long block", "engine long block",
             "engine 4 cyl (assembly", "=engine", "engine - with  acc"],
         "notes": [
-            "Same family = the long block interchanges. Manifolds, mounts, "
-            "oil pan, accessories and wiring often differ between models — "
-            "plan to swap yours over.",
+            "Same size and version = the long block interchanges. Manifolds, "
+            "mounts, oil pan, accessories and wiring often differ between "
+            "models — plan to swap yours over.",
             "Mileage and internal condition are unknown — yards track cars, "
             "not engines. Pull a valve cover or check the oil before you "
             "commit.",
@@ -11467,18 +11467,6 @@ ENGINE_FAMILIES: dict[str, dict] = {
             "starter": {"note": _STR_NOTE},
         },
     },
-    "acura-j32": {
-        "display": "Acura J32 3.2 V6 (TL/CL)",
-        "engine": {"liters": [3.2], "cyl": 6},
-        "apps": [
-            ("Acura", "TL", 1999, 2008, {"sole": True}),
-            ("Acura", "CL", 2001, 2003, {"sole": True}),
-        ],
-        "parts": {
-            "alternator": {"note": "J32A unit — 99–03 vs 04–08 TL generations differ, stay in your window; " + _ALT_NOTE},
-            "starter": {"note": _STR_NOTE},
-        },
-    },
     # -------------------------------------------------------------- Nissan
     "nissan-ka24": {
         "display": "Nissan KA24E/DE 2.4 I4",
@@ -11537,6 +11525,8 @@ ENGINE_FAMILIES: dict[str, dict] = {
             ("Infiniti", "QX60", 2014, 2020),
             ("Nissan", "350Z", 2003, 2006, {"sole": True}),
             ("Infiniti", "G35", 2003, 2006, {"sole": True}),
+            ("Infiniti", "G35", 2007, 2007,           # §56
+             {"ambig": "the 2007 G35 coupe (VIN JNKCV54…) is still the older car with the VQ35DE; the 2007 sedan (VIN JNKBV61…) has the VQ35HR — check the body"}),
             ("Infiniti", "I35", 2002, 2004, {"sole": True}),
             ("Infiniti", "FX35", 2003, 2008, {"sole": True}),
         ],
@@ -11714,15 +11704,15 @@ ENGINE_FAMILIES: dict[str, dict] = {
         "display": "Ford/Mazda MZR-Duratec 2.0/2.3/2.5 I4",
         "engine": {"liters": [2.0, 2.3, 2.5], "cyl": 4},
         "apps": [
-            # Fusion 2.5 carried into the 2013-14 refresh — the 210-0615
-            # list spans the 2.5 AND the 2.0T those years (shared unit).
+            # §56: the Fusion ends in 2012; the 2013+ car (another body, a
+            # turbo 2.0) is ford-fusion-cd4.
             # Ford hybrids (2.3/2.5 Atkinson, 2013+ 2.0 hybrid/Energi) decode
             # to this family's displacements; lot cars filed under the base
             # names (audit (e)): Fusion 135 (2010-14), Escape 90 (2005-12),
             # Mariner 11 (2006-09), Milan 6 (2010), Tribute 2 (2008-09).
             ("Ford", "Fusion", 2006, 2009),
-            ("Ford", "Fusion", 2010, 2014,
-             {"ambig": "Fusion Hybrids (2010–14) and Energis (2013–14) also decode as 2.5L/2.0L 4-cyl, but their engine parts can differ and they have no belt alternator or starter — check for HYBRID/ENERGI badges"}),
+            ("Ford", "Fusion", 2010, 2012,
+             {"ambig": "2010–12 Fusion Hybrids also decode as 2.5L 4-cyl, but their engine parts can differ and they have no belt alternator or starter — check for HYBRID badges"}),
             ("Ford", "Escape", 2005, 2012,
              {"ambig": "Escape Hybrids (2005–12) also decode as 2.3L/2.5L 4-cyl, but their engine parts can differ and they have no belt alternator or starter — check for HYBRID badges"}),
             ("Ford", "Focus", 2005, 2011),
@@ -11899,7 +11889,7 @@ ENGINE_FAMILIES: dict[str, dict] = {
         },
     },
     "gm-ecotec22": {
-        "display": "GM Ecotec 2.2 I4 (L61)",
+        "display": "GM Ecotec 2.2 DOHC I4 (L61)",
         "engine": {"liters": [2.2], "cyl": 4},
         "apps": [
             ("Chevrolet", "Cavalier", 2002, 2005),
@@ -11913,7 +11903,7 @@ ENGINE_FAMILIES: dict[str, dict] = {
         ],
         "parts": {
             "alternator": {"note": "L61 Ecotec unit; " + _ALT_NOTE},
-            "starter": {"note": _STR_NOTE},
+            "starter": {"note": "Cavalier/Sunfire 03-05 share one published unit; " + _STR_NOTE},
         },
     },
     "gm-ecotec24": {
@@ -11994,21 +11984,45 @@ ENGINE_FAMILIES: dict[str, dict] = {
         ],
         "parts": {
             "alternator": {"note": "4.8/5.3/6.0 share brackets — match amps (105 vs 145) & plug; diesel/8.1 differ"},
-            "starter": {"note": _STR_NOTE},
+            "starter": {"note": "Tahoe and Suburban 1500 03-06 share one published unit; " + _STR_NOTE},
         },
     },
     "gm-gen4-truck": {
-        "display": "GM Gen IV Vortec truck V8 (4.8/5.3/6.0/6.2)",
-        "engine": {"liters": [4.8, 5.3, 6.0, 6.2], "cyl": 8},
+        "display": "GM Gen IV Vortec truck V8 (4.8/5.3/6.2)",
+        "engine": {"liters": [4.8, 5.3, 6.2], "cyl": 8},
         "apps": [
             # §23.6: light-duty spellings only (see gm-gen3-truck). The 2007
             # Classic is GMT800 (Gen III family); the yard-named 2-mode
-            # "Silverado/Sierra Hybrid" has no belt alternator, so it is left
-            # out. P0.5 (2026-11-05): 2-mode hybrids filed under the base
-            # names decode "6.0L 8-cyl", and "Yukon*" catches "Yukon Hybrid":
-            # 25 lot cars (audit (e)). The ambig is per app, so it caps every
-            # engine of those years, not only the 6.0 — the price of the
-            # app-level flag.
+            # "Silverado/Sierra Hybrid" is in neither Gen IV entry. §56: the
+            # 6.0 is gm-gen4-60 now. All 2-mode hybrids decode as 6.0, so
+            # their caution belongs there; here it had capped every 4.8, 5.3
+            # and 6.2 of 2008-13 at Likely, and "gm-vortec-gen3" stood beside
+            # this entry for the same engines in the Tahoe, Yukon, Suburban
+            # and Avalanche.
+            ("Chevrolet", "Silverado", 2007, 2013),
+            ("Chevrolet", "Silverado 1500", 2007, 2013),
+            ("GMC", "Sierra", 2007, 2013),
+            ("GMC", "Sierra 1500", 2007, 2013),
+            ("GMC", "Sierra Denali 1500", 2007, 2013),
+            ("Chevrolet", "Tahoe", 2007, 2014),
+            ("GMC", "Yukon*", 2007, 2014),
+            ("Chevrolet", "Suburban*", 2007, 2014),
+            ("Chevrolet", "Avalanche", 2007, 2013),
+            ("Cadillac", "Escalade*", 2007, 2014),
+        ],
+        "parts": {
+            "alternator": {"note": "GMT900-era unit — match amps & 2-pin plug, and the case diameter (145 or 156 mm) on Tahoe/Yukon; the 07 'Classic' body keeps Gen III parts"},
+            "starter": {"note": "Tahoe and Suburban 1500 07-08 share one published unit, Tahoe 09-14 another; " + _STR_NOTE},
+        },
+    },
+    "gm-gen4-60": {
+        # §56: NHTSA reads a 6.0 in 73 Tahoes and Yukons and 25 Escalades of
+        # 2008-13 on the lots; all of them carry the 2-mode hybrid's engine
+        # character (5 to 2009, J from 2010). In the trucks a 6.0 is the
+        # VortecMax (Y, K, G) or the hybrid.
+        "display": "GM Gen IV 6.0 V8 (trucks and SUVs, incl. 2-mode Hybrid)",
+        "engine": {"liters": [6.0], "cyl": 8},
+        "apps": [
             ("Chevrolet", "Silverado", 2007, 2008),
             ("Chevrolet", "Silverado", 2009, 2013,
              {"ambig": "2009–13 Silverado Hybrids (2-mode) also decode as 6.0L V8, but their engine parts can differ and they have no belt alternator or starter — check for HYBRID badges"}),
@@ -12021,26 +12035,17 @@ ENGINE_FAMILIES: dict[str, dict] = {
             ("GMC", "Sierra 1500", 2007, 2008),
             ("GMC", "Sierra 1500", 2009, 2013,
              {"ambig": "2009–13 Sierra Hybrids (2-mode) also decode as 6.0L V8, but their engine parts can differ and they have no belt alternator or starter — check for HYBRID badges"}),
-            ("GMC", "Sierra Denali 1500", 2007, 2008),
-            ("GMC", "Sierra Denali 1500", 2009, 2013,
-             {"ambig": "2009–13 Sierra Hybrids (2-mode) also decode as 6.0L V8, but their engine parts can differ and they have no belt alternator or starter — check for HYBRID badges"}),
-            ("Chevrolet", "Tahoe", 2007, 2007),
             ("Chevrolet", "Tahoe", 2008, 2013,
-             {"ambig": "2008–13 Tahoe Hybrids (2-mode) also decode as 6.0L V8, but their engine parts can differ and they have no belt alternator or starter — check for HYBRID badges"}),
-            ("Chevrolet", "Tahoe", 2014, 2014),
-            ("GMC", "Yukon*", 2007, 2007),
+             {"ambig": "2008–13 Tahoes with the 6.0 are the 2-mode Hybrid: their engine parts can differ and they have no belt alternator or starter — check for HYBRID badges"}),
             ("GMC", "Yukon*", 2008, 2013,
-             {"ambig": "2008–13 Yukon Hybrids (2-mode) also decode as 6.0L V8, but their engine parts can differ and they have no belt alternator or starter — check for HYBRID badges"}),
-            ("GMC", "Yukon*", 2014, 2014),
-            ("Chevrolet", "Suburban*", 2007, 2014),
-            ("Chevrolet", "Avalanche", 2007, 2013),
-            ("Cadillac", "Escalade*", 2007, 2008),
+             {"ambig": "2008–13 Yukons with the 6.0 are the 2-mode Hybrid: their engine parts can differ and they have no belt alternator or starter — check for HYBRID badges"}),
+            ("Chevrolet", "Suburban*", 2007, 2013),
+            ("Chevrolet", "Avalanche", 2007, 2009),
             ("Cadillac", "Escalade*", 2009, 2013,
-             {"ambig": "2009–13 Escalade Hybrids (2-mode) also decode as 6.0L V8, but their engine parts can differ and they have no belt alternator or starter — check for HYBRID badges"}),
-            ("Cadillac", "Escalade*", 2014, 2014),
+             {"ambig": "2009–13 Escalades with the 6.0 are the 2-mode Hybrid: their engine parts can differ and they have no belt alternator or starter — check for HYBRID badges"}),
         ],
         "parts": {
-            "alternator": {"note": "GMT900-era unit — match amps & 2-pin plug; the 07 'Classic' body keeps Gen III parts"},
+            "alternator": {"note": "same style of unit as the 4.8/5.3 of these years: pick that engine above for more donors — match amps & 2-pin plug"},
             "starter": {"note": _STR_NOTE},
         },
     },
@@ -12206,19 +12211,24 @@ ENGINE_FAMILIES: dict[str, dict] = {
         },
     },
     "mopar-minivan": {
+        # §56: held the 1996-2010 vans twice ("mopar-minivan-ohv" had the
+        # starters, this one the alternators); one entry now.
         "display": "Chrysler 3.3/3.8 OHV V6",
         "engine": {"liters": [3.3, 3.8], "cyl": 6},
         "apps": [
             ("Dodge", "Caravan", 1996, 2007),
             ("Dodge", "Grand Caravan", 1996, 2010),
+            ("Chrysler", "Caravan", 2001, 2007),        # feed wrong-make rows
+            ("Chrysler", "Grand Caravan", 2001, 2010),  # feed wrong-make rows
             ("Chrysler", "Town & Country", 1996, 2010),
             ("Chrysler", "Town And Country", 1996, 2010),
+            ("Chrysler", "Town &amp; Country", 1996, 2010),  # raw feed HTML entity
             ("Plymouth|Chrysler", "Voyager", 1996, 2003),
             ("Jeep", "Wrangler", 2007, 2011),
         ],
         "parts": {
-            "alternator": {"note": "3.3/3.8 share accessories in most years — match plug & amps; JK Wrangler bracket same engine"},
-            "starter": {"note": _STR_NOTE},
+            "alternator": {"note": "3.3/3.8 share accessories in most years, but came with a standard or an optional amperage — match the amp rating and plug on your old unit; JK Wrangler bracket same engine"},
+            "starter": {"note": "ONE published starter per band (01-03 / 04-05 / 06-10) covers both the 3.3 and 3.8 — the 08-10 4.0 uses its own unit; " + _STR_NOTE},
         },
     },
     "mopar-47": {
@@ -12380,8 +12390,8 @@ ENGINE_FAMILIES: dict[str, dict] = {
             ("Kia", "Rondo", 2007, 2010),
         ],
         "parts": {
-            "alternator": {"note": "port-injected Theta — the 11+ GDI unit differs; " + _ALT_NOTE},
-            "starter": {"note": _STR_NOTE},
+            "alternator": {"note": "port-injected Theta — the 11+ GDI unit differs; the 09-10 Sonata came with more than one unit; " + _ALT_NOTE},
+            "starter": {"note": "ONE published starter covers Sonata 06-08; Optima rows split by transmission — " + _STR_NOTE},
         },
     },
     "hk-theta-gdi": {
@@ -12417,6 +12427,8 @@ ENGINE_FAMILIES: dict[str, dict] = {
             ("Hyundai", "Elantra GT", 2013, 2017),
             ("Kia", "Soul", 2012, 2019),
             ("Kia", "Forte", 2014, 2018),
+            ("Kia", "Forte Koup", 2016, 2016),   # §56: 2010-15 is kia-forte1
+            ("Kia", "Forte5", 2016, 2018),
             ("Hyundai", "Tucson", 2016, 2021),
         ],
         "parts": {
@@ -12470,7 +12482,10 @@ ENGINE_FAMILIES: dict[str, dict] = {
         "display": "Hyundai/Kia Beta 1.8/2.0 I4",
         "engine": {"liters": [1.8, 2.0], "cyl": 4},
         "apps": [
-            ("Hyundai", "Elantra", 1996, 2012),
+            # §56: the 2011 sedan has the 1.8 Nu (hk-nu); the Touring wagon
+            # kept the Beta 2.0 (NHTSA: 94 of 94 read 2.0).
+            ("Hyundai", "Elantra", 1996, 2010),
+            ("Hyundai", "Elantra Touring", 2009, 2012, {"sole": True}),
             ("Hyundai", "Tiburon", 1997, 2008),
             ("Hyundai", "Tucson", 2005, 2009),
             ("Kia", "Sportage", 2005, 2010),
@@ -12486,9 +12501,14 @@ ENGINE_FAMILIES: dict[str, dict] = {
         "display": "Subaru EJ25 2.5 SOHC H4 (non-turbo)",
         "engine": {"liters": [2.5], "cyl": 4},
         "apps": [
-            ("Subaru", "Outback", 2000, 2009,
+            # §56: the turbo Legacy GT and Outback XT came in 2005; no
+            # turbo Outback after 2009.
+            ("Subaru", "Outback", 2000, 2004),
+            ("Subaru", "Outback", 2010, 2012),
+            ("Subaru", "Outback", 2005, 2009,
              {"ambig": "XT models are the turbo EJ255 — same 2.5 decode string; confirm non-turbo"}),
-            ("Subaru", "Legacy", 2000, 2009,
+            ("Subaru", "Legacy", 2000, 2004),
+            ("Subaru", "Legacy", 2005, 2012,
              {"ambig": "GT models are the turbo EJ255 — same 2.5 decode string; confirm non-turbo"}),
             ("Subaru", "Forester", 1999, 2010,
              {"ambig": "XT models are the turbo EJ255 — same 2.5 decode string; confirm non-turbo"}),
@@ -12731,7 +12751,7 @@ ENGINE_FAMILIES: dict[str, dict] = {
         "display": "Mazda B6 1.6 I4 (Miata NA)",
         "engine": {"liters": [1.6], "cyl": 4},
         "apps": [
-            ("Mazda", "Miata", 1990, 1993, {"sole": True}),
+            ("Mazda", "Miata*", 1990, 1993, {"sole": True}),
             ("Mazda", "MX-5*", 1990, 1993, {"sole": True}),
         ],
         "parts": {
@@ -12743,7 +12763,7 @@ ENGINE_FAMILIES: dict[str, dict] = {
         "display": "Mazda BP 1.8 I4 (Miata NA/NB)",
         "engine": {"liters": [1.8], "cyl": 4},
         "apps": [
-            ("Mazda", "Miata", 1994, 2005, {"sole": True}),
+            ("Mazda", "Miata*", 1994, 2005, {"sole": True}),
             ("Mazda", "MX-5*", 1994, 2005, {"sole": True}),
         ],
         "parts": {
@@ -12755,7 +12775,7 @@ ENGINE_FAMILIES: dict[str, dict] = {
         "display": "Mazda MZR 2.0 I4 (Miata NC)",
         "engine": {"liters": [2.0], "cyl": 4},
         "apps": [
-            ("Mazda", "Miata", 2006, 2015, {"sole": True}),
+            ("Mazda", "Miata*", 2006, 2015, {"sole": True}),
             ("Mazda", "MX-5*", 2006, 2015, {"sole": True}),
         ],
         "parts": {
@@ -12805,7 +12825,10 @@ ENGINE_FAMILIES: dict[str, dict] = {
         "apps": [
             ("Nissan", "350Z", 2007, 2009, {"sole": True}),
             ("Nissan", "370Z", 2009, 2020, {"sole": True}),
-            ("Infiniti", "G35", 2007, 2008, {"sole": True}),
+            ("Infiniti", "G35", 2007, 2007,           # §56: the coupe is not
+             {"ambig": "the 2007 G35 coupe (VIN JNKCV54…) is still the older car with the VQ35DE; the 2007 sedan (VIN JNKBV61…) has the VQ35HR — check the body"}),
+            ("Infiniti", "G35", 2008, 2008, {"sole": True}),
+            ("Infiniti", "G35X*", 2007, 2008, {"sole": True}),   # sedan only
             ("Infiniti", "G37", 2008, 2013, {"sole": True}),
             ("Infiniti", "M35", 2009, 2010, {"sole": True}),
             ("Infiniti", "Q50", 2014, 2019),
@@ -13177,14 +13200,27 @@ ENGINE_FAMILIES: dict[str, dict] = {
         },
     },
     "hyundai-santafe1": {
-        "display": "Hyundai Santa Fe 2.4/2.7/3.5 (1st gen)",
-        "engine": {"liters": [2.4, 2.7, 3.5], "cyl": 6},
+        # §56: the 3.5 only. It listed the 2.4 and 2.7 as well: the 2.7 is
+        # hk-delta27, and the 2.4 never matched a donor here (4 cylinders).
+        "display": "Hyundai Santa Fe 3.5 V6 (1st gen)",
+        "engine": {"liters": [3.5], "cyl": 6},
         "apps": [
-            ("Hyundai", "Santa Fe", 2001, 2006, {"sole": True}),
+            ("Hyundai", "Santa Fe", 2003, 2006),
         ],
         "parts": {
-            "alternator": {"note": "2.7 02-04 and 2.4 01-04 each have one clean unit, but the mixed-engine years keep cross-engine spans at Likely; 05 rows are dual-sourced"},
-            "starter": {"note": "one published starter covers ALL 05-06 engines; the same unit covers 2.7 back to 01 and 3.5 back to 03, but 2.4 03-04 splits M/T vs A/T, so earlier years stay Likely"},
+            "alternator": {"note": "05 rows are dual-sourced; " + _ALT_NOTE},
+            "starter": {"note": "one published starter covers the 3.5 of 03-06 (the 2.7 of 01-06 takes the same unit)"},
+        },
+    },
+    "hyundai-santafe24": {
+        "display": "Hyundai Santa Fe 2.4 I4 (1st gen)",
+        "engine": {"liters": [2.4], "cyl": 4},
+        "apps": [
+            ("Hyundai", "Santa Fe", 2001, 2006),
+        ],
+        "parts": {
+            "alternator": {"note": "one published unit covers the 2.4 of 01-04; " + _ALT_NOTE},
+            "starter": {"note": "03-04 rows split by transmission; 05-06 takes the 2.7's unit — " + _STR_NOTE},
         },
     },
     "toyota-1nz": {
@@ -13234,7 +13270,7 @@ ENGINE_FAMILIES: dict[str, dict] = {
         "display": "Kia Forte 1.6T/2.0/2.4 I4",
         "engine": {"liters": [1.6, 2.0, 2.4], "cyl": 4},
         "apps": [
-            ("Kia", "Forte", 2010, 2015),
+            ("Kia", "Forte", 2010, 2013),   # §56: 2014+ is the Nu engine (hk-nu)
             ("Kia", "Forte Koup", 2010, 2015, {"sole": True}),
             ("Kia", "Forte5", 2010, 2015, {"sole": True}),
         ],
@@ -13403,31 +13439,18 @@ ENGINE_FAMILIES: dict[str, dict] = {
             "starter": {"note": "every published row splits M/T vs A/T — pairs stay Likely"},
         },
     },
-    "hk-theta24": {
-        "display": "Hyundai/Kia Theta 2.4 I4 (Sonata/Optima NF)",
-        "engine": {"liters": [2.4], "cyl": 4},
-        "apps": [
-            ("Hyundai", "Sonata", 2006, 2010),
-            ("Kia", "Optima", 2006, 2010),
-        ],
-        "parts": {
-            "alternator": {"note": "one published unit covers Sonata 06-08 and Optima 06-10; Sonata 09-10 rows are option-qualified"},
-            "starter": {"note": "ONE published starter covers Sonata 06-08; Optima rows split by transmission — those pairs stay Likely"},
-        },
-    },
     "hk-theta2gdi": {
-        "display": "Hyundai/Kia Theta-II 2.0T/2.4 GDI (Sonata/Optima)",
-        "engine": {"liters": [2.0, 2.4], "cyl": 4},
+        # §56: only the turbo. It named the 2.4 GDI too, which is
+        # hk-theta-gdi, so 2.4 owners had to choose between two entries for
+        # one engine. The hybrids of these years decode "2.4L": not here.
+        "display": "Hyundai/Kia Theta II 2.0 turbo I4 (Sonata/Optima)",
+        "engine": {"liters": [2.0], "cyl": 4},
         "apps": [
-            # Not sole: the 2.4 Sonata/Optima Hybrids share these years and
-            # decode "2.4L" (75 Sonata + 107 Optima lot cars, audit (e)).
-            ("Hyundai", "Sonata", 2011, 2014,
-             {"ambig": "2011–14 Sonata Hybrids also decode as 2.4L, but their engine parts can differ and they have a hybrid starter-generator in place of the usual alternator — check for HYBRID badges"}),
-            ("Kia", "Optima", 2011, 2015,
-             {"ambig": "2011–15 Optima Hybrids also decode as 2.4L, but their engine parts can differ and they have a hybrid starter-generator in place of the usual alternator — check for HYBRID badges"}),
+            ("Hyundai", "Sonata", 2011, 2014),
+            ("Kia", "Optima", 2011, 2015),
         ],
         "parts": {
-            "alternator": {"note": "one published unit covers Sonata 2014 (both engines) + 2.0T 11-13 and Optima 12-13; Sonata 2.4 11-13 rows aren't published — those pairs stay Likely"},
+            "alternator": {"note": "one published unit covers the 2.0 turbo Sonata and Optima 11-13; " + _ALT_NOTE},
             "starter": {"note": "starters were dual-sourced (Denso/Delco) across these years — pairs stay Likely, match your part number"},
         },
     },
@@ -13443,13 +13466,14 @@ ENGINE_FAMILIES: dict[str, dict] = {
         },
     },
     "acura-tl": {
-        "display": "Acura TL 3.2/3.5/3.7 V6",
+        "display": "Acura TL/CL 3.2/3.5/3.7 V6",
         "engine": {"liters": [3.2, 3.5, 3.7], "cyl": 6},
         "apps": [
             ("Acura", "TL", 1999, 2014, {"sole": True}),
+            ("Acura", "CL", 2001, 2003, {"sole": True}),   # §56: was a second J32 entry
         ],
         "parts": {
-            "alternator": {"note": "one published unit per generation — 09-14 covers both the 3.5 and the SH-AWD 3.7"},
+            "alternator": {"note": "one published unit per generation — 09-14 covers both the 3.5 and the SH-AWD 3.7; the 01-03 Type S TL and CL with the automatic have their own"},
             "starter": {"note": "99-03 one published unit; 04-08 and 10-14 rows split by transmission — those pairs stay Likely"},
         },
     },
@@ -13477,15 +13501,17 @@ ENGINE_FAMILIES: dict[str, dict] = {
         },
     },
     "gm-jbody22": {
-        "display": "GM J-body 2.2 I4 (Cavalier/Sunfire)",
+        "display": "GM 2.2 OHV I4 (Cavalier/Sunfire to 2002)",
         "engine": {"liters": [2.2], "cyl": 4},
         "apps": [
-            ("Chevrolet", "Cavalier", 1995, 2005),
-            ("Pontiac", "Sunfire", 1995, 2005),
+            # §56: to 2002, the last year of the pushrod engine; the DOHC
+            # Ecotec (2002-05) is gm-ecotec22.
+            ("Chevrolet", "Cavalier", 1995, 2002),
+            ("Pontiac", "Sunfire", 1995, 2002),
         ],
         "parts": {
             "alternator": {"note": "ONE published unit covers all 2.2 Cavaliers and Sunfires 96-02 — the 2.3/2.4 Quad-4 cars use a different unit"},
-            "starter": {"note": "03-05 Ecotec cars share one published unit; 96-97 OHV cars share another (the 98 rows carry a thru-bolt qualifier)"},
+            "starter": {"note": "96-97 cars share one published unit (the 98 rows carry a thru-bolt qualifier)"},
         },
     },
     "gm-vortec57": {
@@ -13495,6 +13521,7 @@ ENGINE_FAMILIES: dict[str, dict] = {
             ("Chevrolet", "Tahoe", 1995, 2000),
             ("Chevrolet", "Suburban", 1992, 1999),
             ("GMC", "Yukon", 1995, 1999),
+            ("GMC", "Yukon Denali*", 1999, 2000),   # §56: the old body to 2000, 11 of 12 decode 5.7
             # GMT400 pickups — feed uses several spellings
             ("Chevrolet", "C/K 1500", 1988, 1999),
             ("Chevrolet", "C/K 1500 Series", 1988, 1999),
@@ -13508,21 +13535,6 @@ ENGINE_FAMILIES: dict[str, dict] = {
         "parts": {
             "alternator": {"note": "every published alternator row splits by case diameter or rear-cover style — match the case on your old unit"},
             "starter": {"note": "ONE published starter covers 95-96 and 99-00 Tahoe/Suburban 5.7; 97 uses its own unit; 98 rows carry a thru-bolt qualifier"},
-        },
-    },
-    "gm-vortec-gen3": {
-        "display": "GM Gen-III/IV 4.8/5.3 V8 (full-size SUVs)",
-        "engine": {"liters": [4.8, 5.3], "cyl": 8},
-        "apps": [
-            ("Chevrolet", "Tahoe", 2000, 2014),
-            ("Chevrolet", "Suburban", 2000, 2014),
-            ("GMC", "Yukon", 2000, 2014),
-            ("Chevrolet", "Avalanche", 2002, 2013),
-            ("Chevrolet", "Avalanche 1500", 2002, 2006),
-        ],
-        "parts": {
-            "alternator": {"note": "most years split by case diameter (145 vs 156mm) — match the case; 11-12 Tahoe publishes one unqualified unit"},
-            "starter": {"note": "ONE published starter covers 4.8/5.3 Tahoe+Suburban 03-08; another covers Tahoe 09-14"},
         },
     },
     "mitsu-4b11": {
@@ -13606,24 +13618,6 @@ ENGINE_FAMILIES: dict[str, dict] = {
             "starter": {"note": "every published starter row splits by transmission — match part number"},
         },
     },
-    "mopar-minivan-ohv": {
-        "display": "Chrysler minivan 3.3/3.8 OHV V6 (01-10)",
-        "engine": {"liters": [3.3, 3.8], "cyl": 6},
-        "apps": [
-            ("Dodge", "Grand Caravan", 2001, 2010),
-            ("Chrysler", "Grand Caravan", 2001, 2010),  # feed wrong-make rows
-            ("Dodge", "Caravan", 2001, 2007),
-            ("Chrysler", "Caravan", 2001, 2007),
-            ("Chrysler", "Town & Country", 2000, 2010),
-            ("Chrysler", "Town And Country", 2000, 2010),
-            ("Chrysler", "Town &amp; Country", 2000, 2010),  # raw feed HTML entity
-            ("Chrysler", "Voyager", 2001, 2003),
-        ],
-        "parts": {
-            "alternator": {"note": "every published alternator row splits Std vs Opt amperage — match the amp rating on your old unit"},
-            "starter": {"note": "ONE published starter per band (01-03 / 04-05 / 06-10) covers both the 3.3 and 3.8 — the 08-10 4.0 uses its own unit"},
-        },
-    },
     "ford-escort": {
         "display": "Ford Escort 1.9/2.0 I4",
         "engine": {"liters": [1.9, 2.0], "cyl": 4},
@@ -13660,14 +13654,17 @@ ENGINE_FAMILIES: dict[str, dict] = {
         },
     },
     "subaru-legacy25": {
-        "display": "Subaru Legacy/Outback 2.2/2.5 H4",
+        # §56: to 1999. It ran to 2014 beside the entries for the same
+        # engines (subaru-ej25na, -ej25t, -fb25) and named turbo and
+        # non-turbo cars alike.
+        "display": "Subaru 2.2/2.5 H4 (Legacy/Outback 90-99)",
         "engine": {"liters": [2.2, 2.5], "cyl": 4},
         "apps": [
-            ("Subaru", "Legacy", 1990, 2014),
-            ("Subaru", "Outback", 1995, 2014),
+            ("Subaru", "Legacy", 1990, 1999),
+            ("Subaru", "Outback", 1995, 1999),
         ],
         "parts": {
-            "alternator": {"note": "one published unit per band (90-94 / 96-99 2.2+2.5 / 00-04 / 06-09 incl. GT turbo / 10-11 / 13-14); 2005 and 2012 split by turbo or are unpublished"},
+            "alternator": {"note": "one published unit per band (90-94 / 96-99 2.2+2.5); 95 is unpublished"},
             "starter": {"note": "published rows split by transmission — match part number"},
         },
     },
@@ -13811,14 +13808,13 @@ ENGINE_FAMILIES: dict[str, dict] = {
         },
     },
     "hyundai-santafe2": {
-        "display": "Hyundai Santa Fe 2.4 (2nd/3rd gen)",
+        "display": "Hyundai Santa Fe 2.4 (2nd gen)",
         "engine": {"liters": [2.4], "cyl": 4},
         "apps": [
             ("Hyundai", "Santa Fe", 2010, 2012),
-            ("Hyundai", "Santa Fe Sport", 2013, 2016),
         ],
         "parts": {
-            "alternator": {"note": "ONE published unit covers the 2.4 Santa Fe 10-12 (shared with the Sonata); 13+ Sport rows carry trim/AMS qualifiers"},
+            "alternator": {"note": "ONE published unit covers the 2.4 Santa Fe 10-12 (shared with the Sonata)"},
             "starter": {"note": _STR_NOTE},
         },
     },
@@ -14163,7 +14159,7 @@ _ALT_VERIFIED: dict = {
         "groups": [[("Subaru", "WRX", 2015, 2020)]],
     },
     "subaru-ej25t": {
-        "evidence": "Mitsubishi A3TG0491 / Subaru 23700-AA520/AA521/AA570 application list (maniacelectricmotors.com + HC-Cargo 115453, retrieved 2026-10-22): Forester XT 2006-2010, Impreza WRX/STI 2006-2010, Legacy GT 2005, Outback XT 2005, Saab 9-2X 2006. Subaru OEM 23700AA871 (subarupartsdeal.com): Forester XT 2011-2013, Impreza WRX/STI 2011-2014, WRX/WRX STI 2.5 turbo 2015-2020.",
+        "evidence": "Mitsubishi A3TG0491 / Subaru 23700-AA520/AA521/AA570 application list (maniacelectricmotors.com + HC-Cargo 115453, retrieved 2026-10-22): Forester XT 2006-2010, Impreza WRX/STI 2006-2010, Legacy GT 2005, Outback XT 2005, Saab 9-2X 2006. Subaru OEM 23700AA871 (subarupartsdeal.com): Forester XT 2011-2013, Impreza WRX/STI 2011-2014, WRX/WRX STI 2.5 turbo 2015-2020. Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-4216 (110A) Legacy/Outback 2.5 2006-2009 — one row covers EJ253 AND the EJ255 GT turbo.",
         "groups": [
             [("Subaru", "Forester", 2006, 2010),
              ("Subaru", "Impreza", 2006, 2010),
@@ -14174,12 +14170,14 @@ _ALT_VERIFIED: dict = {
              ("Subaru", "Impreza", 2011, 2014),
              ("Subaru", "Impreza WRX", 2011, 2014),
              ("Subaru", "WRX", 2011, 2014)],
+            [("Subaru", "Legacy", 2006, 2009), ("Subaru", "Outback", 2006, 2009)],
         ],
     },
     "subaru-fb25": {
-        "evidence": "Subaru OEM fitment (subarupartsdeal.com, retrieved 2026-10-22): 23700AB030 (replaces 23700AA760/AA761) Forester 2014-2018 (2.5i and 2.0XT trims); 23700AA91B Legacy 2.5i 2015-2017; 23700AB01A Legacy/Outback 2.5i 2018-2019.",
+        "evidence": "Subaru OEM fitment (subarupartsdeal.com, retrieved 2026-10-22): 23700AB030 (replaces 23700AA760/AA761) Forester 2014-2018 (2.5i and 2.0XT trims); 23700AA91B Legacy 2.5i 2015-2017; 23700AB01A Legacy/Outback 2.5i 2018-2019. Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-4203 (110A) Legacy/Outback 2.5 FB25 2013-2014.",
         "groups": [
             [("Subaru", "Forester", 2014, 2018)],
+            [("Subaru", "Legacy", 2013, 2014), ("Subaru", "Outback", 2013, 2014)],
             [("Subaru", "Legacy", 2015, 2017)],
             [("Subaru", "Legacy", 2018, 2019),
              ("Subaru", "Outback", 2018, 2019)],
@@ -14291,11 +14289,6 @@ _ALT_VERIFIED: dict = {
              ("Acura", "CL", 1998, 1999)],
         ],
     },
-    "acura-j32": {
-        "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-0675 (105A) CL 3.2 2001-2003 (exc Type S; Type S w/ M/T 2003) and TL 3.2 2000-2003; Type S w/ A/T uses 210-0453 (120A) in both models 2001-2003. TL 2004-2008 (J32A3) uses 210-0580 — left at likely.",
-        "groups": [[("Acura", "CL", 2001, 2003),
-                    ("Acura", "TL", 2000, 2003)]],
-    },
     "nissan-ka24": {
         "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-3146 (100A) Altima KA24DE 1998-2001; 210-3156 (70A) Frontier and Xterra KA24DE 2002-2004; 210-3118 (70A) Frontier 1998-2000 and Xterra 2000; 210-3170 (80A) 240SX KA24E 1989-1990. The 91-98 (KA24DE) 240SX and early Altima use other units — left at likely.",
         "groups": [
@@ -14327,13 +14320,14 @@ _ALT_VERIFIED: dict = {
                     ("Kia", "Rio", 2012, 2013)]],
     },
     "hk-beta20": {
-        "evidence": "Lester 13973 (Hyundai/Kia 37300-23600, Mando AB190147) application lists (qpselectric.com + partshawk.com, retrieved 2026-10-22): Elantra 2.0 2001-2006, Tiburon 2.0 2003-2004 and 2007-2008 (w/ Mando unit), Tucson 2.0 2005, Sportage 2.0 2005-2006. Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 211-6008 (90A) Elantra 2.0 2007-2012 and Soul 2.0 2010-2011 unqualified (the same published unit); 211-6012 (90A) Elantra 1.8/2.0 1996-2000 and Tiburon 1.8/2.0 1997-2001 unqualified.",
+        "evidence": "Lester 13973 (Hyundai/Kia 37300-23600, Mando AB190147) application lists (qpselectric.com + partshawk.com, retrieved 2026-10-22): Elantra 2.0 2001-2006, Tiburon 2.0 2003-2004 and 2007-2008 (w/ Mando unit), Tucson 2.0 2005, Sportage 2.0 2005-2006. Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 211-6008 (90A) Elantra 2.0 2007-2012 and Soul 2.0 2010-2011 unqualified (the same published unit; a 2.0 Elantra of 2011-12 is the Touring wagon, §56); 211-6012 (90A) Elantra 1.8/2.0 1996-2000 and Tiburon 1.8/2.0 1997-2001 unqualified.",
         "groups": [[("Hyundai", "Elantra", 2001, 2006),
                     ("Hyundai", "Tiburon", 2003, 2004),
                     ("Hyundai", "Tiburon", 2007, 2008),
                     ("Hyundai", "Tucson", 2005, 2005),
                     ("Kia", "Sportage", 2005, 2006)],
-                   [("Hyundai", "Elantra", 2007, 2012),
+                   [("Hyundai", "Elantra", 2007, 2010),
+                    ("Hyundai", "Elantra Touring", 2009, 2012),
                     ("Kia", "Soul", 2010, 2011)],
                    [("Hyundai", "Elantra", 1996, 2000),
                     ("Hyundai", "Tiburon", 1997, 2001)]],
@@ -14398,8 +14392,8 @@ _ALT_VERIFIED: dict = {
         ],
     },
     "hk-theta-mpi": {
-        "evidence": "Lester 11189 (Hyundai/Kia 37300-25201, Valeo TG11C076) fitment (WAI 11189N partshawk.com + DB Electrical 400-40062, retrieved 2026-10-22): Sonata 2.4 2006-2010, Optima 2.4 2006-2010, Rondo 2.4 2007-2010.",
-        "groups": [[("Hyundai", "Sonata", 2006, 2010),
+        "evidence": "Lester 11189 (Hyundai/Kia 37300-25201, Valeo TG11C076) fitment (WAI 11189N partshawk.com + DB Electrical 400-40062, retrieved 2026-10-22): Sonata 2.4 2006-2010, Optima 2.4 2006-2010, Rondo 2.4 2007-2010. Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 211-6014 (110A) Sonata 2.4 2006-2008 and Optima 2.4 2006-2010, unqualified; its Sonata 09-10 rows are option-qualified, so the Sonata span stops at 2008 (§56).",
+        "groups": [[("Hyundai", "Sonata", 2006, 2008),
                     ("Kia", "Optima", 2006, 2010),
                     ("Kia", "Rondo", 2007, 2010)]],
     },
@@ -14410,9 +14404,14 @@ _ALT_VERIFIED: dict = {
                     ("Kia", "Soul", 2012, 2013)]],
     },
     "subaru-ej25na": {
-        "evidence": "Subaru OEM 23700-AA31A/AA37A/AA430 listing (LEESENEVO/amazon.com, retrieved 2026-10-22): Legacy 2.5 2005-2009, Outback 2.5 2005-2009. Forester/Impreza 2.5 use 23700-AA52x — a different unit, left at likely.",
+        "evidence": "Subaru OEM 23700-AA31A/AA37A/AA430 listing (LEESENEVO/amazon.com, retrieved 2026-10-22): Legacy 2.5 2005-2009, Outback 2.5 2005-2009. Forester/Impreza 2.5 use 23700-AA52x — a different unit, left at likely. Denso reman catalog (densoautoparts.com, retrieved 2026-10-22), unqualified: 210-4140 (90A) Legacy 2.5 2000 and 2002-2004 plus Outback 2.5 2002-2003 (2001 rows are M/T-qualified); 210-4309 (110A) Legacy/Outback 2.5 2010-2011 (incl. 2.5GT).",
         "groups": [[("Subaru", "Legacy", 2005, 2009),
-                    ("Subaru", "Outback", 2005, 2009)]],
+                    ("Subaru", "Outback", 2005, 2009)],
+                   [("Subaru", "Legacy", 2000, 2000),
+                    ("Subaru", "Legacy", 2002, 2004),
+                    ("Subaru", "Outback", 2002, 2003)],
+                   [("Subaru", "Legacy", 2010, 2011),
+                    ("Subaru", "Outback", 2010, 2011)]],
     },
     "vw-25": {
         "evidence": "Lester 11254 (VW 07K903023A, Bosch 0-124-525-062) fitment (A-Premium APALT130 + miamialternators.com, retrieved 2026-10-22): Jetta 2.5 2005-2014, Rabbit 2.5 2006-2009, Golf 2.5 2010-2014.",
@@ -14510,11 +14509,12 @@ _ALT_VERIFIED: dict = {
                     ("Cadillac", "Escalade*", 2003, 2005)]],
     },
     "gm-gen4-truck": {
-        "evidence": "TYC catalog PDF (wordwideparts.com, retrieved 2026-10-22): 2-08302 (GM 15225927) C/K pickup 4.8/5.3 2005-2010 — clipped to this family's 2007+ window.",
+        "evidence": "TYC catalog PDF (wordwideparts.com, retrieved 2026-10-22): 2-08302 (GM 15225927) C/K pickup 4.8/5.3 2005-2010 — clipped to this family's 2007+ window. Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-5381 (160A) Tahoe 5.3 2011-2012 — the one unqualified Tahoe row; every other year splits by case diameter (145 vs 156mm) and is excluded.",
         "groups": [[("Chevrolet", "Silverado", 2007, 2010),
                     ("Chevrolet", "Silverado 1500", 2007, 2010),
                     ("GMC", "Sierra", 2007, 2010),
-                    ("GMC", "Sierra 1500", 2007, 2010)]],
+                    ("GMC", "Sierra 1500", 2007, 2010)],
+                   [("Chevrolet", "Tahoe", 2011, 2012)]],
     },
     "gm-ecotec24": {
         "evidence": "TYC 2-11459 application table (tycamericas.com, retrieved 2026-10-22; Lester 11459, GM 13512759): Equinox 2.4 2010-2017, Terrain 2.4 2010-2017. Lester 11265 (Valeo, GM 15828450/22762984) application list (am-autoparts.com, retrieved 2026-10-22) includes Saturn Vue 2.4 2008-2010. Cobalt/Malibu/G6-era LE5 uses a different unit — left at likely.",
@@ -14544,9 +14544,11 @@ _ALT_VERIFIED: dict = {
                     ("Chrysler", "200", 2011, 2014)]],
     },
     "hk-theta-gdi": {
-        "evidence": "Hyundai 37300-2G150 (Lester 11491/11492, Valeo TG11C087) listings (rareelectrical.com + amazon.com, retrieved 2026-10-22): Sonata 2.4 2011-2013, Optima 2.4 2011-2013. The 2.0T and 2014+ units differ — left at likely.",
+        "evidence": "Hyundai 37300-2G150 (Lester 11491/11492, Valeo TG11C087) listings (rareelectrical.com + amazon.com, retrieved 2026-10-22): Sonata 2.4 2011-2013, Optima 2.4 2011-2013. The 2.0T and 2014+ units differ. Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 211-6030 (110A) Sonata 2.4 2014 and Optima 2.4 2012-2013 (its Sonata 2.4 11-13 rows are absent from that edition).",
         "groups": [[("Hyundai", "Sonata", 2011, 2013),
-                    ("Kia", "Optima", 2011, 2013)]],
+                    ("Kia", "Optima", 2011, 2013)],
+                   [("Hyundai", "Sonata", 2014, 2014),
+                    ("Kia", "Optima", 2012, 2013)]],
     },
     "nissan-vq35de": {
         "evidence": "OCPTY Lester 13940 listing (Hitachi LR1110-721, Nissan 23100-8J100, retrieved 2026-10-22): Altima 3.5 2002-2006, Maxima 2002-2003, Murano 2003-2007, Infiniti I35 2002-2004. Nissan OEM 23100-7Y020 (nissanpartsdeal.com): Maxima 3.5 2004-2008 is a separate unit. Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-4255 (130A) Maxima 3.5 2009-2010 and Murano 2009 — later A35 Maximas (2011-14) use the same VQ35DE but this catalog edition ends there, left at likely; 210-4211 (110A) 350Z VQ35DE 2003-2006 and G35 2004-2006 (the 2003 G35 sedan row is body-qualified and excluded); 210-4207 (110A) Pathfinder 3.5 2003-2004; 210-3150 (110A) Pathfinder 3.5 2002. Denso part-finder (densoautoparts.com, retrieved 2026-10-23): 210-4006 (130A) R52 Pathfinder 3.5 2013-2016 unqualified (the 2017 row carries 'To 07/2016' — the VQ35DD switch — and is excluded).",
@@ -14581,7 +14583,7 @@ _ALT_VERIFIED: dict = {
                    [("Chevrolet", "Cruze", 2012, 2013)]],
     },
     "ford-mzr": {
-        "evidence": "Lester 11172 application table (cautop.com; Mitsubishi A3TJ0891, Ford 6E5Z-10346-AA, retrieved 2026-10-22): Fusion 2.3 2006-2009, Milan 2.3 2006-2009. Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-4214 (90A) Mazda3 2.0 2004-2009, Mazda3 2.3 2004-2006 and non-turbo 2007-2009, Mazda5 2.3 2006-2007; 210-4303 (100A) Mazda3 2.0 2010-2011; 210-4327 (110A) Mazda5 2.3 2008-2010; 210-4238 (100A) Mazda6 2.3 2008 and 2.5 2009; 210-0615 (170A) Fusion 2.5 AND 2.0 Turbo 2013-2014 (one unit spans both engines); 210-4304 (150A) Focus 2.0 2009-2010 unqualified (2008 splits by trim vendor, 2011 is Mitsubishi-unit-qualified). Mazda6 2.3 03-05 splits by transmission and Mazdaspeed turbos differ — left at likely.",
+        "evidence": "Lester 11172 application table (cautop.com; Mitsubishi A3TJ0891, Ford 6E5Z-10346-AA, retrieved 2026-10-22): Fusion 2.3 2006-2009, Milan 2.3 2006-2009. Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-4214 (90A) Mazda3 2.0 2004-2009, Mazda3 2.3 2004-2006 and non-turbo 2007-2009, Mazda5 2.3 2006-2007; 210-4303 (100A) Mazda3 2.0 2010-2011; 210-4327 (110A) Mazda5 2.3 2008-2010; 210-4238 (100A) Mazda6 2.3 2008 and 2.5 2009; 210-4304 (150A) Focus 2.0 2009-2010 unqualified (2008 splits by trim vendor, 2011 is Mitsubishi-unit-qualified). Mazda6 2.3 03-05 splits by transmission and Mazdaspeed turbos differ — left at likely.",
         "groups": [[("Ford", "Fusion", 2006, 2009),
                     ("Mercury", "Milan", 2006, 2009)],
                    [("Mazda", "3", 2004, 2009),
@@ -14589,7 +14591,6 @@ _ALT_VERIFIED: dict = {
                    [("Mazda", "3", 2010, 2011)],
                    [("Mazda", "5", 2008, 2010)],
                    [("Mazda", "6", 2008, 2009)],
-                   [("Ford", "Fusion", 2013, 2014)],
                    [("Ford", "Focus", 2009, 2010)]],
     },
     "ford-cyclone": {
@@ -14735,21 +14736,21 @@ _ALT_VERIFIED: dict = {
     "mazda-miata-16": {
         "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-4184 (60A) Miata 1.6 1990 unqualified — the 1991-93 rows for the same and sibling units are transmission-qualified (M/T 210-4184 / A/T 210-4270) and excluded.",
         "groups": [
-            [("Mazda", "Miata", 1990, 1990), ("Mazda", "MX-5*", 1990, 1990)],
+            [("Mazda", "Miata*", 1990, 1990), ("Mazda", "MX-5*", 1990, 1990)],
         ],
     },
     "mazda-miata-18": {
         "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-3155 (70A) Miata 1.8 1999-2000; 210-3157 (80A) Miata 1.8 2001-2005, both unqualified. The 1994-97 (NA8) rows split by transmission (210-4157 A/T / 210-4284 M/T) and are excluded.",
         "groups": [
-            [("Mazda", "Miata", 1999, 2000), ("Mazda", "MX-5*", 1999, 2000)],
-            [("Mazda", "Miata", 2001, 2005), ("Mazda", "MX-5*", 2001, 2005)],
+            [("Mazda", "Miata*", 1999, 2000), ("Mazda", "MX-5*", 1999, 2000)],
+            [("Mazda", "Miata*", 2001, 2005), ("Mazda", "MX-5*", 2001, 2005)],
         ],
     },
     "mazda-miata-nc": {
         "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-4238 (100A) MX-5 Miata 2.0 2006-2008 (the same published list covers the 2006-09 Mazda6); 210-4334 (100A) MX-5 Miata 2.0 2009-2012, both unqualified. 2013-15 is past this catalog edition — left at likely.",
         "groups": [
-            [("Mazda", "Miata", 2006, 2008), ("Mazda", "MX-5*", 2006, 2008)],
-            [("Mazda", "Miata", 2009, 2012), ("Mazda", "MX-5*", 2009, 2012)],
+            [("Mazda", "Miata*", 2006, 2008), ("Mazda", "MX-5*", 2006, 2008)],
+            [("Mazda", "Miata*", 2009, 2012), ("Mazda", "MX-5*", 2009, 2012)],
         ],
     },
     "mazda-rx7": {
@@ -15009,16 +15010,10 @@ _ALT_VERIFIED: dict = {
             [("Hyundai", "Sonata", 1999, 2005), ("Kia", "Optima", 2001, 2006)],
         ],
     },
-    "hk-theta24": {
-        "evidence": "Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 211-6014 (110A) Sonata 2.4 2006-2008 and Optima 2.4 2006-2010 — one published unit, unqualified (Sonata 09-10 rows are option-qualified — excluded).",
-        "groups": [
-            [("Hyundai", "Sonata", 2006, 2008), ("Kia", "Optima", 2006, 2010)],
-        ],
-    },
     "hk-theta2gdi": {
-        "evidence": "Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 211-6030 (110A) Sonata 2.4 2014 and 2.0T 2011-2013 (SE and Limited rows cover the turbo lineup) and Optima 2.4 2012-2013 and 2.0T 2011-2013 — spans capped to the years where BOTH engines publish the one number (Sonata 2.4 11-13 rows are absent from this catalog edition).",
+        "evidence": "Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 211-6030 (110A) Sonata 2.0T 2011-2013 (SE and Limited rows cover the turbo lineup) and Optima 2.0T 2011-2013.",
         "groups": [
-            [("Hyundai", "Sonata", 2014, 2014), ("Kia", "Optima", 2012, 2013)],
+            [("Hyundai", "Sonata", 2011, 2013), ("Kia", "Optima", 2011, 2013)],
         ],
     },
     "honda-j37": {
@@ -15029,7 +15024,7 @@ _ALT_VERIFIED: dict = {
         ],
     },
     "acura-tl": {
-        "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22), all rows unqualified: 210-0750 (130A) TL 3.5 (J35Z6) AND 3.7 (J37A4) 2009-2014 — one unit for both engines; 210-0580 (130A) TL 3.2 (J32A3) 2004-2008 and 3.5 (J35A8) 2007-2008; 210-0675 (105A) TL 3.2 2000-2003 base — Type S 02-03 uses its own unit (210-0453), so the verified span stops at 2001; 210-0444 (105A) TL 3.2 1999.",
+        "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22), all rows unqualified: 210-0750 (130A) TL 3.5 (J35Z6) AND 3.7 (J37A4) 2009-2014 — one unit for both engines; 210-0580 (130A) TL 3.2 (J32A3) 2004-2008 and 3.5 (J35A8) 2007-2008; 210-0675 (105A) TL 3.2 2000-2003 base — Type S 02-03 uses its own unit (210-0453), so the verified span stops at 2001; 210-0444 (105A) TL 3.2 1999. 210-0675 also lists CL 3.2 2001-2003 (exc Type S; Type S w/ M/T 2003), and Type S w/ A/T of both models 2001-2003 uses 210-0453 (120A): a CL is a Type S or not in every year, so its rows stay at likely (§56).",
         "groups": [
             [("Acura", "TL", 2009, 2014)],
             [("Acura", "TL", 2004, 2008)],
@@ -15059,10 +15054,6 @@ _ALT_VERIFIED: dict = {
              ("Pontiac", "Sunfire", 1995, 1995)],
         ],
     },
-    "gm-vortec-gen3": {
-        "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-5381 (160A) Tahoe 5.3 2011-2012 — the one unqualified row; every other year splits by case diameter (145 vs 156mm) and is excluded.",
-        "groups": [[("Chevrolet", "Tahoe", 2011, 2012)]],
-    },
     "ford-escort": {
         "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 210-5218 (75A) Escort 1.9 1991-1993; 210-5200 (75A) Escort 1.9 1994-1996; 210-5203 and 210-5314 (95A) both list Escort 2.0 SPI 1998-2003 with identical spans (two published case styles — match yours); 210-5201 (75A) ZX2 2.0 Zetec 1997-2002, all unqualified.",
         "groups": [
@@ -15084,16 +15075,10 @@ _ALT_VERIFIED: dict = {
         ],
     },
     "subaru-legacy25": {
-        "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22), all rows unqualified unless noted: 210-3142 (70A) Legacy 2.2 1990-1994; 210-3144 (85A) Legacy 2.2 AND 2.5 1996-1999; 210-4140 (90A) Legacy 2.5 2000 and 2002-2004 plus Outback 2.5 2002-2003 (2001 rows are M/T-qualified); 210-4216 (110A) Legacy/Outback 2.5 2006-2009 — one row covers EJ253 AND the EJ255 GT turbo; 210-4309 (110A) Legacy/Outback 2.5 2010-2011 (incl. 2.5GT); 210-4203 (110A) Legacy/Outback 2.5 FB25 2013-2014.",
+        "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22), unqualified: 210-3142 (70A) Legacy 2.2 1990-1994; 210-3144 (85A) Legacy 2.2 AND 2.5 1996-1999.",
         "groups": [
             [("Subaru", "Legacy", 1990, 1994)],
             [("Subaru", "Legacy", 1996, 1999)],
-            [("Subaru", "Legacy", 2000, 2000),
-             ("Subaru", "Legacy", 2002, 2004),
-             ("Subaru", "Outback", 2002, 2003)],
-            [("Subaru", "Legacy", 2006, 2009), ("Subaru", "Outback", 2006, 2009)],
-            [("Subaru", "Legacy", 2010, 2011), ("Subaru", "Outback", 2010, 2011)],
-            [("Subaru", "Legacy", 2013, 2014), ("Subaru", "Outback", 2013, 2014)],
         ],
     },
     "gm-lumina31": {
@@ -15269,20 +15254,20 @@ _STR_VERIFIED: dict = {
     "mazda-miata-16": {
         "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-4160 Miata 1.6 1990-1993 unqualified (the same published list covers the 94-97 1.8 M/T cars, which are transmission-qualified rows).",
         "groups": [
-            [("Mazda", "Miata", 1990, 1993), ("Mazda", "MX-5*", 1990, 1993)],
+            [("Mazda", "Miata*", 1990, 1993), ("Mazda", "MX-5*", 1990, 1993)],
         ],
     },
     "mazda-miata-18": {
         "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-4137 Miata 1.8 1999-2005 unqualified. The 94-97 rows split by transmission and are excluded.",
         "groups": [
-            [("Mazda", "Miata", 1999, 2005), ("Mazda", "MX-5*", 1999, 2005)],
+            [("Mazda", "Miata*", 1999, 2005), ("Mazda", "MX-5*", 1999, 2005)],
         ],
     },
     "mazda-miata-nc": {
         "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-4334 MX-5 Miata 2.0 2006-2008; 280-4336 MX-5 Miata 2.0 2009-2012, both unqualified.",
         "groups": [
-            [("Mazda", "Miata", 2006, 2008), ("Mazda", "MX-5*", 2006, 2008)],
-            [("Mazda", "Miata", 2009, 2012), ("Mazda", "MX-5*", 2009, 2012)],
+            [("Mazda", "Miata*", 2006, 2008), ("Mazda", "MX-5*", 2006, 2008)],
+            [("Mazda", "Miata*", 2009, 2012), ("Mazda", "MX-5*", 2009, 2012)],
         ],
     },
     "mazda-rx8": {
@@ -15479,7 +15464,11 @@ _STR_VERIFIED: dict = {
         ],
     },
     "hyundai-santafe1": {
-        "evidence": "Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 281-6004 Santa Fe — 2.7 2001-2006, 3.5 2003-2006 and 2.4 2005-2006 in one published set. The verified span is capped to 2005-2006, the years where ALL family engines carry this number (2.4 02-04 splits M/T vs A/T).",
+        "evidence": "Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 281-6004 Santa Fe — 2.7 2001-2006, 3.5 2003-2006 and 2.4 2005-2006 in one published set.",
+        "groups": [[("Hyundai", "Santa Fe", 2003, 2006)]],
+    },
+    "hyundai-santafe24": {
+        "evidence": "Denso First Time Fit catalog (densoautoparts.com, retrieved 2026-10-22): 281-6004 Santa Fe 2.4 2005-2006 (the 2.4 of 02-04 splits M/T vs A/T).",
         "groups": [[("Hyundai", "Santa Fe", 2005, 2006)]],
     },
     # toyota-1nz starter groups removed 2026-10-23: the current Denso
@@ -15619,10 +15608,6 @@ _STR_VERIFIED: dict = {
              ("Hyundai", "Santa Fe", 2001, 2006)],
         ],
     },
-    "hk-theta24": {
-        "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5372 Sonata 2.4 2006-2008 — one published unit, unqualified (Optima rows carry trans qualifiers — excluded).",
-        "groups": [[("Hyundai", "Sonata", 2006, 2008)]],
-    },
     "mitsu-24": {
         "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-4213 Galant 2.4 2005-2009 and Lancer 2.4 2005-2006 (both 4G69), unqualified — the 2004 Galant row carries a From-09/2003 build-date qualifier, so 2004 stays outside the span.",
         "groups": [[("Mitsubishi", "Galant", 2005, 2009),
@@ -15669,12 +15654,17 @@ _STR_VERIFIED: dict = {
         ],
     },
     "gm-jbody22": {
-        "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5378 Cavalier 2.2 2003-2005 and Sunfire 2.2 2003-2005 (the 2002 rows carry a DOHC/Ecotec qualifier — excluded); 280-5167 Cavalier 2.2 1996-1997 and Sunfire 2.2 1996-1997 (the 1998 rows carry a thru-bolt qualifier — excluded).",
+        "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5167 Cavalier 2.2 1996-1997 and Sunfire 2.2 1996-1997 (the 1998 rows carry a thru-bolt qualifier — excluded).",
+        "groups": [
+            [("Chevrolet", "Cavalier", 1996, 1997),
+             ("Pontiac", "Sunfire", 1996, 1997)],
+        ],
+    },
+    "gm-ecotec22": {
+        "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5378 Cavalier 2.2 2003-2005 and Sunfire 2.2 2003-2005 (the 2002 rows carry a DOHC/Ecotec qualifier — excluded).",
         "groups": [
             [("Chevrolet", "Cavalier", 2003, 2005),
              ("Pontiac", "Sunfire", 2003, 2005)],
-            [("Chevrolet", "Cavalier", 1996, 1997),
-             ("Pontiac", "Sunfire", 1996, 1997)],
         ],
     },
     "gm-vortec57": {
@@ -15686,14 +15676,6 @@ _STR_VERIFIED: dict = {
              ("Chevrolet", "Suburban", 1999, 1999)],
             [("Chevrolet", "Tahoe", 1997, 1997),
              ("Chevrolet", "Suburban", 1997, 1997)],
-        ],
-    },
-    "gm-vortec-gen3": {
-        "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5383 Tahoe 4.8/5.3 2003-2008 and Suburban 4.8/5.3 2003-2008 — one published unit for both engines, unqualified; 280-5398 Tahoe 5.3 2009-2014 (and the lone 2009 4.8) — unqualified.",
-        "groups": [
-            [("Chevrolet", "Tahoe", 2003, 2008),
-             ("Chevrolet", "Suburban", 2003, 2008)],
-            [("Chevrolet", "Tahoe", 2009, 2014)],
         ],
     },
     "mitsu-4b11": {
@@ -15721,14 +15703,6 @@ _STR_VERIFIED: dict = {
         "groups": [
             [("Mazda", "MPV", 2002, 2006)],
             [("Mazda", "MPV", 1992, 1995)],
-        ],
-    },
-    "mopar-minivan-ohv": {
-        "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22), Grand Caravan rows unqualified for both the 3.3 and 3.8: 280-0360 2006-2010; 280-0349 2004-2005; 280-0321 2001-2003 (the 2003 FLEX Fuel/GAS tags don't discriminate — both carry the same number). Caravan/Town & Country spans not separately verified — left at likely.",
-        "groups": [
-            [("Dodge", "Grand Caravan", 2006, 2010)],
-            [("Dodge", "Grand Caravan", 2004, 2005)],
-            [("Dodge", "Grand Caravan", 2001, 2003)],
         ],
     },
     "lexus-1uz": {
@@ -15803,11 +15777,118 @@ _STR_VERIFIED: dict = {
         "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5338 R32 3.2 2008 unqualified, dual-listed with 281-6001 (First Time Fit, CBRA engine code) — two published case styles, match yours.",
         "groups": [[("Volkswagen", "R32", 2008, 2008)]],
     },
+    "mopar-minivan": {
+        "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22), Grand Caravan rows unqualified for both the 3.3 and 3.8: 280-0360 2006-2010; 280-0349 2004-2005; 280-0321 2001-2003 (the 2003 FLEX Fuel/GAS tags don't discriminate — both carry the same number). Caravan/Town & Country spans not separately verified — left at likely.",
+        "groups": [
+            [("Dodge", "Grand Caravan", 2006, 2010)],
+            [("Dodge", "Grand Caravan", 2004, 2005)],
+            [("Dodge", "Grand Caravan", 2001, 2003)],
+        ],
+    },
+    "hk-theta-mpi": {
+        "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5372 Sonata 2.4 2006-2008 — one published unit, unqualified (Optima rows carry trans qualifiers — excluded).",
+        "groups": [[("Hyundai", "Sonata", 2006, 2008)]],
+    },
+    # Only "Suburban 1500": a plain "Suburban" can be the 3/4-ton with the
+    # 6.0 (13 of 505 decodes), which the published row does not name.
+    "gm-gen3-truck": {
+        "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5383 Tahoe 4.8/5.3 2003-2008 and Suburban 4.8/5.3 2003-2008 — one published unit for both engines, unqualified; clipped to this family's years.",
+        "groups": [
+            [("Chevrolet", "Tahoe", 2003, 2006),
+             ("Chevrolet", "Suburban 1500", 2003, 2006)],
+        ],
+    },
+    "gm-gen4-truck": {
+        "evidence": "Denso reman catalog (densoautoparts.com, retrieved 2026-10-22): 280-5383 Tahoe 4.8/5.3 2003-2008 and Suburban 4.8/5.3 2003-2008 — one published unit for both engines, unqualified; 280-5398 Tahoe 5.3 2009-2014 (and the lone 2009 4.8), unqualified. Clipped to this family's years.",
+        "groups": [
+            [("Chevrolet", "Tahoe", 2007, 2008),
+             ("Chevrolet", "Suburban 1500", 2007, 2008)],
+            [("Chevrolet", "Tahoe", 2009, 2014)],
+        ],
+    },
 }
 
 for _fid, _v in _STR_VERIFIED.items():
     ENGINE_FAMILIES[_fid]["parts"]["starter"]["verified"] = _v
 del _fid, _v
+
+
+# ===== THE SAME CAR UNDER ANOTHER SPELLING (PARTS_GAPS §56) =====
+# A yard's spelling that no engine family knows makes a car nobody's donor,
+# and leaves its owner without an answer. (make, spellings, make and name of
+# the family's own spelling, first year, last year, families or None = all
+# that have the base name, flags or None = those of the base name).
+# Basis: NHTSA's decode of the cars on the lots under each spelling shows the
+# base car's engine (numbers in §56). Family members only: a published part
+# list keeps exactly the names it was read with, so these cars stay Likely.
+# Written with "*": the app's model picker leaves such names out.
+_SAME_CAR_NAMES: list[tuple] = [
+    ("Chevrolet", "Suburban 1500;Suburban 2500;C1500 Suburban;K1500 Suburban;"
+                  "C2500 Suburban;K2500 Suburban", "Chevrolet", "Suburban", 1992, 1999, None, None),
+    ("GMC", "Suburban 1500;Suburban 2500;C1500 Suburban;K1500 Suburban;"
+            "C2500 Suburban;K2500 Suburban", "GMC", "Suburban", 1993, 1999, None, None),
+    ("GMC", "Sierra 1500;Sierra 2500;C1500;K1500;C2500;K2500", "GMC", "Sierra", 1989, 1998, None, None),
+    ("Chevrolet", "C2500;K2500", "Chevrolet", "C/K 2500", 1988, 2000, None, None),
+    ("Chevrolet", "Avalanche 1500", "Chevrolet", "Avalanche", 2002, 2013, None, None),
+    ("Chevrolet", "Malibu Classic", "Chevrolet", "Malibu", 2004, 2008, ("gm-ecotec22",), None),
+    ("Chevrolet", "Malibu Classic", "Chevrolet", "Malibu", 2008, 2008, ("gm-hv-v6",), None),
+    ("Chevrolet", "Malibu Maxx", "Chevrolet", "Malibu", 2004, 2007, ("gm-hv-v6",), {"sole": True}),
+    ("Chevrolet", "Aveo5", "Chevrolet", "Aveo", 2004, 2005, None, None),
+    ("GMC", "S-15 Jimmy", "GMC", "Jimmy", 1995, 2001, None, None),
+    ("GMC", "Envoy XUV", "GMC", "Envoy", 2004, 2005, ("gm-atlas42",), None),
+    ("Chrysler", "300C;300S", "Chrysler", "300", 2005, 2023, None, None),
+    ("Plymouth", "Grand Voyager", "Plymouth", "Voyager", 1996, 2000, None, None),
+    ("Chrysler", "Grand Voyager", "Chrysler", "Voyager", 1996, 2003, None, None),
+    ("Dodge", "Caravan", "Dodge", "Grand Caravan", 2008, 2020, None, None),
+    ("Dodge", "Caravan/Grand Caravan", "Dodge", "Grand Caravan", 1996, 2010, None, None),
+    ("Dodge", "D1500", "Dodge", "Ram 1500", 1994, 2015, None, None),
+    ("Jeep", "Wrangler Unlimited", "Jeep", "Wrangler", 2004, 2018, None, None),
+    ("Ford", "Expedition EL;Expedition MAX", "Ford", "Expedition", 2007, 2017, None, None),
+    ("Ford", "Taurus X", "Ford", "Taurus", 2008, 2009, ("ford-cyclone",), {"sole": True}),
+    ("Mercury", "Marquis", "Mercury", "Grand Marquis", 1992, 2011, None, None),
+    ("Nissan", "Armada", "Nissan", "Pathfinder Armada", 2004, 2004, None, None),
+    ("Nissan", "D21;Truck", "Nissan", "Pickup", 1990, 1997, None, None),
+    ("Infiniti", "G37", "Infiniti", "G37", 2008, 2013, None, None),      # G37X, G37 Sedan, G37 Coupe
+    ("Honda", "Accord Crosstour", "Honda", "Crosstour", 2010, 2011, None, None),
+    ("Subaru", "Legacy Outback", "Subaru", "Outback", 2005, 2022, None, None),
+    ("Mitsubishi", "Eclipse Spyder", "Mitsubishi", "Eclipse", 1996, 2012, None, None),
+    ("Hyundai", "Elantra Coupe", "Hyundai", "Elantra", 2013, 2014, None, None),
+    ("Kia", "Rio5", "Kia", "Rio", 2005, 2017, None, None),
+]
+
+
+def _apply_same_car_names() -> list[str]:
+    """Add the spellings of _SAME_CAR_NAMES to the families of their base
+    name, for the years the family does not know them yet. Returns the rows
+    that added nothing (test_interchange.py wants none)."""
+    idle = []
+    for make, names, b_make, base, lo, hi, only, flags in _SAME_CAR_NAMES:
+        for name in names.split(";"):
+            added = 0
+            for fam_id, fam in ENGINE_FAMILIES.items():
+                if only and fam_id not in only:
+                    continue
+                own = list(fam["apps"])
+                probe = name if name != base else name + " X"     # "G37*": the longer spellings
+                runs: list[list] = []
+                for y in range(lo, hi + 1):
+                    app = next((a for a in own if _app_matches(a, y, b_make, base)), None)
+                    if app is None or any(_app_matches(a, y, make, probe) for a in own):
+                        continue
+                    fl = _app_flags(app) if flags is None else flags
+                    if runs and runs[-1][1] == y - 1 and runs[-1][2] == fl:
+                        runs[-1][1] = y
+                    else:
+                        runs.append([y, y, fl])
+                for y1, y2, fl in runs:
+                    fam["apps"].append((make, name + "*", y1, y2) + ((dict(fl),) if fl else ()))
+                    added += 1
+            if not added:
+                idle.append(f"{make} {name}")
+    return idle
+
+
+_SAME_CAR_IDLE = _apply_same_car_names()
 
 
 def _lint_engine_families() -> list[str]:
@@ -15981,6 +16062,50 @@ def _category_for_part_name(name: str) -> str | None:
     return None
 
 
+# Makes whose 8th VIN character names the engine: on the 656,000 VINs we have
+# decoded, make + model + year + that character gives one size in 99.4% or
+# more of the cars (§56). Others name it elsewhere (Nissan 4th, Toyota 5th,
+# Honda 6th, Mercedes 7th), so their text sends people to the engine code.
+_VIN8_MAKES = frozenset({
+    "Ford", "Chevrolet", "Dodge", "Jeep", "Chrysler", "Buick", "Mazda", "Cadillac",
+    "Pontiac", "Lincoln", "Mitsubishi", "Saturn", "Mercury", "Oldsmobile", "Jaguar",
+    "Ram", "Isuzu", "Fiat", "Plymouth", "GMC", "Kia", "Saab", "Hyundai"})
+
+
+def _assembly_note(fam: dict) -> str:
+    """What an engine search may say about the donors of one family: the
+    family is an engine line, not one engine."""
+    sizes = [f"{x:.1f}" for x in fam["engine"]["liters"]]
+    if len(sizes) > 1:
+        named = all(s in fam["display"] for s in sizes)
+        head = ("came in more than one size" + ("" if named else f" ({', '.join(sizes)})")
+                + ": open a donor to see which one it has. ")
+    else:
+        head = "one size, but versions changed over the years. "
+    makes = {m for a in fam["apps"] for m in a[0].split("|")}
+    if makes <= _VIN8_MAKES:
+        return head + ("Compare the 8th character of both VINs: it is the engine code, "
+                       "and a different one can mean a different engine")
+    return head + "Match the engine code on the block or the emissions sticker"
+
+
+# Spellings that would stand in the app's model picker beside the car's usual
+# name ("Town And Country" next to "Town & Country"): sent with "*", which the
+# picker leaves out and the matching reads as "starts with" (§56).
+_PICKER_DOUBLES = frozenset({
+    ("Toyota", "Solara"), ("Chrysler", "Town And Country"), ("Chrysler", "Town &amp; Country"),
+    ("Chrysler", "Caravan"), ("Chrysler", "Grand Caravan"), ("Chrysler", "Journey"),
+    ("Chrysler", "Avenger"), ("Jeep", "Cherokee Kl"), ("Chevrolet", "C/K 1500 Series"),
+    ("Dodge", "Neon Pl"), ("Volkswagen", "Golf Gti"), ("Mercedes-Benz", "Mercedes C-Class"),
+    ("Mercedes-Benz", "Mercedes E-Class"), ("Mercedes-Benz", "Mercedes S-Class"),
+    ("Mercedes-Benz", "Mercedes Cl-Class"), ("Mercedes-Benz", "Mercedes Ml-Class"),
+    ("Mercedes-Benz", "Ml-Class")})
+
+
+def _picker_name(make: str, model: str) -> str:
+    return model + "*" if any((m, model) in _PICKER_DOUBLES for m in make.split("|")) else model
+
+
 def build_interchange_payload(lazy_out: dict | None = None) -> dict:
     """The part-first search table shipped to the app as
     docs/data/interchange.json. Pure curated data — no scan required.
@@ -16014,8 +16139,9 @@ def build_interchange_payload(lazy_out: dict | None = None) -> dict:
         # P0 catalog (PART_CATALOG_SPEC §4): every family answers the
         # engine-assembly and ignition-coil searches — the family IS the
         # application list for the assembly; no per-family research needed.
-        parts["engine-assembly"] = {
-            "note": "any donor in this family carries the same long block"}
+        # §56: it said "any donor in this family carries the same long block",
+        # also where a family holds several sizes (4.8, 5.3, 6.0).
+        parts["engine-assembly"] = {"note": _assembly_note(fam)}
         parts["ignition-coils"] = {
             "note": "same family, but coil packs changed within model "
                     "years — match the coil part number before buying"}
@@ -16035,7 +16161,7 @@ def build_interchange_payload(lazy_out: dict | None = None) -> dict:
             "liters": fam["engine"]["liters"],
             "cyl": fam["engine"]["cyl"],
             "apps": [
-                [a[0], a[1], a[2], a[3],
+                [a[0], _picker_name(a[0], a[1]), a[2], a[3],
                  1 if _app_flags(a).get("sole") else 0,
                  _app_flags(a).get("ambig", "")]
                 for a in fam["apps"]
@@ -16090,6 +16216,8 @@ def build_interchange_payload(lazy_out: dict | None = None) -> dict:
                 "note": t["engine_note"],
                 "apps": [list(a) for a in t["trim_apps"]],
             })
+    for g in groups:
+        g["apps"] = [[a[0], _picker_name(a[0], a[1]), *a[2:]] for a in g["apps"]]
     payload = {
         "schemaVersion": 2,
         "builtAt": _iso_utc_z_interchange(),

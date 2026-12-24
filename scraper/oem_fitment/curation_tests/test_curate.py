@@ -511,8 +511,8 @@ check("19 a PartsGiant namespace (nissanpartsdeal) is E7-gated",
 # --------------------------------------------------------------- case 20
 J = js()
 pay0 = J.build_interchange_payload()
-hand = next(g for g in pay0["platformGroups"] if g["id"] == "toyota-22re#2")
-check("20 fixture hand group toyota-22re#2 (climate-control) ships Verified today", hand["tier"] == "verified")
+hand = next(g for g in pay0["platformGroups"] if g["id"] == "toyota-22re#2-2")
+check("20 fixture hand group toyota-22re#2-2 (climate-control) ships Verified today", hand["tier"] == "verified")
 
 
 def contradiction_doc(state):
@@ -546,18 +546,18 @@ pf_before = json.dumps(J.PLATFORM_FAMILIES["toyota-22re"], sort_keys=True, defau
 (gd / "toyota.json").write_text(json.dumps(contradiction_doc("open:option_split")))
 J.OEM_GROUPS_DIR, J.OEM_STATUS_OVERRIDE = gd, confirmed((TOY, "climate-control"), policy_sha=PSHA)
 pay = J.build_interchange_payload()
-h2 = next(g for g in pay["platformGroups"] if g["id"] == "toyota-22re#2")
+h2 = next(g for g in pay["platformGroups"] if g["id"] == "toyota-22re#2-2")
 check("20 the contradicted hand group is demoted to Likely with the OEM caveat",
       h2["tier"] == "likely" and h2["note"].endswith(J._OEM_DEMOTE_NOTE), str(h2["tier"]))
 og = [g for g in pay["oemGroups"] if g["cat"] == "climate-control"]
 check("20 the OEM Verified group touching those cells is withheld (Likely)", og and all(g["tier"] == "likely" for g in og))
-check("20 the contradiction is in oemStatus", "contradiction oem_split toyota-22re#2" in pay["oemStatus"]["toyota"],
+check("20 the contradiction is in oemStatus", "contradiction oem_split toyota-22re#2-2" in pay["oemStatus"]["toyota"],
       pay["oemStatus"].get("toyota"))
 check("20 hand data (PLATFORM_FAMILIES) is never edited, only the payload copy",
       json.dumps(J.PLATFORM_FAMILIES["toyota-22re"], sort_keys=True, default=str) == pf_before)
 (gd / "toyota.json").write_text(json.dumps(contradiction_doc("open:no_year_manifest")))
 pay = J.build_interchange_payload()
-h3 = next(g for g in pay["platformGroups"] if g["id"] == "toyota-22re#2")
+h3 = next(g for g in pay["platformGroups"] if g["id"] == "toyota-22re#2-2")
 og = [g for g in pay["oemGroups"] if g["cat"] == "climate-control"]
 check("20 an OEM cell that is merely not closed contradicts nothing (group stays Verified)",
       h3["tier"] == "verified" and og and og[0]["tier"] == "verified")
@@ -567,7 +567,7 @@ dir_before = J.OEM_GROUPS_DIR
 hp = C.hand_payload(J)
 found = J._oem_contradictions(hp, {"toyota": contradiction_doc("open:option_split")})
 check("20 the curate report finds the same contradiction from a hand-only build (V15 report field)",
-      "oemGroups" not in hp and [c["id"] for c in found] == ["toyota-22re#2"] and found[0]["trigger"] == "oem_split",
+      "oemGroups" not in hp and [c["id"] for c in found] == ["toyota-22re#2-2"] and found[0]["trigger"] == "oem_split",
       json.dumps(found)[:200])
 check("20 hand_payload restores the OEM groups directory", J.OEM_GROUPS_DIR == dir_before)
 
