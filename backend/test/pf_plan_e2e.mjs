@@ -373,9 +373,9 @@ try {
     const sk = seeker || seekers[0];
     check('forecast stub: parts ctx carries the seeker, the years its part fits, place and radius',
       pc && pc.ctx.make === sk[1] && pc.ctx.model === sk[2] && pc.ctx.year === sk[0]
-      && exp.w && pc.ctx.yrMin === exp.w[0] && pc.ctx.yrMax === exp.w[1] && exp.g[0] <= exp.w[0] && exp.w[0] <= sk[0] && sk[0] <= exp.w[1] && exp.w[1] <= exp.g[1]
+      && exp.w && pc.ctx.yrMin === exp.w[0] && pc.ctx.yrMax === exp.w[1] && exp.g[0] <= exp.w[0] && exp.w[0] <= sk[0] && sk[0] <= exp.w[1] && exp.w[1] <= exp.g[1] && pc.ctx.body === ''
       && pc.ctx.lat === exp.c.lat && pc.ctx.lng === exp.c.lng && pc.ctx.radiusMi === exp.r && pc.ctx.where === 'parts'
-      && JSON.stringify(Object.keys(pc.ctx).filter(k => k !== 'specs' && k !== 'lotNow').sort()) === JSON.stringify(['lat', 'lng', 'make', 'model', 'radiusMi', 'where', 'year', 'yrMax', 'yrMin'])
+      && JSON.stringify(Object.keys(pc.ctx).filter(k => k !== 'specs' && k !== 'lotNow').sort()) === JSON.stringify(['body', 'lat', 'lng', 'make', 'model', 'radiusMi', 'where', 'year', 'yrMax', 'yrMin'])
       && (pc.ctx.specs === undefined || (Array.isArray(pc.ctx.specs) && pc.ctx.specs.length > 0 && pc.ctx.specs.every(x => x.make && x.model && x.yrMin <= x.yrMax && Object.keys(x).length === 4)))
       && (pc.ctx.lotNow === undefined || (pc.ctx.specs && pc.ctx.lotNow.donors <= pc.ctx.lotNow.cars)),
       JSON.stringify({ pc, exp }));
