@@ -224,6 +224,19 @@ r = await api('/v1/admin/device-digest/run', { method: 'POST', headers: ADMIN })
 const capSends = (await sentList()).filter((s) => s.token === capToken);
 check('5th valid free watch survives a dropped one (recap names the Miata)', capSends.length === 1 && /Miata|MX-5/.test(capSends[0].body), JSON.stringify(capSends));
 
+/* ---- a watch under the app's own name for a model rings for the yards' name
+ * (2026-12-24: "Miata (MX-5)" is what the app's lists say, and matched no car) */
+const miataTok = fcmTok('app-name-miata'), stiTok = fcmTok('app-name-sti');
+for (const [tok, make, model] of [[miataTok, 'Mazda', 'Miata (MX-5)'], [stiTok, 'Subaru', 'WRX STI']]) {
+  r = await api('/v1/device/register', J({}, { deviceId: uuid(), fcmToken: tok, tier: 'pro', watches: [{ make, model, ...near }] }));
+}
+r = await api('/v1/admin/device-alerts/dispatch', J(ADMIN, { arrivals: [
+  arrival(9511, { make: 'Mazda', model: 'MX-5 Miata' }), arrival(9512, { make: 'Subaru', model: 'Impreza STI' }), arrival(9513, { make: 'Mazda', model: 'MX-6' }) ] }));
+const named = async (tok) => (await sentList()).filter((s) => s.token === tok);
+const miataSends = await named(miataTok), stiSends = await named(stiTok);
+check('a "Miata (MX-5)" watch rings for a car listed as MX-5 Miata, and not for an MX-6', miataSends.length === 1 && /Miata/.test(miataSends[0].title + miataSends[0].body) && !/MX-6|2 /.test(miataSends[0].body), JSON.stringify(miataSends));
+check('a "WRX STI" watch rings for a car listed as Impreza STI', stiSends.length === 1, JSON.stringify(stiSends));
+
 /* ---- free instant alert (2026-11-16): ONE flagged watch per free device,
  * cars within 50 mi of its centre, from the budget Pro leaves ---- */
 const SLC = { lat: 40.76, lng: -111.89 };

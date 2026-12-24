@@ -538,11 +538,25 @@ const MODEL_RENAMES = {
   },
 };
 
+/* The app shows a few models under a name of its own (MODEL_ALIASES in the
+ * app), and a watch made from its lists carries that name. Until 2026-12-24
+ * the server did not know "Miata (MX-5)", so such a watch rang for no car
+ * while the app counted a hundred. Only the names the rule below would miss:
+ * "WRX" is already found in "Impreza WRX", "Crosstrek" in "XV Crosstrek".
+ * Not in MODEL_RENAMES: that table has a twin in the app, where this entry
+ * would point the wrong way. */
+const APP_MODEL_NAMES = {
+  mazda: { miatamx5: 'mx-5 miata' },
+  subaru: { imprezasti: 'wrx sti' },
+};
+
 function canonModelLow(make, model) {
   const mk = canonMakeLow(make).replace(/[^a-z0-9]/g, '');
   const low = String(model || '').toLowerCase();
-  const ren = MODEL_RENAMES[mk];
-  return (ren && ren[low.replace(/[^a-z0-9]/g, '')]) || low;
+  const own = APP_MODEL_NAMES[mk], ren = MODEL_RENAMES[mk];
+  if (!own && !ren) return low;
+  const key = low.replace(/[^a-z0-9]/g, '');
+  return (own && own[key]) || (ren && ren[key]) || low;
 }
 
 /* ===== trim / drivetrain filters (Pro) =====
