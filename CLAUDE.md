@@ -81,6 +81,9 @@ answers start from that, never from "individual developer".
   their inventory vendors about listing them may be sent by the session, to
   an address the business publishes (its own site first, a directory only
   when it has none), never a guessed one; short, plain, first person. Log
-  each send in `ops/yard-outreach-drafts.md`.
+  each send in `ops/yard-outreach-drafts.md`. No web address in any draft or
+  mail made with the Gmail tool, not even a bare "yardscout.io": the tool turns
+  it into a google.com/url link that looks like phishing (found 2026-11-18, and
+  again 2026-12-24). Say where to look instead ("the Yards tab").
 - Keep one session per workstream (`ops/README.md`). Do not take on another
   workstream's files in passing; note the need in that workstream's file.

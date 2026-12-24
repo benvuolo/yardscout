@@ -36,6 +36,8 @@ at the end of the file.
   Android checkout, two weeks on.
 - `trig_01JbpUB779bu1NGHYahi1csP` 12-29 17:10 UTC: New Year sale days at Pick
   Your Part.
+- `trig_01NbhLJE6wwTAc9NvwmWuZce` 2027-01-05 16:10 UTC: one clean mail each to five
+  yards (`ops/yard-outreach-drafts.md`, section N).
 - `trig_01AYxHb3ofReJUJf4VBcnfVz` 2027-01-15: Xcode 27 test build.
 - Not bound to this session: `trig_01PQWZukG51yQNZQ4zbm1956` "Reddit reply
   drafts" (fresh session per run, hourly 6:42–21:42 America/Denver). See
@@ -6168,3 +6170,12 @@ live count once it has loaded).
   Read and Grep tools only.
 - **Not run:** the six unit tests above. The Miata fix is covered by the phone-alert and e-mail alert tests
   instead, the Parts tab link by its own browser test.
+
+## 2026-12-24 17:10 UTC (hub) Mails with mangled links
+
+- The Gmail tool turns every web address into a google.com/url link. Known since 11-18, and still the four answers to
+  people who asked for a yard (drafted 12-23) had them. Rewritten without addresses; still waiting in the owner's drafts.
+  The rule is in `CLAUDE.md` now, where every session reads it.
+- The first mails to Pull-N-Save, Route 34, Carolina, Express and Kenny went out like that, and none of them ever answered.
+  One clean mail each on 2027-01-05, texts in `ops/yard-outreach-drafts.md` section N (scheduled in this session).
+

@@ -10,6 +10,12 @@
 > them). Drafts written by the hub carry NO web addresses from now on; the
 > owner adds a link by hand in Gmail if one is wanted. Check a draft with
 > get_draft RAW, not the plain-text view.
+> **Seen again 2026-12-24:** the first mails of 11-02 (Pull-N-Save, Route 34) went out
+> that way too, and four answers of 12-23 to people who asked for a yard were
+> drafted with addresses. `htmlBody` does not help: a bare "yardscout.io" there
+> becomes a link to the same redirect. No address in any mail; say where to look
+> ("the Yards tab") instead. The four drafts are rewritten.
+
 Four emails, one per blocked source. Pull-N-Save is the one that matters most (8 yards, ~11,000 cars, and their own search is broken for 6 stores — they'll want to know).
 
 ---
@@ -836,3 +842,100 @@ scanner names itself: the PYP reader still sends the legacy browser-style
 User-Agent (`PYP_HEADERS`), not YardScout's. Whether to switch it to
 YARDSCOUT_HEADERS before writing is an owner/hub call. Sessions draft;
 send only to an address LKQ publishes (CLAUDE.md exception).
+
+### N. The first mails looked like spam: clean ones after the holidays (hub, 2026-12-24)
+
+What the reader saw in the first mail: "I run YardScout (https://www.google.com/url?q=http://yardscout.io&source=gmail&ust=
+1793743119455000&sa=E)". That looks like phishing, and nobody in this list ever answered. The later mails were clean, but
+they were replies in the same thread, so a mail program that put the first one into spam may have done the same with them.
+
+Plan: one clean mail each, as a **new** thread, on 2027-01-05 (a Tuesday, not in the holidays). First look in Gmail for
+an answer, and leave out a yard that reads fine or has answered. No address, no link, no attachment. Check each with
+`get_draft` before it goes out. Log it here. After that no more mail to any of them; a call is the owner's decision.
+
+| To (published by them, see the sections above) | Yards | Mails so far |
+|---|---|---|
+| info@pullnsave.com | 8 (9,827 cars on 12-24, from the last copy on days with the bot check) | 11-02 mangled, 11-29 (quotes it), 12-14 |
+| route34upullm@gmail.com | 1 | 11-02 mangled, 12-14 |
+| mvanoverpnp@gmail.com (Marc) | 3 (Carolina Pick N Pull, not listed) | 11-18 mangled, 12-02 |
+| info@expresspullnsave.com | 3 (not listed) | 11-18 mangled, 12-02 |
+| info@kennyupull.com | about 25 in Canada (not listed) | 10-27, 11-18 mangled |
+
+**Pull-N-Save.** Subject: Your 8 yards on YardScout
+
+> Hi,
+>
+> I'm Ben, I run YardScout, an app that shows people which cars are sitting at self-service yards near them. Your eight
+> yards have been on it since October.
+>
+> Some days your website shows my reader a "please wait" page instead of your cars, and then the app shows people an old
+> list for your yards. I don't try to get around that. The reader says it's YardScout and asks slowly, a few times a day.
+>
+> Could somebody let it through, or send me a file once a day? If you'd rather not be listed, tell me and I'll take you off.
+>
+> I wrote in November too, but the links in that email came out mangled and it looked like spam. Sorry about that.
+>
+> Ben
+> YardScout
+
+**Route 34.** Subject: Route 34 on YardScout
+
+> Hi,
+>
+> I'm Ben, I run YardScout, an app that shows people which cars are at self-service yards near them. Your Auburn yard is
+> on it.
+>
+> Some days your web host shows my reader a check page instead of your inventory, and then your cars go stale in the app.
+> I don't work around it, the reader just stops. If you're fine with being listed, could you ask your host to let YardScout
+> through? It reads that one page a few times a day.
+>
+> If you'd rather not be listed, tell me and I'll take you off. And sorry about my email in November, the links in it came
+> out mangled and it looked like spam.
+>
+> Ben
+> YardScout
+
+**Carolina Pick N Pull.** Subject: Can I list your three yards?
+
+> Hi Marc,
+>
+> I'm Ben, I run YardScout, an app that shows people which cars are at self-service yards near them. I'd like to add Cape
+> Fear, Sandhills and Grand Strand. Your terms say no automated reading, so I haven't touched your site and won't without
+> your OK.
+>
+> It would be a few reads a day, every car with your yard's name and a link back to your site. A daily file is fine too.
+>
+> My first email in November had mangled links and looked like spam, sorry about that. A yes or a no is all I need.
+>
+> Ben
+> YardScout
+
+**Express Pull-N-Save.** Subject: Can I list your three yards?
+
+> Hi,
+>
+> I'm Ben, I run YardScout, an app that shows people which cars are at self-service yards near them. I'd like to add La
+> Vergne, Lebanon and Nashville. I haven't read your site and won't without your OK.
+>
+> It would be a few reads a day, every car with your yard's name and a link back to your site. A daily file is fine too.
+>
+> My first email in November had mangled links and looked like spam, sorry about that. A yes or a no is all I need, and if
+> you're not the right person, a name would help.
+>
+> Ben
+> YardScout
+
+**Kenny U-Pull.** Subject: Can I list your yards?
+
+> Hi,
+>
+> I'm Ben, I run YardScout, an app that shows people which cars are at self-service yards near them. It works in Canada too,
+> but none of your yards are on it yet. Your site turns my reader away, so I haven't read anything and won't without your OK.
+>
+> If you're open to it, a daily file with year, make, model, row and date would do, or a few reads a day. Every car would
+> carry your yard's name and a link back to your site.
+>
+> My email in November had mangled links and looked like spam, sorry about that. A yes or a no is all I need.
+>
+> Ben
+> YardScout
