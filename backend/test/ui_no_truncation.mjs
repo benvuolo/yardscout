@@ -563,8 +563,12 @@ const SCREENS = [
   // The strip's free email alert ask (2026-11-18): the ask, the same with the
   // zip field a guessed place brings, its message line, and the "check your
   // inbox" reply under "Watching ...". The longest make + model in range,
-  // with a year range, so the sentence is as long as it gets.
-  ...[['feed-strip-falert', 'ask'], ['feed-strip-falert-zip', 'zip'], ['feed-strip-falert-msg', 'msg'], ['feed-strip-falert-sent', 'sent']].map(([name, mode]) => [name, async (page) => {
+  // with a year range, so the sentence is as long as it gets. Since 2026-12-25
+  // the reply asks for the 6-digit code from the email: right after sending
+  // with a wrong code answered ('code'), and drawn again later as watched
+  // ('again').
+  ...[['feed-strip-falert', 'ask'], ['feed-strip-falert-zip', 'zip'], ['feed-strip-falert-msg', 'msg'], ['feed-strip-falert-sent', 'sent'],
+    ['feed-strip-falert-code', 'code'], ['feed-strip-falert-again', 'again']].map(([name, mode]) => [name, async (page) => {
     await tab(page, 'live');
     await page.evaluate(async (mode) => {
       window.__faStripWas = localStorage.getItem('ys_falert');
@@ -588,7 +592,7 @@ const SCREENS = [
         s.querySelector('.mail-form').requestSubmit();
         if (!s.querySelector('.mail-msg').textContent) throw new Error('no message for a bad address');
       }
-      if (mode === 'sent') {
+      if (mode === 'sent' || mode === 'code') {
         // No watch is stored here: the strip's watch maker is handed the new
         // watch, and the request is answered in the page.
         const c = activeZipCoords || { lat: 37.33, lng: -121.89 };
@@ -597,11 +601,29 @@ const SCREENS = [
         window.__smwWas = stripMakeWatches;
         stripMakeWatches = (el) => { el._stripLabel = sc.label; return [e]; };
         window.__fetchWas = window.fetch;
-        window.fetch = async (u, i) => (String(u).includes('/v1/free-alert/') ? new Response('{"ok":true,"state":"confirm-sent"}', { status: 200 }) : window.__fetchWas(u, i));
+        window.fetch = async (u, i) => (String(u).includes('/v1/free-alert/') ? new Response(JSON.stringify({ ok: true, state: 'confirm-sent', ...(mode === 'code' ? { code: true } : {}) }), { status: 200 }) : window.__fetchWas(u, i));
         s.querySelector('.mail-email').value = 'christopher.longname@example.com';
         s.querySelector('.mail-form').requestSubmit();
         for (let i = 0; i < 40 && !s.dataset.recapDone; i++) await new Promise(r => setTimeout(r, 25));
         if (!/Check your inbox/.test(s.innerText) || !/Watching/.test(s.innerText)) throw new Error('no "check your inbox" reply under "Watching"');
+        if (mode === 'code') {
+          if (!s.querySelector('.fa-code') || !s.querySelector('.fa-other')) throw new Error('no field for the code in the strip');
+          s.querySelector('.fa-code').value = '482913';
+          falertCodeSay('That code did not work. Check the newest email from us, or tap the link in it.');
+        }
+      }
+      if (mode === 'again') {
+        const c = activeZipCoords || { lat: 37.33, lng: -121.89 }, sc = liveWatchScope();
+        window.__wlWas = localStorage.getItem('yardscout_watchlist');
+        const e = { make: sc.make, model: sc.models[0], yrMin: sc.yrMin, yrMax: sc.yrMax, matchOnly: false, lat: c.lat, lng: c.lng, radiusMi: 250, driveFilter: '', trimFilter: '', addedAt: '2026-11-18T00:00:00.000Z~layout' };
+        saveWatchlist([e]);
+        localStorage.setItem('ys_falert', JSON.stringify({ email: 'christopher.longname@example.com', state: 'pending', at: Date.now(), code: 1, key: e.addedAt, label: falertLabel(e), r: 50 }));
+        _falertCode = '4829';
+        renderLive();
+        const w = document.querySelector('#live-grid .strip-code');
+        if (!w || !w.querySelector('.fa-code') || !/Manage/.test(w.innerText)) throw new Error('the watched strip does not ask for the code');
+        w.scrollIntoView({ block: 'center' });
+        return;
       }
       s.scrollIntoView({ block: 'center' });
     }, mode);
@@ -611,6 +633,11 @@ const SCREENS = [
       if (window.__fetchWas) { window.fetch = window.__fetchWas; window.__fetchWas = null; }
       if (window.__smwWas) { stripMakeWatches = window.__smwWas; window.__smwWas = null; }
       if (window.__nozWas) { needOwnZip = window.__nozWas; window.__nozWas = null; }
+      if (window.__wlWas !== undefined) {
+        if (window.__wlWas) localStorage.setItem('yardscout_watchlist', window.__wlWas); else localStorage.removeItem('yardscout_watchlist');
+        delete window.__wlWas;
+      }
+      falertCodeReset();
       if (window.__faStripWas) localStorage.setItem('ys_falert', window.__faStripWas); else localStorage.removeItem('ys_falert');
       window.__faStripWas = null;
       try { sessionStorage.removeItem('ys_falert_no'); } catch (e) { /* none */ }
@@ -1751,9 +1778,12 @@ const SCREENS = [
   }]),
   // The watch toast's free email alert offer (web, 2026-11-18; it takes the
   // Monday email's place for a free visitor who has not asked for the
-  // alert): the ask, its message line, the "check your inbox" reply. The
+  // alert): the ask, its message line, the "check your inbox" reply, that
+  // reply with the field for the code and a wrong one answered (2026-12-25),
+  // and the toast that asks for the code after the page was loaded again. The
   // longest model name in the scan, with years.
-  ...[['watch-toast-falert', 'ask'], ['watch-toast-falert-msg', 'msg'], ['watch-toast-falert-sent', 'sent']].map(([name, mode]) => [name, async (page) => {
+  ...[['watch-toast-falert', 'ask'], ['watch-toast-falert-msg', 'msg'], ['watch-toast-falert-sent', 'sent'],
+    ['watch-toast-falert-code', 'code'], ['watch-toast-falert-again', 'again']].map(([name, mode]) => [name, async (page) => {
     await tab(page, 'live');
     await page.evaluate(async (mode) => {
       window.__falertWas = localStorage.getItem('ys_falert');
@@ -1761,6 +1791,15 @@ const SCREENS = [
       try { sessionStorage.removeItem('ys_falert_no'); sessionStorage.removeItem('ys_recap_no'); } catch (e) { /* none */ }
       const c = activeZipCoords || { lat: 37.33, lng: -121.89 };
       const e = { make: 'Mercedes-Benz', model: 'Sprinter 2500 Cargo Van', yrMin: 2007, yrMax: 2018, lat: c.lat, lng: c.lng, radiusMi: 250, addedAt: '2026-11-18T00:00:00.000Z~layout' };
+      if (mode === 'again') {
+        localStorage.setItem('ys_falert', JSON.stringify({ email: 'christopher.longname@example.com', state: 'pending', at: Date.now() - 60000, code: 1, key: e.addedAt, label: falertLabel(e), r: 50 }));
+        const was = document.getElementById('watch-toast');
+        if (was) was.classList.remove('show');
+        falertCodeToast();
+        const t = document.getElementById('watch-toast');
+        if (!t || !t.classList.contains('show') || !/One step left/.test(t.innerText) || !t.querySelector('.fa-code')) throw new Error('the page does not ask for the code again');
+        return;
+      }
       // The pick is the new watch; here it is handed in, so no watch is stored.
       window.__ftpWas = falertToastPick;
       falertToastPick = () => ({ i: 0, e });
@@ -1774,14 +1813,19 @@ const SCREENS = [
         t.querySelector('.mail-form').requestSubmit();
         if (!t.querySelector('.mail-msg').textContent) throw new Error('no message for a bad address');
       }
-      if (mode === 'sent') {
+      if (mode === 'sent' || mode === 'code') {
         window.__fetchWas = window.fetch;
-        window.fetch = async (u, i) => (String(u).includes('/v1/free-alert/') ? new Response('{"ok":true,"state":"confirm-sent"}', { status: 200 }) : window.__fetchWas(u, i));
+        window.fetch = async (u, i) => (String(u).includes('/v1/free-alert/') ? new Response(JSON.stringify({ ok: true, state: 'confirm-sent', ...(mode === 'code' ? { code: true } : {}) }), { status: 200 }) : window.__fetchWas(u, i));
         t.querySelector('.mail-email').value = 'christopher.longname@example.com';
         t.querySelector('.mail-form').requestSubmit();
         for (let i = 0; i < 40 && !t.dataset.recapDone; i++) await new Promise(r => setTimeout(r, 25));
         clearTimeout(_watchToastTimer);
         if (!/Check your inbox/.test(t.innerText)) throw new Error('no "check your inbox" reply');
+        if (mode === 'code') {
+          if (!t.querySelector('.fa-code') || !t.querySelector('.fa-other')) throw new Error('no field for the code in the toast');
+          t.querySelector('.fa-code').value = '482913';
+          falertCodeSay('That code did not work. Check the newest email from us, or tap the link in it.');
+        }
       }
     }, mode);
     await settle(page, 300);
@@ -1791,6 +1835,7 @@ const SCREENS = [
       document.getElementById('watch-toast').classList.remove('show');
       if (window.__fetchWas) { window.fetch = window.__fetchWas; window.__fetchWas = null; }
       if (window.__ftpWas) { falertToastPick = window.__ftpWas; window.__ftpWas = null; }
+      falertCodeReset();
       if (window.__falertWas) localStorage.setItem('ys_falert', window.__falertWas); else localStorage.removeItem('ys_falert');
       try { sessionStorage.removeItem('ys_falert_no'); } catch (e) { /* none */ }
     });
@@ -1901,6 +1946,7 @@ const SCREENS = [
     ['alerts-falert-ask-one', { watches: 1, msg: 'Enter your email address.' }, (el) => { if (el.querySelector('input[name="fa-watch"]') || !/For 2007–2011 Mercedes-Benz Sprinter 2500/.test(el.innerText)) throw new Error('ask, one watch: the car is not named'); }],
     ['alerts-falert-ask-cap', { watches: 3, msg: "Our email sender has reached today's limit. Your watch is saved here; try the email again tomorrow." }, (el) => { if (!/today's limit/.test(el.innerText)) throw new Error('ask: no cap message'); }],
     ['alerts-falert-pending', { watches: 3, state: 'pending' }, (el) => { if (!/Check your inbox/.test(el.innerText) || !el.querySelector('[data-act="fa-restart"]')) throw new Error('pending not rendered'); }],
+    ['alerts-falert-code', { watches: 3, state: 'pending', code: '482913', codeMsg: 'That code did not work. Check the newest email from us, or tap the link in it.' }, (el) => { if (!/6-digit code/.test(el.innerText) || !/did not work/.test(el.innerText) || el.querySelector('.fa-code').value !== '482913' || el.querySelector('.fa-other')) throw new Error('the code field is not rendered'); }],
     ['alerts-falert-on', { watches: 3, state: 'on' }, (el) => {
       if (!/Free email alert is on/.test(el.innerText) || !el.querySelector('[data-act="fa-change"]') || !el.querySelector('[data-act="fa-off"]')) throw new Error('on not rendered');
       if (document.querySelectorAll('#alert-watchlist .wl-falert').length !== 1) throw new Error('the watch is not marked');
@@ -1919,9 +1965,11 @@ const SCREENS = [
       const label = o.gone ? '1994–2001 Volkswagen EuroVan Camper' : '2007–2011 Mercedes-Benz Sprinter 2500';
       if (o.state) {
         localStorage.setItem('ys_falert', JSON.stringify({ email: 'longer.address.than.most@example.com', state: o.state, key: o.gone ? 'none' : all[0].addedAt, label, r: 50,
-          ...(o.state === 'on' ? { sub: 'x.' + 'a'.repeat(64) } : { at: Date.now() }) }));
+          ...(o.state === 'on' ? { sub: 'x.' + 'a'.repeat(64) } : { at: Date.now(), ...(o.code ? { code: 1 } : {}) }) }));
       } else localStorage.removeItem('ys_falert');
       _falertMsg = o.msg || '';
+      _falertCode = o.code || '';
+      _falertCodeMsg = o.codeMsg || '';
       _falertChanging = !!o.changing;
       _falertChecked = Date.now();   // no status request from this screen
       document.querySelector('.tab[data-tab="alerts"]').click();
@@ -1944,7 +1992,7 @@ const SCREENS = [
   }, async (page) => { await page.evaluate(() => {
     if (window.__faWl != null) localStorage.setItem('yardscout_watchlist', window.__faWl); else localStorage.removeItem('yardscout_watchlist');
     localStorage.removeItem('ys_falert');
-    _falertMsg = ''; _falertChanging = false;
+    _falertMsg = ''; _falertChanging = false; falertCodeReset();
     renderAlerts();
   }); }]),
   // Round 5 (alerts first)

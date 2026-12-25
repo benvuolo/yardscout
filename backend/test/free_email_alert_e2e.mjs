@@ -14,6 +14,8 @@
  *   8 are used: a new car is held for everyone and the daily ops email says
  *   so → unsubscribe (one-click POST) deletes the address and its rows
  *   (checked in the local D1) → nothing more is sent to it.
+ *   Three of the seven addresses confirm with the 6-digit code from the
+ *   subject line instead of the link (POST /v1/free-alert/code).
  */
 import { execFileSync } from 'node:child_process';
 
@@ -76,7 +78,7 @@ let before = (await sent()).length;
 let r = await api('/v1/free-alert/signup', J({ email: EMAIL, watch: WATCH, src: 'reddit', cmp: 'e2e', med: 'post' }));
 check('sign-up accepted', r.status === 200 && r.data.state === 'confirm-sent', JSON.stringify(r.data));
 let mails = await mailSince(before, 1);
-check('exactly one email: the confirmation', mails.length === 1 && mails[0].subject === 'Confirm your Toyota Tacoma alert' && mails[0].to[0] === EMAIL,
+check('exactly one email: the confirmation, its code in the subject', mails.length === 1 && /^\d{6} is your Toyota Tacoma alert code$/.test(mails[0].subject) && mails[0].to[0] === EMAIL,
   JSON.stringify(mails.map((m) => m.subject)));
 check('it names the car and the 50 mi (the watch said 250)', /Toyota Tacoma is set out at a yard within 50 mi/.test((mails[0] && mails[0].text) || ''));
 const link = ((mails[0] && mails[0].text) || '').match(/https?:\/\/\S+\/v1\/free-alert\/confirm\?t=\S+/);
@@ -152,14 +154,38 @@ check('back to the Tacoma', r.data.state === 'on' && r.data.watch.model === 'Tac
 
 /* ---- 6. seven addresses, one scan: 5 emails, 2 held; then the day's limit ---- */
 const more = Array.from({ length: 6 }, (_, i) => `crowd${i}@example.com`);
+const codes = [];
 for (const e of more) {
   before = (await sent()).length;
   r = await api('/v1/free-alert/signup', J({ email: e, watch: WATCH }));
   const cm = (await mailSince(before, 1))[0];
+  const cd = (cm.subject.match(/^(\d{6}) is your /) || [])[1];
+  codes.push(cd);
+  if (e === 'crowd0@example.com') {
+    // The code from the email, typed on the page: a wrong one first.
+    const bad = await api('/v1/free-alert/code', J({ email: e, code: String((+cd + 1) % 1000000).padStart(6, '0') }));
+    const stranger = await api('/v1/free-alert/code', J({ email: 'nobody@example.com', code: cd }));
+    check('a wrong code is refused, in the words a stranger gets too', bad.status === 400 && bad.data.error === 'bad_code' && JSON.stringify(bad.data) === JSON.stringify(stranger.data), JSON.stringify([bad.data, stranger.data]));
+    check('...one try used, still not confirmed', JSON.stringify(d1(`SELECT confirm_code_tries AS n, confirmed_at AS c FROM free_email_alerts WHERE email = '${e}'`)) === '[{"n":1,"c":null}]');
+  }
+  if (/crowd[0-2]@/.test(e)) {
+    r = await api('/v1/free-alert/code', J({ email: e, code: cd }, { origin: 'https://yardscout.io' }));
+    if (e === 'crowd0@example.com') {
+      check('the right code turns it on: the browser token and the car', r.status === 200 && r.data.state === 'on' && /^[A-Za-z0-9_-]+\.[0-9a-f]{64}$/.test(r.data.sub) && r.data.watch.model === 'Tacoma', JSON.stringify(r.data));
+      check('the website may read the answer (CORS)', r.headers.get('access-control-allow-origin') === 'https://yardscout.io', String(r.headers.get('access-control-allow-origin')));
+      const st = await api('/v1/free-alert/status', J({ sub: r.data.sub }));
+      check('...and the token manages the alert', st.data.state === 'on' && st.data.watch.radiusMi === 50, JSON.stringify(st.data));
+      const twice = await api('/v1/free-alert/code', J({ email: e, code: cd }));
+      check('the same code again: still on', twice.status === 200 && twice.data.state === 'on');
+    }
+    continue;
+  }
   const tk = new URL((cm.text.match(/https?:\/\/\S+\/v1\/free-alert\/confirm\?t=\S+/) || [BASE])[0]).searchParams.get('t');
   await api('/v1/free-alert/confirm', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 't=' + encodeURIComponent(tk) });
 }
 check('seven confirmed addresses', d1('SELECT COUNT(*) AS n FROM free_email_alerts WHERE confirmed_at IS NOT NULL')[0].n === 7);
+check('three of them with the code, one code did not match (anonymous daily counters)', d1("SELECT event, SUM(n) AS n FROM events_daily WHERE event LIKE 'free-alert-code%' GROUP BY event ORDER BY event")
+  .map((x) => `${x.event} ${x.n}`).join() === 'free-alert-code 3,free-alert-code-wrong 1');
 before = (await sent()).length;
 await commit([NEAR(9810)]);
 await mailSince(before, 5);
@@ -185,7 +211,7 @@ check('...all seven are held and counted (2 + 7)', d1('SELECT COUNT(*) AS n FROM
   && d1("SELECT n FROM ops_counters WHERE metric = 'email:free-alert:held'")[0]?.n === 9);
 before = (await sent()).length;
 r = await api('/v1/free-alert/signup', J({ email: 'still.room@example.com', watch: WATCH }));
-check('other mail is not starved: a confirmation email still goes out', r.status === 200 && (await mailSince(before, 1)).some((x) => /^Confirm your Toyota Tacoma alert$/.test(x.subject)));
+check('other mail is not starved: a confirmation email still goes out', r.status === 200 && (await mailSince(before, 1)).some((x) => /^\d{6} is your Toyota Tacoma alert code$/.test(x.subject)));
 
 /* ---- 7. the daily ops email says all of it ---- */
 r = await api('/v1/admin/ops/daily/run', J({ dryRun: true }, ADMIN));
@@ -230,6 +256,7 @@ if (devLog) {
   const ok = pros >= 4 && order.every((x, i) => x !== 'pro' || order[i + 1] === 'free') && order[0] === 'pro';
   check('in every commit with new cars the Pro email dispatch finished before the free one started', ok, order.join(','));
   check('worker log never names a full sign-up address', !devLog.includes(EMAIL) && !/crowd\d@example\.com/.test(devLog) && !devLog.includes('still.room@example.com'));
+  check('...nor a code', codes.length === 6 && codes.every((c) => /^\d{6}$/.test(c) && !devLog.includes(c)));
 }
 
 console.log(failures ? `\n${failures} FAILURES` : '\nALL PASS');

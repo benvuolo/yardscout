@@ -70,7 +70,10 @@
  * 'free-alert-confirmed' (the confirmation click, under the link the
  * sign-up came from) and 'free-alert-first-email' (the first alert email an
  * address is sent) are counted by the server where they are certain, so a
- * client may not post them. Counting starts the day this is deployed. */
+ * client may not post them. Counting starts the day this is deployed.
+ * Since 2026-12-25 also server-counted: 'free-alert-code' (of the confirmed
+ * ones, those that typed the code from the email) and 'free-alert-code-wrong'
+ * (a code that did not match, at an address that had one waiting). */
 import { json, err } from './util.js';
 
 export const FUNNEL_V2_MARK = 'funnel-v2';
@@ -82,7 +85,8 @@ const MARKS = new Set([FUNNEL_V2_MARK, FUNNEL_V3_MARK, FUNNEL_V4_MARK, FUNNEL_V5
 export const MARKS_SQL = [...MARKS].map((m) => `'${m}'`).join(', ');
 
 /** Counted by the server only (recap_signup.js, free_email_alert.js). */
-const SERVER_EVENTS = new Set(['email-confirmed', 'free-alert-confirmed', 'free-alert-first-email']);
+const SERVER_EVENTS = new Set(['email-confirmed', 'free-alert-confirmed', 'free-alert-first-email', 'free-alert-quiet-note',
+  'free-alert-code', 'free-alert-code-wrong']);
 
 const EVENT_RE = /^[a-z0-9][a-z0-9/_-]{0,47}$/;
 /** The utm fields as stored: lowercased, clipped, [a-z0-9._-] only. */

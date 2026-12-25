@@ -20,6 +20,10 @@
  *   POST /v1/free-alert/confirm  t=  double opt-in: the pending watch
  *        becomes THE watch for the address (replacing any other)
  *        → 303 to the app (#falert=confirmed&sub=)
+ *   POST /v1/free-alert/code {email, code}  the same opt-in with the 6-digit
+ *        code from the same email, typed on the page where the alert was
+ *        asked for (2026-12-25, owner: "Yes, add the code"; 5 of the last 13
+ *        addresses had used the link). → {state: 'on', sub, watch}
  *   POST /v1/free-alert/status {sub} what the server holds for the address
  *   POST /v1/free-alert/off {sub}    turn it off: deletes the address
  *   GET|POST /v1/free-alert/unsubscribe?e=&sig=  one click from any alert
@@ -33,6 +37,13 @@
  * (so an address confirmed for the Monday email in this browser needs no
  * second confirmation email), masked addresses in logs, a reply that never
  * says whether an address was already in.
+ *
+ * The code: one per confirmation email, valid as long as its link (7 days).
+ * FREE_ALERT_CODE_TRIES tries, then only the link works; a wrong code, a used
+ * up one and an address we do not know all get the same answer. Stored as a
+ * keyed hash, never as typed. It keeps working after the alert is on (until
+ * it expires), so a second tap, a lost reply, or the page left open while the
+ * link was tapped in another browser all end in "on", not in an error.
  *
  * Sending (dispatchFreeEmailAlerts, called from admin.js handleCommit AFTER
  * the Pro email dispatch of the same commit): at most ONE email per address
@@ -57,7 +68,7 @@
  * IP is stored; logs carry masked addresses only.
  */
 
-import { json, err, sha256Hex, randomToken, isoNow, rateLimit, haversineMiles } from './util.js';
+import { json, err, sha256Hex, randomToken, isoNow, rateLimit, haversineMiles, timingSafeEqual } from './util.js';
 import { resendFetch, countHeld, optionalEmailAllowed, freeAlertBudget, FREE_ALERT_CHANNEL } from './ops.js';
 import { clipAttribution } from './attribution.js';
 import { hasRoom } from './commit_budget.js';
@@ -84,6 +95,13 @@ const EMAILS_PER_IN = 90;               // addresses per IN (...) list
 export const FREE_ALERT_CONFIRMED_EVENT = 'free-alert-confirmed';
 export const FREE_ALERT_FIRST_EMAIL_EVENT = 'free-alert-first-email';
 export const FREE_ALERT_QUIET_NOTE_EVENT = 'free-alert-quiet-note';
+/** Of the confirmed ones, those that typed the code; and codes that did not
+ * match an address that had one waiting. */
+export const FREE_ALERT_CODE_EVENT = 'free-alert-code';
+export const FREE_ALERT_CODE_WRONG_EVENT = 'free-alert-code-wrong';
+/** Codes that may be tried against one confirmation email. */
+export const FREE_ALERT_CODE_TRIES = 6;
+const IP_CODES_PER_HOUR = 30;
 /** The quiet note: after this many days with no alert email since the watch
  * was set, once per watch, at this UTC hour (17:23 = 9:23 Pacific). */
 export const FREE_ALERT_QUIET_DAYS = 14;
@@ -164,8 +182,20 @@ async function seedSent(env, email, watch, now) {
 
 /* ===== confirmation email ===== */
 
-/* The car in the subject line, so the mail is found and recognised in a full
- * inbox (2026-12-24: of 13 addresses given in two weeks 5 were confirmed).
+/** Six digits, crypto-random, every value equally likely. */
+export function freeAlertCode() {
+  for (;;) {
+    const n = crypto.getRandomValues(new Uint32Array(1))[0];
+    if (n < 4294000000) return String(n % 1000000).padStart(6, '0');
+  }
+}
+/** What is stored of it: an HMAC with the signing secret over address and
+ * code, so the table alone does not give the code away. */
+const codeHash = (env, email, code) => recapSig(env, 'alert-code', `${email} ${code}`);
+
+/* The code and the car in the subject line: the code can be read off the
+ * phone's notification, and the mail is found and recognised in a full inbox
+ * (2026-12-24: of 13 addresses given in two weeks 5 were confirmed).
  * Make and model come from a browser and the mail goes to an address nobody
  * has confirmed yet, so nothing gets in but a make the yards list and a plain
  * model name: no dots or slashes, so no web address. */
@@ -174,16 +204,16 @@ const SUBJECT_MAKES = new Set(['acura', 'alfa romeo', 'amc', 'audi', 'bmw', 'bui
   'jeep', 'kia', 'land rover', 'lexus', 'lincoln', 'mazda', 'mercedes-benz', 'mercury', 'mg', 'mini', 'mitsubishi',
   'nissan', 'oldsmobile', 'plymouth', 'pontiac', 'porsche', 'ram', 'saab', 'saturn', 'scion', 'smart', 'subaru',
   'suzuki', 'toyota', 'volkswagen', 'volvo']);
-export function freeAlertConfirmSubject(watch) {
-  if (!SUBJECT_MAKES.has(String(watch.make).toLowerCase())) return 'Confirm your YardScout email alert';
+export function freeAlertConfirmSubject(watch, code) {
+  if (!SUBJECT_MAKES.has(String(watch.make).toLowerCase())) return `${code} is your YardScout alert code`;
   const model = /^[a-z0-9][a-z0-9 ()-]{0,27}$/i.test(watch.model || '') ? ` ${watch.model}` : '';
-  return `Confirm your ${watch.make}${model} alert`;
+  return `${code} is your ${watch.make}${model} alert code`;
 }
 
-export function buildFreeAlertConfirmEmail(env, email, watch, link, { replaces = null } = {}) {
+export function buildFreeAlertConfirmEmail(env, email, watch, link, { code, replaces = null } = {}) {
   const label = watchLabel(watch);
   const postal = postalLine(env);
-  const subject = freeAlertConfirmSubject(watch);
+  const subject = freeAlertConfirmSubject(watch, code);
   const what = `when a ${label} is set out at a yard within ${watch.radius_mi} mi`;
   const repl = replaces ? `This replaces your current alert (${watchLabel(replaces)}): the free alert covers one car.` : '';
   const how = 'One car, one address, no account. Scans run about every 4 hours, so an alert usually reaches you the same day a car is listed. '
@@ -193,19 +223,23 @@ export function buildFreeAlertConfirmEmail(env, email, watch, link, { replaces =
     ? "Nothing changes until you confirm. If you didn't ask for this, ignore this email."
     : "Nothing is sent until you confirm. If you didn't ask for this, ignore this email: the address is deleted within 7 days.";
   const text =
-    `Tap to confirm, and we'll email ${email} ${what}.\n\n` +
-    `Confirm: ${link}\n\n` +
+    `Your code: ${code}\n\n` +
+    `Type it on the YardScout page where you asked for the alert, and we'll email ${email} ${what}.\n\n` +
+    `Page closed, or on another device? This link turns it on too: ${link}\n\n` +
     (repl ? `${repl}\n\n` : '') +
     `${how}\n\n${ignore}\n\n` +
     `YardScout · ${appUrl(env)}${postal ? `\n${postal}` : ''}\n`;
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;background:#141414;color:#eee;font-family:system-ui,-apple-system,sans-serif;">
-<div style="display:none;max-height:0;overflow:hidden;">One tap turns it on. Nothing is sent until you do.</div>
+<div style="display:none;max-height:0;overflow:hidden;">Type it on the page, or tap the button inside. Nothing is sent until you do.</div>
 <div style="max-width:540px;margin:0 auto;padding:24px 16px;">
   <p style="color:#bbb;font-size:14px;margin:0 0 4px;">YardScout</p>
-  <h2 style="margin:0 0 12px;font-size:19px;color:#fff;">Confirm your free email alert</h2>
+  <h2 style="margin:0 0 12px;font-size:19px;color:#fff;">Turn on your free email alert</h2>
   <p style="color:#ccc;font-size:14px;line-height:1.5;margin:0 0 16px;">We'll email ${esc(email)} when a <strong style="color:#fff;">${esc(label)}</strong> is set out at a yard within ${esc(watch.radius_mi)} mi.</p>
-  <a href="${esc(link)}" style="display:inline-block;background:#2BB3CC;color:#141414;font-weight:700;font-size:15px;text-decoration:none;padding:11px 18px;border-radius:8px;">Confirm my email alert</a>
+  <p style="color:#ccc;font-size:14px;line-height:1.5;margin:0 0 8px;">Type this code on the YardScout page where you asked for it:</p>
+  <p style="display:inline-block;background:#1f1f1f;border:1px solid #3a3a3a;border-radius:8px;color:#fff;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:28px;font-weight:700;letter-spacing:5px;line-height:1;margin:0;padding:14px 13px 14px 18px;">${esc(code)}</p>
+  <p style="color:#ccc;font-size:14px;line-height:1.5;margin:18px 0 8px;">Page closed, or on another device? Tap this instead:</p>
+  <a href="${esc(link)}" style="display:inline-block;background:#2BB3CC;color:#141414;font-weight:700;font-size:15px;text-decoration:none;padding:11px 18px;border-radius:8px;">Turn on my email alert</a>
   ${repl ? `<p style="color:#ccc;font-size:13px;line-height:1.6;margin:18px 0 0;">${esc(repl)}</p>` : ''}
   <p style="color:#999;font-size:13px;line-height:1.6;margin:18px 0 0;">${esc(how)}</p>
   <p style="color:#999;font-size:13px;line-height:1.6;margin:10px 0 0;">${esc(ignore)}</p>
@@ -214,13 +248,13 @@ export function buildFreeAlertConfirmEmail(env, email, watch, link, { replaces =
   return { subject, text, html };
 }
 
-async function sendConfirmEmail(env, email, watch, token, replaces) {
+async function sendConfirmEmail(env, email, watch, token, code, replaces) {
   const link = `${apiBase(env)}/v1/free-alert/confirm?t=${encodeURIComponent(token)}`;
-  const { subject, text, html } = buildFreeAlertConfirmEmail(env, email, watch, link, { replaces });
+  const { subject, text, html } = buildFreeAlertConfirmEmail(env, email, watch, link, { code, replaces });
   if (!env.RESEND_API_KEY) {
     if (env.DEV_MODE === '1') {
       console.log(`DEV free alert confirmation → ${maskEmail(email)} (${shortLabel(watch)})`);
-      return { ok: true, devLink: link };
+      return { ok: true, devLink: link, devCode: code };
     }
     return { ok: false };
   }
@@ -280,7 +314,8 @@ export async function handleFreeAlertSignup(req, env, ip) {
         `INSERT INTO free_email_alerts (email, created_at, confirmed_at, watch_json, watch_set_at)
          VALUES (?1, ?2, ?2, ?3, ?2)
          ON CONFLICT (email) DO UPDATE SET confirmed_at = COALESCE(confirmed_at, ?2), watch_json = ?3, watch_set_at = ?2,
-           pending_json = NULL, confirm_hash = NULL, pending_source = NULL, pending_campaign = NULL, pending_medium = NULL,
+           pending_json = NULL, confirm_hash = NULL, confirm_code_hash = NULL,
+           pending_source = NULL, pending_campaign = NULL, pending_medium = NULL,
            held_at = NULL`
       ).bind(email, now, JSON.stringify(watch))];
       // Counted where it is certain, under the link this visit came from.
@@ -295,13 +330,17 @@ export async function handleFreeAlertSignup(req, env, ip) {
   }
 
   // Same reply whether or not the address already has an alert: a sign-up
-  // must not tell a stranger what someone else receives.
-  const sentReply = () => json({ ok: true, state: 'confirm-sent' });
+  // must not tell a stranger what someone else receives. `code`: the email
+  // carries a code, so the page asks for it.
+  const sentReply = () => json({ ok: true, state: 'confirm-sent', code: true });
   const pendingJson = JSON.stringify(watch);
 
-  // A link sent within the hour is still in the inbox and confirms whatever
-  // is pending for the address: the newest choice rides it, no second email.
-  const live = row && row.confirm_hash && row.confirm_sent_at
+  // An email sent within the hour is still in the inbox, and its code and its
+  // link confirm whatever is pending for the address: the newest choice rides
+  // it, no second email. One whose code is used up (too many wrong tries), or
+  // that had none, does not count: a new ask gets a new one.
+  const live = row && row.confirm_hash && row.confirm_code_hash && row.confirm_sent_at
+    && (row.confirm_code_tries || 0) < FREE_ALERT_CODE_TRIES
     && nowMs - Date.parse(row.confirm_sent_at) < CONFIRM_REUSE_MS
     && Date.parse(row.confirm_expires_at || '') > nowMs;
   if (live) {
@@ -320,8 +359,8 @@ export async function handleFreeAlertSignup(req, env, ip) {
     return err(503, 'daily_cap', "Our email sender has reached today's limit. Your watch is saved here; try the email again tomorrow.");
   }
 
-  const token = randomToken('ys_falert');
-  const hash = await sha256Hex(token);
+  const token = randomToken('ys_falert'), code = freeAlertCode();
+  const hash = await sha256Hex(token), codeH = await codeHash(env, email, code);
   const expires = new Date(nowMs + CONFIRM_TTL_MS).toISOString();
   // The link source rides with the confirmation link only while the address
   // is not confirmed yet (it is counted once, at the first click).
@@ -329,9 +368,10 @@ export async function handleFreeAlertSignup(req, env, ip) {
   if (!row) {
     await env.DB.prepare(
       `INSERT INTO free_email_alerts (email, created_at, pending_json, confirm_hash, confirm_expires_at, confirm_sent_at,
-                                      confirm_sends, confirm_window_at, pending_source, pending_campaign, pending_medium)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?2, 1, ?2, ?6, ?7, ?8)`
-    ).bind(email, now, pendingJson, hash, expires, a.source, a.campaign, a.medium).run();
+                                      confirm_sends, confirm_window_at, pending_source, pending_campaign, pending_medium,
+                                      confirm_code_hash, confirm_code_tries)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?2, 1, ?2, ?6, ?7, ?8, ?9, 0)`
+    ).bind(email, now, pendingJson, hash, expires, a.source, a.campaign, a.medium, codeH).run();
   } else {
     // An address still waiting for its first click asked again: its 7 days
     // (pruneFreeAlerts) start over with this link.
@@ -339,33 +379,38 @@ export async function handleFreeAlertSignup(req, env, ip) {
       `UPDATE free_email_alerts SET pending_json = ?2, confirm_hash = ?3, confirm_expires_at = ?4, confirm_sent_at = ?5,
               confirm_sends = ?6, confirm_window_at = ?7,
               pending_source = ?8, pending_campaign = ?9, pending_medium = ?10,
+              confirm_code_hash = ?11, confirm_code_tries = 0,
               created_at = CASE WHEN confirmed_at IS NULL THEN ?5 ELSE created_at END WHERE email = ?1`
-    ).bind(email, pendingJson, hash, expires, now, sends + 1, windowOpen ? row.confirm_window_at : now, a.source, a.campaign, a.medium).run();
+    ).bind(email, pendingJson, hash, expires, now, sends + 1, windowOpen ? row.confirm_window_at : now, a.source, a.campaign, a.medium, codeH).run();
   }
 
   const replaces = row && row.confirmed_at ? parseWatch(row.watch_json) : null;
-  const sent = await sendConfirmEmail(env, email, watch, token, replaces);
+  const sent = await sendConfirmEmail(env, email, watch, token, code, replaces);
   if (!sent.ok) {
     // Nothing kept for an address we could not write to; a confirmed
     // address keeps its alert and only loses the change that was asked for.
     if (!row) await env.DB.prepare('DELETE FROM free_email_alerts WHERE email = ?1').bind(email).run();
     else {
       await env.DB.prepare(
-        `UPDATE free_email_alerts SET pending_json = NULL, confirm_hash = NULL,
+        `UPDATE free_email_alerts SET pending_json = NULL, confirm_hash = NULL, confirm_code_hash = NULL,
                 pending_source = NULL, pending_campaign = NULL, pending_medium = NULL WHERE email = ?1`
       ).bind(email).run();
     }
     return err(502, 'email_failed', 'We could not send the confirmation email. Try again in a minute.');
   }
-  // DEV only (no Resend): hand the link back so local runs can confirm.
-  if (sent.devLink && env.DEV_MODE === '1') return json({ ok: true, state: 'confirm-sent', dev_link: sent.devLink });
+  // DEV only (no Resend): hand the link and the code back so local runs can confirm.
+  if (sent.devLink && env.DEV_MODE === '1') return json({ ok: true, state: 'confirm-sent', code: true, dev_link: sent.devLink, dev_code: sent.devCode });
   return sentReply();
 }
 
-/* ===== confirm (GET page with a button → POST) ===== */
+/* ===== confirm: the link (GET page with a button → POST) or the code ===== */
 
-const badLink = () => page('Link expired', `<h2 style="margin:0 0 .5rem;">This link has expired</h2>
-<p style="color:#aaa;line-height:1.6;">It was already used, or it is more than 7 days old. Open the Alerts tab at
+/* The page cannot tell a used link from an old one (a used one is no longer
+ * stored), so it answers both: since the code came (2026-12-25) someone may
+ * type it and tap the link afterwards. */
+const badLink = () => page('Link used or expired', `<h2 style="margin:0 0 .5rem;">This link is used up or expired</h2>
+<p style="color:#aaa;line-height:1.6;">If you already turned the alert on, it is on and there is nothing left to do. If not, the link is
+more than 7 days old: open the Alerts tab at
 <a href="https://yardscout.io/#tab=alerts" style="color:#2BB3CC;">yardscout.io</a> and ask for the email alert again.</p>`, 400);
 
 async function rowForToken(env, token) {
@@ -384,13 +429,40 @@ export async function handleFreeAlertConfirmPage(req, env, url) {
   if (!row) return badLink();
   const w = parseWatch(row.pending_json);
   const old = row.confirmed_at ? parseWatch(row.watch_json) : null;
-  return page('Confirm your email alert', `<h2 style="margin:0 0 .5rem;">Confirm your free email alert</h2>
-<p style="color:#ddd;line-height:1.6;margin:0 0 .4rem;"><strong>${esc(watchLabel(w))}</strong>, set out within ${esc(w.radius_mi)} mi</p>
+  return page('Turn on your email alert', `<h2 style="margin:0 0 .5rem;">One more tap turns it on</h2>
+<p style="color:#ddd;line-height:1.6;margin:0 0 .4rem;">Free email alert: <strong>${esc(watchLabel(w))}</strong>, set out within ${esc(w.radius_mi)} mi</p>
 <p style="color:#aaa;line-height:1.6;">For ${esc(maskEmail(row.email))}. At most one email per scan, usually the same day a car is listed; unsubscribe in one click.${old ? ` This replaces your alert for ${esc(watchLabel(old))}.` : ''}</p>
 <form method="post" action="/v1/free-alert/confirm" style="margin:1.2rem 0 0;">
 <input type="hidden" name="t" value="${esc(t)}">
-<button type="submit" style="font:inherit;font-weight:700;background:#2BB3CC;color:#141414;border:0;border-radius:8px;padding:.75rem 1.2rem;cursor:pointer;">Confirm my email alert</button>
+<button type="submit" style="font:inherit;font-weight:700;background:#2BB3CC;color:#141414;border:0;border-radius:8px;padding:.75rem 1.2rem;cursor:pointer;">Turn on my email alert</button>
 </form>`);
+}
+
+/** The opt-in itself: the pending watch of `row` becomes THE watch for the
+ * address (one per address: it replaces). `column` and `hash` are the proof it
+ * came with, the link's (confirm_hash) or the code's (confirm_code_hash), both
+ * checked by the caller. Single use of what was pending: the conditional
+ * UPDATE loses a double-click race (false). */
+async function turnOn(env, row, column, hash) {
+  const now = isoNow();
+  const claim = await env.DB.prepare(
+    `UPDATE free_email_alerts SET confirmed_at = COALESCE(confirmed_at, ?2), watch_json = pending_json, watch_set_at = ?2,
+            pending_json = NULL, confirm_hash = NULL, held_at = NULL,
+            pending_source = NULL, pending_campaign = NULL, pending_medium = NULL
+      WHERE email = ?1 AND ${column === 'code' ? 'confirm_code_hash' : 'confirm_hash'} = ?3 AND pending_json IS NOT NULL`
+  ).bind(row.email, now, hash).run();
+  if (!claim.meta || !claim.meta.changes) return false;
+  if (!row.confirmed_at) {
+    // "Confirmed", counted where it is certain: one anonymous +1 under the
+    // link the sign-up came from (read before, cleared by the claim).
+    const a = { source: row.pending_source, campaign: row.pending_campaign, medium: row.pending_medium };
+    const day = now.slice(0, 10);
+    await bumpEvent(env, FREE_ALERT_CONFIRMED_EVENT, a, day).run();
+    if (column === 'code') await bumpEvent(env, FREE_ALERT_CODE_EVENT, a, day).run();
+  }
+  await seedSent(env, row.email, parseWatch(row.pending_json), now);
+  console.log(`free alert confirmed for ${maskEmail(row.email)}${column === 'code' ? ' (code)' : ''}`);
+  return true;
 }
 
 export async function handleFreeAlertConfirm(req, env) {
@@ -401,28 +473,50 @@ export async function handleFreeAlertConfirm(req, env) {
     else t = String(new URLSearchParams(await req.text()).get('t') || '');
   } catch { t = ''; }
   const row = await rowForToken(env, t);
-  if (!row) return badLink();
-  const watch = parseWatch(row.pending_json);
-  const now = isoNow();
-  // Single use: the conditional UPDATE loses a double-click race. The pending
-  // watch becomes THE watch for the address (one per address: it replaces).
-  const claim = await env.DB.prepare(
-    `UPDATE free_email_alerts SET confirmed_at = COALESCE(confirmed_at, ?2), watch_json = pending_json, watch_set_at = ?2,
-            pending_json = NULL, confirm_hash = NULL, held_at = NULL,
-            pending_source = NULL, pending_campaign = NULL, pending_medium = NULL
-      WHERE email = ?1 AND confirm_hash = ?3 AND pending_json IS NOT NULL`
-  ).bind(row.email, now, await sha256Hex(t)).run();
-  if (!claim.meta || !claim.meta.changes) return badLink();
-  if (!row.confirmed_at) {
-    // "Confirmed", counted where it is certain: one anonymous +1 under the
-    // link the sign-up came from (read above, cleared by the claim).
-    await bumpEvent(env, FREE_ALERT_CONFIRMED_EVENT,
-      { source: row.pending_source, campaign: row.pending_campaign, medium: row.pending_medium }, now.slice(0, 10)).run();
-  }
-  await seedSent(env, row.email, watch, now);
-  console.log(`free alert confirmed for ${maskEmail(row.email)}`);
+  if (!row || !(await turnOn(env, row, 'link', await sha256Hex(t)))) return badLink();
   const to = `${appUrl(env).replace(/#.*$/, '')}#falert=confirmed&sub=${encodeURIComponent(await recapSubToken(env, row.email))}`;
   return new Response(null, { status: 303, headers: { location: to, 'cache-control': 'no-store' } });
+}
+
+/** POST /v1/free-alert/code {email, code} → {state: 'on', sub, watch}. The
+ * code from the confirmation email, typed on the page where the alert was
+ * asked for: the same opt-in as the link's button, without leaving the page. */
+export async function handleFreeAlertCode(req, env, ip) {
+  let body;
+  try { body = await req.json(); } catch { return err(400, 'bad_json', 'Body must be JSON.'); }
+  if (!rateLimit('falert:code:ip:' + ip, IP_CODES_PER_HOUR, 3600_000)) {
+    return err(429, 'rate_limited', 'Too many codes from this network. Tap the link in the email instead.');
+  }
+  const email = String((body && body.email) || '').trim().toLowerCase();
+  const code = String((body && body.code) || '').replace(/\D/g, '');
+  if (code.length !== 6) return err(400, 'bad_code', 'Enter the 6-digit code from the email.');
+  // One answer for a wrong code, a used-up one, an old one and an address we
+  // do not know: a stranger learns nothing about an address from it.
+  const no = () => err(400, 'bad_code', 'That code did not work. Check the newest email from us, or tap the link in it.');
+  if (!EMAIL_RE.test(email) || email.length > 254) return no();
+  const hash = await codeHash(env, email, code);
+  const now = isoNow();
+  // The try is counted first, in the same statement that reads the row, so
+  // tries sent side by side cannot get past the limit.
+  const row = await env.DB.prepare(
+    `UPDATE free_email_alerts SET confirm_code_tries = confirm_code_tries + 1
+      WHERE email = ?1 AND confirm_code_hash IS NOT NULL AND confirm_code_tries < ?2 AND confirm_expires_at > ?3
+      RETURNING email, confirmed_at, watch_json, pending_json, confirm_code_hash, pending_source, pending_campaign, pending_medium`
+  ).bind(email, FREE_ALERT_CODE_TRIES, now).first();
+  if (!row) return no();
+  if (!(await timingSafeEqual(hash, row.confirm_code_hash))) {
+    await bumpEvent(env, FREE_ALERT_CODE_WRONG_EVENT, null, now.slice(0, 10)).run();
+    return no();
+  }
+  let watch = parseWatch(row.pending_json);
+  if (!watch || !(await turnOn(env, row, 'code', hash))) {
+    // Nothing pending any more: the right code a second time, or the link was
+    // tapped meanwhile. The alert is on, and this browser may manage it too.
+    const cur = await env.DB.prepare('SELECT confirmed_at, watch_json FROM free_email_alerts WHERE email = ?1').bind(email).first();
+    watch = cur && cur.confirmed_at ? parseWatch(cur.watch_json) : null;
+    if (!watch) return no();
+  }
+  return json({ ok: true, state: 'on', sub: await recapSubToken(env, email), watch: publicWatch(watch) });
 }
 
 /* ===== status / off (the browser that holds the signed token) ===== */
@@ -827,16 +921,16 @@ export async function sendFreeAlertQuietNotes(env, { now = Date.now(), force = f
 /* ===== housekeeping + numbers for the ops email ===== */
 
 /** Hourly (index.js): unconfirmed addresses go after 7 days; a change that
- * was never confirmed is dropped when its link expires; dedupe rows go
- * after 90 days. */
+ * was never confirmed is dropped when its link expires, and so is the hash of
+ * a code whose alert is on; dedupe rows go after 90 days. */
 export async function pruneFreeAlerts(env, now = Date.now()) {
   const cut = new Date(now - CONFIRM_TTL_MS).toISOString();
   await env.DB.batch([
     env.DB.prepare('DELETE FROM free_email_alerts WHERE confirmed_at IS NULL AND created_at < ?1').bind(cut),
     env.DB.prepare(
-      `UPDATE free_email_alerts SET pending_json = NULL, confirm_hash = NULL,
+      `UPDATE free_email_alerts SET pending_json = NULL, confirm_hash = NULL, confirm_code_hash = NULL,
               pending_source = NULL, pending_campaign = NULL, pending_medium = NULL
-        WHERE confirm_hash IS NOT NULL AND (confirm_expires_at IS NULL OR confirm_expires_at < ?1)`
+        WHERE (confirm_hash IS NOT NULL OR confirm_code_hash IS NOT NULL) AND (confirm_expires_at IS NULL OR confirm_expires_at < ?1)`
     ).bind(new Date(now).toISOString()),
     env.DB.prepare('DELETE FROM free_email_alerts_sent WHERE sent_at < ?1').bind(new Date(now - 90 * 86400_000).toISOString()),
   ]);

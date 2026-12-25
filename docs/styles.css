@@ -4021,6 +4021,22 @@ select { white-space: normal; height: auto; }
 .fa-opt span { min-width: 0; overflow-wrap: anywhere; }
 .fa-form .watch-zip-input { flex: 10 1 12em; }
 .fa-form .watch-zip-row .btn { flex: 1 0 auto; min-height: 48px; padding: 0 var(--s5); }
+/* The code from the confirmation email: one block in the card, the watch toast
+   and the Cars strip. */
+.fa-wait { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+.fa-code-form { margin: 0; }
+.fa-code-form .watch-zip-input { flex: 1 1 8em; }
+.fa-code-form .btn, .watch-toast-ask .fa-code-form .btn, .strip-ask .fa-code-form .btn { flex: 1 0 auto; min-height: 48px; padding: 0 var(--s5); font-size: var(--t-sm); }
+.fa-code { font-variant-numeric: tabular-nums; letter-spacing: 0.14em; }
+.fa-code::placeholder { letter-spacing: normal; }
+@media (max-width: 339px) { .fa-code { padding: 0 var(--s2); } }   /* "6-digit code" at 200% text in the toast */
+.fa-other { align-self: flex-start; font-size: var(--t-xs); }
+.watch-strip.strip-code { align-items: flex-start; }
+.watch-strip.strip-code > .ico { margin-top: 3px; }
+.strip-head { display: flex; align-items: flex-start; gap: var(--s3); }
+.strip-head .mail-line { flex: 1; min-width: 0; }
+/* Its full-size hit area without a taller first line. */
+.strip-head .linklike { margin: calc((1.4em - var(--tap)) / 2) 0; }
 .fa-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
 .fa-actions .btn { flex: 0 1 auto; min-height: var(--tap); overflow-wrap: anywhere; }
 /* The watch the alert stands for wears the "New" badge style, at its own

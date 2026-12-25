@@ -11,6 +11,9 @@
  *            watch object is not touched), centre rounded to ~1 km
  *   wording  never "instant", never "every time"; says the limit plainly
  *   events   the app sends shown/asked; confirmed/first-email are the API's
+ *   code     the 6-digit code from the email (2026-12-25): six digits out of
+ *            what was typed or pasted, how long the page asks by itself, the
+ *            request the API's route expects
  *   strip    which ask the Cars watch strip makes (stripAskKind, 2026-11-18):
  *            the alert for one model, the Monday email otherwise
  *
@@ -18,8 +21,8 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { FREE_INSTANT_RADIUS_MI as SERVER_INSTANT_MI } from '../src/devices.js';
-import { sanitizeFreeAlertWatch, FREE_ALERT_RADIUS_MI as SERVER_ALERT_MI } from '../src/free_email_alert.js';
-import { watchLabel, RECAP_MAX_WATCHES } from '../src/recap_signup.js';
+import { sanitizeFreeAlertWatch, FREE_ALERT_RADIUS_MI as SERVER_ALERT_MI, FREE_ALERT_CODE_EVENT, FREE_ALERT_CODE_WRONG_EVENT } from '../src/free_email_alert.js';
+import { watchLabel, RECAP_MAX_WATCHES, CONFIRM_TTL_MS as SERVER_CONFIRM_MS } from '../src/recap_signup.js';
 
 const APP = process.env.APP_JS || new URL('../../docs/app.js', import.meta.url);
 const src = fs.readFileSync(APP, 'utf8');
@@ -50,8 +53,8 @@ function konst(name) {
   return end < 0 ? null : lines.slice(start, end + 1).join('\n');
 }
 
-const FNS = ['falertOffered', 'falertRadiusMi', 'falertLabel', 'falertWatchBody', 'falertFail', 'haversineMiles', 'falertCovers', 'stripAskKind'];
-const CONSTS = ['FREE_EMAIL_ALERT_RADIUS_MI', 'FREE_INSTANT_RADIUS_MI', 'FREE_WATCH_LIMIT', 'FUNNEL_EVENTS', 'FALERT_LIMIT_NOTE', 'FALERT_INTRO_HTML', 'RECAP_MAX'];
+const FNS = ['falertOffered', 'falertRadiusMi', 'falertLabel', 'falertWatchBody', 'falertFail', 'haversineMiles', 'falertCovers', 'stripAskKind', 'falertDigits', 'falertCodeAsking'];
+const CONSTS = ['FREE_EMAIL_ALERT_RADIUS_MI', 'FREE_INSTANT_RADIUS_MI', 'FREE_WATCH_LIMIT', 'FUNNEL_EVENTS', 'FALERT_LIMIT_NOTE', 'FALERT_INTRO_HTML', 'RECAP_MAX', 'FALERT_CODE_ASK_MS', 'FALERT_PENDING_MS'];
 const parts = {};
 for (const n of CONSTS) { parts[n] = konst(n); check(`app.js has const ${n}`, !!parts[n]); }
 for (const n of FNS) { parts[n] = fn(n); check(`app.js has function ${n}`, !!parts[n]); }
@@ -59,7 +62,7 @@ if (failures) { console.log(`\n${failures} FAILURES`); process.exit(1); }
 
 const ctx = vm.createContext({ Math, JSON, String, Number });
 vm.runInContext([...CONSTS, ...FNS].map(n => parts[n]).join('\n')
-  + '\n;globalThis.__x = { falertOffered, falertRadiusMi, falertLabel, falertWatchBody, falertFail, falertCovers, stripAskKind, FREE_EMAIL_ALERT_RADIUS_MI, FREE_INSTANT_RADIUS_MI, FREE_WATCH_LIMIT, FUNNEL_EVENTS, FALERT_LIMIT_NOTE, FALERT_INTRO_HTML, RECAP_MAX };', ctx);
+  + '\n;globalThis.__x = { falertOffered, falertRadiusMi, falertLabel, falertWatchBody, falertFail, falertCovers, stripAskKind, FREE_EMAIL_ALERT_RADIUS_MI, FREE_INSTANT_RADIUS_MI, FREE_WATCH_LIMIT, FUNNEL_EVENTS, FALERT_LIMIT_NOTE, FALERT_INTRO_HTML, RECAP_MAX, falertDigits, falertCodeAsking, FALERT_CODE_ASK_MS, FALERT_PENDING_MS };', ctx);
 const A = ctx.__x;
 
 /* ---- who ---- */
@@ -134,6 +137,23 @@ check('an alert put on before that keeps matching its watch (falertState rewrite
   check('covers() leaves the stored watch untouched', JSON.stringify(w) === JSON.stringify({ make: 'Toyota', model: '4Runner', radiusMi: 100, lat: 33.45, lng: -112.07, addedAt: 'k' }));
 }
 
+/* ---- the code from the email (2026-12-25) ---- */
+{
+  const D = A.falertDigits;
+  check('code: six digits out of what was typed, pasted or filled in', D('482913') === '482913' && D('482 913') === '482913' && D(' 482-913.') === '482913' && D('Your code: 482913') === '482913');
+  check('code: fewer stay fewer, more are cut, a leading 0 stays, nothing is nothing', D('4829') === '4829' && D('48291344') === '482913' && D('004821') === '004821' && D('abc') === '' && D(null) === '' && D(undefined) === '');
+  check('code: digits typed on after a refused code start a new one', D('4829124', '482912') === '4' && D('482912482913', '482912') === '482913' && D('482912', '482912') === '482912' && D('48291', '482912') === '48291' && D('4829134', '') === '482913' && D('5829124', '482912') === '582912');
+  const now = Date.parse('2026-12-25T18:00:00Z'), st = { email: 'v@example.com', state: 'pending', code: 1, at: now - 60000 };
+  check('code: the page asks by itself for a day after the email went out', A.falertCodeAsking(st, now) === true && A.FALERT_CODE_ASK_MS === 86400000
+    && A.falertCodeAsking({ ...st, at: now - 86400000 + 1000 }, now) === true && A.falertCodeAsking({ ...st, at: now - 86400000 }, now) === false);
+  check('code: ...not once the toast was closed, not without a code, not when it is on or was never asked for', !A.falertCodeAsking({ ...st, hush: 1 }, now)
+    && !A.falertCodeAsking({ ...st, code: undefined }, now) && !A.falertCodeAsking({ ...st, state: 'on' }, now) && !A.falertCodeAsking(null, now) && !A.falertCodeAsking({ ...st, at: undefined }, now));
+  check('code: the card asks as long as the server takes it (both 7 days)', A.FALERT_PENDING_MS === SERVER_CONFIRM_MS, String(SERVER_CONFIRM_MS));
+  const send = fn('falertCodeSubmit') || '', index = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+  check('code: the request is the one the API routes: POST /v1/free-alert/code {email, code}', /recapPost\('\/v1\/free-alert\/code', \{ email: st\.email, code \}\)/.test(send) && index.includes("'/v1/free-alert/code'"));
+  check('code: the app counts nothing for it (the API does)', !/track\(|sendEvent\(/.test(send));
+}
+
 /* ---- the Cars watch strip: which ask it makes (stripAskKind, 2026-11-18) ---- */
 {
   const K = (o) => A.stripAskKind({ native: false, pro: false, located: true, models: 1, full: false, falertOpen: true, recapNo: false, recapOn: false, ...o });
@@ -159,7 +179,7 @@ check('an alert put on before that keeps matching its watch (falertState rewrite
 }
 
 /* ---- wording ---- */
-const htmlFns = ['falertAskHtml', 'falertPendingHtml', 'falertOnHtml', 'handleFalertHash', 'falertCheck', 'falertTurnOff', 'falertToastHtml', 'falertToastSubmit', 'stripMailHtml'].map(fn);
+const htmlFns = ['falertAskHtml', 'falertPendingHtml', 'falertOnHtml', 'handleFalertHash', 'falertCheck', 'falertTurnOff', 'falertToastHtml', 'falertToastSubmit', 'stripMailHtml', 'falertWaitHtml', 'falertOnLineHtml', 'falertSayOn', 'falertCodeSubmit', 'falertCodeToast'].map(fn);
 check('the card builders (and the watch toast\'s and the strip\'s offer) are there', htmlFns.every(Boolean));
 check('the watch toast\'s offer has no Pro prompt either', !/openUpgradeSheet|proBoxHtml|pro-box|See Pro/.test(htmlFns.slice(6, 8).join('\n')));
 {
@@ -189,7 +209,7 @@ check('the API not deployed yet (404), an error (500) or offline: "could not rea
 
 /* ---- events ---- */
 check('the app counts "shown" and "asked"', A.FUNNEL_EVENTS['free-alert-shown'] === 'free-alert-shown' && A.FUNNEL_EVENTS['free-alert-asked'] === 'free-alert-asked');
-check('...and never sends the two the API counts', !Object.values(A.FUNNEL_EVENTS).some(v => v === 'free-alert-confirmed' || v === 'free-alert-first-email'));
+check('...and never sends the ones the API counts', !Object.values(A.FUNNEL_EVENTS).some(v => ['free-alert-confirmed', 'free-alert-first-email', FREE_ALERT_CODE_EVENT, FREE_ALERT_CODE_WRONG_EVENT].includes(v)));
 
 console.log(failures ? `\n${failures} FAILURES` : '\nALL PASS');
 process.exit(failures ? 1 : 0);

@@ -1132,10 +1132,11 @@ function _pricingRefreshViews() {
 /* Data that comes in on its own (prices, yard dates, a newer scan) never
  * redraws the list over a watch strip in use: someone typing in it, waiting
  * for its answer, or just told to check their inbox (2026-12-22: the price
- * lists came in a second after a sign-up and took that sentence away). Their
- * next tap draws the list with everything in. */
+ * lists came in a second after a sign-up and took that sentence away), or
+ * typing the code from that email. Their next tap draws the list with
+ * everything in. */
 function stripBusy() {
-  const el = document.querySelector('#live-grid .strip-mail');
+  const el = document.querySelector('#live-grid .strip-mail, #live-grid .strip-code');
   return !!el && (el.dataset.recapDone === '1' || !!el._stripEntries || el.contains(document.activeElement)
     || [...el.querySelectorAll('input')].some(i => i.value !== i.defaultValue));
 }
@@ -15229,8 +15230,18 @@ function watchStripBodyHtml(nCars) {
     // very car: a later render (a scan coming in) must not lose "check your
     // inbox", so the watched strip says where the alert stands.
     const fa = !IS_NATIVE && !isPro() && sc.models.length === 1 ? falertState() : null;
-    const faNote = fa && fa.label === falertLabel({ make: sc.make, model: sc.models[0], yrMin: sc.yrMin, yrMax: sc.yrMax })
-      ? (fa.state === 'on' ? ' Its free email alert is on.' : ' Check your inbox to turn on its email alert.') : '';
+    const faHere = !!fa && fa.label === falertLabel({ make: sc.make, model: sc.models[0], yrMin: sc.yrMin, yrMax: sc.yrMax });
+    if (faHere && falertCodeAsking(fa, Date.now())) {
+      // ...nor the field for the code in that email (THE CODE FROM THE EMAIL).
+      _falertRefocus = !!(document.activeElement && document.activeElement.closest('#live-grid .fa-code'));
+      return `<div class="watch-strip watching strip-code" style="grid-column:1/-1;">${ICON.check}
+        <div class="mail-ask strip-ask">
+          <div class="strip-head"><span class="mail-line">Watching <strong>${escapeHtml(sc.label)}</strong>; new ones light up in Alerts.${stripWiderNote()}</span>
+            <button type="button" class="linklike" onclick="jhOpenAlertsTab()">Manage</button></div>
+          ${falertWaitHtml(fa)}
+        </div></div>`;
+    }
+    const faNote = faHere ? (fa.state === 'on' ? ' Its free email alert is on.' : ' Check your inbox to turn on its email alert.') : '';
     return `<div class="watch-strip watching" style="grid-column:1/-1;">${ICON.check}
       <span>Watching <strong>${escapeHtml(sc.label)}</strong> &mdash; ${IS_NATIVE ? 'we&rsquo;ll tell you when another lands' : 'new ones light up in Alerts'}.${stripWiderNote()}${faNote}</span>
       <button type="button" class="linklike" onclick="jhOpenAlertsTab()">Manage</button></div>`;
@@ -15407,6 +15418,8 @@ function stripMailHtml(sc, nCars, r) {
  * instead, once a visit, when at least half of it is on screen (as the
  * Alerts card is counted; the key is shared with the card and the toast). */
 function stripAskCount() {
+  // Typing the email's code while the list re-rendered: the cursor goes back.
+  if (_falertRefocus) { _falertRefocus = false; falertCodeFocus(document.getElementById('live-grid')); }
   if (_stripFalertIO) { _stripFalertIO.disconnect(); _stripFalertIO = null; }
   const fa = document.querySelector('#live-grid .strip-falert');
   if (fa) falertForecastFill(fa);
@@ -15677,7 +15690,8 @@ function handleRecapHash() {
  * website's counterpart: a free visitor (not Pro, never in the app shells)
  * picks ONE of their watches and leaves an email address. The API
  * (backend/src/free_email_alert.js) keeps a COPY of that watch's free
- * criteria, sends one confirmation email, and after the click emails them
+ * criteria, sends one confirmation email (a 6-digit code to type here, and a
+ * link), and once confirmed emails them
  * when a matching car is set out within FREE_EMAIL_ALERT_RADIUS_MI of the
  * watch's centre (or its own radius when that is smaller). One watch per
  * address; choosing another replaces it. Pro has its own email alerts (every
@@ -15686,10 +15700,10 @@ function handleRecapHash() {
  *     on (change car, turn off). No Pro prompt in it.
  *   - rule 6: stored watches are never edited, moved or reordered. What this
  *     browser remembers lives in its own key:
- *       localStorage ys_falert = {email, state: 'pending'|'on', sub?, key, label, r, at?, onAt?}
+ *       localStorage ys_falert = {email, state: 'pending'|'on', sub?, key, label, r, at?, onAt?, code?, hush?}
  *     (key = the chosen watch's addedAt, only to mark it in the list; onAt =
  *     when this browser saw it go on, so the near-miss line can leave out
- *     the cars the alert covers)
+ *     the cars the alert covers; code, hush: THE CODE FROM THE EMAIL, below)
  *   - the server is the truth for an alert that is on: the card re-checks it
  *     (falertCheck), so an unsubscribe done from an email shows up here
  *   - the copy never says "instant" or "every": scans run about every 4
@@ -15805,9 +15819,184 @@ function falertAskHtml(choices, email, picked) {
 }
 function falertPendingHtml(st) {
   return `${falertHeadHtml('Free email alert')}
-    <p class="fa-line"><strong>Check your inbox.</strong> Tap the link we sent to ${escapeHtml(recapMask(st.email))} to turn on your email alert${st.label ? ` for <strong>${escapeHtml(st.label)}</strong>` : ''}. Nothing is sent until you do. Not there? Look in spam.</p>
+    ${falertWaitHtml(st, true)}
     <div class="fa-actions"><button type="button" class="btn" data-act="fa-restart">Use a different address or car</button></div>
     <span class="watch-zip-msg fa-msg" role="status">${escapeHtml(_falertMsg)}</span>`;
+}
+/* ----- THE CODE FROM THE EMAIL (2026-12-25, owner: "Yes, add the code") -----
+ * Of the last 13 addresses given, 5 were confirmed. The confirmation email
+ * now carries a 6-digit code besides its link, and wherever the address was
+ * given (the card, the watch toast, the Cars strip) the reply asks for it
+ * right there: typed, the alert is on without leaving the page.
+ *   - `code` in ys_falert: the API said the email carries one. Without it (an
+ *     email from before the code) the text names the link only, as it did.
+ *   - one block and one handler for every place (falertWaitHtml,
+ *     falertCodeSubmit). Six digits send themselves. What is typed and the
+ *     last answer survive a re-render.
+ *   - all places say "on" together (falertWaitSync), also when the link was
+ *     tapped in another tab of this browser (falertFollow).
+ *   - a phone may drop the page while the mail app is open: loaded again
+ *     within FALERT_CODE_ASK_MS, the toast asks for the code once more
+ *     (falertCodeToast), until its x is tapped (`hush`).
+ *   - right after it was typed the address is shown in full, so a slip in it
+ *     is seen; after a reload it is masked, as everywhere else.
+ * The API counts the codes (backend/src/free_email_alert.js), not the page. */
+const FALERT_CODE_ASK_MS = 86400000;
+let _falertTyped = '';        // the address given on this page (memory only)
+let _falertCode = '';         // digits typed so far
+let _falertCodeMsg = '';      // the answer to the last code
+let _falertCodeTried = '';    // the code last sent: the same digits do not send themselves again
+let _falertCodeBusy = false, _falertRefocus = false;
+function falertCodeReset() { _falertCode = _falertCodeMsg = _falertCodeTried = ''; }
+/** Six digits out of whatever was typed, pasted or filled in ("482 913").
+ * Digits typed on after a code that was refused (`tried`) start a new one.
+ * Pure (unit-tested). */
+function falertDigits(v, tried) {
+  const d = String(v || '').replace(/\D/g, '');
+  return (tried && d.length > 6 && d.startsWith(tried) ? d.slice(6) : d).slice(0, 6);
+}
+/** Whether the page asks for the code by itself (the toast after a reload,
+ * the strip after a re-render): for a day, until the toast's x. The card in
+ * Alerts asks as long as the email is good. Pure (unit-tested). */
+function falertCodeAsking(st, now) {
+  return !!st && st.state === 'pending' && !!st.code && !st.hush && now - (st.at || 0) < FALERT_CODE_ASK_MS;
+}
+function falertWaitHtml(st, inCard) {
+  const what = `your email alert${st.label ? ` for <strong>${escapeHtml(st.label)}</strong>` : ''}`;
+  if (!st.code) {
+    return `<div class="fa-wait"><p class="fa-line"><strong>Check your inbox.</strong> Tap the link we sent to ${escapeHtml(recapMask(st.email))} to turn on ${what}. Nothing is sent until you do. Not there? Look in spam.</p></div>`;
+  }
+  const who = escapeHtml(st.email === _falertTyped ? st.email : recapMask(st.email));
+  return `<div class="fa-wait">
+      <p class="fa-line"><strong>Check your inbox.</strong> We sent a 6-digit code to ${who}. Type it here to turn on ${what}.</p>
+      <form class="watch-zip-row fa-code-form" novalidate>
+        <input type="text" class="watch-zip-input fa-code" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false"
+          placeholder="6-digit code" aria-label="6-digit code from the email" maxlength="40" value="${escapeHtml(_falertCode)}">
+        <button type="submit" class="btn btn-primary">Turn on</button>
+      </form>
+      <span class="watch-zip-msg fa-code-msg" role="status">${escapeHtml(_falertCodeMsg)}</span>
+      <p class="fa-fine">Not there? Look in spam. The link in the email works too.</p>
+      ${inCard ? '' : '<button type="button" class="linklike fa-other">Wrong address?</button>'}
+    </div>`;
+}
+function falertOnLineHtml(st) {
+  return `<span class="mail-line"><strong>Your free email alert is on</strong>${st.label ? ` for ${escapeHtml(st.label)}` : ''}, to ${escapeHtml(recapMask(st.email))}.</span>`;
+}
+function falertSayOn(email) {
+  showWatchToast('', { message: `<strong>Your free email alert is on.</strong> We&rsquo;ll email ${escapeHtml(recapMask(email))} when one is set out near you.` });
+}
+/* Every place outside the card that still asks follows what this browser
+ * holds: on says so, started over stops asking. (The card re-renders.) */
+function falertWaitSync() {
+  const st = falertState();
+  if (st && st.state === 'pending') return;
+  document.querySelectorAll('.fa-wait').forEach(w => {
+    if (w.closest('#free-alert')) return;
+    const toast = w.closest('#watch-toast');
+    if (st) w.outerHTML = falertOnLineHtml(st);
+    else if (toast) toast.querySelector('[data-act="close"]').click();
+    else w.remove();
+  });
+}
+function falertFollow() {
+  // A tab in the background waits until it is looked at (the toast hides itself).
+  if (IS_NATIVE || document.visibilityState === 'hidden' || !document.querySelector('.fa-wait')) return;
+  const st = falertState();
+  if (st && st.state === 'pending') return;
+  falertCodeReset();
+  const asking = !!document.querySelector('#watch-toast.show .fa-wait');
+  renderAlerts();
+  falertWaitSync();
+  if (st && asking) falertSayOn(st.email);
+}
+function falertCodeSay(text) {
+  _falertCodeMsg = text;
+  document.querySelectorAll('.fa-code-msg').forEach(m => { m.textContent = text; });
+}
+/* The cursor behind what was typed; a code that was refused is selected. */
+function falertCodeFocus(root) {
+  const i = root && root.querySelector('.fa-code');
+  if (!i) return;
+  const n = i.value.length;
+  try { i.focus({ preventScroll: true }); i.setSelectionRange(n && i.value === _falertCodeTried ? 0 : n, n); } catch (e) { /* older engines */ }
+}
+async function falertCodeSubmit(form) {
+  if (_falertCodeBusy) return;
+  const st = falertState(), code = falertDigits(form.querySelector('.fa-code').value);
+  if (!st || st.state !== 'pending') { falertFollow(); return; }
+  if (code.length !== 6) { falertCodeSay('Enter the 6 digits from the email.'); falertCodeFocus(form); return; }
+  const place = form.closest('#free-alert, #watch-toast, #live-grid');
+  const lock = (on) => { _falertCodeBusy = on; document.querySelectorAll('.fa-code-form .btn').forEach(b => { b.disabled = on; }); };
+  lock(true);
+  _falertCodeTried = code;
+  falertCodeSay('Checking…');
+  let res = null;
+  try { res = await recapPost('/v1/free-alert/code', { email: st.email, code }); } catch (e) { res = { status: 0, data: {} }; }
+  lock(false);
+  if (res.status === 200 && res.data.state === 'on' && res.data.sub) {
+    // The server's copy names the car: the newest choice made for this address.
+    const w = res.data.watch || {}, label = falertLabel({ make: w.make, model: w.model, yrMin: w.yearMin, yrMax: w.yearMax });
+    const same = label === st.label && w.radiusMi === st.r;
+    falertSave({ email: st.email, state: 'on', sub: res.data.sub, key: same ? (st.key || null) : falertKeyFor(label, w.radiusMi), label, r: w.radiusMi, onAt: Date.now() });
+    falertCodeReset();
+    _falertMsg = '';
+    _falertChecked = Date.now();
+    buzz('win');
+    renderAlerts();
+    falertWaitSync();
+    falertSayOn(st.email);
+    return;
+  }
+  falertCodeSay(falertFail(res));
+  if (res.status !== 400) { _falertCodeTried = ''; return; }   // not the code's fault: the same digits may go again
+  // The next digit typed starts a new code. (The place may have been drawn
+  // again meanwhile; someone who went on to another field is left alone.)
+  const at = document.activeElement;
+  if (place && (!at || at === document.body || place.contains(at))) falertCodeFocus(place);
+}
+/* "Wrong address?" (toast, strip): what the card's "Use a different address
+ * or car" does, and on to the card, which asks again. */
+function falertOther() {
+  falertSave(null);
+  _falertMsg = '';
+  falertCodeReset();
+  falertWaitSync();
+  jhOpenAlertsTab();
+  renderAlerts();
+  const card = document.getElementById('free-alert'), input = card && card.querySelector('#fa-email');
+  if (!input) return;
+  card.scrollIntoView({ block: 'center' });
+  try { input.focus({ preventScroll: true }); } catch (e) { /* older engines */ }
+}
+document.addEventListener('submit', (e) => {
+  const form = e.target.closest && e.target.closest('.fa-code-form');
+  if (!form) return;
+  e.preventDefault();
+  falertCodeSubmit(form);
+});
+document.addEventListener('input', (e) => {
+  const input = e.target.closest && e.target.closest('.fa-code');
+  if (!input) return;
+  _falertCode = falertDigits(input.value, _falertCodeTried);
+  if (input.value !== _falertCode) input.value = _falertCode;
+  if (_falertCode.length === 6 && _falertCode !== _falertCodeTried) falertCodeSubmit(input.closest('form'));
+  else if (_falertCode.length < 6 && !_falertCodeBusy) falertCodeSay('');
+});
+document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.fa-other')) falertOther(); });
+window.addEventListener('storage', (e) => { if (e.key === FALERT_KEY) falertFollow(); });
+document.addEventListener('visibilitychange', falertFollow);
+window.addEventListener('pageshow', falertFollow);   // back from the mail page in the same tab
+/* The page loaded again with the code still to be typed. Called once the rest
+ * of the boot is through, so the store banner steps aside for it. */
+function falertCodeToast() {
+  const st = falertOffered(IS_NATIVE, isPro()) ? falertState() : null;
+  const t = document.getElementById('watch-toast');
+  if (!falertCodeAsking(st, Date.now()) || (t && t.classList.contains('show'))) return;
+  showWatchToast('', { message: '<strong>One step left</strong> for your free email alert', ask: falertWaitHtml(st) });
+}
+function falertCodeHush() {
+  const st = falertState();
+  if (st && st.state === 'pending') falertSave({ ...st, hush: 1 });
 }
 function falertOnHtml(st, choices) {
   const what = st.label ? `<strong>${escapeHtml(st.label)}</strong>, within ${escapeHtml(String(st.r || FREE_EMAIL_ALERT_RADIUS_MI))}&nbsp;mi, to` : 'Emails go to';
@@ -15858,6 +16047,7 @@ function renderFreeAlert() {
   const typed = el.querySelector('#fa-email'), sel = el.querySelector('.fa-form:not(.fa-change) input[name="fa-watch"]:checked');
   const email = typed ? typed.value : null, picked = sel ? sel.value : null;
   const focused = !!typed && document.activeElement === typed;
+  const inCode = !!document.activeElement && el.contains(document.activeElement) && document.activeElement.matches('.fa-code');
   let html = '';
   if (st && st.state === 'on') html = falertOnHtml(st, choices);
   else if (st && st.state === 'pending') html = falertPendingHtml(st);
@@ -15867,6 +16057,7 @@ function renderFreeAlert() {
   el.style.display = html ? '' : 'none';
   falertForecastFill(el);
   if (focused) { const again = el.querySelector('#fa-email'); if (again) { try { again.focus({ preventScroll: true }); } catch (e) { /* older engines */ } } }
+  if (inCode) falertCodeFocus(el);
   if (_falertIO) { _falertIO.disconnect(); _falertIO = null; }
   // The ask, seen: counted once a visit, when it is actually on screen.
   if (html && !st && choices.length && 'IntersectionObserver' in window) {
@@ -15963,7 +16154,9 @@ async function falertSignup(email, e, change) {
   const base = { email, key: e.addedAt || null, label: falertLabel(e), r: watch.radiusMi };
   // onAt: when this copy went on (falertCovers; the near-miss line).
   if (res.data.state === 'on' && res.data.sub) falertSave({ ...base, state: 'on', sub: res.data.sub, onAt: Date.now() });
-  else falertSave({ ...base, state: 'pending', at: Date.now() });
+  else falertSave({ ...base, state: 'pending', at: Date.now(), ...(res.data.code ? { code: 1 } : {}) });
+  falertCodeReset();
+  _falertTyped = email;
   _falertChecked = Date.now();
   return res;
 }
@@ -16101,13 +16294,15 @@ async function falertToastSubmit(el, e, done) {
   btn.disabled = false;
   if (!res || res.status !== 200) { msg.textContent = falertFail(res); return; }
   el.dataset.recapDone = '1';
-  const st = falertState();
+  // Nothing stored (storage blocked): the link still works, the field could not.
+  const st = falertState() || { email, state: 'pending', label: falertLabel(e) };
   const ask = el.querySelector('.mail-ask');
-  if (ask) ask.innerHTML = st && st.state === 'on'
-    ? `<span class="mail-line"><strong>Your free email alert is on</strong> for ${escapeHtml(falertLabel(e))}, to ${escapeHtml(recapMask(email))}.</span>`
-    : `<span class="mail-line"><strong>Check your inbox.</strong> Tap the link we sent to ${escapeHtml(recapMask(email))} to turn on your email alert for ${escapeHtml(falertLabel(e))}. Nothing is sent until you do. Not there? Look in spam.</span>`;
+  if (ask) ask.innerHTML = st.state === 'on' ? falertOnLineHtml(st) : falertWaitHtml(st);
   renderAlerts();
   done();
+  // At a computer the code can be typed at once; on a phone the keyboard would
+  // only cover the page the person is about to leave for their mail.
+  if (window.matchMedia && matchMedia('(pointer: fine)').matches) falertCodeFocus(el);
 }
 async function falertTurnOff(el) {
   const st = falertState(), msg = el.querySelector('.fa-msg'), btn = el.querySelector('[data-act="fa-off"]');
@@ -16155,7 +16350,7 @@ async function falertTurnOff(el) {
       const act = e.target.closest('[data-act]');
       if (!act) return;
       const a = act.dataset.act;
-      if (a === 'fa-restart') { falertSave(null); _falertMsg = ''; renderAlerts(); }
+      if (a === 'fa-restart') { falertSave(null); _falertMsg = ''; falertCodeReset(); renderAlerts(); falertWaitSync(); }
       if (a === 'fa-change') { _falertChanging = true; _falertMsg = ''; renderFreeAlert(); }
       if (a === 'fa-cancel') { _falertChanging = false; renderFreeAlert(); }
       if (a === 'fa-off') falertTurnOff(card);
@@ -16180,9 +16375,11 @@ function handleFalertHash() {
   falertSave({ email, state: 'on', sub, key: mine ? (mine.key || null) : null, label: mine ? (mine.label || '') : '',
     r: mine ? (mine.r || FREE_EMAIL_ALERT_RADIUS_MI) : FREE_EMAIL_ALERT_RADIUS_MI, onAt: Date.now() });
   _falertMsg = '';
+  falertCodeReset();
   _falertChecked = 0;
   jhOpenAlertsTab();
-  showWatchToast('', { message: `<strong>Your free email alert is on.</strong> We&rsquo;ll email ${escapeHtml(recapMask(email))} when one is set out near you.` });
+  falertWaitSync();   // the link opened in the tab that still asks for the code
+  falertSayOn(email);
   return true;
 }
 
@@ -16214,7 +16411,7 @@ function showWatchToast(label, opts = {}) {
   const falertPick = recapEntries.length ? falertToastPick(recapEntries) : null;
   if (opts.message) {
     head = opts.message;
-    next = opts.next || '';   // right after Pro starts (showProSetup): its one step
+    next = opts.ask || opts.next || '';   // ask: a field (falertCodeToast); next: right after Pro starts (showProSetup), its one step
   } else if (falertPick) {
     recapAsk = true;
     next = falertToastHtml(falertPick.e);
@@ -16257,9 +16454,9 @@ function showWatchToast(label, opts = {}) {
       ? `<span>Your instant alert: a push within hours for ones within ${instantRadiusMi(wl[ii])}&nbsp;mi. Farther ones come in a Monday recap.</span>${proBoxHtml('Every watch, any distance', 'watch-toast', '', 'toast-pro')}`
       : `<span>Free: a recap every Monday. You can make it your instant alert in Alerts.</span>${proBoxHtml('A push within hours on every watch', 'watch-toast', '', 'toast-pro')}`;
   }
-  el.innerHTML = `<div class="watch-toast-head">${opts.undo || opts.zip ? ICON.bell : ICON.check}<span>${head}</span>
+  el.innerHTML = `<div class="watch-toast-head">${opts.undo || opts.zip || opts.ask ? ICON.bell : ICON.check}<span>${head}</span>
       <button type="button" class="watch-toast-x" data-act="close" aria-label="Dismiss">&times;</button></div>
-    ${next ? `<div class="watch-toast-next${opts.zip || recapAsk ? ' watch-toast-ask' : ''}${recapAsk ? ' mail-ask' : ''}">${next}</div>` : ''}`;
+    ${next ? `<div class="watch-toast-next${opts.zip || opts.ask || recapAsk ? ' watch-toast-ask' : ''}${recapAsk ? ' mail-ask' : ''}">${next}</div>` : ''}`;
   const submitZip = async () => {
     if (await watchZipSubmit(el.querySelector('.watch-zip-input'), el.querySelector('.watch-zip-msg'))) { hide(); opts.zip(); }
   };
@@ -16267,7 +16464,8 @@ function showWatchToast(label, opts = {}) {
   el.onsubmit = (e) => {
     if (!e.target.closest('.mail-form')) return;
     e.preventDefault();
-    const after = () => { clearTimeout(_watchToastTimer); _watchToastTimer = setTimeout(hide, 9000); };
+    // Asking for the code from the email, it stays until that is typed or it is dismissed.
+    const after = () => { clearTimeout(_watchToastTimer); if (!el.querySelector('.fa-code-form')) _watchToastTimer = setTimeout(hide, 9000); };
     if (falertPick) falertToastSubmit(el, falertPick.e, after);
     else recapSubmit(el, recapEntries, after);
   };
@@ -16283,6 +16481,7 @@ function showWatchToast(label, opts = {}) {
       recapAddAll(el, recapEntries, () => { clearTimeout(_watchToastTimer); _watchToastTimer = setTimeout(hide, 6000); });
       return;
     }
+    if (act.dataset.act === 'close' && el.querySelector('.fa-code-form')) falertCodeHush();
     if (act.dataset.act === 'close' && recapAsk && !el.dataset.recapDone) { if (falertPick) falertToastDismiss(); else recapDismiss(); }
     if (act.dataset.act === 'push') { track('watch-toast-push'); document.getElementById('native-push-enable').click(); }
     if (act.dataset.act === 'pro') openUpgradeSheet('watch-toast');
@@ -16312,8 +16511,8 @@ function showWatchToast(label, opts = {}) {
     _watchToastTimer = setTimeout(() => { if (!el.dataset.recapDone) { if (falertPick) falertToastDismiss(); else recapDismiss(); } hide(); }, 30000);
     return;
   }
-  // A toast that is waiting for a zip stays until it is answered or dismissed.
-  if (!opts.zip) _watchToastTimer = setTimeout(hide, opts.ms || (next ? 12000 : (opts.message ? 6000 : 4000)));
+  // A toast that is waiting for a zip or a code stays until it is answered or dismissed.
+  if (!opts.zip && !opts.ask) _watchToastTimer = setTimeout(hide, opts.ms || (next ? 12000 : (opts.message ? 6000 : 4000)));
 }
 
 /* ===== A WATCH FROM A SHARE PAGE, IN THE FEWEST TAPS (2026-11-12) =====
@@ -17164,7 +17363,7 @@ updateZipBanner();
   }
   if (el && t === 'alerts') startWatchIntent(w);
   handleRecapHash();
-  handleFalertHash();
+  if (!handleFalertHash()) setTimeout(falertCodeToast, 0);
 }
 
 // Offline + instant-launch cache. Needs a secure context (HTTPS or localhost) —

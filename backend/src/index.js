@@ -11,7 +11,7 @@
  *   POST /v1/coverage/request                 (Parts tab "ask us to add it")
  *   POST /v1/recap/signup | /v1/recap/add     (free Monday email, web; recap_signup.js)
  *   GET|POST /v1/recap/confirm, /v1/recap/unsubscribe
- *   POST /v1/free-alert/signup | status | off (free emailed alert, web; free_email_alert.js)
+ *   POST /v1/free-alert/signup | code | status | off (free emailed alert, web; free_email_alert.js)
  *   GET|POST /v1/free-alert/confirm, /v1/free-alert/unsubscribe
  *   POST /v1/auth/request-link
  *   GET  /v1/auth/callback?token=
@@ -75,7 +75,7 @@ import {
   handleRecapUnsubscribe, pruneRecap, recapRetryDue,
 } from './recap_signup.js';
 import {
-  handleFreeAlertSignup, handleFreeAlertConfirmPage, handleFreeAlertConfirm, handleFreeAlertStatus,
+  handleFreeAlertSignup, handleFreeAlertConfirmPage, handleFreeAlertConfirm, handleFreeAlertCode, handleFreeAlertStatus,
   handleFreeAlertOff, handleFreeAlertUnsubscribe, handleFreeAlertDispatchRun, pruneFreeAlerts,
   sendFreeAlertQuietNotes,
 } from './free_email_alert.js';
@@ -264,6 +264,7 @@ async function route(req, env, url, ctx) {
   if (path === '/v1/free-alert/signup' && method === 'POST') return handleFreeAlertSignup(req, env, ip);
   if (path === '/v1/free-alert/confirm' && method === 'GET') return handleFreeAlertConfirmPage(req, env, url);
   if (path === '/v1/free-alert/confirm' && method === 'POST') return handleFreeAlertConfirm(req, env);
+  if (path === '/v1/free-alert/code' && method === 'POST') return handleFreeAlertCode(req, env, ip);
   if (path === '/v1/free-alert/status' && method === 'POST') return handleFreeAlertStatus(req, env);
   if (path === '/v1/free-alert/off' && method === 'POST') return handleFreeAlertOff(req, env);
   if (path === '/v1/free-alert/unsubscribe' && (method === 'GET' || method === 'POST')) {

@@ -8,6 +8,9 @@
  *            criteria only
  *   opt-in   nothing is ever sent to an unconfirmed address; GET confirm is a
  *            page; the click confirms once
+ *   code     the 6-digit code from the same email does what the link does;
+ *            6 tries, one answer for wrong / unknown / used up, right twice is
+ *            still right
  *   sending  one email per address per scan, deduped per (address, car),
  *            future arrivals only, List-Unsubscribe headers, "same day"
  *   budget   per scan, per day, the reserve under all other mail; a held
@@ -18,7 +21,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readdirSync, readFileSync } from 'node:fs';
 import {
-  handleFreeAlertSignup, handleFreeAlertConfirmPage, handleFreeAlertConfirm, handleFreeAlertStatus,
+  handleFreeAlertSignup, handleFreeAlertConfirmPage, handleFreeAlertConfirm, handleFreeAlertCode, handleFreeAlertStatus,
+  freeAlertCode, FREE_ALERT_CODE_TRIES,
   handleFreeAlertOff, handleFreeAlertUnsubscribe, dispatchFreeEmailAlerts, pruneFreeAlerts, freeAlertStats,
   sanitizeFreeAlertWatch, freeAlertUnsubUrl, buildFreeAlertEmail, buildFreeAlertConfirmEmail, freeAlertConfirmSubject, nearBox,
   FREE_ALERT_RADIUS_MI, FREE_ALERT_MAX_PER_SCAN, FREE_ALERT_CATCHUP_MS,
@@ -97,6 +101,8 @@ const jsonOf = async (r) => ({ status: r.status, data: await r.json() });
 const tokenFrom = (mail) => decodeURIComponent(((mail && mail.text.match(/https:\/\/api\.test\/v1\/free-alert\/confirm\?t=([^\s]+)/)) || [])[1] || '');
 const confirmPost = (env, t) => handleFreeAlertConfirm(new Request('https://api.test/v1/free-alert/confirm', {
   method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 't=' + encodeURIComponent(t) }), env);
+const codeFrom = (mail) => ((mail && mail.subject.match(/^(\d{6}) is your /)) || [])[1] || '';
+const typeCode = async (env, email, code, ip = nextIp()) => jsonOf(await handleFreeAlertCode(post('/v1/free-alert/code', { email, code }), env, ip));
 const rows = (env, sql, ...a) => env.raw.prepare(sql).all(...a);
 const events = (env, e) => rows(env, 'SELECT source, n FROM events_daily WHERE event = ?', e);
 /** Sign up + click the confirmation link; returns the browser token. */
@@ -148,23 +154,30 @@ let r = await jsonOf(await signup(env, { email: EMAIL, watch: browserWatch, src:
 check('sign-up accepted', r.status === 200 && r.data.state === 'confirm-sent', JSON.stringify(r.data));
 check('reply carries no token and no link outside DEV', !r.data.sub && !r.data.dev_link);
 check('one confirmation email', outbox.length === 1 && outbox[0].to[0] === LOWER
-  && outbox[0].subject === 'Confirm your Toyota 4Runner alert', JSON.stringify(outbox.map((m) => m.subject)));
+  && /^\d{6} is your Toyota 4Runner alert code$/.test(outbox[0].subject), JSON.stringify(outbox.map((m) => m.subject)));
+check('the reply says the email carries a code, not which one', r.data.code === true && !r.data.dev_code && !JSON.stringify(r.data).includes(codeFrom(outbox[0])));
+check('the code is in the text and the html, next to the word a phone looks for', outbox[0].text.startsWith(`Your code: ${codeFrom(outbox[0])}\n`)
+  && outbox[0].html.includes(`>${codeFrom(outbox[0])}</p>`) && /Type this code on the YardScout page/.test(outbox[0].html), outbox[0].text.slice(0, 80));
+check('...and the link is still there for a closed page', /Page closed, or on another device\? This link turns it on too: https:\/\/api\.test\/v1\/free-alert\/confirm\?t=/.test(outbox[0].text)
+  && /Turn on my email alert<\/a>/.test(outbox[0].html));
 check('it names the car and the 50 mi', /2003–2009 Toyota 4Runner is set out at a yard within 50 mi/.test(outbox[0].text), outbox[0].text.split('\n')[0]);
 check('it is honest about the budget and the cadence', /can arrive late or be skipped/.test(outbox[0].text) && /same day/.test(outbox[0].text)
   && !/instant|every time/i.test(outbox[0].text + outbox[0].html));
 check('subject: only a make the yards list and a plain model name, never other text from a browser',
-  freeAlertConfirmSubject({ make: 'Jeep', model: 'Cherokee' }) === 'Confirm your Jeep Cherokee alert'
-  && freeAlertConfirmSubject({ make: 'Mazda', model: 'Miata (MX-5)' }) === 'Confirm your Mazda Miata (MX-5) alert'
-  && freeAlertConfirmSubject({ make: 'Toyota', model: null }) === 'Confirm your Toyota alert'
-  && ['visit evil.example', 'http://evil.example', 'x'.repeat(40), 'Tacoma\nBcc: a@b.c', '$$$'].every((m) => freeAlertConfirmSubject({ make: 'Toyota', model: m }) === 'Confirm your Toyota alert')
-  && freeAlertConfirmSubject({ make: 'Cheap Pills', model: 'Now' }) === 'Confirm your YardScout email alert');
-check('the inbox preview says what the tap does', /<body[^>]*>\s*<div style="display:none[^>]*>One tap turns it on\./.test(outbox[0].html));
+  freeAlertConfirmSubject({ make: 'Jeep', model: 'Cherokee' }, '012345') === '012345 is your Jeep Cherokee alert code'
+  && freeAlertConfirmSubject({ make: 'Mazda', model: 'Miata (MX-5)' }, '012345') === '012345 is your Mazda Miata (MX-5) alert code'
+  && freeAlertConfirmSubject({ make: 'Toyota', model: null }, '012345') === '012345 is your Toyota alert code'
+  && ['visit evil.example', 'http://evil.example', 'x'.repeat(40), 'Tacoma\nBcc: a@b.c', '$$$'].every((m) => freeAlertConfirmSubject({ make: 'Toyota', model: m }, '012345') === '012345 is your Toyota alert code')
+  && freeAlertConfirmSubject({ make: 'Cheap Pills', model: 'Now' }, '012345') === '012345 is your YardScout alert code');
+check('the inbox preview says what to do with it', /<body[^>]*>\s*<div style="display:none[^>]*>Type it on the page, or tap the button inside\./.test(outbox[0].html));
 check('honest sender', outbox[0].from === 'YardScout <hello@yardscout.io>');
 let row = rows(env, 'SELECT * FROM free_email_alerts')[0];
 check('address stored lowercased, unconfirmed, no active watch', row && row.email === LOWER && row.confirmed_at === null && row.watch_json === null);
 check('the chosen watch is a pending COPY', JSON.parse(row.pending_json).model === '4Runner' && JSON.parse(row.pending_json).radius_mi === 50
   && !row.pending_json.includes('abc123'));
 check('only the token hash is stored', /^[0-9a-f]{64}$/.test(row.confirm_hash) && !JSON.stringify(row).includes('ys_falert_'));
+check('only a keyed hash of the code is stored', /^[0-9a-f]{64}$/.test(row.confirm_code_hash) && row.confirm_code_tries === 0
+  && !Object.entries(row).some(([k, v]) => k !== 'confirm_code_hash' && k !== 'confirm_hash' && String(v).includes(codeFrom(outbox[0]))));
 check('link source kept with the pending sign-up', row.pending_source === 'reddit' && row.pending_campaign === 'rtoyota' && row.pending_medium === 'post', JSON.stringify(row));
 check('browser watch object untouched', JSON.stringify(browserWatch) === browserBefore);
 check('no IP stored anywhere', !JSON.stringify(rows(env, 'SELECT * FROM free_email_alerts')).includes('198.51.100'));
@@ -188,6 +201,7 @@ const pageUrl = new URL('https://api.test/v1/free-alert/confirm?t=' + encodeURIC
 let res = await handleFreeAlertConfirmPage(new Request(pageUrl), env, pageUrl);
 let html = await res.text();
 check('GET confirm: a page with a button that names the car, confirms nothing', res.status === 200 && /<form method="post"/.test(html)
+  && /One more tap turns it on/.test(html)
   && /2003–2009 Toyota 4Runner<\/strong>, set out within 50 mi/.test(html) && rows(env, 'SELECT confirmed_at FROM free_email_alerts')[0].confirmed_at === null);
 check('the page masks the address', html.includes('v•••@example.com') && !html.includes(LOWER));
 res = await confirmPost(env, t);
@@ -201,6 +215,8 @@ check('link source cleared at the click', row.pending_source === null && row.pen
 check('"confirmed" counted once, under the link', JSON.stringify(events(env, 'free-alert-confirmed')) === JSON.stringify([{ source: 'reddit', n: 1 }]), JSON.stringify(events(env, 'free-alert-confirmed')));
 res = await confirmPost(env, t);
 check('the link works once', res.status === 400 && events(env, 'free-alert-confirmed')[0].n === 1);
+check('a used link says the alert is on, not only that the link is gone', /If you already turned the alert on, it is on/.test(await res.text()));
+check('confirmed with the link: not counted as a typed code', events(env, 'free-alert-code').length === 0);
 check('cars already in the yard are seeded as known (future arrivals only)',
   rows(env, 'SELECT vehicle_id FROM free_email_alerts_sent').map((x) => x.vehicle_id).join() === '7001');
 
@@ -512,6 +528,121 @@ check('per scan cap is 5', FREE_ALERT_MAX_PER_SCAN === 5);
   await flushOps(e);
 }
 
+/* ---- 13b. the 6-digit code from the email, typed on the page (2026-12-25) ---- */
+{
+  const draws = Array.from({ length: 20000 }, () => freeAlertCode());
+  const first = '0123456789'.split('').map((d) => draws.filter((c) => c[0] === d).length);
+  check('a code is always six digits, every first digit about as likely (a leading zero included)', draws.every((c) => /^\d{6}$/.test(c))
+    && first.every((n) => n > 1700 && n < 2300), first.join());
+  const e = freshEnv();
+  seedArrival(e, car(7001));
+  const two = 'code@example.com';
+  const ask = async (watch = browserWatch, extra = {}) => { outbox = []; const x = await jsonOf(await signup(e, { email: two, watch, ...extra })); return { ...x, code: codeFrom(outbox[0]), t: tokenFrom(outbox[0]) }; };
+  const wrong = (code) => String((+code + 1) % 1000000).padStart(6, '0');
+  const rowOf = () => rows(e, 'SELECT * FROM free_email_alerts WHERE email = ?', two)[0];
+  let a = await ask(browserWatch, { src: 'reddit' });
+  let c = await typeCode(e, two, wrong(a.code));
+  const refused = JSON.stringify(c);
+  check('a wrong code: refused, says what to do, nothing turned on', c.status === 400 && c.data.error === 'bad_code'
+    && /did not work\. Check the newest email from us, or tap the link in it\./.test(c.data.message) && rowOf().confirmed_at === null, refused);
+  check('an address we do not know, and no address at all: the very same answer', JSON.stringify(await typeCode(e, 'nobody@example.com', a.code)) === refused
+    && JSON.stringify(await typeCode(e, 'nonsense', a.code)) === refused);
+  check('a wrong code is counted only where a code was waiting', JSON.stringify(events(e, 'free-alert-code-wrong')) === JSON.stringify([{ source: '', n: 1 }]));
+  check('not six digits: told so, no try used up', (await typeCode(e, two, '12345')).data.message === 'Enter the 6-digit code from the email.' && rowOf().confirm_code_tries === 1);
+  outbox = [];
+  c = await typeCode(e, ' Code@Example.com', `${a.code.slice(0, 3)} ${a.code.slice(3)}`);
+  check('the right code (a space in it, the address in any case): on, with the browser token', c.status === 200 && c.data.state === 'on'
+    && c.data.sub === await recapSubToken(e, two), JSON.stringify(c));
+  check('...and what the alert is for, never its centre', JSON.stringify(c.data.watch) === JSON.stringify({ make: 'Toyota', model: '4Runner', yearMin: 2003, yearMax: 2009, radiusMi: 50 }), JSON.stringify(c.data.watch));
+  check('no email goes out for it', outbox.length === 0);
+  let w = rowOf();
+  check('the pending copy is THE watch, as with the link', w.confirmed_at && JSON.parse(w.watch_json).model === '4Runner' && w.pending_json === null && w.confirm_hash === null && w.pending_source === null);
+  check('counted once as confirmed under the link it came from, once as a code', JSON.stringify([events(e, 'free-alert-confirmed'), events(e, 'free-alert-code')])
+    === JSON.stringify([[{ source: 'reddit', n: 1 }], [{ source: 'reddit', n: 1 }]]));
+  check('cars already in the yard are known (future arrivals only)', rows(e, 'SELECT vehicle_id FROM free_email_alerts_sent WHERE email = ?', two).map((x) => x.vehicle_id).join() === '7001');
+  c = await typeCode(e, two, a.code);
+  check('the same code again (a second tap, a lost reply): still on, nothing changed or counted twice', c.status === 200 && c.data.state === 'on' && c.data.sub
+    && rowOf().watch_set_at === w.watch_set_at && events(e, 'free-alert-confirmed')[0].n === 1 && events(e, 'free-alert-code')[0].n === 1);
+  res = await confirmPost(e, a.t);
+  check('the link after the code: used up, and it says the alert is on', res.status === 400 && /it is on and there is nothing left to do/.test(await res.text()));
+  const seen = await dispatchFreeEmailAlerts(e, [car(7100)]);
+  check('the alert works: the next car is emailed', seen.emails === 1 && outbox.length === 1 && outbox[0].to[0] === two);
+
+  // A confirmed address asks for another car from a browser without the token.
+  const old = a.code;
+  a = await ask(civic);
+  check('a change from another browser: its own email, with its own code', /^\d{6}$/.test(a.code) && a.code !== '' && /replaces your current alert \(2003–2009 Toyota 4Runner\)/.test(outbox[0].text));
+  if (old !== a.code) check('the code of the older email no longer works', (await typeCode(e, two, old)).status === 400 && JSON.parse(rowOf().watch_json).model === '4Runner');
+  c = await typeCode(e, two, a.code);
+  check('the new code changes the car; a change is not counted as a new confirmation', c.status === 200 && c.data.watch.model === 'Civic' && JSON.parse(rowOf().watch_json).model === 'Civic'
+    && events(e, 'free-alert-confirmed')[0].n === 1 && events(e, 'free-alert-code')[0].n === 1);
+
+  // The link tapped in another browser first, the page still open.
+  const three = 'inapp@example.com';
+  outbox = [];
+  await signup(e, { email: three, watch: browserWatch });
+  const m3 = outbox[0];
+  await confirmPost(e, tokenFrom(m3));
+  c = await typeCode(e, three, codeFrom(m3));
+  check('the link first, then the code on the page left open: on, not an error', c.status === 200 && c.data.state === 'on' && c.data.sub === await recapSubToken(e, three));
+  await handleFreeAlertOff(post('/v1/free-alert/off', { sub: c.data.sub }), e);
+  check('turned off: the code is gone with the address, same answer as for a stranger', JSON.stringify(await typeCode(e, three, codeFrom(m3))) === refused);
+
+  // The limit: six tries, also side by side; then the link, or a new ask.
+  const four = 'tries@example.com';
+  outbox = [];
+  await signup(e, { email: four, watch: browserWatch });
+  const m4 = outbox[0];
+  const hits = await Promise.all(Array.from({ length: 10 }, () => typeCode(e, four, wrong(codeFrom(m4)))));
+  check(`${FREE_ALERT_CODE_TRIES} tries are all it takes, also ten at once`, FREE_ALERT_CODE_TRIES === 6 && hits.every((x) => JSON.stringify(x) === refused)
+    && rows(e, 'SELECT confirm_code_tries AS n FROM free_email_alerts WHERE email = ?', four)[0].n === 6);
+  check('used up: the right code gets the same answer, so nothing is given away', JSON.stringify(await typeCode(e, four, codeFrom(m4))) === refused);
+  outbox = [];
+  await signup(e, { email: four, watch: civic });
+  check('asking again then sends a new email with a new code, also within the hour', outbox.length === 1 && /^\d{6}$/.test(codeFrom(outbox[0])));
+  const m5 = outbox[0];
+  check('...whose code works', (await typeCode(e, four, codeFrom(m5))).data.state === 'on');
+  const five = 'link@example.com';
+  outbox = [];
+  await signup(e, { email: five, watch: browserWatch });
+  const m6 = outbox[0];
+  for (let i = 0; i < 6; i++) await typeCode(e, five, wrong(codeFrom(m6)));
+  check('after six wrong codes the link of that email still works', (await confirmPost(e, tokenFrom(m6))).status === 303);
+
+  // Two taps at the same moment turn it on once.
+  const six = 'twice@example.com';
+  outbox = [];
+  await signup(e, { email: six, watch: browserWatch });
+  const both = await Promise.all([typeCode(e, six, codeFrom(outbox[0])), typeCode(e, six, codeFrom(outbox[0]))]);
+  const before = events(e, 'free-alert-code').reduce((n, x) => n + x.n, 0);
+  check('two taps at once: both say on, counted once', both.every((x) => x.status === 200 && x.data.state === 'on') && before === 3, `${both.map((x) => x.status)} ${before}`);
+
+  // As old as the link: seven days.
+  const seven = 'late@example.com';
+  outbox = [];
+  await signup(e, { email: seven, watch: browserWatch });
+  const m7 = outbox[0];
+  e.raw.prepare('UPDATE free_email_alerts SET confirm_expires_at = ? WHERE email = ?').run(new Date(Date.now() - 1000).toISOString(), seven);
+  check('a code past its seven days is refused like any other', JSON.stringify(await typeCode(e, seven, codeFrom(m7))) === refused);
+
+  // One network, thirty an hour.
+  const ip = '203.0.113.9';
+  let last = null;
+  for (let i = 0; i < 31; i++) last = await typeCode(e, 'nobody@example.com', '000000', ip);
+  check('31 codes from one network within an hour: the last one is told to wait and to use the link', last.status === 429 && /Tap the link in the email instead/.test(last.data.message), JSON.stringify(last));
+
+  // No code in a log line; a client may not count codes itself.
+  check('no log line carries a code', ![a.code, codeFrom(m3), codeFrom(m4), codeFrom(m5), codeFrom(m6), codeFrom(m7)].some((x) => logged.some((l) => !/^(PASS|FAIL)/.test(l) && l.includes(x))));
+  for (const ev of ['free-alert-code', 'free-alert-code-wrong']) {
+    const [no, yes] = await Promise.all([ev, 'free-alert-asked'].map((name) => handleEvent(post('/v1/events', { e: name, p: 'web' }), e)));
+    check(`a client cannot post ${ev} (it can post free-alert-asked)`, no.status === 400 && yes.status < 300, `${no.status} ${yes.status}`);
+  }
+  const dev = freshEnv({ RESEND_API_KEY: '', DEV_MODE: '1' });
+  const dr = await jsonOf(await signup(dev, { email: 'dev@example.com', watch: browserWatch }));
+  check('local runs without a sender get the code back', /^\d{6}$/.test(dr.data.dev_code) && (await typeCode(dev, 'dev@example.com', dr.data.dev_code)).data.state === 'on');
+  await flushOps(e);
+}
+
 /* ---- 14. prune: unconfirmed after 7 days; an unconfirmed change expires ---- */
 {
   const e = freshEnv();
@@ -524,7 +655,8 @@ check('per scan cap is 5', FREE_ALERT_MAX_PER_SCAN === 5);
   await pruneFreeAlerts(e, Date.now() + 8 * 86400_000);
   check('day 8: the unconfirmed address is deleted', rows(e, "SELECT COUNT(*) AS n FROM free_email_alerts WHERE email = 'never@example.com'")[0].n === 0);
   const s = rows(e, "SELECT * FROM free_email_alerts WHERE email = 'stays@example.com'")[0];
-  check('a confirmed address stays, its alert unchanged, the expired change dropped', s && JSON.parse(s.watch_json).model === '4Runner' && s.pending_json === null && s.confirm_hash === null);
+  check('a confirmed address stays, its alert unchanged, the expired change dropped', s && JSON.parse(s.watch_json).model === '4Runner' && s.pending_json === null && s.confirm_hash === null
+    && s.confirm_code_hash === null);
   const st = await freeAlertStats(e);
   check('stats for the ops email (no addresses)', st.on === 1 && st.pending === 0 && st.mailed === 0 && !JSON.stringify(st).includes('@'), JSON.stringify(st));
   await flushOps(e);
