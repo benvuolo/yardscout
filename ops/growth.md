@@ -705,9 +705,11 @@ WEB; card `#free-alert` in `docs/index.html`; styles at the end of
   limit, so one can arrive late or be skipped." With one watch the car is
   named ("For Toyota 4Runner") and the line starts "Get an email when…". No
   watch yet: no card.
-- *Waiting:* "Check your inbox. Tap the link we sent to v•••@example.com to
-  turn on your email alert for (car). Nothing is sent until you do." and
-  "Use a different address or car". Goes back to the ask after 7 days.
+- *Waiting (since 2026-12-25):* "Check your inbox. We sent a 6-digit code to
+  (address). Type it here to turn on your email alert for (car)." with the
+  field, "Turn on", "Not there? Look in spam. The link in the email works
+  too." and "Use a different address or car". Goes back to the ask after 7
+  days. More: "Free email alert: the 6-digit code", at the end of this file.
 - *On:* "Free email alert is on. (car), within N mi, to v•••@example.com. At
   most one email per scan, usually the same day a car is listed." with
   "Change car" (the other watches as rows, Save / Cancel; one request, no
@@ -739,8 +741,8 @@ WEB; card `#free-alert` in `docs/index.html`; styles at the end of
 confirmation-token scheme, the signed browser token, masked addresses in
 logs, the same limits.
 - `POST /v1/free-alert/signup`: stores the address and the copy as PENDING
-  and sends ONE confirmation email (subject since 2026-12-24: "Confirm your
-  Toyota Tacoma alert", from `EMAIL_FROM`). The reply never says whether the address
+  and sends ONE confirmation email (subject since 2026-12-25: "482913 is your
+  Toyota Tacoma alert code", from `EMAIL_FROM`). The reply never says whether the address
   already has an alert. With the token a browser holds after a confirmation
   click for the same address (this alert's or the Monday email's) the watch
   is set at once and no email goes out.
@@ -748,6 +750,8 @@ logs, the same limits.
   (mail scanners cannot opt anyone in); `POST` confirms: the pending copy
   becomes THE watch for the address (a different car replaces the old one,
   and only after its own click), then 303 to the app with the token.
+- `POST /v1/free-alert/code {email, code}` (2026-12-25): what the link's
+  button does, for the 6-digit code from the same email; answers with the token.
 - `POST /v1/free-alert/status`, `POST /v1/free-alert/off` (the page's "Turn
   off": deletes the address).
 - `GET|POST /v1/free-alert/unsubscribe` (signed, one click, RFC 8058):
@@ -778,7 +782,8 @@ per email, "…and N more on the site" for the rest (all marked sent).
 | Free alert emails per UTC day | 20 (20% of the daily cap) | `FREE_ALERT_DAY_SHARE`, `ops.js` |
 | Reserve under all other mail | none once 70 emails of any kind went out today (30% of the cap kept back; always more than the 10 kept for confirmations and recaps) | `FREE_ALERT_RESERVE_SHARE`, `freeAlertBudget`, `ops.js` |
 | Retry of a held alert | later scans, for 48 h, then not sent | `FREE_ALERT_CATCHUP_MS`, `free_email_alert.js` |
-| Confirmation link | 7 days; a second ask within 1 h rides the link already sent | `CONFIRM_TTL_MS`, `CONFIRM_REUSE_MS`, `recap_signup.js` |
+| Confirmation link and code | 7 days; a second ask within 1 h rides the email already sent (not when its code is used up) | `CONFIRM_TTL_MS`, `CONFIRM_REUSE_MS`, `recap_signup.js` |
+| Tries per code | 6, then the link or a new email; 30 codes an hour per network | `FREE_ALERT_CODE_TRIES`, `IP_CODES_PER_HOUR`, `free_email_alert.js` |
 | Confirmation emails | 3 a day per address; refused ("try tomorrow") while fewer than 10 sends are left today | `CONFIRMS_PER_DAY`, `optionalEmailAllowed` |
 | Sign-ups per network | 8 an hour per IP, one bucket shared with the Monday email sign-up; 32 an hour for token changes | `IP_SIGNUPS_PER_HOUR` |
 | Unconfirmed address | deleted 7 days after the last ask (hourly job) | `pruneFreeAlerts` |
@@ -841,8 +846,9 @@ renumbers at merge).
   not mention the alert. The alert is found in the Alerts tab only.
 - The weekly scorecard does not read the four events.
 - A browser that is "waiting" cannot tell that the link was opened on
-  another device; it shows "check your inbox" until the visitor starts over
-  or 7 days pass. The alert itself works.
+  another device; it goes on asking for the code until the visitor starts
+  over or 7 days pass. The code still works then and says "on"; the alert
+  itself works either way.
 - No count of alerts dropped after the 48 h (only "held").
 - A Pro member who had a free alert keeps getting it unless their Pro email
   alerts are on for the same address; the card is hidden for Pro, so they
@@ -1325,8 +1331,8 @@ under ONE-STEP MONDAY EMAIL IN THE WATCH STRIP in `docs/app.js`):
 | Case | Strip |
 |---|---|
 | One model, free, a location, no alert on or waiting here, not declined this visit, a free list with room | "Want the next one? Free email alert for **Nissan Xterra**: we email you when another is set out within 50 mi, usually the same day. One car, one address, no account." [email] [Email me], "or just watch it here". No cars in the list: "None here right now. … when one is set out …". The distance is the alert's (the list's radius, at most 50). No Pro prompt in the ask; the strip's Pro box under it is unchanged. |
-| …after "Email me" | One watch through `addQuickWatch` (source `strip`, the list's radius, as before), one `POST /v1/free-alert/signup` with a copy of it (make, model, years, centre rounded, at most 50 mi; the toast's `falertToastSubmit` / `falertSignup`). The strip: "✓ Watching X; new ones light up in Alerts." and "Check your inbox. Tap the link we sent to v•••@… to turn on your email alert for X. Nothing is sent until you do." With a token this browser holds for that address (a confirmed Monday subscriber): "Your free email alert is on for X, to v•••@…" and no confirmation email. `ys_falert` pending (or on); the Alerts card shows the same. |
-| …a later render (a scan coming in) | "Watching X — new ones light up in Alerts. Check your inbox to turn on its email alert." / "Its free email alert is on." (new: before, a re-render dropped the "check your inbox" line). |
+| …after "Email me" | One watch through `addQuickWatch` (source `strip`, the list's radius, as before), one `POST /v1/free-alert/signup` with a copy of it (make, model, years, centre rounded, at most 50 mi; the toast's `falertToastSubmit` / `falertSignup`). The strip: "✓ Watching X; new ones light up in Alerts." and, since 2026-12-25, the field for the 6-digit code from the email. With a token this browser holds for that address (a confirmed Monday subscriber): "Your free email alert is on for X, to v•••@…" and no confirmation email. `ys_falert` pending (or on); the Alerts card shows the same. |
+| …a later render (a scan coming in) | "Watching X; new ones light up in Alerts." and the field for the code, for a day after the ask (then "Check your inbox to turn on its email alert.") / "Its free email alert is on." |
 | Several models (2 to 5) or the whole make | The Monday email, as before ("Add X to your free Monday email?" for a confirmed subscriber). More than 5: the plain strip. |
 | An alert on or waiting for its click here | The Monday email (or "Add"). No "change your alert to this car": it would silently replace the car chosen for the one alert; "Change car" stays in the Alerts card. |
 | The alert declined this visit (toast x or 30 s, or the strip's "or just watch it here") | The Monday email; both declined: the plain strip. |
@@ -2257,3 +2263,37 @@ include Google's own test phones; alerts can only be turned on in the apps.
 - The table comes from `usage-stats.yml`, section "from first visit to first alert, per week and platform".
 - Next ideas for the website, by value: an "Open Gmail" button after someone gives an address (8 of 13 never
   confirm); Apple's own app banner in Safari; a shorter "How to read this".
+
+## 2026-12-25 19:00 UTC (hub) Free email alert: the 6-digit code (`jh-v271`, live since 18:57 UTC)
+
+Owner, 12-25: "Yes, add the code". Of the last 13 addresses given, 5 were confirmed, most of those within 1 to 70
+minutes. The step that loses people is leaving the page for the mail app and tapping a link that opens another
+browser. The confirmation email now carries a code to type on the page the visitor is on. The link stays.
+
+- **The email:** subject "482913 is your Toyota Tacoma alert code" (readable in a phone's notification), the code in
+  large digits, then the button for the link. The field asks the phone to offer the code from the mail by itself
+  (`autocomplete="one-time-code"`); not tried on a real phone.
+- **The page** (`docs/app.js`, "THE CODE FROM THE EMAIL"): one block, `falertWaitHtml`, in the Alerts card, the watch
+  toast and the Cars strip. Six digits send themselves; a pasted "482 913" works. A toast that asks for the code does
+  not hide by itself.
+- **The address is shown in full right after it was typed**, so a slip in it is seen; after a reload it is masked, as
+  before. "Wrong address?" (toast, strip) leads to the card, which asks again.
+- **A phone that dropped the page** while the mail app was open: the next load asks once more ("One step left for your
+  free email alert"), for a day, until its x is tapped (`hush` in `ys_falert`).
+- **The link tapped in another tab** of the same browser: this tab follows as soon as it is looked at.
+- **Website only.** The apps never show this alert, so nothing waits for a store release.
+- **Server** (`backend/src/free_email_alert.js`, migration `0021_free_alert_code.sql`; 0020 belongs to the
+  engine-alerts branch): the code is stored only as a keyed hash next to the link's, for at most 7 days. A try is
+  counted before it is compared. A wrong, used-up or expired code and an unknown address get the same answer, so it
+  never tells who has an alert. The code goes on working after the link was tapped elsewhere (it then says "on").
+- **Counted by the server:** `free-alert-code` (first confirmations made with the code) and `free-alert-code-wrong`;
+  `free-alert-confirmed` still counts both ways. `usage-stats.yml`, weekly alert table: `by_code`, `wrong_codes`.
+- **Compare around 2027-01-07** (before: 5 of 13 confirmed).
+- **Privacy page** (dated December 25, 2026): the code, the scrambled copies we keep, the two new tallies.
+- **Checked:** 143 server checks (real Worker and D1, stand-in mail sender), 180 page checks, the new screens from 320
+  to 1280 px and at 200% text. Live, in a phone browser: the question, a wrong code, "Wrong address?". No real email
+  has gone through the live path yet.
+- **Tests:** `free_email_alert_unit`, `free_email_alert_e2e`, `free_email_alert_client_unit`, `free_email_alert_ui_e2e`
+  (case 12; `ONLY=12` runs just that), five screens in `ui_no_truncation`.
+- **Next, if it helps:** the same code for the Monday email's confirmation; a hint for mistyped mail domains
+  (gmial.com) before the mail goes out.

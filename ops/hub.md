@@ -14,13 +14,13 @@ at the end of the file.
   Check: `play-status.yml`; the rest with `play-rollout.yml` (RELEASING.md).
 - **Web**: a push to `main` deploys `docs/` to GitHub Pages; a push that touches
   `backend/` deploys the Workers. The service worker's cache name
-  (`docs/sw.js`) says which web version is out: `jh-v270` since the evening of
-  12-25 (UTC). What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
+  (`docs/sw.js`) says which web version is out: `jh-v271` since 18:57 UTC on
+  12-25. What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
   apps yet: that is 1.13.9 (`ops/release.md`, "1.13.9 shipped").
 - **Scan**: `scan.yml` runs from GitHub's own timer (`0 */4`, often late or
   skipped) or from `scan-watchdog.yml`, once the last good scan started 3 h 45
   or more ago. 35 to 37 minutes since 12-24, 60 to 93 before (`ops/yards.md`,
-  20:35 entry). Published at 21:29 UTC on 12-24: 327,691 cars at 302 yards.
+  20:35 entry). Published at 18:42 UTC on 12-25: 329,493 cars at 302 yards.
 - **Tests on GitHub**: `scraper-tests.yml` runs every scraper test and every
   parts-catalog test after a push that touches `scraper/`; a failure is mailed.
 - **Cloudflare free plan**: 100,000 Workers requests a day; the owner cannot pay
@@ -41,7 +41,7 @@ at the end of the file.
   drafts" (fresh session per run, hourly 6:42–21:42 America/Denver). See
   `ops/reddit.md`.
 
-Next free cache name for the web app: `jh-v271`.
+Next free cache name for the web app: `jh-v272`.
 
 ## Waiting on the owner
 
@@ -6191,3 +6191,23 @@ live count once it has loaded).
   written the app file's name in pieces, which works like a way around the privacy check: my mistake); 20:07 UTC a change
   to the Android app-env check (the app's ID contains the owner's account name). Both needs were met in another way.
 - Not run: the six unit tests that wait for the owner's OK.
+
+## 2026-12-25 19:00 UTC (hub) Christmas Day: body styles, the code for the email alert
+
+| UTC | What | Where it is written down |
+|---|---|---|
+| 17:53 | The Parts tab asks which body is yours and keeps to your side of a facelift (`jh-v270`) | `ops/parts.md` |
+| 18:42 | Scan 51826746822 checked against the one of 16:10: 329,493 cars, 302 yards, no list lost, nothing renamed | here |
+| 18:57 | The free email alert is confirmed with a 6-digit code (`jh-v271`) | `ops/growth.md` |
+
+- **iPhone 1.13.9** still waits for review (asked at 18:53 UTC).
+- **Owner, 17:30 UTC: "Sure"** to the two test edits in the editor and to running the six unit tests by name. All six
+  pass; run them after any change to the Parts tab's matching or the watch names. They stay out of GitHub workflows.
+- **Two older tests fail since the container was replaced** (both passed at 17:41 UTC, both fail the same way on the
+  commit before the code, 4cdd3060e):
+  - `pro_setup_e2e`, "Alerts says one comes from elsewhere": each redraw of the Alerts tab puts the short status line
+    back ("Alert emails go to …") until the server has answered; the test sometimes reads just then.
+  - `photo_swipe_e2e`, "a hard flick still moves one photo": the car screen's strip moved two. A bare strip with the
+    same styles moved exactly one, 24 times out of 24.
+- **Refused and not repeated:** 18:37 UTC the shell command that wrote these notes (its text named the app file). The
+  owner said yes to writing them with the file editor (22:20 UTC).
