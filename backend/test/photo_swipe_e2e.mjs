@@ -145,6 +145,10 @@ try {
       await settle(500); await rest();
     };
     const STRIP = '#car-detail .photo-strip', W = cfg.viewport.width;
+    /* One photo along: past the middle of the photo, so a swipe that a busy machine makes slow does not snap back; and well
+     * short of its far edge. (The hard flick used to pull it 80% across: the browser's first bit of momentum then ends a
+     * pixel before or behind the next photo, and from behind it the flick goes one further.) */
+    const NEXT = -Math.round(W * 0.6);
 
     // --- nothing about opening a car changes ----------------------------------
     const rects = () => page.evaluate(() => {
@@ -196,13 +200,14 @@ try {
 
       // --- the photos -----------------------------------------------------------
       asked.length = 0;
-      await swipe(STRIP, -Math.round(W * 0.5), 0);
+      await swipe(STRIP, NEXT, 0);
       s = await state();
       ok(s.count === '2/10' && s.named === 'Engine bay' && s.left === s.w && s.shown && /ENGINE_/.test(s.shot) && /2 of 10 .*: engine bay$/.test(s.label) && s.exposed === 1, `${name}: a swipe shows the engine bay`, s);
       ok(JSON.stringify(askedOf(A)) === JSON.stringify(['INTERIOR']), `${name}: and loads one more photo`, askedOf(A));
-      await swipe(STRIP, -Math.round(W * 0.8), 0, true);
+      await swipe(STRIP, NEXT, 0, true);
       s = await state();
       ok(s.count === '3/10' && s.left === 2 * s.w, `${name}: a hard flick still moves one photo`, s);
+      ok(await page.evaluate(() => [...document.querySelectorAll('#car-detail .ps-slide')].every(x => getComputedStyle(x).scrollSnapStop === 'always')), `${name}: every photo is a stop, however hard the flick`);
       ok(await page.evaluate(() => document.getElementById('car-detail-scroll').scrollTop) === 0 && await page.evaluate(() => history.length) === hist, `${name}: swiping moved nothing else`);
     } else {
       // --- a mouse: arrows and keys ----------------------------------------------
@@ -237,7 +242,7 @@ try {
     ok(v && /Photo: https:\/\/cdn\.pypapps\.com\/carbuy\/INTERIOR_\d+_interior\.jpg\n/.test(v.removal), `${name}: "Request removal" names that photo`, v && v.removal);
     ok(JSON.stringify(askedOf(A)) === JSON.stringify(['INTERIOR large', 'CAR-FRONT-RIGHT large']) || JSON.stringify(askedOf(A)) === JSON.stringify(['INTERIOR large', 'CAR-FRONT-RIGHT', 'CAR-FRONT-RIGHT large']), `${name}: the viewer loads this photo and the next`, askedOf(A));
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/swipe-viewer-${name}.png` });
-    if (touch) await swipe('#photo-viewer .pv-img', -Math.round(W * 0.5), 0); else { await page.keyboard.press('ArrowRight'); await settle(700); }
+    if (touch) await swipe('#photo-viewer .pv-img', NEXT, 0); else { await page.keyboard.press('ArrowRight'); await settle(700); }
     v = await viewer();
     ok(v && v.words === 'Photo: LKQ Pick Your Part · Front right, 4 of 10' && v.large && v.note === 'none' && /CAR-FRONT-RIGHT_\d+_front_right_corner\.jpg\n/.test(v.removal), `${name}: the viewer goes on to the next photo`, v);
     await page.goBack(); await settle();
@@ -258,7 +263,7 @@ try {
     for (let i = 0; i < 9; i++) { await go(); await settle(560); }
     s = await state();
     ok(s.count === '10/10' && s.named === 'Front' && s.left === 9 * s.w && s.shown, `${name}: all ten photos`, s);
-    if (touch) await swipe(STRIP, -Math.round(W * 0.5), 0);
+    if (touch) await swipe(STRIP, NEXT, 0);
     s = await state();
     ok(s.count === '10/10' && await page.evaluate((k) => carDetailKey === k, B), `${name}: swiping past the last photo stays there`, s);
     await closeCar();
@@ -268,7 +273,7 @@ try {
     await open(C); await settle(500);
     s = await state();
     ok(s.count === '1/9' && s.n === 9 && s.blanks === 0, `${name}: no engine photo: nine photos, before the person swipes`, s);
-    if (touch) await swipe(STRIP, -Math.round(W * 0.5), 0); else { await go(); await settle(700); }
+    if (touch) await swipe(STRIP, NEXT, 0); else { await go(); await settle(700); }
     s = await state();
     ok(s.count === '2/9' && /INTERIOR_/.test(s.shot) && s.size === '640x480', `${name}: and the next photo is the interior`, s);
     await closeCar();
@@ -309,7 +314,7 @@ try {
     s = await state();
     ok(s.count === '1/10' && s.n === 10, `${name}: a photo that failed to load keeps its place`, s);
     broken = () => false; asked.length = 0;
-    if (touch) await swipe(STRIP, -Math.round(W * 0.5), 0); else { await go(); await settle(700); }
+    if (touch) await swipe(STRIP, NEXT, 0); else { await go(); await settle(700); }
     s = await state();
     ok(s.count === '2/10' && s.shown && askedOf(H).includes('ENGINE'), `${name}: and is asked for again when the person gets there`, { s, asked: askedOf(H) });
 

@@ -2262,7 +2262,8 @@ include Google's own test phones; alerts can only be turned on in the apps.
   `first-view-guess`, and watches per first visit, around 2027-01-07.
 - The table comes from `usage-stats.yml`, section "from first visit to first alert, per week and platform".
 - Next ideas for the website, by value: an "Open Gmail" button after someone gives an address (8 of 13 never
-  confirm); Apple's own app banner in Safari; a shorter "How to read this".
+  confirm); a shorter "How to read this". (Apple's own app banner in Safari stood here too; the site has had it all
+  along, `apple-itunes-app` in `docs/index.html`.)
 
 ## 2026-12-25 19:00 UTC (hub) Free email alert: the 6-digit code (`jh-v271`, live since 18:57 UTC)
 

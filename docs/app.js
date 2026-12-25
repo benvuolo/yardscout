@@ -18954,7 +18954,7 @@ async function refreshNativeIapUi() {
     if (r.ok) {
       writeSent(watches, keys);
       const n = Number(data.watches) || 0;
-      known = { on: !!enabled, n, elsewhere: Math.max(0, n - (Number.isFinite(data.own) ? data.own : n)), synced: true };
+      known = { on: !!enabled, n, elsewhere: Math.max(0, n - (Number.isFinite(data.own) ? data.own : n)), synced: true, email: data.email };
       knownFor = token;
       staleAsk = askNo;
       joined = !!enabled;
@@ -18993,6 +18993,7 @@ async function refreshNativeIapUi() {
     return !n ? '' : n === 1 ? ' That includes a watch from another browser of yours; switch this off and on to drop it.'
       : ` That includes ${n} watches from another browser of yours; switch this off and on to drop them.`;
   }
+  const onText = (to) => 'Alert emails go to ' + to + '. One email per scan with new matches — scans run about every 4 hours.' + elsewhereText();
 
   window.refreshEmailAlertsUi = function refreshEmailAlertsUi() {
     const panel = $id('email-alerts-panel');
@@ -19024,28 +19025,32 @@ async function refreshNativeIapUi() {
     linkWrap.style.display = 'none';
     toggleWrap.style.display = 'flex';
     const toggle = $id('email-alerts-toggle');
+    // Being moved right now: the switch and its line wait for their own answer.
+    if (toggle.disabled) return Promise.resolve();
     toggle.checked = localStorage.getItem(ENABLED_KEY) === '1';
-    const email = localStorage.getItem('ys_ent_email');
-    setStatus(toggle.checked && email ? 'Alert emails go to ' + email + '.' : '');
+    const email = localStorage.getItem('ys_ent_email'), wasOn = toggle.checked;
+    // This runs at every redraw: the line of the last answer stands while the
+    // server is asked again (until 2026-12-25 it lost its second half meanwhile).
+    setStatus(!wasOn || !email ? '' : known && known.on ? onText(known.email || email) : 'Alert emails go to ' + email + '.');
 
     // Confirm against the server once per render of the Alerts tab (cheap,
     // and catches "unsubscribed from the email link" done elsewhere).
     const no = ++askNo;
-    const onText = (data) => 'Alert emails go to ' + (data.email || email) + '. One email per scan with new matches — scans run about every 4 hours.' + elsewhereText();
     return fetch(API_BASE + '/v1/email-alerts/status?token=' + encodeURIComponent(token))
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
-        if (!data || no <= staleAsk || token !== entToken()) return null;
+        // Old news: asked before a sync, or before the switch was touched.
+        if (!data || no <= staleAsk || toggle.disabled || token !== entToken()) return null;
         localStorage.setItem(ENABLED_KEY, data.enabled ? '1' : '0');
         toggle.checked = !!data.enabled;
         const n = Number(data.watches) || 0;
         known = data.pro === false ? null
-          : { on: !!data.enabled, n, elsewhere: Math.max(0, n - Math.min(20, readSent().watches.length)), synced: !!data.synced };
-        if (!data.enabled) return null;
-        setStatus(onText(data));
+          : { on: !!data.enabled, n, elsewhere: Math.max(0, n - Math.min(20, readSent().watches.length)), synced: !!data.synced, email: data.email };
+        if (!data.enabled) { if (wasOn) setStatus(''); return null; }   // turned off from an email
+        setStatus(onText(data.email || email));
         if (joined || !known || !(loadWatchlist().length || savedSyncPayload().length)) return null;
         joined = true;   // once per visit, whatever comes of it
-        return postSync(true).then((res) => { if (res && res.ok) setStatus(onText(data)); });
+        return postSync(true).then((res) => { if (res && res.ok && !toggle.disabled) setStatus(onText(data.email || email)); });
       })
       .catch(() => { /* offline — cached state stands */ });
   };

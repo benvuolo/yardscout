@@ -52,6 +52,7 @@ const MEMBER = { jh_pro: '1', jh_pro_source: 'account', ys_ent_token: TOKEN, ys_
 
 /* The two servers, per visitor. api.list = what is stored for this email's
  * alert emails; the merge itself is the server's (email_alerts_e2e.mjs). */
+const later = (ms) => (ms ? new Promise(r => setTimeout(r, ms)) : null);
 const server = (o = {}) => ({ pro: true, statusCode: 200, sessionAfter: 0, session: null, ent: [], codes: [], syncs: [], regs: [], statusAsked: 0,
   list: { synced: false, enabled: false, elsewhere: 0, own: 0, ...(o.list || {}) }, ...o, ...(o.list ? { list: { synced: false, enabled: false, elsewhere: 0, own: 0, ...o.list } } : {}) });
 
@@ -79,10 +80,11 @@ async function open(browser, { native = null, storage = {}, api = server(), w = 
         return say({}, 404);
       }
       if (u.hostname === 'yardscout-api.yardscout.workers.dev') {
-        if (u.pathname === '/v1/email-alerts/status') { api.statusAsked++; return say({ pro: true, email: EMAIL, enabled: api.list.enabled, synced: api.list.synced, watches: api.list.own + api.list.elsewhere }); }
+        if (u.pathname === '/v1/email-alerts/status') { api.statusAsked++; const now = { pro: true, email: EMAIL, enabled: api.list.enabled, synced: api.list.synced, watches: api.list.own + api.list.elsewhere }; await later(api.statusWait); return say(now); }
         if (u.pathname === '/v1/email-alerts/sync') {
           const b = body();
           api.syncs.push(b);
+          await later(api.syncWait);
           if (api.failSync) return say({ error: 'x' }, 500);
           api.list = { synced: true, enabled: b.enabled !== false, own: b.watches.length, elsewhere: b.enabled === false ? 0 : api.list.elsewhere };
           return say({ ok: true, email: EMAIL, enabled: api.list.enabled, watches: api.list.own + api.list.elsewhere, own: api.list.own, saved: (b.saved || []).length });
@@ -474,12 +476,60 @@ async function quietStart(browser) {
   await v.ctx.close();
 }
 
+/* The line under the switch in Alerts, while the server takes its time. */
+async function webAlertLine(browser) {
+  const api = server({ list: { synced: true, enabled: true, own: 2 } });
+  const v = await open(browser, { api, storage: { ...QUIET, ...ZIP, ...MEMBER, [WL]: TWO, ys_email_alerts_on: '1' } });
+  const { page } = v, full = /^Alert emails go to member@example\.com\. One email per scan with new matches/;
+  const now = () => page.evaluate(() => ({ on: document.getElementById('email-alerts-toggle').checked, line: document.getElementById('email-alerts-status').textContent }));
+  await waitFor(() => api.syncs.length, 6000);
+  await page.click('.tab[data-tab="alerts"]');
+  await waitFor(async () => full.test((await now()).line));
+  await page.evaluate(() => {
+    const el = document.getElementById('email-alerts-status');
+    window.__lines = [el.textContent];
+    new MutationObserver(() => window.__lines.push(el.textContent)).observe(el, { childList: true, characterData: true, subtree: true });
+    document.getElementById('email-alerts-panel').scrollIntoView({ block: 'center' });
+  });
+  api.statusWait = 400;
+  const asked = api.statusAsked;
+  await page.evaluate(() => renderAlerts());
+  await page.waitForTimeout(150);
+  await page.evaluate(() => renderAlerts());
+  await waitFor(() => api.statusAsked >= asked + 2);
+  await page.waitForTimeout(650);
+  const lines = await page.evaluate(() => [...new Set(window.__lines)]);
+  check('the line in Alerts stays whole while the tab is drawn again', lines.length === 1 && full.test(lines[0]), JSON.stringify(lines));
+  // Unsubscribed from an email in the meantime.
+  api.statusWait = 0;
+  api.list.enabled = false;
+  await page.evaluate(() => renderAlerts());
+  await waitFor(async () => !(await now()).on);
+  await page.waitForTimeout(100);
+  let s = await now();
+  check('turned off from an email: the switch is off, and no line says otherwise', !s.on && s.line === '', JSON.stringify(s));
+  // The switch is moved while an older answer ("off") is still on its way, and the tab is drawn again (cars coming in).
+  api.statusWait = 400;
+  api.syncWait = 1000;
+  await page.evaluate(() => renderAlerts());
+  await page.click('#email-alerts-toggle', { force: true });
+  await page.waitForTimeout(100);
+  await page.evaluate(() => renderAlerts());
+  await page.waitForTimeout(550);
+  const during = await now();
+  await waitFor(async () => /^On — alert emails go to member@example\.com/.test((await now()).line));
+  s = await now();
+  check('the switch stays where it was put while an older answer comes in and the tab is drawn again', during.on && /^Turning on/.test(during.line) && s.on && /^On — /.test(s.line) && api.list.enabled, JSON.stringify([during, s, api.list]));
+  noErrors(v, 'the line in Alerts');
+  await v.ctx.close();
+}
+
 const browser = await chromium.launch();
 // Two at a time: several cases mostly wait.
 const queue = [
   () => unlock(browser, 'ios'), () => unlock(browser, 'android'),
   () => appCar(browser, 'ios', 390, false), () => appCar(browser, 'android', 320, true), () => appRefused(browser), () => noZip(browser), () => appOther(browser),
-  () => webBuy(browser, 390, false), () => webBuy(browser, 320, true), () => webUnconfirmed(browser), () => webSecondBrowser(browser), () => webStart(browser), () => quietStart(browser),
+  () => webBuy(browser, 390, false), () => webBuy(browser, 320, true), () => webUnconfirmed(browser), () => webSecondBrowser(browser), () => webAlertLine(browser), () => webStart(browser), () => quietStart(browser),
 ];
 const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 const todo = queue.filter(f => !only || only.test(String(f)));

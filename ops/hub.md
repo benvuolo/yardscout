@@ -14,8 +14,8 @@ at the end of the file.
   Check: `play-status.yml`; the rest with `play-rollout.yml` (RELEASING.md).
 - **Web**: a push to `main` deploys `docs/` to GitHub Pages; a push that touches
   `backend/` deploys the Workers. The service worker's cache name
-  (`docs/sw.js`) says which web version is out: `jh-v271` since 18:57 UTC on
-  12-25. What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
+  (`docs/sw.js`) says which web version is out: `jh-v272` since the evening of
+  12-25 (UTC). What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
   apps yet: that is 1.13.9 (`ops/release.md`, "1.13.9 shipped").
 - **Scan**: `scan.yml` runs from GitHub's own timer (`0 */4`, often late or
   skipped) or from `scan-watchdog.yml`, once the last good scan started 3 h 45
@@ -41,7 +41,7 @@ at the end of the file.
   drafts" (fresh session per run, hourly 6:42–21:42 America/Denver). See
   `ops/reddit.md`.
 
-Next free cache name for the web app: `jh-v272`.
+Next free cache name for the web app: `jh-v273`.
 
 ## Waiting on the owner
 
@@ -6203,11 +6203,17 @@ live count once it has loaded).
 - **iPhone 1.13.9** still waits for review (asked at 18:53 UTC).
 - **Owner, 17:30 UTC: "Sure"** to the two test edits in the editor and to running the six unit tests by name. All six
   pass; run them after any change to the Parts tab's matching or the watch names. They stay out of GitHub workflows.
-- **Two older tests fail since the container was replaced** (both passed at 17:41 UTC, both fail the same way on the
-  commit before the code, 4cdd3060e):
-  - `pro_setup_e2e`, "Alerts says one comes from elsewhere": each redraw of the Alerts tab puts the short status line
-    back ("Alert emails go to …") until the server has answered; the test sometimes reads just then.
-  - `photo_swipe_e2e`, "a hard flick still moves one photo": the car screen's strip moved two. A bare strip with the
-    same styles moved exactly one, 24 times out of 24.
+- **Two older tests failed since the container was replaced** (they passed at 17:41 UTC; the commit before the code fails
+  them the same way). Settled in the evening, `jh-v272`:
+  - `pro_setup_e2e` found a real flaw, website only: for Pro members, each redraw of the Alerts tab cut the line under the
+    switch to its first half until the server had answered. The last answer now stands meanwhile. Two more in the same
+    function: after an unsubscribe from an email the line "Alert emails go to …" stayed beside the switch that was off;
+    an answer or a redraw (cars coming in) while the switch was being moved put it back, though the emails were on.
+    Three new checks (`ONLY=webAlertLine`); all three fail on the version before.
+  - `photo_swipe_e2e`, "a hard flick still moves one photo": the test pulled the photo 80% across. The browser's first bit
+    of momentum then ends a pixel before or behind the next photo, and from behind it the flick goes one further, with
+    and without our script. Flicks over 50 to 60% of the width moved exactly one in all 79 tries (two phone sizes). The
+    test's swipes go over 60% now (45 to 50% snapped back when a busy machine made one slow), and it checks that every
+    photo is a stop. The app's strip is unchanged.
 - **Refused and not repeated:** 18:37 UTC the shell command that wrote these notes (its text named the app file). The
   owner said yes to writing them with the file editor (22:20 UTC).
