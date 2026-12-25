@@ -14,8 +14,8 @@ at the end of the file.
   Check: `play-status.yml`; the rest with `play-rollout.yml` (RELEASING.md).
 - **Web**: a push to `main` deploys `docs/` to GitHub Pages; a push that touches
   `backend/` deploys the Workers. The service worker's cache name
-  (`docs/sw.js`) says which web version is out: `jh-v269` since the evening of
-  12-24. What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
+  (`docs/sw.js`) says which web version is out: `jh-v270` since the evening of
+  12-25 (UTC). What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
   apps yet: that is 1.13.9 (`ops/release.md`, "1.13.9 shipped").
 - **Scan**: `scan.yml` runs from GitHub's own timer (`0 */4`, often late or
   skipped) or from `scan-watchdog.yml`, once the last good scan started 3 h 45
@@ -41,16 +41,10 @@ at the end of the file.
   drafts" (fresh session per run, hourly 6:42–21:42 America/Denver). See
   `ops/reddit.md`.
 
+Next free cache name for the web app: `jh-v271`.
+
 ## Waiting on the owner
 
-- **The six unit tests of `hub/body-style-1224`.** The owner said yes to the
-  exact command on 12-25; the privacy guard refused it again (it reads the
-  command, not the chat). Asked at 04:15 UTC: may the two test edits be made in
-  the editor and the six tests be run by name? Until a yes: neither. (`ops/parts.md`
-  §48 entry.) It holds back `hub/body-style-1224`: the body
-  style question, panel donors from the right side of a facelift, the engine
-  choice by size (PARTS_GAPS §56) and the truck names in search. Next free
-  cache name: `jh-v270`.
 - **Same tailgate across models?** The table in PARTS_GAPS §49.4.
 - IndexNow (tells Bing about new pages; sends the site's name to them).
 - Do whole transfer cases fall under rule 4? HID as a sure row on cars that

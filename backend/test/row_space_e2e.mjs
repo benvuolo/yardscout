@@ -94,6 +94,8 @@ try {
       };
     }, plan);
     await page.evaluate((p) => openYardRows(p.loc), plan);
+    // the screen slides in: measured on the way, every line is wider than the screen
+    await page.waitForFunction(() => { const r = document.getElementById('yard-rows').getBoundingClientRect(), same = window.__x === r.left + '|' + r.top; window.__x = r.left + '|' + r.top; return same && r.left <= 0.5; }, null, { polling: 60, timeout: 8000 });
     let w = await walk();
     check(at + 'Walk the yard: cars with a space first, in number order', JSON.stringify(w.cars.slice(0, 4).map(c => c.key)) === JSON.stringify([k2, k7a, k12, k105]), JSON.stringify(w.cars.slice(0, 5)));
     check(at + 'Walk the yard: the space stands under the name', JSON.stringify(w.cars.slice(0, 5).map(c => c.space)) === JSON.stringify(['Space 2', 'Space 7A', 'Space 12', 'Space 105', '']), JSON.stringify(w.cars.slice(0, 5)));

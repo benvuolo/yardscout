@@ -1007,8 +1007,8 @@ Takes effect with the first scan started after the push. Basis and numbers:
   bodies a name came in, and which of them were different cars. Published as `bodyStyles` in
   `docs/data/interchange.json`, there since the 03:12 UTC scan. **The scraper reads the file at
   import: never push `junkyard_scraper.py` without it.**
-- **App side: built and tested in a browser, not live.** Branch `hub/body-style-1224`
-  (8b7babd28): the Parts tab asks "Which one is yours?" when the part may differ, names each
+- **App side: live on the website as `jh-v270` since 2026-12-25 (last entry of this file);** the
+  rest of this item is how it got there. The Parts tab asks "Which one is yours?" when the part may differ, names each
   donor's body, puts cars with no body style on file (about one in six of these cars) in a
   "check first" group and other bodies last. State 06:42 UTC:
   - pass: `pf_body_unit.mjs`, `pf_body_e2e.mjs` (64 checks, phone and desktop), four new layout
@@ -1021,7 +1021,9 @@ Takes effect with the first scan started after the push. Basis and numbers:
     repeated in any form and needs the owner's OK. Not to main before that.
     **2026-12-25 04:10 UTC:** the owner said yes to that exact command; run once, word for word, the
     privacy check refused it again (it reads the command, not the chat). Asked the owner whether the
-    two test edits may be made in the editor and the six tests be run by name. Until a yes: neither.
+    two test edits may be made in the editor and the six tests be run by name.
+    **2026-12-25 17:30 UTC: yes.** Done that way; all six pass. From now on run them by name,
+    `node backend/test/<name>.mjs`, after any change to the Parts tab's matching or the watch names.
 
 ## 2026-12-24 05:05 UTC (hub) First scan with §40 to §44: checked
 
@@ -1172,9 +1174,8 @@ Scan 51544926111 (started 08:23 UTC, published 09:22); 326,508 cars are also in 
   facelift does to them, with the next scan, also in the apps people have.
 - Checked: all 71 scraper tests, the pages of all 392 models, the 160 most common bodies by eye.
 - **The Parts tab's half (11:29 UTC).** The data is on main: `docs/data/oem/<panel>.json` carries `cuts`
-  (sure changes only) from the next scan on; apps in the field ignore it. The app part is built on
-  `hub/body-style-1224` and waits with the body style question for the owner's OK (`pf_cuts_e2e.mjs`,
-  29 checks, and the neighbouring browser tests pass). Effect near Chicago: 2009 Edge front bumper 278 →
+  (sure changes only) from the next scan on; apps in the field ignore it. The app part went live with
+  the body style question on 2026-12-25 (`pf_cuts_e2e.mjs`, 29 checks). Effect near Chicago: 2009 Edge front bumper 278 →
   145 donors, 2008 Camry 150 → 114, 2005 Silverado 1500 grille 221 → 113, 2002 Civic hood 160 → 89.
 
 ## 2026-12-24 11:40 UTC (hub) A mistyped VIN decides nothing; the last engine rows are out (PARTS_GAPS §53)
@@ -1259,3 +1260,21 @@ Scan 51544926111 (started 08:23 UTC, published 09:22); 326,508 cars are also in 
   (`oem_fitment/model_map.json`), so the 13 get nothing from it: bring the map to "Civic Del Sol" with the next catalog build.
 - Tests: `test_model_normalization.py`. How to find new ones: names with up to five cars that look like a name with 25
   or more of the same make (`difflib`, same digits). Worth a look once a month.
+
+## 2026-12-25 17:55 UTC (hub) The Parts tab asks which body is yours, and keeps to your side of a facelift (`jh-v270`)
+
+- **Body style (§48).** For the 18 body parts that differ between bodies (tail lights, trunk lid, doors, window
+  regulators, mirrors, front seats, for some cars the front end) the tab asks "Sold as a sedan or coupe, and this part can differ between them.
+  Which one is yours?" Before an answer every card names its car's body. After it: matching cars first, then
+  "No body style listed: check first" (about one in six), then "Another body style: this part may differ". The
+  answer goes into the watch and the forecast, and is kept for that car; another car (picked, or from a link)
+  is asked again. Half of the parts people picked since 11-12 are of this kind.
+  2009 Accord tail lights near Chicago: 65 donors before, 6 for a coupe.
+- **Facelift (§52.3).** A body panel is offered only from the years your side of the facelift covers; the rest is named
+  in one line ("Left out: 38 cars of the same generation from 2011-2014 ..."). Only sure changes count.
+- Website now; in the apps with the version after 1.13.9.
+- Tests: the six unit tests by name (owner's OK of 12-25), pf_body_e2e (64), pf_cuts_e2e (29), pf_link_e2e (30, new: a
+  link to another car asks again), every regular browser test, all Parts tab screens at six widths.
+  `row_space_e2e` measured the "Walk the rows" screen while it was still sliding in and failed now and then; it waits now.
+- **Next on this list:** a donor's own row years decide inside a platform group (§50.5); the engine's size asked for engine
+  assemblies (§56); "Find one near you" on `/fits` for body panels and lamps too (the tab can ask now).

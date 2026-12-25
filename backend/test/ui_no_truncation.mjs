@@ -1601,9 +1601,14 @@ const SCREENS = [
     await page.selectOption('#pf-make', s[1]);
     await page.waitForFunction((md) => [...document.getElementById('pf-model').options].some(o => o.value === md), s[2], { timeout: 8000 });
     await page.selectOption('#pf-model', s[2]);
-    await page.evaluate((kind) => {
+    await page.evaluate(() => {
       pfCat = interchangeData.categories.find(c => c.id === 'tail-lights'); pfPartInput.value = pfCat.label;
       pfMyBody = ''; pfRunSearch();
+    });
+    // the first search of a category waits for its catalog file
+    await page.waitForFunction((md) => document.querySelectorAll('#pf-results .pf-row-card').length >= 3
+      && (document.querySelector('#pf-results .pf-results-head') || {}).textContent.includes(md), s[2], { timeout: 20000 });
+    await page.evaluate((kind) => {
       const by = new Map(liveInventory.map(v => [vehicleKey(v), String(v.id)])), cards = [...document.querySelectorAll('#pf-results .pf-row-card')].slice(0, 3);
       window.__fxOrig = cards.map(c => by.get(c.dataset.vkey)).map(id => [id, vehicleExtras[id]]);
       window.__fxOrig.forEach(([id], i) => { const e = (vehicleExtras[id] || ['', '', '', '', '', '']).slice(); e[extraIdx.body] = ['convertible', '', 'sedan'][i]; vehicleExtras[id] = e; });

@@ -5430,13 +5430,13 @@ hood and fender 99-02, 03-06; F-150 front bumper 97-98, 99-03; Civic 01-03, 04-0
 
 ### 52.3 Open
 
-- **Parts tab by year group: the data is out, the app part waits.** Each panel's file in
+- **Parts tab by year group: live on the website since 2026-12-25, in the apps with the version after 1.13.9.** Each panel's file in
   `docs/data/oem/` carries `cuts`: per car the model years in which the panel became another one
   (`_panel_cuts`, 1 to 8 kB a file; apps in the field ignore it). Here a wrong cut hides a good donor, so
   only `both`, `facelift` and the starred kinds count: with one list hidden, 8 of 180 weaker changes are
   refuted when the lamps change that year, 28 of 235 when they do not. The app part (`pfCutWindow`, 20
-  lines, `backend/test/pf_cuts_e2e.mjs`) is on the branch of the body style question (§48) and goes live
-  with it: "Left out: 38 cars of the same generation from 2011-2014 ...". What it will change, with the
+  lines, `backend/test/pf_cuts_e2e.mjs`) is live on the website since 2026-12-25 with the body style
+  question (§48): "Left out: 38 cars of the same generation from 2011-2014 ...". What it changes, with the
   cars on the lots as a stand-in for the cars people search for:
 
   | | Front bumper | Grille | Rear bumper | Hood | Fender | Rear door | Trunk lid | Front door | Liftgate |
