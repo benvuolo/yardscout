@@ -72,6 +72,10 @@ const names = (ys) => ys.map(y => y.yard).join(',');
   check('grouping: no date anywhere = 0 (unknown)', c.newestMs === 0, String(c.newestMs));
   check('grouping: cheapest published price; none = null', c.price === 22 && b.price === null && a.price === 40, `${c.price} ${b.price}`);
   check('grouping: fast with its note when a row is fast', b.fast && b.fastNote === 'Honda Civics leave fast' && !a.fast);
+  // A car that lists no body style decides only between yards with as many of
+  // the seeker's own (docs/app.js BODY STYLE).
+  const nb = { check: true, noBody: true }, zs = pfPlanYards([it('Many', 1, nb), it('Many', 1, nb), it('Many', 1, nb), it('One', 40), it('OneMore', 60), it('OneMore', 60, nb)], 'most');
+  check('most: known donors first, then the cars with no body style listed', names(zs) === 'OneMore,One,Many' && zs[2].n === 3 && zs[2].nCheck === 3 && zs[2].nNoBody === 3, JSON.stringify(zs.map(y => [y.yard, y.n, y.nNoBody])));
   check('counts: the sum of n equals the items given', ys.reduce((k, y) => k + y.n, 0) === items.length);
   check('grouping: items without a yard are not counted', pfPlanYards([it('', 1), null, it('A', 1)], 'most').length === 1);
   check('grouping: empty input = no yards', pfPlanYards([], 'most').length === 0);
@@ -115,6 +119,7 @@ const names = (ys) => ys.map(y => y.yard).join(',');
 
 /* ---- rule line ---- */
 {
+  check('rule: a body chosen and cars that list none: says how they count', pfPlanRuleText('most', false, 'coupe') === 'Yard with the most coupes first, then the most cars to check; ties go to the closer yard.' && pfPlanRuleText('near', false, 'coupe') === pfPlanRuleText('near', false), pfPlanRuleText('most', false, 'coupe'));
   check('rule: most', /most donor cars first; ties go to the closer yard/i.test(pfPlanRuleText('most', false)), pfPlanRuleText('most', false));
   check('rule: near', /^Closest yard first\.$/.test(pfPlanRuleText('near', false)), pfPlanRuleText('near', false));
   check('rule: new', /newest donor set out first/i.test(pfPlanRuleText('new', false)));

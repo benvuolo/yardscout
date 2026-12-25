@@ -120,6 +120,20 @@ for (const [fn, old] of [['pfFitWindow', '(cars, cat, year, gen) { return gen; }
   if (s) new vm.Script(s);
   code += (s || `function ${fn}${old}`) + '\n';
 }
+// The body style a part goes by, and a body panel's years between two
+// facelifts (2026-12-24): pf_body_unit, pf_body_e2e and pf_cuts_e2e test them;
+// here they only have to leave every other search as it was. Absent in an
+// older app.js: no question, no cut.
+{
+  const m = src.match(/\nconst PF_BODY_PART = \{[\s\S]*?\nfunction pfBodyHead\([\s\S]*?\n\}\n/);
+  check('app.js carries the BODY STYLE block', !!m);
+  if (m) { new vm.Script(m[0]); code += m[0]; }
+  else code += "function pfBodyAsk() { return { part: '', styles: [], mine: null }; } function pfBodyAskHtml() { return ''; }\n";
+  const s = extractFn('pfCutWindow');
+  check('app.js has top-level function pfCutWindow', !!s);
+  if (s) new vm.Script(s);
+  code += (s || 'function pfCutWindow(cuts, make, model, year, gen) { return gen; }') + '\n';
+}
 
 /* ---- stubs for everything else pfRunSearch touches ---------------------- */
 const prelude = `
