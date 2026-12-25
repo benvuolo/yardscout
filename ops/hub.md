@@ -1,4 +1,4 @@
-# Ops hub — status (this top part rewritten 2026-12-24 20:40 UTC)
+# Ops hub — status (this top part rewritten 2026-12-24 20:40 UTC, releases updated 2026-12-25 04:15 UTC)
 
 This workstream stays in the long-running session because the scheduled
 watches are bound to it. The log below is oldest first; the newest entries are
@@ -7,15 +7,16 @@ at the end of the file.
 ## Live state (2026-12-24)
 
 - **iPhone**: 1.13.8 (51) is on sale (approved, seen 02:26 UTC on 12-24).
+  **1.13.9 (66) waits for review** since 04:10 UTC on 12-25; on sale by itself once approved.
   Check: `asc-status.yml`; `docs/app-version.json` shows the live version.
 - **Android**: 1.13.8 (54) is in production at 20%, 1.13.7 for everyone else.
+  1.13.9 follows as soon as 1.13.8 is with everyone (the owner's OK is given).
   Check: `play-status.yml`; the rest with `play-rollout.yml` (RELEASING.md).
 - **Web**: a push to `main` deploys `docs/` to GitHub Pages; a push that touches
   `backend/` deploys the Workers. The service worker's cache name
   (`docs/sw.js`) says which web version is out: `jh-v269` since the evening of
   12-24. What was pushed after 1.13.8 was built (12-22, `jh-v248`) is not in the
-  apps yet: that is 1.13.9 (`ops/release.md`, last section). Its test builds are
-  out (numbers there); the stores take a new "ship".
+  apps yet: that is 1.13.9 (`ops/release.md`, "1.13.9 shipped").
 - **Scan**: `scan.yml` runs from GitHub's own timer (`0 */4`, often late or
   skipped) or from `scan-watchdog.yml`, once the last good scan started 3 h 45
   or more ago. 35 to 37 minutes since 12-24, 60 to 93 before (`ops/yards.md`,
@@ -30,7 +31,7 @@ at the end of the file.
 ## Scheduled tasks bound to this session (2026-12-24)
 
 - `trig_01WmNwxt5NbKFrTuFhnit1oG` 12-26 16:10 UTC: 1.13.8 on Android: any failure on 12-25 that is
-  its own? None: to everyone (`ops/release.md`).
+  its own? None: to everyone, then 1.13.9 to 20% (`ops/release.md`, "1.13.9 shipped").
 - `trig_01JbpUB779bu1NGHYahi1csP` 12-29 17:10 UTC: New Year sale days at Pick
   Your Part.
 - `trig_01NbhLJE6wwTAc9NvwmWuZce` 2027-01-05 16:10 UTC: one clean mail each to five
@@ -42,10 +43,11 @@ at the end of the file.
 
 ## Waiting on the owner
 
-- **"Ship" for 1.13.9** (iPhone at once, Android after 1.13.8 is with
-  everyone). It carries the fix for "Already have Pro?" (`ops/release.md`).
-- **An OK for one refused test command** (six unit tests of the app,
-  `ops/parts.md` §48 entry). It holds back `hub/body-style-1224`: the body
+- **The six unit tests of `hub/body-style-1224`.** The owner said yes to the
+  exact command on 12-25; the privacy guard refused it again (it reads the
+  command, not the chat). Asked at 04:15 UTC: may the two test edits be made in
+  the editor and the six tests be run by name? Until a yes: neither. (`ops/parts.md`
+  §48 entry.) It holds back `hub/body-style-1224`: the body
   style question, panel donors from the right side of a facelift, the engine
   choice by size (PARTS_GAPS §56) and the truck names in search. Next free
   cache name: `jh-v270`.

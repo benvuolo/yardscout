@@ -1019,6 +1019,9 @@ Takes effect with the first scan started after the push. Basis and numbers:
     `watch_match_unit` on this code, and the two checks to be added to the first and fourth. The
     command that does that was refused by the privacy check at about 02:41 UTC; it was not
     repeated in any form and needs the owner's OK. Not to main before that.
+    **2026-12-25 04:10 UTC:** the owner said yes to that exact command; run once, word for word, the
+    privacy check refused it again (it reads the command, not the chat). Asked the owner whether the
+    two test edits may be made in the editor and the six tests be run by name. Until a yes: neither.
 
 ## 2026-12-24 05:05 UTC (hub) First scan with §40 to §44: checked
 

@@ -1034,3 +1034,17 @@ count next to five of its own, with its version and build (from Capacitor's App 
   nothing was uploaded.
 - **On the owner's "ship":** iPhone with `submit_only` for the newest confirmed build; Android after 1.13.8 is with
   everyone (next look 12-26 16:10 UTC).
+
+## 1.13.9 shipped (hub, 2026-12-25 04:15 UTC)
+
+- Owner "Yes" (12-25, about 04:07 UTC) to "Should I ship 1.13.9 to Apple now and to Google Play once 1.13.8 is with
+  everyone, and may I run last night's blocked test command once?"
+- **iPhone:** release-ios 51722155756 (`submit_only`, build 66): submitted 04:10 UTC, goes on sale by itself on approval.
+  asc-status 51722461422 (04:12 UTC): 1.13.9 WAITING_FOR_REVIEW, build 66. Reviews can take longer over the holidays.
+- **Android:** not yet. First 1.13.8 (54) goes to everyone (`trig_01WmNwxt5NbKFrTuFhnit1oG`, 12-26 16:10 UTC; the same
+  look then ships 1.13.9 with `release-android.yml`, `track=production`, 20% first). That OK is given; no new "ship" needed.
+- **Notes, both stores** (these went to Apple; use the same text for Google Play):
+  "Type a car or a part, like 2004 Tacoma tailgate. Search by year or engine, like 5.3 Silverado. The first cars show
+  up faster and higher on the screen. Swipe through a car's photos. The Parts tab shows the photo with the part you
+  need. Already have Pro? Signing in with your email works again."
+- The test command: refused again by the privacy guard at 04:10 UTC (`ops/parts.md` §48 entry). It did not touch this release.
