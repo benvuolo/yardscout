@@ -14197,6 +14197,7 @@ function pfApplyLink() {
   pfPopulatePickers();
   const want = pfSquash(canonicalMake(l.make));
   const make = (want && [...names('pf-make'), ...Object.keys(modelYearSpans || {})].find(m => pfSquash(m) === want)) || '';
+  const was = pfSeeker();
   let model = '', year = l.year;
   if (make) {
     put('pf-year', '');
@@ -14216,6 +14217,7 @@ function pfApplyLink() {
     put('pf-model', model);
     put('pf-year', model && year ? String(year) : '');
     pfPopulateModels();
+    if (make !== was.make || model !== was.model) pfMyBody = '';   // another car: its body style is asked again
   }
   const cat = pfLinkPart(l.part);
   pfCat = cat;

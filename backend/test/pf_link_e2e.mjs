@@ -170,6 +170,21 @@ try {
       await w.ctx.close();
     })(),
 
+    /* ---------- the body style chosen for the remembered car ---------- */
+    (async () => {
+      const mine = { cat: 'tail-lights', year: '2009', make: 'Honda', model: 'Civic', body: 'coupe' };
+      const asked = (page) => page.evaluate(() => { const b = document.querySelector('#pf-results .pf-body-ask'); return b && { styles: [...b.querySelectorAll('.pf-chip')].map((x) => x.dataset.body).join(' '), on: (b.querySelector('.active') || { dataset: {} }).dataset.body || '' }; });
+      const w = await open(link('Honda', 'Civic', '', 'tail-lights'), { storage: { ...CHICAGO, jh_pf: JSON.stringify(mine) } });
+      let came = await results(w.page), b = await asked(w.page);
+      check('body style: kept when the link names the same car', came && !!b && b.on === 'coupe', JSON.stringify(b));
+      await w.page.evaluate((h) => { location.hash = h; }, link('Ford', 'Focus', '2010', 'tail-lights'));
+      await w.page.waitForFunction(() => document.getElementById('pf-model').value === 'Focus' && /Focus/.test((document.querySelector('#pf-results .pf-results-head') || {}).textContent || ''), null, { timeout: 60000 }).catch(() => {});
+      b = await asked(w.page);
+      check('body style: asked again when it names another one', !!b && b.on === '' && b.styles === 'sedan coupe', JSON.stringify(b));
+      check('body style: no page error', !w.errors.length, w.errors.join(' | '));
+      await w.ctx.close();
+    })(),
+
     /* ---------- names we do not know, the plain tab link ---------- */
     (async () => {
       const w = await open(link('Ford', 'Fokus Deluxe', '2013', 'headlights'), { storage: CHICAGO });
