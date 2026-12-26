@@ -6277,8 +6277,8 @@ live count once it has loaded).
 
 - **Cut-offs since the fix (17:18 to 22:03 UTC): 0 of 10,672 requests** (cf-usage 52015285659; stored for the daily email).
 - **The API's 146 cut-offs in two weeks:** 145 of them on 12-18 between 16:00 and 18:00 UTC, one on 12-20. That day the API
-  had 1,400 to 2,200 calls an hour from 04:00 to 18:00 UTC (a normal hour: 140 to 700) and each cost more (median 7 to
-  9 ms, normally 3 to 5). Most likely a crawler on the public pages, which ask the API; not proven, the token cannot read
+  had about 1,400 to 2,200 calls an hour from 03:00 to 18:00 UTC (other days: median 363, nine hours in ten under 985) and
+  each cost more (median 7 to 9 ms, normally 3 to 5). Most likely a crawler on the public pages, which ask the API; not proven, the token cannot read
   paths. It stopped by itself. To do: find the API calls those pages make and make them cheaper, so that a crawler
   cannot get the apps' requests cut off (the apps use the same API).
 - Scan of 21:23 UTC: 302 yards, 330,158 cars; 21 yards on their last copy (the bot check again), all of them read at 17:46 UTC.
