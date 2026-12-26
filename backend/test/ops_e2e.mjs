@@ -157,7 +157,7 @@ check('daily: chain-wide freeze flagged same day (5 of 6 Big Chain yards stuck; 
   JSON.stringify(d.yardHealth?.chainFrozen?.map((c) => [c.chain, c.stuck, c.total])) === JSON.stringify([['Big Chain', 5, 6]]), JSON.stringify(d.yardHealth?.chainFrozen));
 if (bigQuiet) {
   check('daily: quiet chain (no full business day since) is NOT an open issue', !d.openConditions?.some((c) => c.id === 'chain-frozen:Big Chain'), JSON.stringify(d.openConditions));
-  check('daily: quiet chain listed as quiet in the email text', /Quiet since the last business day \(normal over a weekend or overnight, not an issue\): Big Chain — 5 of 6 yards/.test(text) && !/CHAIN FEED FROZEN/.test(text));
+  check('daily: quiet chain listed as quiet in the email text', /Quiet since the last business day \(normal over a weekend, a holiday or overnight, not an issue\): Big Chain — 5 of 6 yards/.test(text) && !/CHAIN FEED FROZEN/.test(text));
 } else {
   check('daily: chain freeze is an open issue with the chain name', d.openConditions?.some((c) => c.id === 'chain-frozen:Big Chain' && /5 of 6 yards/.test(c.title)), JSON.stringify(d.openConditions));
   check('daily: chain freeze in the email text', /CHAIN FEED FROZEN \(same-day\): Big Chain — 5 of 6 yards/.test(text));

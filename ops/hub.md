@@ -1,4 +1,4 @@
-# Ops hub — status (this top part rewritten 2026-12-24 20:40 UTC, releases updated 2026-12-26 16:40 UTC)
+# Ops hub — status (this top part rewritten 2026-12-24 20:40 UTC, releases updated 2026-12-26 16:40 UTC, log to 17:12 UTC)
 
 This workstream stays in the long-running session because the scheduled
 watches are bound to it. The log below is oldest first; the newest entries are
@@ -6230,3 +6230,25 @@ live count once it has loaded).
 - **Scan 51967695674** checked against the one of 12-25 18:42: 329,697 cars, 302 yards, nothing renamed. 20 yards came from
   their last copy because two kinds of bot check answered that one run (`ops/yards.md`); the ten scans before met none.
 - **The 6-digit code** was used for the first time by a visitor (`ops/growth.md`).
+
+## 2026-12-26 17:12 UTC (hub) Owner: "I saw some failures today": the daily email counted Christmas as a working day
+
+- **The email of 13:07 UTC said "10 issues"**, all of them "<chain>'s feed looks frozen" (Pick Your Part, Pick-n-Pull,
+  Pull-A-Part, Foss, UAPI, BYOT, Jalopy Jungle, U-Pull-It Auto Parts, Wrench-A-Part, iPull-uPull). No feed was broken:
+  the yards were closed. Yards that changed their list per day, from the saved states of `yard_health.json`:
+
+  | Day | Yards |
+  |---|---|
+  | most weekdays since October | 65 to 89% |
+  | Thanksgiving, and the Friday after | 36%, 40% |
+  | 12-24 | 40% (120 of 302) |
+  | 12-25 | 6% (19 of 302) |
+
+- **Cause:** the scan has skipped Thanksgiving, the Friday after, Dec 24, 25, 31 and Jan 1 since November
+  (`scraper/yard_freshness.py`, so the marks on the site were right), the email's own count of business days only knew
+  weekends. It now has the same days (`isYardHoliday`), and `ops_quiet_unit.mjs` compares both lists up to 2040.
+- **With the data of that email:** 10 frozen chains and 20 early warnings before, 0 and 0 after; the 18 yards marked on
+  the site are unchanged. A chain still without a change after Monday 12-28 is an issue again, as it should be.
+- **The other red mark of the day:** the run "Release Android" 51974195069, cancelled by the hub after its upload had
+  gone through (entry above). No other run on GitHub failed; no "[YardScout alert]" mail.
+- **For the hub:** read the verdict line of the daily email in every check-in. This one was missed until the owner asked.

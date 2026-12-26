@@ -64,11 +64,26 @@ const CHAIN_UNREAD_SHARE = 0.5;
 const CHAIN_UNREAD_HOURS = 6;
 /* Business days that passed in full between two instants: a weekday whose
  * whole 14:00-22:00 UTC block (9 am-5 pm ET, 6 am-2 pm PT, when yards set
- * cars out) lies inside the window. A chain unchanged only across a weekend
- * or overnight has none: 2026-11-09's Monday email (13:07 UTC, data scraped
- * 05:00 ET) listed 9 chains "frozen" since Saturday that were just quiet.
- * Exported for the unit test. */
+ * cars out) lies inside the window, holidays left out (isYardHoliday). A chain
+ * unchanged only across a weekend or overnight has none: 2026-11-09's Monday
+ * email (13:07 UTC, data scraped 05:00 ET) listed 9 chains "frozen" since
+ * Saturday that were just quiet. Exported for the unit test. */
 const BIZ_START_H = 14, BIZ_END_H = 22;
+/* Days most self-service yards are closed: Thanksgiving and the Friday after,
+ * Dec 24, Dec 25, Dec 31, Jan 1. The same days as is_yard_holiday() in
+ * scraper/yard_freshness.py, which decides what the site marks
+ * (ops_quiet_unit.mjs compares the two). Without them the email of 2026-12-26
+ * had 10 "frozen" chains that were closed for Christmas: 120 of 302 yards
+ * changed their list on the 24th and 19 on the 25th, against 65 to 89% of them
+ * on most weekdays. d: a Date, read in UTC. */
+export function isYardHoliday(d) {
+  const m = d.getUTCMonth() + 1, day = d.getUTCDate(), w = d.getUTCDay();
+  if (m === 11 && (w === 4 || w === 5)) {
+    const thanksgiving = 22 + ((11 - new Date(Date.UTC(d.getUTCFullYear(), 10, 1)).getUTCDay()) % 7);
+    return day === (w === 4 ? thanksgiving : thanksgiving + 1);
+  }
+  return (m === 12 && (day === 24 || day === 25 || day === 31)) || (m === 1 && day === 1);
+}
 /* The Parts tab's game plan, 7 d (2026-11-19): the "Best yards for this
  * part" card (pf-yards/shown, pf-yards/tap, pf-yards/chip-<order> summed,
  * pf-yards/all), the card's donor-model forecast (pf-forecast/donor-models)
@@ -130,7 +145,7 @@ export function fullBusinessDaysBetween(fromMs, toMs) {
   const d = new Date(fromMs); d.setUTCHours(0, 0, 0, 0);
   for (; d.getTime() <= toMs; d.setUTCDate(d.getUTCDate() + 1)) {
     const w = d.getUTCDay();
-    if (w === 0 || w === 6) continue;
+    if (w === 0 || w === 6 || isYardHoliday(d)) continue;
     if (d.getTime() + BIZ_START_H * H >= fromMs && d.getTime() + BIZ_END_H * H <= toMs) n++;
   }
   return n;
@@ -142,7 +157,7 @@ function weekdaysBetween(fromMs, toMs) {
   const end = new Date(toMs); end.setUTCHours(0, 0, 0, 0);
   for (d.setUTCDate(d.getUTCDate() + 1); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
     const w = d.getUTCDay();
-    if (w !== 0 && w !== 6) n++;
+    if (w !== 0 && w !== 6 && !isYardHoliday(d)) n++;
   }
   return n;
 }
@@ -650,9 +665,9 @@ export function yardFlags(h) {
   missing.sort((a, b) => b.missingScans - a.missingScans);
   const chainFrozen = [...chains.values()]
     .filter((c) => c.total >= CHAIN_MIN_YARDS && c.stuck / c.total >= CHAIN_FROZEN_SHARE)
-    // Same-day detection stays, but a chain unchanged only across a weekend
-    // or overnight (no full business day since) is "quiet": listed for
-    // information, not an issue. It becomes one once a business day passes.
+    // Same-day detection stays, but a chain unchanged only across a weekend,
+    // a holiday or overnight (no full business day since) is "quiet": listed
+    // for information, not an issue. It becomes one once a business day passes.
     .map((c) => ({ ...c, quiet: !!c.since && fullBusinessDaysBetween(Date.parse(c.since), scraped) === 0 }))
     .sort((a, b) => b.total - a.total);
   return { scrapedAt: h.scrapedAt || null, yards: Object.keys(h.yards).length, dormant, frozen, frozenSoon, listMode, carried, missing, chainFrozen, chainYards,
@@ -1049,7 +1064,7 @@ function composeDaily(r) {
     const frozenChains = (yh.chainFrozen || []).filter((c) => !c.quiet);
     const quietChains = (yh.chainFrozen || []).filter((c) => c.quiet);
     if (frozenChains.length) L.push(`  CHAIN FEED FROZEN (same-day): ${frozenChains.map(chainLine).join('; ')}`);
-    if (quietChains.length) L.push(`  Quiet since the last business day (normal over a weekend or overnight, not an issue): ${quietChains.map(chainLine).join('; ')}`);
+    if (quietChains.length) L.push(`  Quiet since the last business day (normal over a weekend, a holiday or overnight, not an issue): ${quietChains.map(chainLine).join('; ')}`);
     if (yh.listMode) {
       L.push(`  Marked on the site, list unchanged 3+ business days (frozen = 10+, cars held from new and alerts): ${yh.frozen.length}${yh.frozen.length ? ' — ' + nameList(yh.frozen, (y) => `${y.name} (${String(y.lastChangedAt).slice(5, 10)}${y.state === 'frozen' ? ', frozen' : ''}${y.notRead ? ', not read' : ''})`) : ''}`);
       L.push(`  Early warning, not on the site yet (unchanged 3+ weekdays): ${yh.frozenSoon.length}${yh.frozenSoon.length ? ' — ' + nameList(yh.frozenSoon, (y) => `${y.name} (${String(y.lastChangedAt).slice(5, 10)})`) : ''}`);
@@ -1338,7 +1353,7 @@ export function composeDailyHtml(r) {
       parts.push(hList(frozenChains.map(chainItem)));
     }
     if (quietChains.length) {
-      parts.push(`<div style="font-size:14px;margin:10px 0 2px;"><strong>${quietChains.length}</strong> chain${quietChains.length === 1 ? '' : 's'} quiet since the last business day <span style="color:${C.dim};">(normal over a weekend or overnight, not an issue)</span></div>`);
+      parts.push(`<div style="font-size:14px;margin:10px 0 2px;"><strong>${quietChains.length}</strong> chain${quietChains.length === 1 ? '' : 's'} quiet since the last business day <span style="color:${C.dim};">(normal over a weekend, a holiday or overnight, not an issue)</span></div>`);
       parts.push(hList(quietChains.map(chainItem)));
     }
     if (yh.carried.length) {
