@@ -113,6 +113,13 @@ Owner, 2026-12-13 ("Yes, do what you think"), after the emulator test caught
 Raise and complete are part of a release the owner said "ship" to; halting
 is always allowed.
 
+**From a release branch.** To ship exactly the code the other store has (1.13.9 was
+built from the iPhone build's commit, 2026-12-26): push a branch at that commit
+(`release/android-<version>`) and dispatch `release-android.yml` with `ref` = that
+branch. The last step writes the version onto `main` as it is then; offline test:
+`tools/test_release_writeback.py`. Give `version_code` by hand when `main` already has
+a higher one than the branch.
+
 ## Numbers
 
 - Android `versionCode` must always increase (blank = current + 1);

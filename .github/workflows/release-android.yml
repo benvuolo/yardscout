@@ -169,10 +169,13 @@ jobs:
       - name: Store test-device check
         run: python3 tools/test_android_app_env.py
 
-      # The staged-rollout bookkeeping (docs/app-version.json) used after the
-      # upload, tested offline before anything is built.
+      # The bookkeeping after the upload (docs/app-version.json, and the last
+      # step below that writes the version to main), tested offline before
+      # anything is built.
       - name: Rollout tool check
-        run: python3 tools/test_play_rollout.py
+        run: |
+          python3 tools/test_play_rollout.py
+          python3 tools/test_release_writeback.py
 
       - name: Set version
         id: ver
@@ -294,22 +297,32 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add android/app/build.gradle
-          # Production uploads feed the in-app "Update available" banner
-          # (backend/src/app_version.js holds it back 48 h for Play review).
-          # Only a release that reaches everyone sets "latest"; a staged one
-          # waits as "pending" until play-rollout.yml completes it.
-          if [ "$TRACK" = "production" ]; then
-            python3 tools/play_rollout.py record-upload --name "$VNAME" --code "$VCODE" --percent "$PERCENT"
-            git add docs/app-version.json
-          fi
           staged=""
           if [ "$TRACK" = "production" ] && [ "$PERCENT" != "100" ]; then staged=", ${PERCENT}% rollout"; fi
-          git commit -m "chore(release): Android versionCode $VCODE / $VNAME ($TRACK$staged)"
-          # The checkout is the tested commit, not a branch: rebase the bump
-          # onto main as it is now and push it there.
+          # The checkout is the tested commit, which may sit on a release
+          # branch (1.13.9 was built from the iPhone build's commit). So nothing
+          # is rebased: the version is written onto main as it is now, and only
+          # main's newest commit is fetched (its history is gigabytes).
+          # Offline test: tools/test_release_writeback.py.
           for attempt in 1 2 3 4; do
-            git -c rebase.autoStash=true pull --rebase origin main && git push origin HEAD:main && exit 0
+            if git fetch -q --depth 1 origin main && git checkout -q --force --detach FETCH_HEAD; then
+              cur=$(grep -oE 'versionCode [0-9]+' android/app/build.gradle | grep -oE '[0-9]+')
+              if [ "$VCODE" -gt "$cur" ]; then
+                sed -i -E "s/versionCode [0-9]+/versionCode $VCODE/; s/versionName \"[^\"]*\"/versionName \"$VNAME\"/" android/app/build.gradle
+              fi
+              git add android/app/build.gradle
+              # Production uploads feed the in-app "Update available" banner
+              # (backend/src/app_version.js holds it back 48 h for Play review).
+              # Only a release that reaches everyone sets "latest"; a staged one
+              # waits as "pending" until play-rollout.yml completes it.
+              if [ "$TRACK" = "production" ]; then
+                python3 tools/play_rollout.py record-upload --name "$VNAME" --code "$VCODE" --percent "$PERCENT"
+                git add docs/app-version.json
+              fi
+              if git diff --cached --quiet; then echo "main already says so; nothing to commit"; exit 0; fi
+              git commit -q -m "chore(release): Android versionCode $VCODE / $VNAME ($TRACK$staged)"
+              git push origin HEAD:main && exit 0
+            fi
             sleep 10
           done
           echo "::error::could not push the version bump"; exit 1
