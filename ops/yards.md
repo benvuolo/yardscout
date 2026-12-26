@@ -1928,3 +1928,14 @@ Scans took 60 to 65 min at night and 85 to 93 min in the US daytime (last 40 run
   read, 6 of them ended in HTTP 504. At that pace one round takes about a day, at a healthy pace (120 a scan) half a day.
   **So the 16 h in the entry above are wrong: a car that left Wilbert's is noticed within 12 to 26 h.** New cars there
   still come with every scan (247 read).
+
+## 2026-12-26 16:25 UTC (hub) One scan, two bot checks: 20 yards from their last copy
+
+- Scan 51967695674 (data 16:01 UTC): the "One moment, please..." page at nine yards (Barry's, C&C, Chuck & Eddie's, DIY
+  Denmark, Midwest Tulsa, Parts Galore, Recyc-Auto, Rupert's, Sunshine) and the HTTP 202 page at eleven (the eight
+  Pull-N-Save yards, Bevell's, Budget Winter Garden, Route 34). All 20 had been read at 11:22 UTC.
+- The ten scans before it (12-25 08:23 to 12-26 10:47 UTC) met neither page once. So it is the known on and off
+  ("The nine yards", 12-22): nothing to change, nothing to get around, no mail. A yard that misses more than about
+  24 h in a row gets the note to its host.
+- Otherwise fine: 329,697 cars at 302 yards, nothing renamed. Six cars without a VIN lost their basics for this one scan
+  (`scraper/PARTS_GAPS_2026-11.md` §54).

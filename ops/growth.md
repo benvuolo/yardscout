@@ -2292,8 +2292,10 @@ browser. The confirmation email now carries a code to type on the page the visit
 - **Compare around 2027-01-07** (before: 5 of 13 confirmed).
 - **Privacy page** (dated December 25, 2026): the code, the scrambled copies we keep, the two new tallies.
 - **Checked:** 143 server checks (real Worker and D1, stand-in mail sender), 180 page checks, the new screens from 320
-  to 1280 px and at 200% text. Live, in a phone browser: the question, a wrong code, "Wrong address?". No real email
-  has gone through the live path yet.
+  to 1280 px and at 200% text. Live, in a phone browser: the question, a wrong code, "Wrong address?".
+- **First real use, 2026-12-26** (usage-stats 51973312326, 16:14 UTC): one address given on the website that day, confirmed
+  with the code, no wrong try. So the email arrives and the code works outside our tests. One person says nothing yet
+  about the rate.
 - **Tests:** `free_email_alert_unit`, `free_email_alert_e2e`, `free_email_alert_client_unit`, `free_email_alert_ui_e2e`
   (case 12; `ONLY=12` runs just that), five screens in `ui_no_truncation`.
 - **Next, if it helps:** the same code for the Monday email's confirmation; a hint for mistyped mail domains

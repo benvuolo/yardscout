@@ -5544,6 +5544,11 @@ With 54.1-54.3: about 1,640 cars get a list, 2,390 stay without one, about 520 o
 heavy trucks, buses, bare numbers, hybrids whose kind the lots do not settle). Tests: `test_basics.py` 5b and 5c,
 `test_carryover_bodies.py`.
 
+Known limit (seen 2026-12-26): a yard that a scan serves from its last copy joins after the parts are matched, so its
+cars cannot vouch for anyone in that scan. Six cars whose only two siblings included one at Pull-N-Save or Budget
+(2015 i3, 2000 Nubira, 1990 G-Series and G2500 Vandura, 2023 Kona, 1989 Mercedes 420) had no list until those yards are
+read again. Left as it is: six of 329,697 cars, and nothing wrong is shown.
+
 ## 55. A new part number beside the old one (2026-12-24)
 
 The 2015 Focus has a new hood, F1EZ-16612-A. Ford's table for the old one, CP9Z-16612-B, runs on to 2018

@@ -1048,3 +1048,31 @@ count next to five of its own, with its version and build (from Capacitor's App 
   up faster and higher on the screen. Swipe through a car's photos. The Parts tab shows the photo with the part you
   need. Already have Pro? Signing in with your email works again."
 - The test command: refused again by the privacy guard at 04:10 UTC (`ops/parts.md` §48 entry). It did not touch this release.
+
+## 1.13.8 with everyone on Android (hub, 2026-12-26 16:15 UTC)
+
+- **Done** with `play-rollout.yml`, `complete`, versionCode 54 (run 51973815178, 16:15 UTC). play-status 51973954541
+  (16:16 UTC): 1.13.8 (54) completed, 100%. Covered by the owner's "Ship 1.13.8" (12-22) and "Yes" (12-25).
+- **Why** (usage-stats 51973312326): on 12-25 one failed price load on Android, and it carries the tag of our own
+  internal build (`appv-fail/1-13-9-57-price`). No failed checkout and no failed inventory load on 12-25; nothing at all
+  on 12-26 until 16:14 UTC. So nothing failed that belongs to 1.13.8. The six of 12-24 did not come back.
+- **How sure:** two quiet days (4 first visits and 2 returning phones on 12-25, the price screen opened 4 times), and
+  1.13.8 sends no tag, so its own share is not known. On 12-24 one Android free trial was started.
+
+## 1.13.9 on Google Play, 20% first (hub, 2026-12-26 16:27 UTC)
+
+- **Out:** release-android 51974195069, versionCode **58**, uploaded 16:26:52 UTC. play-status 51975367859 (16:28 UTC):
+  production 1.13.9 (58) inProgress 20%, 1.13.8 (54) completed. Same notes as at Apple.
+- **Built from the iPhone build 66's commit** (c4919bf1c, `jh-v269`; branch `release/android-1.13.9`), not from `main`:
+  that is what the owner said yes to. The Parts tab's body style question (`jh-v270`) comes to both stores with the next
+  version.
+- **Checked before:** the three own checks here on that commit, then the emulator test of the R8 build in the run: every
+  plugin registered, notification and location permission answered, ALL PASS.
+- **The run shows as cancelled:** after the upload, its last step could not write the version to `main`. The runner holds
+  one commit of the release branch, so the rebase fetched all of `main`'s history and would have ended in conflicts
+  (reproduced offline). I stopped it and wrote the version by hand (5ecff4a26). Fixed: the step now writes onto `main`'s
+  newest commit; `tools/test_release_writeback.py`, also run in the workflow before the build. RELEASING.md, "From a
+  release branch".
+- **Next look 12-28 16:10 UTC** (`trig_014eT6hGhidVAkGQ7aA8UBr9`): the whole of 12-27, counts tagged `1-13-9-58`. Nothing
+  broken: to everyone (`complete`, 58). The upload day itself says little, Google's test phones run the build then.
+- **iPhone:** 1.13.9 (66) still waits for review (asc-status 51973317490, 16:11 UTC); on sale by itself once approved.

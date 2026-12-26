@@ -1,4 +1,4 @@
-# Ops hub — status (this top part rewritten 2026-12-24 20:40 UTC, releases updated 2026-12-25 04:15 UTC)
+# Ops hub — status (this top part rewritten 2026-12-24 20:40 UTC, releases updated 2026-12-26 16:40 UTC)
 
 This workstream stays in the long-running session because the scheduled
 watches are bound to it. The log below is oldest first; the newest entries are
@@ -9,8 +9,8 @@ at the end of the file.
 - **iPhone**: 1.13.8 (51) is on sale (approved, seen 02:26 UTC on 12-24).
   **1.13.9 (66) waits for review** since 04:10 UTC on 12-25; on sale by itself once approved.
   Check: `asc-status.yml`; `docs/app-version.json` shows the live version.
-- **Android**: 1.13.8 (54) is in production at 20%, 1.13.7 for everyone else.
-  1.13.9 follows as soon as 1.13.8 is with everyone (the owner's OK is given).
+- **Android**: 1.13.8 (54) is with everyone since 16:15 UTC on 12-26; **1.13.9 (58) is at
+  20%** since 16:26 UTC. To everyone after the look of 12-28 (the owner's OK is given).
   Check: `play-status.yml`; the rest with `play-rollout.yml` (RELEASING.md).
 - **Web**: a push to `main` deploys `docs/` to GitHub Pages; a push that touches
   `backend/` deploys the Workers. The service worker's cache name
@@ -30,8 +30,8 @@ at the end of the file.
 
 ## Scheduled tasks bound to this session (2026-12-24)
 
-- `trig_01WmNwxt5NbKFrTuFhnit1oG` 12-26 16:10 UTC: 1.13.8 on Android: any failure on 12-25 that is
-  its own? None: to everyone, then 1.13.9 to 20% (`ops/release.md`, "1.13.9 shipped").
+- `trig_014eT6hGhidVAkGQ7aA8UBr9` 12-28 16:10 UTC: 1.13.9 on Android: anything broken on 12-27?
+  No: to everyone (`ops/release.md`, "1.13.9 on Google Play").
 - `trig_01JbpUB779bu1NGHYahi1csP` 12-29 17:10 UTC: New Year sale days at Pick
   Your Part.
 - `trig_01NbhLJE6wwTAc9NvwmWuZce` 2027-01-05 16:10 UTC: one clean mail each to five
@@ -6217,3 +6217,16 @@ live count once it has loaded).
     photo is a stop. The app's strip is unchanged.
 - **Refused and not repeated:** 18:37 UTC the shell command that wrote these notes (its text named the app file). The
   owner said yes to writing them with the file editor (22:20 UTC).
+
+## 2026-12-26 16:40 UTC (hub) Android: 1.13.8 with everyone, 1.13.9 at 20%
+
+| UTC | What | Where it is written down |
+|---|---|---|
+| 16:15 | 1.13.8 (54) to everyone on Google Play; nothing failed that belongs to it on 12-25 or 12-26 | `ops/release.md` |
+| 16:26 | 1.13.9 (58) on Google Play for the first 20%, the same code as the iPhone build 66 | `ops/release.md` |
+| 16:31 | Releasing from a branch: the run's last step fixed, with a test | `RELEASING.md` |
+
+- **iPhone 1.13.9** still waits for review (16:11 UTC).
+- **Scan 51967695674** checked against the one of 12-25 18:42: 329,697 cars, 302 yards, nothing renamed. 20 yards came from
+  their last copy because two kinds of bot check answered that one run (`ops/yards.md`); the ten scans before met none.
+- **The 6-digit code** was used for the first time by a visitor (`ops/growth.md`).
