@@ -1,4 +1,4 @@
-# Ops hub — status (this top part rewritten 2026-12-24 20:40 UTC, releases updated 2026-12-26 16:40 UTC, log to 17:12 UTC)
+# Ops hub — status (this top part rewritten 2026-12-24 20:40 UTC, releases updated 2026-12-26 16:40 UTC, log to 17:08 UTC)
 
 This workstream stays in the long-running session because the scheduled
 watches are bound to it. The log below is oldest first; the newest entries are
@@ -6231,7 +6231,7 @@ live count once it has loaded).
   their last copy because two kinds of bot check answered that one run (`ops/yards.md`); the ten scans before met none.
 - **The 6-digit code** was used for the first time by a visitor (`ops/growth.md`).
 
-## 2026-12-26 17:12 UTC (hub) Owner: "I saw some failures today": the daily email counted Christmas as a working day
+## 2026-12-26 17:08 UTC (hub) Owner: "I saw some failures today": the daily email counted Christmas as a working day
 
 - **The email of 13:07 UTC said "10 issues"**, all of them "<chain>'s feed looks frozen" (Pick Your Part, Pick-n-Pull,
   Pull-A-Part, Foss, UAPI, BYOT, Jalopy Jungle, U-Pull-It Auto Parts, Wrench-A-Part, iPull-uPull). No feed was broken:

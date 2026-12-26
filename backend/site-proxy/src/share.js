@@ -343,18 +343,31 @@ function commonPricesHtml(prices) {
  * the yard dates the car after its own today. */
 const rowDate = (dateStr, state) => (yardDays(dateStr, state) < 0 ? setOutWords(dateStr, state) : fmtDate(dateStr));
 
+/* Date formatters are made once and kept. Making one costs far more than using
+ * it: until 2026-12-26 the page of a 2,900-car yard made several per car and
+ * needed 250 ms of computing time. The free plan allows 10 ms per request, and
+ * Cloudflare had cut off 51 page requests in 24 hours (an error page for the
+ * visitor). Never call toLocaleDateString / toLocaleString with options, or
+ * new Intl.DateTimeFormat, per row (test/page_cost_unit.mjs). */
+const _formatters = new Map();
+function dateFormatter(key, options) {
+  let f = _formatters.get(key);
+  if (!f) _formatters.set(key, f = new Intl.DateTimeFormat('en-US', options));
+  return f;
+}
+
 function fmtDate(dateStr) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr || '');
   if (!m) return '';
-  return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]))
-    .toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  return dateFormatter('day', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])));
 }
 
 /* Scan stamps carry the year (seo/assistant-pages, 2026-12-17): an assistant
  * quotes "as of Dec 17, 2026, 4:57 AM UTC", and that stays true next year. */
 function fmtStamp(iso) {
   const d = new Date(iso || 0);
-  return isNaN(d) ? '' : d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }) + ' UTC';
+  return isNaN(d) ? '' : dateFormatter('stamp', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(d) + ' UTC';
 }
 
 /* ---- The yard's own day (seo/assistant-pages, 2026-12-17) ----
@@ -381,24 +394,33 @@ const STATE_TZ = {
   NS: 'America/Halifax', ON: 'America/Toronto', PE: 'America/Halifax', QC: 'America/Toronto', SK: 'America/Regina',
 };
 /** The yard's today as YYYY-MM-DD, in its state's zone (UTC when the state
- * is unknown, as these pages did before). `now` is for tests. Pure. */
+ * is unknown, as these pages did before). `now` is for tests. A page asks for
+ * it once per car, so each zone's answer is kept for the minute it was asked
+ * in: a zone's day only ever changes on a full minute. */
+const _zoneToday = new Map();   // zone -> { minute, ymd }
 export function yardToday(state, now = new Date()) {
   const tz = STATE_TZ[String(state || '').toUpperCase()] || 'UTC';
+  const minute = Math.floor(now.getTime() / 60000);
+  const kept = _zoneToday.get(tz);
+  if (kept && kept.minute === minute) return kept.ymd;
+  let ymd;
   try {
-    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })
+    const p = Object.fromEntries(dateFormatter(tz, { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })
       .formatToParts(now).map((x) => [x.type, x.value]));
-    return `${p.year}-${p.month}-${p.day}`;
+    ymd = `${p.year}-${p.month}-${p.day}`;
   } catch (e) {
-    return now.toISOString().slice(0, 10);
+    ymd = now.toISOString().slice(0, 10);
   }
+  _zoneToday.set(tz, { minute, ymd });
+  return ymd;
 }
 /** Whole days from the car's set-out date to the yard's today: 0 = set out
  * today, negative = dated after today (coming), null = no date. Pure. */
 export function yardDays(dateStr, state, now = new Date()) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr || '');
   if (!m) return null;
-  const t = /^(\d{4})-(\d{2})-(\d{2})$/.exec(yardToday(state, now));
-  return Math.round((Date.UTC(+t[1], +t[2] - 1, +t[3]) - Date.UTC(+m[1], +m[2] - 1, +m[3])) / 86400000);
+  const t = yardToday(state, now);
+  return Math.round((Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1, +t.slice(8, 10)) - Date.UTC(+m[1], +m[2] - 1, +m[3])) / 86400000);
 }
 /** "Set out Dec 14, 2026", or "Coming Dec 15, 2026" for a car the yard dates
  * after its own today; '' when there is no date. Exact dates, never "3 days
@@ -845,13 +867,21 @@ export async function renderYardPage(slug) {
   const today = yardToday(state);
   const since = minusDays(today, 7);
   const byNewest = (a, b) => String(b[iDate]).localeCompare(String(a[iDate])) || String(a[iMake]).localeCompare(String(b[iMake]));
-  const recent = rows.filter((r) => { const d = yardDays(r[iDate], state); return d != null && d >= 0 && d <= 7 && !yardListHeld(list, r[iDate]); }).sort(byNewest);
-  const coming = rows.filter((r) => { const d = yardDays(r[iDate], state); return d != null && d < 0 && !yardListHeld(list, r[iDate]); }).sort(byNewest).reverse();
+  // Thousands of cars share a few dozen dates: each date is worked out once.
+  const daysByDate = new Map();
+  const daysOf = (r) => {
+    const date = r[iDate];
+    let d = daysByDate.get(date);
+    if (d === undefined) daysByDate.set(date, d = yardDays(date, state));
+    return d;
+  };
+  const recent = rows.filter((r) => { const d = daysOf(r); return d != null && d >= 0 && d <= 7 && !yardListHeld(list, r[iDate]); }).sort(byNewest);
+  const coming = rows.filter((r) => { const d = daysOf(r); return d != null && d < 0 && !yardListHeld(list, r[iDate]); }).sort(byNewest).reverse();
   const comingDays = [...new Set(coming.map((r) => fmtDate(r[iDate])))];
   const where = [city, state].filter(Boolean).join(', ');
   // A yard that publishes no set-out dates has no "new this week" figure at
   // all, which is different from zero new cars.
-  const dated = rows.some((r) => yardDays(r[iDate], state) != null);
+  const dated = rows.some((r) => daysOf(r) != null);
   const pname = yardPageName(name);   // "LKQ Pick Your Part Wichita" for "Pick Your Part - Wichita"
   const headline = `${pname} inventory`;
   const shareHeadline = `What's at ${pname} this week`;
@@ -870,7 +900,7 @@ export async function renderYardPage(slug) {
     if (!md) continue;
     const k = mk + '\u0000' + md;
     let s = modelStat.get(k);
-    if (!s) modelStat.set(k, s = { label: md.toLowerCase() === mk.toLowerCase() ? mk : `${mk} ${md}`, url: modelPageUrl(midx, mk, md), n: 0, lo: Infinity, hi: -Infinity });
+    if (!s) modelStat.set(k, s = { label: md.toLowerCase() === mk.toLowerCase() ? mk : `${mk} ${md}`, mk, md, url: '', n: 0, lo: Infinity, hi: -Infinity });
     s.n++;
     const yr = +r[iYear];
     if (yr > 1900 && yr < 2100) { if (yr < s.lo) s.lo = yr; if (yr > s.hi) s.hi = yr; }
@@ -878,6 +908,7 @@ export async function renderYardPage(slug) {
   const allMakes = [...makeCount.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const topMakes = allMakes.slice(0, TOP_MAKES);
   const topModels = [...modelStat.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label)).slice(0, TOP_MODELS);
+  for (const s of topModels) s.url = modelPageUrl(midx, s.mk, s.md);   // only the models shown need their page's address
   const years = (s) => (s.lo > s.hi ? '' : s.lo === s.hi ? String(s.lo) : `${s.lo}–${s.hi}`);
   const makeBits = allMakes.slice(0, 3).map(([mk, n]) => `${mk} ${n.toLocaleString()}`).join(', ');
   const desc = `${total.toLocaleString()} cars on the lot at ${pname}${where ? ' (' + where + ')' : ''}${makeBits ? `: ${makeBits}${allMakes.length > 3 ? ` and ${plural(allMakes.length - 3, 'more make')}` : ''}` : ''}. ${dated ? `${recent.length.toLocaleString()} set out in the last 7 days. ` : ''}${avg ? `Cars typically last ~${avg} days here. ` : ''}Live inventory, refreshed every 4 hours.`;
