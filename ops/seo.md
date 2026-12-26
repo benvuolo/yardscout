@@ -615,3 +615,13 @@ mirrors, window and dash parts, the other cars that carry the same part, and how
 - `llms.txt` has a line on the link's form, so an assistant can send someone straight to the cars.
 - The app opens only `/car/` links itself, so these stay on the web.
 - Pages now: 393 models, 41 makes, 350 with body panels (scan of 16:43 UTC).
+
+## 2026-12-26 17:25 UTC (hub) Yard pages were cut off by Cloudflare from 12-17 to 12-26
+
+- 918 page requests in ten days ended in an error page, because `/yard/...` needed up to 250 ms of computing time (the
+  free plan allows 10 ms). Fixed and live since 17:18 UTC; details in `ops/hub.md`, same day.
+- Search engines met those errors too. If impressions or crawled pages dipped after 12-17, this is a likely reason; look
+  again in the first week of January.
+- **Rule for these pages:** no `new Intl.DateTimeFormat`, `toLocaleDateString` or `toLocaleString` with options per row;
+  use `dateFormatter`. `node test/page_cost_unit.mjs` (in `backend/site-proxy`) checks it.
+

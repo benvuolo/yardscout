@@ -1,10 +1,10 @@
 /* Unit test: a rendered page makes its date formatters once, not once per car
  * (src/share.js dateFormatter, yardToday).
- * WHY: making an Intl formatter costs far more than using it. From 12-17 to
- * 2026-12-26 the page of a yard with 2,900 cars made several per car and needed
- * 250 ms of computing time; the free plan allows 10 ms per request, and
- * Cloudflare cut off 51 page requests in 24 hours (error 1102 for the
- * visitor). Counted, not timed, so the result does not depend on the machine.
+ * WHY: making an Intl formatter costs far more than using it. From 2026-12-17
+ * to 12-26 the page of a yard made several per car and needed up to 250 ms of
+ * computing time; the free plan allows 10 ms per request, and Cloudflare cut
+ * off 918 page requests in those ten days (error 1102 for the visitor).
+ * Counted, not timed, so the result does not depend on the machine.
  * Fetch stubbed; nothing leaves the machine.
  * Run: node test/page_cost_unit.mjs   (from backend/site-proxy/) */
 let made = 0, perCall = 0;

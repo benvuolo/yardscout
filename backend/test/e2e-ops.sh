@@ -52,6 +52,7 @@ kvput "ent:web1@users.test" '{"pro":true,"source":"stripe","expiresAt":"2099-01-
 kvput "ent:web2@users.test" '{"pro":true,"source":"stripe","expiresAt":"2020-01-01T00:00:00Z"}'
 kvput "ent:friend@users.test" '{"pro":true,"source":"comp","expiresAt":"2099-01-01T00:00:00Z"}'
 kvput "ent:ios1@users.test" '{"pro":true,"source":"apple_iap","expiresAt":"2099-01-01T00:00:00Z"}'
+kvput "ops:cf-usage" "{\"at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"hours\":24,\"requests\":30089,\"cutOff\":{\"yardscout-site\":3}}"
 kvput "ops:store-subs" "{\"at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"apple\":{\"active\":4,\"trial\":0,\"asOf\":\"2026-11-02\"},\"google\":{\"error\":\"not set up: add the PLAY_REPORTS_BUCKET repository variable\"}}"
 
 echo "── starting wrangler dev on :$PORT"

@@ -23,8 +23,10 @@ at the end of the file.
   20:35 entry). Published at 18:42 UTC on 12-25: 329,493 cars at 302 yards.
 - **Tests on GitHub**: `scraper-tests.yml` runs every scraper test and every
   parts-catalog test after a push that touches `scraper/`; a failure is mailed.
-- **Cloudflare free plan**: 100,000 Workers requests a day; the owner cannot pay
-  for more (2026-11-14 entry). Check: `cf-usage.yml`.
+- **Cloudflare free plan**: 100,000 Workers requests a day and 10 ms of computing
+  time per request; the owner cannot pay for more (2026-11-14 entry). The daily
+  email says how many requests were cut off (10 or more is an issue). Check:
+  `cf-usage.yml`.
 - **Daily ops email** 13:07 UTC (`backend/src/ops_monitor.js`); paid
   subscribers in both stores: `store-subscribers.yml`, 12:41 UTC.
 
@@ -6252,3 +6254,21 @@ live count once it has loaded).
 - **The other red mark of the day:** the run "Release Android" 51974195069, cancelled by the hub after its upload had
   gone through (entry above). No other run on GitHub failed; no "[YardScout alert]" mail.
 - **For the hub:** read the verdict line of the daily email in every check-in. This one was missed until the owner asked.
+
+## 2026-12-26 17:25 UTC (hub) The real failure: yard pages cut off by Cloudflare since 12-17, fixed
+
+- **What visitors saw:** an error page (Cloudflare 1102) instead of a page of yardscout.io. Requests cut off per day
+  (run 51981626178 of `cf-usage`, 336 h): 12-12 to 12-16 none, then 58, 20, 149, 41, 25, 105, **309 (12-23)**, 34, 155,
+  22 until 17:20 UTC on 12-26: 918 of 272,796 requests to the website in the two weeks. Cloudflare mails the account when a
+  day passes about 100 (as on 11-17), so that may be what the owner saw.
+- **Cause:** `/yard/...` worked out the yard's local day again for every car, each time with a new date formatter (our
+  change of 12-17, "Coming Dec 15"): 6,092 formatters for 3,000 cars, up to 250 ms. The free plan allows 10 ms. Model pages
+  had the same in small (42 ms).
+- **Fix** (74c77bb0c, live 17:18 UTC): formatters and the day per time zone are kept. Computing time at the median, all
+  302 yards: 130 → 4 ms; model pages 5 → 2 ms. 13,887 pages rendered with the old and the new code at three times of day:
+  identical. `page_cost_unit.mjs` counts formatters and fails on the old code.
+- **So that it cannot go unnoticed again:** `cf-usage.yml` runs four times a day and stores two numbers; the daily email
+  prints them and makes 10 or more cut-off requests, or 80,000 requests in a day, an issue (`cfUsageReport`).
+- **Seen on the way, not looked into:** the API had 145 cut-off requests on 12-18 between 16:00 and 18:00 UTC, one since.
+- **For the hub:** after a change to the public pages, measure what a page costs, not only what it shows.
+

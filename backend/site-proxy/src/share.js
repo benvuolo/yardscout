@@ -344,11 +344,11 @@ function commonPricesHtml(prices) {
 const rowDate = (dateStr, state) => (yardDays(dateStr, state) < 0 ? setOutWords(dateStr, state) : fmtDate(dateStr));
 
 /* Date formatters are made once and kept. Making one costs far more than using
- * it: until 2026-12-26 the page of a 2,900-car yard made several per car and
- * needed 250 ms of computing time. The free plan allows 10 ms per request, and
- * Cloudflare had cut off 51 page requests in 24 hours (an error page for the
- * visitor). Never call toLocaleDateString / toLocaleString with options, or
- * new Intl.DateTimeFormat, per row (test/page_cost_unit.mjs). */
+ * it: from 2026-12-17 to 12-26 the page of a yard made several per car and
+ * needed up to 250 ms of computing time. The free plan allows 10 ms per
+ * request, and Cloudflare cut off 918 page requests in those ten days (an
+ * error page for the visitor). Never call toLocaleDateString / toLocaleString
+ * with options, or new Intl.DateTimeFormat, per row (test/page_cost_unit.mjs). */
 const _formatters = new Map();
 function dateFormatter(key, options) {
   let f = _formatters.get(key);

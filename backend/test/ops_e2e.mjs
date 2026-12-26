@@ -168,6 +168,9 @@ check('daily: a sale named on a yard\u2019s site is an open issue, in its own wo
   && !(d.email?.html || '').includes('<Dec 31>') && (d.email?.html || '').includes('&lt;Dec 31&gt;'), JSON.stringify(d.openConditions));
 check('daily: per-channel 24 h sends', d.channels?.['email:auth']?.ok === 1 && d.channels?.['email:auth']?.fail === 3 && d.channels?.['email:ops']?.ok === 4, JSON.stringify(d.channels));
 check('daily: audience counts', d.audience && ['proDevices', 'freeDevices', 'emailWatchers'].every((k) => Number.isInteger(d.audience[k])), JSON.stringify(d.audience));
+check('daily: Cloudflare line in the text and the html; 3 cut-off requests are not an issue',
+  /Cloudflare \(24 h to \d\d-\d\d \d\d:\d\d UTC\): 30,089 requests, 100,000 a day are free · cut off for too much computing time: 3 \(website 3\)/.test(text)
+  && /cut off for too much computing time: 3/.test(d.email?.html || '') && !d.openConditions?.some((c) => c.id.startsWith('cf-')), JSON.stringify(d.cfUsage));
 check('daily: usage loads', d.usage && !d.usage.error && Number.isInteger(d.usage.devices?.total) && typeof d.usage.funnel === 'object', JSON.stringify(d.usage));
 check('daily: open conditions', d.openConditions?.length === NISSUES, JSON.stringify(d.openConditions));
 check('daily: a yard not read for 12+ hours is an open issue', (d.openConditions || []).some((c) => c.id === 'yards-not-read' && /^1 yard not read for 12\+ hours \(showing the last copy\): Carried Yard - Bartow$/.test(c.title)), JSON.stringify(d.openConditions));

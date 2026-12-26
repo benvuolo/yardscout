@@ -1093,6 +1093,7 @@ function composeDaily(r) {
       + ' (lowest class of mail; retried on later scans for 48 h, then not sent)  <-');
   }
   for (const line of commitBudgetLines(r.commitBudget)) L.push(`  ${line}${/^CARRIED/.test(line) ? '  <-' : ''}`);
+  if (r.cfUsage) L.push(`  ${r.cfUsage.line}${r.cfUsage.issues.length ? '  <-' : ''}`);
   if (r.recentErrors.length) {
     // Identical errors collapse to one line with a count.
     const groups = [];
@@ -1398,6 +1399,10 @@ export function composeDailyHtml(r) {
     const carried = /^CARRIED/.test(line);
     sends += `<div style="font-size:13px;color:${carried ? C.bad : C.dim};${carried ? 'font-weight:600;' : ''}margin-top:${carried ? 4 : 6}px;">${esc(carried ? line.replace(/^CARRIED TO THE NEXT SCAN/, 'Carried to the next scan') : line)}</div>`;
   }
+  if (r.cfUsage) {
+    const bad = r.cfUsage.issues.length > 0;
+    sends += `<div style="font-size:13px;color:${bad ? C.bad : C.dim};${bad ? 'font-weight:600;' : ''}margin-top:6px;">${esc(r.cfUsage.line)}</div>`;
+  }
   if (r.recentErrors.length) {
     sends += hList(r.recentErrors.slice(0, 3).map((e) => `<span style="color:${C.bad};">${esc(fmtTime(e.at).slice(11))} ${esc(e.channel)} HTTP ${esc(e.status || 'net')}</span> — ${esc(String(e.detail || '').slice(0, 140))}`));
   }
@@ -1627,6 +1632,37 @@ function subscriberSummary(sb) {
   return { paying, parts, complete, notes, comps: sb.comps };
 }
 
+/* Requests Cloudflare cut off because they needed too much computing time
+ * (the visitor gets an error page instead of the page), and the day's requests
+ * against the free plan. Counted by .github/workflows/cf-usage.yml, four
+ * times a day, into KV ops:cf-usage. From 2026-12-17 to 12-26 the yard pages
+ * needed far too much and nothing said so: 918 requests cut off in ten days,
+ * 309 of them on 12-23. The five days before had none, so CF_CUT_OFF_MIN in a
+ * day is an open issue. */
+const CF_USAGE_KEY = 'ops:cf-usage';
+const CF_USAGE_STALE_H = 36;
+const CF_CUT_OFF_MIN = 10;
+const CF_REQUESTS_CAP = 100000;
+const CF_REQUESTS_WARN = 0.8;
+const CF_SCRIPT_NAMES = { 'yardscout-site': 'website', 'yardscout-api': 'API' };
+/** {line, issues: [{id, title}]} of the stored count ({at, hours, requests,
+ * cutOff: {script: n}}). Pure (tested). */
+export function cfUsageReport(u, now) {
+  const at = u ? Date.parse(u.at) : NaN;
+  if (!u || !Number.isFinite(at) || !Number.isFinite(u.requests)) return { line: 'Cloudflare: not counted yet (cf-usage workflow)', issues: [] };
+  const per = Object.entries(u.cutOff || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  const cut = per.reduce((k, [, n]) => k + n, 0);
+  const where = per.map(([s, n]) => `${CF_SCRIPT_NAMES[s] || s} ${fmtInt(n)}`).join(', ');
+  const ageH = Math.round((now - at) / H);
+  const stale = ageH > CF_USAGE_STALE_H;
+  const line = `Cloudflare (${u.hours || 24} h to ${new Date(at).toISOString().slice(5, 16).replace('T', ' ')} UTC): ${fmtInt(u.requests)} requests, ${fmtInt(CF_REQUESTS_CAP)} a day are free · cut off for too much computing time: ${fmtInt(cut)}${where ? ` (${where})` : ''}`
+    + (stale ? ` · ${ageH} h old, the cf-usage workflow may be failing` : '');
+  const issues = [];
+  if (!stale && cut >= CF_CUT_OFF_MIN) issues.push({ id: 'cf-cut-off', title: `Cloudflare cut off ${fmtInt(cut)} requests in ${u.hours || 24} h for too much computing time (${where}): the visitor gets an error page` });
+  if (!stale && u.requests >= CF_REQUESTS_CAP * CF_REQUESTS_WARN) issues.push({ id: 'cf-requests', title: `Cloudflare: ${fmtInt(u.requests)} requests in ${u.hours || 24} h, close to the free ${fmtInt(CF_REQUESTS_CAP)} a day` });
+  return { line, issues };
+}
+
 function subscriberLines(sb) {
   if (!sb || sb.error) return [`SUBSCRIBERS: could not load (${(sb && sb.error) || 'unknown'})`];
   const s = subscriberSummary(sb);
@@ -1664,6 +1700,9 @@ export async function buildDailyReport(env, { now = Date.now(), storeSnapshot = 
   try { watchCheck = await loadWatchCheck(env, now); } catch (e) { watchCheck = { error: String((e && e.message) || e).slice(0, 200) }; }
   let subscribers;
   try { subscribers = await loadSubscribers(env, now); } catch (e) { subscribers = { error: String((e && e.message) || e).slice(0, 200) }; }
+  let cfUsage;
+  try { cfUsage = cfUsageReport(await env.ENTITLEMENTS.get(CF_USAGE_KEY, 'json'), now); }
+  catch (e) { cfUsage = { line: `Cloudflare: could not load (${String((e && e.message) || e).slice(0, 120)})`, issues: [] }; }
   // Weekly scorecard. The paying-subscriber snapshot is stored only by the
   // real daily run (storeSnapshot), never by a dry run.
   let scorecard;
@@ -1712,6 +1751,7 @@ export async function buildDailyReport(env, { now = Date.now(), storeSnapshot = 
     const s = saleNotes[0], g = s.readsLike;
     conds.push({ id: 'sale-notes', title: `${s.yard || s.chain}'s site mentions a sale that is not in the app yet: "${String(s.raw || '').replace(/\s+/g, ' ').slice(0, 160)}"${g ? ` (reads like ${g.pct}% off, ${g.start} to ${g.end})` : ''}${saleNotes.length > 1 ? ` +${saleNotes.length - 1} more` : ''}` });
   }
+  conds.push(...cfUsage.issues);
   // Visits that opened to "Couldn't load inventory" yesterday (invLoadConditions).
   conds.push(...invLoadConditions(usage));
   if (watchCheck && !watchCheck.error && watchCheck.newlyOrphaned.length) {
@@ -1749,6 +1789,7 @@ export async function buildDailyReport(env, { now = Date.now(), storeSnapshot = 
       heldFreeAlert: (ev.stats.channels['email:free-alert'] || { last24h: {} }).last24h.held || 0,
     },
     commitBudget,
+    cfUsage,
     recentErrors: ev.stats.recentErrors.slice(0, 5),
     watchdog: ev.facts.watchdog,
     canary: ev.facts.canary,
