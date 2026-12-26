@@ -51,7 +51,8 @@ Next free cache name for the web app: `jh-v273`.
 - IndexNow (tells Bing about new pages; sends the site's name to them).
 - Do whole transfer cases fall under rule 4? HID as a sure row on cars that
   all had it (Acura TL and RL, Infiniti M, G and FX)?
-- Google Play removal notice of 12-17: is it gone in Play Console?
+- Google Play removal notice of 12-17 (payment method not verified; removal on **2027-01-14** if it stays open): is it
+  gone in Play Console? Google confirmed the bank account a few hours after the notice. Asked again 12-26.
 - Indy U-Pull-It: the rule-2 question about their mirror address and the Mac
   snapshot job (12-14 22:33 entry).
 - VinPlus (22 yards out since 11-22): a phone call is the owner's decision.
@@ -6272,3 +6273,14 @@ live count once it has loaded).
 - **Seen on the way, not looked into:** the API had 145 cut-off requests on 12-18 between 16:00 and 18:00 UTC, one since.
 - **For the hub:** after a change to the public pages, measure what a page costs, not only what it shows.
 
+## 2026-12-26 22:10 UTC (hub) Owner: "Anything to do now?"
+
+- **Cut-offs since the fix (17:18 to 22:03 UTC): 0 of 10,672 requests** (cf-usage 52015285659; stored for the daily email).
+- **The API's 146 cut-offs in two weeks:** 145 of them on 12-18 between 16:00 and 18:00 UTC, one on 12-20. That day the API
+  had 1,400 to 2,200 calls an hour from 04:00 to 18:00 UTC (a normal hour: 140 to 700) and each cost more (median 7 to
+  9 ms, normally 3 to 5). Most likely a crawler on the public pages, which ask the API; not proven, the token cannot read
+  paths. It stopped by itself. To do: find the API calls those pages make and make them cheaper, so that a crawler
+  cannot get the apps' requests cut off (the apps use the same API).
+- Scan of 21:23 UTC: 302 yards, 330,158 cars; 21 yards on their last copy (the bot check again), all of them read at 17:46 UTC.
+- Stores unchanged: Google Play 1.13.9 at 20%, iPhone 1.13.9 waiting for review.
+- Four answers to people who asked for a yard still wait as Gmail drafts; the yards and car counts in them still hold.
