@@ -107,6 +107,8 @@ globalThis.fetch = async (u) => {
   if (m && m[1] === '7') return new Response('boom', { status: 500 });   // Calgary: the API fails for this lot
   if (m) return SHARDS[m[1]] ? json(SHARDS[m[1]]) : json({ vehicles: [], vpic: {} });
   m = u.match(/\/v1\/vehicles\/([^/]+)$/);
+  if (m && /^BUSY-\d+$/.test(m[1])) return new Response('busy', { status: Number(m[1].slice(5)) });
+  if (m && m[1] === 'NO-ANSWER') throw new TypeError('network');
   if (m) {
     const row = [...SHARDS[0].vehicles, ...LONG_ID_CARS].find((r) => r[1] === m[1] || String(r[0]) === decodeURIComponent(m[1]));
     if (!row) return json({ error: 'not_found' }, 404);
@@ -368,6 +370,10 @@ check('car: app link keeps the car and its app path, tagged', r.html.includes('h
 r = await get('/car/1HGCM56405A000000');
 check('gone car → 404 noindex, one <h1>, no JSON-LD', r.status === 404 && /content="noindex"/.test(r.html) && h1s(r.html).join() === 'This car is no longer listed' && ldBlocks(r.html).length === 0);
 check('gone car: links to the hubs (its yard and make are no longer known)', ['/junkyards', '/yards', '/landed'].every((p) => r.html.includes(`href="https://yardscout.io${p}"`)));
+for (const busy of ['BUSY-429', 'BUSY-503', 'BUSY-500', 'NO-ANSWER']) {
+  r = await get('/car/' + busy);
+  check(`the API is no help (${busy}) → "Briefly unavailable", never "no longer listed"`, r.status === 503 && h1s(r.html).join() === 'Briefly unavailable' && !/no longer listed|pulled or crushed/.test(r.html) && /content="noindex"/.test(r.html), [r.status, h1s(r.html)]);
+}
 for (const bad of ['not%20a%20car', '%3Cb%3E1', 'x'.repeat(101), '%E0%A4%A']) {
   r = await get('/car/' + bad);
   check(`bad car link (${bad.slice(0, 14)}) → 404 noindex with one <h1>`, r.status === 404 && h1s(r.html).length === 1 && /content="noindex"/.test(r.html), r.status);

@@ -723,8 +723,13 @@ export async function renderCarPage(token) {
   const canonical = `${SITE}/car/${encodeURIComponent(token)}`;
   // The three index files only add links (city and state, model, which years
   // fit), so a failed load never fails the page.
-  const [det, dir, idx, midx, fidx] = await Promise.all([apiJson('/v1/vehicles/' + encodeURIComponent(token), 300), apiJson('/v1/yards', 300), junkyardIndex().catch(() => null), modelIndex().catch(() => null), fitsIndex().catch(() => null)]);
+  const [det, dir, idx, midx, fidx] = await Promise.all([apiJson('/v1/vehicles/' + encodeURIComponent(token), 300).catch(() => ({ status: 502, data: null })), apiJson('/v1/yards', 300), junkyardIndex().catch(() => null), modelIndex().catch(() => null), fitsIndex().catch(() => null)]);
 
+  // Only the API's own "not in the inventory" says that a car is gone. Until
+  // 2026-12-28 every failed call did (145 were cut off on 12-18 alone).
+  if (!det.data && det.status !== 404 && det.status !== 400) {
+    return layout({ title: 'YardScout', desc: 'Live self-service junkyard inventory.', canonical, status: 503, robots: 'noindex', cache: 0, body: '<div class="car-card"><h1 class="car-name">Briefly unavailable</h1><div class="share-sub" style="margin:.4rem 0 0">This car could not be read just now. Try again in a minute.</div></div>' });
+  }
   if (!det.data || !det.data.vehicle) {
     // A car that was shared and then pulled/crushed is the normal case here,
     // not an error — say so and turn it into the alert pitch. The inventory

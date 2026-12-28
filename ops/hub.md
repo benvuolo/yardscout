@@ -6284,3 +6284,51 @@ live count once it has loaded).
 - Scan of 21:23 UTC: 302 yards, 330,158 cars; 21 yards on their last copy (the bot check again), all of them read at 17:46 UTC.
 - Stores unchanged: Google Play 1.13.9 at 20%, iPhone 1.13.9 waiting for review.
 - Four answers to people who asked for a yard still wait as Gmail drafts; the yards and car counts in them still hold.
+
+## 2026-12-28 05:30 UTC (hub) Owner: "Do what you think": saved cars and long car links repaired, lighter look-ups, alerts by engine ready for a look
+
+The owner's answer to "Should I finish alerts by engine, including that test?".
+
+**1. A saved car without a VIN would have been called "pulled or crushed" at the next scan** (fixed, live 05:05 UTC, a1c80891e)
+
+- `savedKey` (`backend/src/saved_alerts.js`) put a scan's id in capitals and cut it at 32 characters, as if it were a VIN;
+  the look-up then never found the car. 58,390 of 329,987 cars have no VIN, at 132 of 302 yards.
+- **Nobody had been hit:** usage-stats 52230163302 (05:16 UTC) counts 10 saved cars on 3 Pro devices, all with a VIN, and
+  8 "gone" and 9 "leaving soon" notes ever, all for cars with a VIN. Those 8 were told after one scan without the car.
+- **Now:** ids are kept as they are. "Gone" needs two scans in a row, in the index and on the yard's own list. A yard that
+  has just put its whole list up anew says nothing about a car without a VIN (new ids; 4da43ff50). No "leaving soon" at a yard
+  whose list has stopped. That is the November suggestion in `ops/data.md`.
+- New rows in `saved_alerts_sent`: `missing` (first scan without the car) and `unsure`; both are marks, not messages.
+- Test: `backend/test/saved_alerts_unit.mjs`, on a real SQLite with the real migrations (`sqlite_d1.mjs`, usable for others);
+  15 of its checks fail on the old code.
+
+**2. 5,628 cars on the lots had no page** ("Not a car link"; fixed, live 05:05 UTC): their ids are longer than 32 characters
+or hold a space, dot or slash (Marion County Belleview, U-Pull-It Millington, Polk County Lakeland ...). Up to 100 characters now.
+
+**3. A car page said "This car is no longer listed" whenever our own server failed or was busy** (145 times on 12-18).
+Now "Briefly unavailable", as on the other pages.
+
+**4. Lighter look-ups, so that a crawler on the public pages cannot get the apps' calls cut off**
+
+- Traffic sample 52227218937 (new `worker` input, 12 min of the API): `GET /v1/vehicles/:id` median 8 ms of computing time,
+  8 of 42 over the free plan's 10 ms, the highest 17. All other calls stay under 10. Two thirds of it was reading and
+  unzipping the id/VIN index.
+- The index now goes up as plain text (`vindex/<n>/text`, 26 MB instead of 7) and the database cuts the one entry out.
+  `push_inventory.py` does that only when the Worker's manifest says `accepts: ["vindex/text"]`; until the first scan after
+  05:05 UTC has committed, the old blocks serve. Stored blocks are read as hex instead of a list of numbers.
+- Tried with today's full data on a local server: 670 blocks up in the old form, then 64 changed and 64 removed; 264 of 266
+  keys of every kind found their own car, the other two are cars whose "VIN" is the word N0V1N.
+- **To check after the next scan:** `/v1/yards` carries `vindexText: 1`, car pages open, a second sample.
+
+**5. Alerts by engine: branch `hub/engine-alerts-1228`** (replaces -1223; on main of 05:05 UTC; migration
+`0022_watch_engine_filter.sql`, cache name `jh-v273`)
+
+- All tests on the branch pass (server suites, 51 browser files, the six matching tests by name, 109 scraper and catalog
+  tests). Two faults found and fixed: a watch on "Miata (MX-5)" found no engines, and the strip that asks for the 6-digit code
+  could not be drawn on a list narrowed to a trim or an engine.
+- **Missing:** the check that the scan and the app read an engine's text the same way (`scraper/test_engine_text.py`). It
+  existed only in the old container, never on GitHub, and is gone with it. It is written again only when the owner says so.
+- **Order when it goes live:** that check, the owner has seen the pictures, merge, Worker deploy with the migration, next scan
+  (writes the engine list for the form), look at the site. In the apps with the version after 1.13.9.
+
+**For the hub:** a new container starts from GitHub alone. What a session has not pushed is lost, blocked files too: say so at once.
