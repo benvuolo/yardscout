@@ -10,13 +10,7 @@
     "liveAt": "2026-12-24T09:22:14Z"
   },
   "android": {
-    "latest": "1.13.8",
-    "releasedAt": "2026-12-22T16:53:24Z",
-    "pending": {
-      "version": "1.13.9",
-      "code": 58,
-      "uploadedAt": "2026-12-26T16:26:52Z",
-      "rollout": 20.0
-    }
+    "latest": "1.13.9",
+    "releasedAt": "2026-12-26T16:26:52Z"
   }
 }
