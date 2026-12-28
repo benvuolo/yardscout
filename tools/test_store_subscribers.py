@@ -21,6 +21,15 @@ for label, raw in (("utf-16 with BOM", csv_text.encode("utf-16")), ("utf-8", csv
     check(f"{label}: newest date summed across countries", (n, day) == (3, "2026-11-02"), f"{n} {day}")
 check("active column is not 'New'/'Cancelled'", ss._col(["New Subscriptions", "Cancelled Subscriptions", "Active Subscriptions"], "active",
       avoid=("cancel", "new")) == "Active Subscriptions")
+ex = {"active": 7, "renewOff": 3, "renewOffEnds": ["2027-01-09", "2027-01-14", "2027-01-23"], "exact": True, "asOf": "2026-12-28"}
+rep = {"active": 3, "asOf": "2026-12-27", "file": "x.csv", "trial": 1, "trialUpTo": True, "activeInReport": 4}
+got = ss.with_exact(rep, ex, 0)
+check("the exact count replaces the report's, the trial guess stays beside it",
+      got == {**ex, "file": "x.csv", "trial": 1, "trialUpTo": True, "reportActive": 4}, got)
+check("a new subscription that was already charged is no trial", ss.with_exact(rep, ex, 1)["trial"] == 0)
+check("per day: new, cancelled and active, countries together",
+      ss.per_day(csv_text.replace("US,1,0,2", "US,1,2,2")) == [("2026-11-01", 0, 0, 1), ("2026-11-02", 1, 2, 3)], ss.per_day(csv_text))
+check("per day: a report with other columns gives nothing", ss.per_day("Date,Installs\n2026-11-01,4\n") == [] and ss.per_day("") == [])
 names = ["financial-stats/subscriptions/subscriptions_io.yardscout.app_202610_country.csv",
          "financial-stats/subscriptions/subscriptions_io.yardscout.app_202611_country.csv",
          "financial-stats/subscriptions/subscriptions_com.other.app_202612_country.csv"]

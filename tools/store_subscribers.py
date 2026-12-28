@@ -95,6 +95,31 @@ def active_from_report(text: str) -> tuple[int, str]:
     return total, newest
 
 
+def per_day(text: str) -> list[tuple[str, int, int, int]]:
+    """[(day, new, cancelled, active)] of one monthly report, all countries together.
+    For the log only: "active" minus the possible trials jumps when a trial starts
+    or ends, and the one number in the email cannot say which of the two it was."""
+    rows = list(csv.DictReader(io.StringIO(text)))
+    fields = list(rows[0].keys()) if rows else []
+    date_col = _col(fields, "date")
+    cols = [_col(fields, "new", avoid=("cancel", "active")), _col(fields, "cancel"),
+            _col(fields, "active", avoid=("cancel", "new"))]
+    if not date_col or not all(cols):
+        return []
+    days: dict[str, list[int]] = {}
+    for r in rows:
+        day = (r.get(date_col) or "").strip()[:10]
+        if not day:
+            continue
+        got = days.setdefault(day, [0, 0, 0])
+        for i, c in enumerate(cols):
+            try:
+                got[i] += int(float(r.get(c) or 0))
+            except ValueError:
+                pass
+    return [(d, *days[d]) for d in sorted(days)]
+
+
 def pick_report(names: list[str], package: str) -> str | None:
     """Newest month's subscriptions report for this package."""
     got = pick_reports(names, package)
@@ -158,6 +183,16 @@ def google_with_trials(active: int, new7: int | None, trial_offer: bool | None) 
                                                "this count may include people in a free trial"}
     up_to = max(0, min(active, int(new7 or 0)))
     return {"active": active - up_to, "trial": up_to, "trialUpTo": True, "activeInReport": active}
+
+
+def with_exact(out: dict, exact: dict, charged_new: int) -> dict:
+    """The report's record with the exact count in it (pure). charged_new: how many
+    of the last 7 days' new subscriptions were already charged, so not in a trial."""
+    res = {**out, **exact, "reportActive": out.get("activeInReport", out.get("active"))}
+    res.pop("activeInReport", None)
+    if "trial" in res:
+        res["trial"] = max(0, res["trial"] - charged_new)
+    return res
 
 
 def play_trial_offer_active(headers: dict, package: str) -> bool | None:
@@ -246,6 +281,8 @@ def google_count(sa_json: str, bucket_raw: str, package: str) -> dict:
     except ValueError as e:
         return {"error": f"couldn't read {name.rsplit('/', 1)[-1]}: {e}"}
     out = {"active": active, "asOf": as_of, "file": name.rsplit("/", 1)[-1]}
+    for day, new, cancelled, act in per_day(text):
+        print(f"  Google Play {day}: {new} new, {cancelled} cancelled, {act} active", file=sys.stderr)
     # Free trial: is a free-trial offer live on Play? (androidpublisher, read only)
     trial_offer = None
     try:
@@ -270,6 +307,16 @@ def google_count(sa_json: str, bucket_raw: str, package: str) -> dict:
         except ValueError:
             trial_offer = None
     out.update(google_with_trials(active, new7, trial_offer))
+    # The exact count, order by order (2026-12-28). The report drops a customer from
+    # "active" on the day the renewal is switched off, weeks before the paid time
+    # ends: on 12-27 it said 4 (3 after the trial guess) while 7 people had paid.
+    try:
+        import play_sub_endings as pe
+        today = dt.datetime.now(dt.timezone.utc).date()
+        found = pe.look_up(sa, bucket, package, log=lambda m: print(m, file=sys.stderr))
+        out = with_exact(out, pe.paid_now(found, today), sum(1 for f in found if f["start"] and (dt.date.fromisoformat(as_of) - f["start"]).days < PLAY_TRIAL_DAYS))
+    except Exception as ex:  # the report's own count stands
+        print(f"  exact Google Play count not possible: {type(ex).__name__}: {str(ex)[:120]}", file=sys.stderr)
     return out
 
 

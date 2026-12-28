@@ -2283,8 +2283,8 @@ browser. The confirmation email now carries a code to type on the page the visit
   free email alert"), for a day, until its x is tapped (`hush` in `ys_falert`).
 - **The link tapped in another tab** of the same browser: this tab follows as soon as it is looked at.
 - **Website only.** The apps never show this alert, so nothing waits for a store release.
-- **Server** (`backend/src/free_email_alert.js`, migration `0021_free_alert_code.sql`; 0020 belongs to the
-  engine-alerts branch): the code is stored only as a keyed hash next to the link's, for at most 7 days. A try is
+- **Server** (`backend/src/free_email_alert.js`, migration `0021_free_alert_code.sql`; 0020 stays unused,
+  the engine-alerts branch carries 0022 since 2026-12-28): the code is stored only as a keyed hash next to the link's, for at most 7 days. A try is
   counted before it is compared. A wrong, used-up or expired code and an unknown address get the same answer, so it
   never tells who has an alert. The code goes on working after the link was tapped elsewhere (it then says "on").
 - **Counted by the server:** `free-alert-code` (first confirmations made with the code) and `free-alert-code-wrong`;

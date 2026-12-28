@@ -6318,7 +6318,16 @@ Now "Briefly unavailable", as on the other pages.
   05:05 UTC has committed, the old blocks serve. Stored blocks are read as hex instead of a list of numbers.
 - Tried with today's full data on a local server: 670 blocks up in the old form, then 64 changed and 64 removed; 264 of 266
   keys of every kind found their own car, the other two are cars whose "VIN" is the word N0V1N.
-- **To check after the next scan:** `/v1/yards` carries `vindexText: 1`, car pages open, a second sample.
+- **Checked after the scan of 08:23 UTC (52256165476, committed 09:13 UTC):** 670 blocks up, 64 pruned (the old index blocks), no
+  error. Three car pages open (a VIN, a 33-character id, a 68-character id with spaces), so look-ups are answered from the text
+  blocks: the database holds no others. (`/v1/yards` never shows `vindexText`; it answers a fixed list of fields.)
+- **Second sample 52269143561 (12 min from 09:46 UTC, 60 requests):** `GET /v1/vehicles/:id` median 6 ms (before 8), 90% under
+  8 (before 12), 1 of 16 over 10 ms (before 8 of 42), the highest 18 (before 17). Lighter, but only 16 look-ups: the Cloudflare line
+  in the daily email shows over the next days whether anything is still cut off.
+- **Idea, no hurry:** 8 of the last 12 scans had to send all 670 blocks, the other four 158 to 444. Between the last two scans only
+  27 of 302 yards had other rows (6 of them the same cars in another order); what moved is the yards' place in the list
+  (133 of 302) and the numbers of the part lists. If the
+  scan kept both, uploads, the repo's growth and what a returning visitor loads again would all shrink. The upload takes 24 s today.
 
 **5. Alerts by engine: branch `hub/engine-alerts-1228`** (replaces -1223; on main of 05:05 UTC; migration
 `0022_watch_engine_filter.sql`, cache name `jh-v273`)
@@ -6332,3 +6341,38 @@ Now "Briefly unavailable", as on the other pages.
   (writes the engine list for the form), look at the site. In the apps with the version after 1.13.9.
 
 **For the hub:** a new container starts from GitHub alone. What a session has not pushed is lost, blocked files too: say so at once.
+
+## 2026-12-28 16:40 UTC (hub) Android 1.13.9 with everyone; who is really paying on Google Play
+
+**1. 1.13.9 is with everyone on Android** (ops/release.md, last section). Daily emails of 12-27 and 12-28: "All good"; Cloudflare cut
+off 0 requests in the 24 h to 07:13 UTC. iPhone 1.13.9 still waits for Apple.
+
+**2. The email's "10 paying, -1" was wrong. Nobody has left yet, but three are leaving.**
+
+- Google's daily report drops a customer from "active" on the day the renewal is switched off, not when the paid time ends, and
+  our guess about free trials was subtracted on top. `tools/play_sub_endings.py` (workflow `play-sub-endings.yml`, read only, prints
+  counts and days only) asks Google order by order instead.
+- **As of 12-28:** 7 people have paid on Google Play and all 7 still have Pro. They began 11-02, 11-14, 11-18, 11-23, 12-02, 12-04
+  and 12-18. **3 have switched off renewal**, and none answered Google's question why:
+
+  | Began | Switched off | Paid so far | Pro ends |
+  |---|---|---|---|
+  | 12-02 | 12-15 | 1 month | 01-09 |
+  | 11-14 | 12-25 | 2 months | 01-14 |
+  | 11-23 | 12-25 | 2 months (the second on 12-23) | 01-23 |
+
+  (Matched by the days between: the tool prints each column by itself.)
+- **Free trials:** of the four the app counted since 12-04, those of 12-04 and 12-18 are paying now, that of 12-15 was never charged,
+  that of 12-24 runs until 12-31.
+- On 12-25 a third cancellation is in the report, most likely the trial of 12-24. Nothing points to a fault of ours that day: no
+  failed purchase, no burst of alerts to Pro phones.
+- **With Apple (5) and the web (1): 13 paying, 10 of them set to renew as far as known** (Apple's report does not say who has
+  switched it off).
+- **Since today the daily count is exact** (`store_subscribers.py`, 93a783994): the email says "13 paying" and "3 of the 7 on Google
+  Play have switched off renewal (last day: ...)". The change on the week before is left out until Jan 5, because the two ways of
+  counting cannot be compared. If an order cannot be looked up, the report's own count is used, as before.
+
+**3. Idea, for the version after 1.13.9:** two of the three had paid twice before they switched it off, so the first month is not
+the problem. The app can see that renewal is switched off (Play Billing tells it); a small card could then ask once, one tap: found my
+part / nothing near me / too expensive / something else. That says what to fix. It also fits a pass for a fixed time (3 months,
+paid once) if "found my part" wins. A new product is the owner's decision.

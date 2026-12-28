@@ -30,7 +30,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import {
-  computeScorecard, scorecardWindows, rateText, changeText, subscriberChange, storeSubsSnapshot,
+  computeScorecard, scorecardWindows, rateText, changeText, subscriberChange, renewOffText, storeSubsSnapshot,
   scorecardTextLines, scorecardHtml, scorecardItems, narrowingItems, loadScorecardEvents, buildScorecard, subsFromLoaded, webTrialOf, trialPaidLines, SUBS_HISTORY_KEY,
 } from '../src/scorecard.js';
 import { buildDailyReport } from '../src/ops_monitor.js';
@@ -208,6 +208,21 @@ s = subscriberChange('2026-11-26', subsA, { days: { '2026-11-26': snap(9, 9, 9) 
 check('a snapshot from today (dry run after the cron) is not "history"', s.change.kind === 'tracking' && s.change.since === '2026-11-26');
 s = subscriberChange('2026-11-26', subsA, null, { storingToday: false });
 check('admin endpoint with no history: does not claim today starts tracking', /next daily email/.test(s.change.text), s.change.text);
+{ // Google Play counted order by order since 2026-12-28 (gx): never compared with the older way of counting.
+  const g = (t, more = {}) => ({ ...snap(5, 4, 1), total: t, ...more });
+  const today7 = { apple: 5, google: 7, web: 1, googleExact: true };
+  let x = subscriberChange('2026-12-29', today7, { days: { '2026-12-21': g(11), '2026-12-22': g(11), '2026-12-28': g(10) } });
+  check('exact Google count: no change shown against a day counted the old way', x.now.total === 13 && x.now.gx === 1 && x.change.kind === 'no-data'
+    && x.change.text === 'change: from Jan 5 (Google Play is counted exactly since Dec 29; before, everyone who had switched off renewal was left out)', JSON.stringify(x));
+  x = subscriberChange('2026-12-31', today7, { days: { '2026-12-22': g(11), '2026-12-24': g(11), '2026-12-29': g(13, { gx: 1 }), '2026-12-30': g(13, { gx: 1 }) } });
+  check('exact Google count: the first exact day is named, not today', /from Jan 5 \(Google Play is counted exactly since Dec 29;/.test(x.change.text), x.change.text);
+  x = subscriberChange('2027-01-05', today7, { days: { '2026-12-22': g(11), '2026-12-29': g(12, { gx: 1 }) } });
+  check('exact Google count: a week later the change is back', x.change.text === '+1 since Dec 29 (was 12)', x.change.text);
+  x = subscriberChange('2027-01-05', { apple: 5, google: 4, web: 1 }, { days: { '2026-12-22': g(11), '2026-12-29': g(12, { gx: 1 }) } });
+  check('exact Google count missing on one day: said, not compared', x.change.text === "change: Google Play's exact count is missing today", x.change.text);
+  check('renewal switched off, in words', renewOffText(3, 7, ['2027-01-09', '2027-01-14', '2027-01-23']) === '3 of the 7 on Google Play have switched off renewal (last day: Jan 9, Jan 14, Jan 23)'
+    && renewOffText(1, 4, []) === '1 of the 4 on Google Play has switched off renewal' && renewOffText(0, 4, []) === '', renewOffText(3, 7, ['2027-01-09']));
+}
 s = subscriberChange('2026-11-26', { error: 'KV down' }, null);
 check('subscribers unreadable -> no data', s.now === null && s.change.kind === 'no-data');
 check('subsFromLoaded maps store counts and Stripe', eq(subsFromLoaded({ stripe: 8, stores: { apple: { active: 4 }, google: { error: 'x' } } }), { apple: 4, google: null, web: 8 }));
@@ -614,6 +629,18 @@ let rep;
 try { rep = await buildDailyReport(env, { now }); } finally { console.log = quiet; }
 check('daily report carries the scorecard', rep.scorecard && rep.scorecard.visitors.byPlatform.web.current === 70, JSON.stringify(rep.scorecard && rep.scorecard.eventsError));
 check('daily: subscribers 4 + 2 + 2 web = 8; change from Nov 19 snapshot (6) = +2', rep.scorecard.subscribers.now.total === 8 && rep.scorecard.subscribers.change.text === '+2 since Nov 19 (was 6)', JSON.stringify(rep.scorecard.subscribers));
+{ // The same email with Google's exact record: named in the scorecard and under SUBSCRIBERS.
+  const before = kv2.get('ops:store-subs');
+  kv2.set('ops:store-subs', JSON.stringify({ at: '2026-11-26T09:00:00Z', apple: { active: 4, trial: 0, asOf: '2026-11-25' },
+    google: { active: 7, renewOff: 3, renewOffEnds: ['2027-01-09', '2027-01-14', '2027-01-23'], exact: true, asOf: '2026-11-26', trial: 1, trialUpTo: true } }));
+  let r2; console.log = () => {};
+  try { r2 = await buildDailyReport(env, { now }); } finally { console.log = quiet; }
+  const T = r2.email.text, line = '3 of the 7 on Google Play have switched off renewal (last day: Jan 9, Jan 14, Jan 23)';
+  check('daily text: renewals switched off, once in the scorecard and once under SUBSCRIBERS', T.split(line).length === 3
+    && T.includes('SUBSCRIBERS: 13 paying') && T.includes('Google Play: up to 1 more in a free trial'), T.slice(T.indexOf('5. Paying'), T.indexOf('5. Paying') + 500));
+  check('daily html: the same line', r2.email.html.includes(line));
+  kv2.set('ops:store-subs', before);
+}
 check('daily: build without storeSnapshot stores nothing', !JSON.parse(kv2.get(SUBS_HISTORY_KEY)).days['2026-11-26']);
 const t = rep.email.text, h = rep.email.html;
 check('daily text: scorecard before OPEN ISSUES', t.indexOf('WEEKLY SCORECARD') > 0 && t.indexOf('WEEKLY SCORECARD') < t.indexOf('OPEN ISSUES'));

@@ -275,6 +275,7 @@ export function computeScorecard({ today, rows = [], presence = [], v2 = {}, v3 
     outcomes: computeCheckoutOutcomes({ today, rows, v4, v4Presence, eventsError }) };
 
   const subscribers = { ...subscriberChange(today, subs, history, { storingToday }),
+    renewOff: subs && !subs.error ? renewOffText(subs.renewOff, subs.google, subs.renewOffEnds) : '',
     trials: { ...((subs && subs.trials) || { web: null, apple: null }), android: eventsError ? null : androidTrial } };
 
   // Which platforms' weeks include days before the fixed counting (for one plain note).
@@ -498,7 +499,12 @@ export function subscriberChange(today, subs, history, { storingToday = true } =
   else if (!stored.length || first > weekAgo) change = { kind: 'tracking', since: first, text: `change: tracking starts ${scDay(first)}` };
   else if (!days[weekAgo]) change = { kind: 'no-data', text: `change: no count stored for ${scDay(weekAgo)}` };
   else if (!days[weekAgo].complete || !now.complete) change = { kind: 'no-data', text: 'change: a store count is missing on one of the days' };
-  else {
+  else if (!!days[weekAgo].gx !== !!now.gx) {
+    const since = [...stored.filter((d) => !!days[d].gx === !!now.gx && d > weekAgo), today][0];
+    change = { kind: 'no-data', text: now.gx
+      ? `change: from ${scDay(addDays(since, 7))} (Google Play is counted exactly since ${scDay(since)}; before, everyone who had switched off renewal was left out)`
+      : 'change: Google Play\'s exact count is missing today' };
+  } else {
     const d = now.total - days[weekAgo].total;
     change = { kind: 'delta', delta: d, was: days[weekAgo].total,
       text: `${d > 0 ? '+' : ''}${fmt(d)} since ${scDay(weekAgo)} (was ${fmt(days[weekAgo].total)})` };
@@ -511,7 +517,10 @@ export function snapshotOf(subs) {
   const num = (v) => (Number.isFinite(v) ? v : null);
   const apple = num(subs.apple), google = num(subs.google), web = num(subs.web);
   const complete = apple != null && google != null && web != null;
-  return { apple, google, web, total: (apple || 0) + (google || 0) + (web || 0), complete };
+  // gx: Google Play counted order by order (tools/play_sub_endings.py, since
+  // 2026-12-28). Before, its report left out everyone who had switched off the
+  // renewal, so a day with it and a day without it cannot be compared.
+  return { apple, google, web, total: (apple || 0) + (google || 0) + (web || 0), complete, ...(subs.googleExact ? { gx: 1 } : {}) };
 }
 
 /** loadSubscribers (ops_monitor.js) record -> {apple, google, web}. */
@@ -519,8 +528,18 @@ export function subsFromLoaded(sb) {
   if (!sb || sb.error) return { error: (sb && sb.error) || 'not loaded' };
   const st = (k) => (sb.stores && sb.stores[k] && Number.isFinite(sb.stores[k].active) ? sb.stores[k].active : null);
   const trials = { web: sb.webTrials || null, apple: (sb.stores && sb.stores.trials && sb.stores.trials.apple) || null };
+  const g = (sb.stores && sb.stores.google) || {};
   return { apple: st('apple'), google: st('google'), web: Number.isFinite(sb.stripe) ? sb.stripe : null,
+    ...(g.exact ? { googleExact: true, renewOff: Number(g.renewOff) || 0, renewOffEnds: g.renewOffEnds || [] } : {}),
     ...(trials.web || trials.apple ? { trials } : {}) };
+}
+
+/** "3 of the 7 on Google Play have switched off renewal (last day: Jan 9, Jan 14,
+ * Jan 23)", or '' when nobody has. ends: ["2027-01-09", ...]. */
+export function renewOffText(n, of, ends = []) {
+  if (!n) return '';
+  const days = ends.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).map((d) => scDay(d));
+  return `${fmt(n)} of the ${fmt(of)} on Google Play ${n === 1 ? 'has' : 'have'} switched off renewal${days.length ? ` (last day: ${days.join(', ')})` : ''}`;
 }
 
 /** One web entitlement record: null (never a web trial), 'running' (in the
@@ -754,7 +773,7 @@ export function scorecardItems(card) {
   if (!s.now) items.push({ title: 'Paying subscribers', value: 'no data', lines: [`could not load (${s.error})`] });
   else {
     items.push({ title: 'Paying subscribers', value: `${s.now.complete ? '' : 'at least '}${fmt(s.now.total)}`,
-      lines: [`App Store ${nd(s.now.apple)} · Google Play ${nd(s.now.google)} · Web ${nd(s.now.web)}`, s.change.text,
+      lines: [`App Store ${nd(s.now.apple)} · Google Play ${nd(s.now.google)} · Web ${nd(s.now.web)}`, ...(s.renewOff ? [s.renewOff] : []), s.change.text,
       ...(s.trials && (s.trials.web || s.trials.apple || s.trials.android) ? trialPaidLines(s.trials, s.trials.android) : [])] });
   }
   // A number nobody reported in either week gets one short line, not a column of "no data".
