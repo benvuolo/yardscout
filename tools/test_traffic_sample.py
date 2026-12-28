@@ -72,5 +72,23 @@ for e in parsed:
 s2 = ts.summarise(parsed)
 ok(s2['ip_share'] == 0 and 'network + software' in ts.render(s2), 'REDACTED addresses: approximate clients, said so')
 ok(ts.render(ts.summarise([])).endswith('(check the tail step).'), 'empty sample says so')
+# What a request costs, per kind: no id, VIN, slug or token in the names.
+routes = {'/': '/', '/car/1FTSW21P05EA12345': '/car/...', '/yards': '/yards', '/junkyards/utah': '/junkyards/...', '/x9Y_secret': '/(other)',
+          '/v1/vehicles/pap-123': '/v1/vehicles/:id', '/v1/watches/12': '/v1/watches/:id', '/v1/watches': '/v1/watches', '/v1/yards': '/v1/yards',
+          '/v1/inventory/shard/17': '/v1/inventory/shard/:id', '/v1/inventory/partsets': '/v1/inventory/partsets',
+          '/v1/admin/inventory/shard/yard/12/free': '/v1/admin/inventory/shard/yard', '/v1/admin/inventory/commit': '/v1/admin/inventory/commit',
+          '/v1/free-alert/confirm': '/v1/free-alert/confirm', '/v1/a@b.c/x': '/v1/:id/x'}
+got = {p: ts.route_of(p) for p in routes}
+ok(got == routes, f'route names {[(p, got[p]) for p in routes if got[p] != routes[p]]}')
+costly = [ev('/v1/vehicles/1FTSW21P05EA12345', '', t=i) for i in range(10)] + [ev('/v1/yards', '')]
+for i, e in enumerate(costly):
+    e['cpuTime'] = i + 3
+costly[9]['outcome'] = 'exceededCpu'
+s3 = ts.summarise(costly)
+ok(s3['cost'][0] == ('GET /v1/vehicles/:id', 10, 8, 12, 12, 2, 1), f"cost per kind of request {s3['cost'][0]}")
+out3 = ts.render({**s3, 'worker': 'yardscout-api'})
+ok('| GET /v1/vehicles/:id | 10 | 8 | 12 | 12 | 2 | 1 |' in out3 and '1FTSW21P05EA12345' not in out3 and out3.startswith('### yardscout-api traffic'),
+   'cost table, no VIN in it')
+ok('Computing time' not in out, 'no cost table when the tail names no computing time')
 print('FAILED' if fails else 'ALL PASS')
 sys.exit(1 if fails else 0)

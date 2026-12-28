@@ -15,7 +15,12 @@ value. Bot names come from the fixed list below, network names from
 Cloudflare's ASN data. Client addresses are only hashed in memory to count
 distinct clients and are never written anywhere.
 
-Usage: traffic_sample.py <tail-output-file> [--minutes N]
+Since 2026-12-28 also what each kind of request costs in computing time
+(route_of, `cpuTime` of the tail events): the free plan allows 10 ms a
+request, and both Workers have had requests cut off for more (ops/hub.md
+12-26). --worker yardscout-api reads a tail of the API Worker instead.
+
+Usage: traffic_sample.py <tail-output-file> [--minutes N] [--worker NAME]
 Offline test: tools/test_traffic_sample.py
 """
 import collections
@@ -117,6 +122,28 @@ def path_kind(path):
     return 'page'
 
 
+def route_of(path):
+    """The kind of request, with every id, VIN, slug and token left out: the
+    site's first segment, the API's words."""
+    seg = [x for x in path.split('/') if x]
+    if not seg:
+        return '/'
+    if seg[0] != 'v1':
+        if not re.fullmatch(r'[a-z][a-z.-]{0,24}', seg[0]):
+            return '/(other)'
+        return '/' + seg[0] + ('/...' if len(seg) > 1 else '')
+    if seg[:4] == ['v1', 'admin', 'inventory', 'shard']:
+        return '/v1/admin/inventory/shard/' + (seg[4] if len(seg) > 4 and re.fullmatch(r'[a-z]{1,10}', seg[4]) else ':id')
+    if len(seg) > 1 and seg[1] in ('vehicles', 'watches'):
+        return '/v1/' + seg[1] + ('/:id' if len(seg) > 2 else '')
+    return '/' + '/'.join(x if re.fullmatch(r'[a-z][a-z-]{0,20}', x) or i == 0 else ':id' for i, x in enumerate(seg[:5]))
+
+
+def quantile(values, p):
+    v = sorted(values)
+    return v[min(len(v) - 1, int(len(v) * p))]
+
+
 def classify(ua, origin, org, path):
     """(kind, bot name or '') for one request."""
     if origin in APP_ORIGINS:
@@ -149,6 +176,8 @@ def summarise(events, minutes=None):
     hosting_orgs = collections.Counter()
     paths = collections.defaultdict(collections.Counter)  # kind -> first URL segment
     status = collections.Counter()
+    cost = collections.defaultdict(list)        # kind of request -> ms of computing time
+    cut = collections.Counter()                 # ... stopped by Cloudflare for too much of it
     ip_seen = 0
     times = []
     for ev in events:
@@ -186,6 +215,10 @@ def summarise(events, minutes=None):
         resp = e.get('response') if isinstance(e, dict) else None
         if isinstance(resp, dict) and resp.get('status'):
             status[str(resp['status'])[0] + 'xx'] += 1
+        if isinstance(ev.get('cpuTime'), (int, float)):
+            route = f"{rq.get('method') or 'GET'} {route_of(path)}"
+            cost[route].append(ev['cpuTime'])
+            cut[route] += str(ev.get('outcome') or '') in ('exceededCpu', 'exceededResources')
         if isinstance(ev.get('eventTimestamp'), (int, float)):
             times.append(ev['eventTimestamp'])
     total = sum(reqs.values())
@@ -199,6 +232,8 @@ def summarise(events, minutes=None):
         'orgs': hosting_orgs.most_common(12),
         'paths': [(KIND_LABEL[k], paths[k].most_common(8)) for k in KIND_LABEL if paths[k]],
         'status': sorted(status.items()),
+        'cost': [(r, len(v), quantile(v, .5), quantile(v, .9), max(v), sum(1 for x in v if x > 10), cut[r])
+                 for r, v in sorted(cost.items(), key=lambda kv: -sum(kv[1]))[:20]],
         'people_clients': sum(len(clients[k]) for k in PEOPLE_KINDS),
         'all_clients': len(set().union(*clients.values())) if clients else 0,
     }
@@ -208,7 +243,7 @@ def render(s):
     out = []
     t = s['total']
     win = f"{s['minutes']} min sample" if s['minutes'] else 'sample'
-    out.append(f"### yardscout.io traffic: {win}, {t} requests\n")
+    out.append(f"### {s.get('worker') or 'yardscout.io'} traffic: {win}, {t} requests\n")
     if not t:
         out.append('No requests were captured (check the tail step).')
         return '\n'.join(out)
@@ -238,6 +273,12 @@ def render(s):
         out.append('')
     if s['status']:
         out.append('Responses: ' + ', '.join(f'{k} {v}' for k, v in s['status']) + '\n')
+    if s.get('cost'):
+        out.append('Computing time per kind of request, in ms, most in total first (the free plan allows 10 a request):\n')
+        out.append('| Request | Count | Median | 90% under | Highest | Over 10 ms | Cut off |')
+        out.append('|---|---:|---:|---:|---:|---:|---:|')
+        for r, n, p50, p90, top, over, cut in s['cost']:
+            out.append(f'| {r} | {n} | {p50:.0f} | {p90:.0f} | {top:.0f} | {over} | {cut} |')
     return '\n'.join(out)
 
 
@@ -245,12 +286,14 @@ def main(argv):
     if not argv or argv[0] in ('-h', '--help'):
         print(__doc__)
         return 2
-    minutes = None
+    minutes, worker = None, None
     if '--minutes' in argv:
         minutes = int(argv[argv.index('--minutes') + 1])
+    if '--worker' in argv:
+        worker = argv[argv.index('--worker') + 1]
     with open(argv[0], encoding='utf-8', errors='replace') as f:
         events = parse_events(f.read())
-    print(render(summarise(events, minutes)))
+    print(render({**summarise(events, minutes), 'worker': worker}))
     return 0
 
 
