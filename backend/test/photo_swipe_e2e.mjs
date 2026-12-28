@@ -94,9 +94,15 @@ try {
     await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => typeof liveInventory !== 'undefined' && liveInventory.length > 100 && typeof vehicleExtras !== 'undefined' && vehicleExtras && document.querySelector('#live-grid .car-tile'), null, { timeout: 90000 });
     // Six cars with a Pick Your Part photo, and one of another yard's if there is one.
+    // None from the list behind them: its tiles have loaded their first photo already.
     const cars = await page.evaluate(() => {
-      const pyp = [], nums = {};
-      for (const v of liveInventory) { const ex = extrasFor(v); if (ex && /^p\d+$/.test(ex[0] || '')) { pyp.push(vehicleKey(v)); nums[vehicleKey(v)] = ex[0].slice(1); } if (pyp.length >= 8) break; }
+      const pyp = [], nums = {}, list = document.getElementById('live-grid').innerHTML;
+      for (const v of liveInventory) {
+        const ex = extrasFor(v);
+        if (!ex || !/^p\d+$/.test(ex[0] || '') || list.includes(`_${ex[0].slice(1)}_`)) continue;
+        pyp.push(vehicleKey(v)); nums[vehicleKey(v)] = ex[0].slice(1);
+        if (pyp.length >= 8) break;
+      }
       const o = liveInventory.find(v => { const ex = extrasFor(v), i = ex && ex[0] ? photoInfo(ex[0]) : null; return i && i.key !== 'pyp' && !i.heavy; });
       return { pyp, nums, other: o ? vehicleKey(o) : null };
     });

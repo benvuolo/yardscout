@@ -34,9 +34,9 @@ const check = (name, ok, d = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${na
 // The app reads the split files, whose manifest names no extraFields: its own
 // default order must be the one the scraper writes.
 const scraper = fs.readFileSync(path.resolve(HERE, '../../scraper/junkyard_scraper.py'), 'utf8');
-const written = (/extraFields["']?\s*[:=]\s*\[([^\]]+)\]/.exec(scraper) || [])[1] || '';
+const written = (/^EXTRA_FIELDS = \[([^\]]+)\]/m.exec(scraper) || [])[1] || '';
 const order = written.split(',').map(s => s.trim().replace(/["']/g, '')).filter(Boolean);
-check('the scraper writes the space last in a car’s extras', order[order.length - 1] === 'space' && order.length === 7, order.join(','));
+check('the scraper writes the space last in a car’s extras', order[order.length - 1] === 'space' && order.length === 7 && scraper.includes('"extraFields": EXTRA_FIELDS'), order.join(','));
 
 const browser = await chromium.launch();
 const errors = [];
