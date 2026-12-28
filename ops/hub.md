@@ -6400,3 +6400,10 @@ is 8afabcb66, the site `jh-v273` (next free: v274), migration `0022_watch_engine
 - **Counting:** usage-stats has a line "alerts by engine": new cars that carry an engine, watches that ask for one (apps / emails). The
   scan's log says how many new cars went out with their engine.
 - The branches `hub/engine-alerts-1223` and `-1228` on GitHub are merged and no longer needed.
+- **Found while checking it live, fixed (4aac75616):** our edge (`backend/site-proxy`, `edgeCacheTtl`) kept every file 5 minutes, each
+  on its own clock. After a deploy one location handed out the old page with the new `app.js` for a while (seen in Dallas at 22:05 UTC).
+  The script looks for a field the old page does not have and stops; the visitor sees a dead page until a reload. It can happen after
+  every deploy that adds a field. Now the page itself is kept 30 s, so it is renewed before its script. What is left: at most half a
+  minute, at the few locations whose script expires first. **Rule from this:** do not take a field out of the page in the same deploy as
+  the code that used it (the new page with the old script lasts up to 5 minutes).
+- **Before the next scan** the Engine choice is there but empty ("Any"); checked live at 22:08 UTC, no page errors, locked without Pro.
