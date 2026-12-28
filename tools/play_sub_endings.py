@@ -104,6 +104,10 @@ def paid_months(f: dict) -> int:
     return f["renewals"] + (0 if f["trial"] else 1)
 
 
+# Seen on 2026-12-28: Google's daily report (store_subscribers.py) counts a customer
+# as "cancelled", and out of "active", on the day the renewal is switched off; the
+# subscription itself runs on to its paid end. A trial shows up here only once it
+# was charged: the sales report does not name orders of $0.
 def summary(all_facts: list[dict], today: dt.date) -> list[str]:
     real = [f for f in all_facts if not f["test"]]
     live = [f for f in real if f["end"] and f["end"] >= today and f["state"] not in ("EXPIRED", "PENDING")]
@@ -132,7 +136,12 @@ def summary(all_facts: list[dict], today: dt.date) -> list[str]:
             waits["on the first day" if n <= 0 else "within 7 days" if n <= 7 else "within a month" if n <= 31 else "later"] += 1
     if waits:
         out.append(f"  switched off: {say(waits)}")
-    out.append("started per month: " + say(Counter(str(f["start"])[:7] for f in real)))
+    by_when = lambda key: ", ".join(f"{k} {n}" for k, n in sorted(Counter(str(key(f)) for f in mine).items()))
+    if mine:
+        out.append(f"  switched off on: {by_when(lambda f: f['when'])}")
+        out.append(f"  these began on: {by_when(lambda f: f['start'])}")
+        out.append(f"  paid so far: {say(Counter(stage(f) for f in mine))}")
+    out.append("all began on: " + ", ".join(f"{k} {n}" for k, n in sorted(Counter(str(f["start"]) for f in real).items())))
     return out
 
 

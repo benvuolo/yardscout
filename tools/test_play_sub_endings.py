@@ -45,6 +45,7 @@ check("renewal already off, with its day", "renewal already switched off: 1 (the
 check("one day's endings, by stage and by who ended them",
       "2026-12-25: 3 — after 1 paid month 1, after 2 paid months 1, in the free trial 1 — ended by: customer 2, google (payment) 1" in out)
 check("the survey is counted by category", "switched off by the customer: 3; Google's survey: COST_RELATED 1, OTHERS 1, no answer 1" in out)
+check("the days renewals were switched off", "switched off on: 2026-12-10 1, 2026-12-18 1, 2026-12-20 1" in out and "these began on: 2026-11-25 1, 2026-12-04 1, 2026-12-18 1" in out)
 check("a trial's first paid renewal is one paid month", pe.paid_months(pe.facts(subs[2])) == 1 and pe.paid_months(pe.facts(subs[1])) == 0)
 check("no order number and no customer's words in the log", "GPA" not in out and "private" not in out)
 src = (Path(__file__).resolve().parent / "play_sub_endings.py").read_text(encoding="utf-8")
