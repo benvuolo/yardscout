@@ -1357,14 +1357,22 @@ export function storedVpic(v) {
 }
 
 /** Called from handleCommit (via ctx.waitUntil). Upserts the commit's
- * arrivals into the rolling window and prunes old rows. */
+ * arrivals into the rolling window and prunes old rows. The first sighting
+ * wins (seen_at stays honest), but a later scan often knows more about the
+ * same car (its VIN decoded, its engine), so what it says about the car is
+ * taken over when it says at least as much as what is stored. Without that a
+ * new watch for "4WD" or "2.7" did not see that a car was already on the lot
+ * and rang for it with the next scan, and the Monday email missed it
+ * (2026-12-28). A car that says the same again writes no row. */
 export async function storeArrivals(env, arrivals) {
   if (!Array.isArray(arrivals) || !arrivals.length) return { stored: 0 };
   const now = isoNow();
   const stmt = env.DB.prepare(
     `INSERT INTO arrivals (vehicle_id, year, make, model, row, location, city, state, lat, lng, date_added, seen_at, vpic_json)
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
-     ON CONFLICT (vehicle_id) DO NOTHING`   // first sighting wins — keeps seen_at honest
+     ON CONFLICT (vehicle_id) DO UPDATE SET vpic_json = excluded.vpic_json
+       WHERE length(excluded.vpic_json) >= length(COALESCE(arrivals.vpic_json, ''))
+         AND excluded.vpic_json IS NOT arrivals.vpic_json`
   );
   // D1 batches keep this to one round trip per chunk (a commit can carry
   // a few thousand arrivals).
