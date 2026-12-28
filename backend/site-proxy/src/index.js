@@ -98,9 +98,17 @@ function wellKnown(body) {
  * no extra Worker requests) and lets
  * a new scan show within half a minute of GitHub Pages deploying it, also in
  * the app versions already on phones. The shards themselves are fetched by
- * their scan (?v=<scrapedAt>) and keep 300. Pure (tested). */
+ * their scan (?v=<scrapedAt>) and keep 300.
+ * The page itself 30 s too (2026-12-28): each file expires on its own clock,
+ * so after a deploy an edge location could hand out the old page with the new
+ * app.js for up to 5 minutes. The script then looks for a field the page does
+ * not have and stops (seen at one location that day). Now the page is renewed
+ * first; the new page with the old script for a few minutes does no harm as
+ * long as a deploy adds fields and does not take away one the old script
+ * uses. Pure (tested). */
 export function edgeCacheTtl(pathname) {
-  return /^\/data\/(inv\/manifest\.json|inventory_meta\.json)$/.test(String(pathname || '')) ? 30 : 300;
+  const p = String(pathname || '');
+  return /^\/data\/(inv\/manifest\.json|inventory_meta\.json)$/.test(p) || p === '/' || /^\/[\w-]+\.html$/.test(p) ? 30 : 300;
 }
 
 /** Only the utm_* pairs of a URL's query, as sent (''), so a redirect from
