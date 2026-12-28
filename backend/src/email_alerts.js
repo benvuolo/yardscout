@@ -34,7 +34,7 @@ import { json, err, isoNow, unseenItems, unseenCost, runBatched } from './util.j
 import { hasRoom, ownCap } from './commit_budget.js';
 import { resendFetch } from './ops.js';
 import { watchMatches, loadArrivals, sanitizeVpicFilters } from './alerts.js';
-import { sanitizeSaved, savedKey } from './saved_alerts.js';
+import { sanitizeSaved, savedKey, savedKeyForms } from './saved_alerts.js';
 
 const MAX_WATCHES = 20;                 // per browser; mirrors MAX_WATCHES_PER_USER / device cap
 const MAX_LIST = 60;                    // all of one member's browsers together
@@ -166,7 +166,7 @@ export async function handleEmailAlertsSync(req, env) {
   if (row && enabled && body.had && typeof body.had === 'object') {
     const hadSaved = Array.isArray(body.had.saved) ? body.had.saved.slice(0, MAX_HAD) : [];
     watches = mergeBrowserList(parseList(row.watches_json), own, sanitizeWatches(body.had.watches, MAX_HAD).map(watchKey), watchKey, MAX_LIST);
-    saved = sanitizeSaved(mergeBrowserList(parseList(row.saved_json), saved, hadSaved.map(savedKey), savedKey, MAX_HAD));
+    saved = sanitizeSaved(mergeBrowserList(parseList(row.saved_json), saved, hadSaved.flatMap(savedKeyForms), savedKey, MAX_HAD));
   }
 
   await env.DB.prepare(

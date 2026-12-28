@@ -18,7 +18,7 @@
  *   GET /v1/vehicles/:idOrVin           single-vehicle detail (deep links)
  */
 
-import { json, err, gunzipToText, haversineMiles, vindexBucket } from './util.js';
+import { json, err, gunzipToText, haversineMiles, vindexBucket, BLOCK, blockBytes, MAX_CAR_ID } from './util.js';
 import { resolveTier, variantFor } from './auth.js';
 import { pickKey, pickRow, pickVpic } from './jsonpick.js';
 
@@ -33,6 +33,12 @@ export async function getDirectory(env) {
   if (!row) return null;
   dirCache = { at: Date.now(), data: JSON.parse(row.directory) };
   return dirCache.data;
+}
+
+/** A commit's own directory, so what runs after it reads the scan it stored,
+ * not one kept here from up to 30 s before. */
+export function rememberDirectory(directory) {
+  dirCache = { at: Date.now(), data: directory };
 }
 
 export async function handleYards(req, env) {
@@ -93,7 +99,7 @@ export async function handleInventoryPlan(req, env, user) {
  * so free/pro responses can never collide in a cache. */
 async function serveShard(req, env, kind, key, variant, cacheSeconds) {
   const row = await env.DB.prepare(
-    'SELECT sha256, body FROM inv_shards WHERE kind = ?1 AND key = ?2 AND variant = ?3'
+    `SELECT sha256, ${BLOCK} FROM inv_shards WHERE kind = ?1 AND key = ?2 AND variant = ?3`
   ).bind(kind, String(key), variant).first();
   if (!row) return err(404, 'not_found', 'No such inventory shard.');
 
@@ -107,10 +113,7 @@ async function serveShard(req, env, kind, key, variant, cacheSeconds) {
   if ((req.headers.get('if-none-match') || '') === etag) {
     return new Response(null, { status: 304, headers: baseHeaders });
   }
-  // D1 returns BLOB columns as a plain number array — normalize to bytes.
-  const body = row.body instanceof ArrayBuffer || ArrayBuffer.isView(row.body)
-    ? row.body
-    : new Uint8Array(row.body);
+  const body = blockBytes(row);
   const headers = { ...baseHeaders, 'content-type': 'application/json; charset=utf-8' };
   if (/gzip/i.test(req.headers.get('accept-encoding') || '')) {
     return new Response(body, {
@@ -131,15 +134,51 @@ export async function handleYardShard(req, env, user, yardId) {
   return serveShard(req, env, 'yard', yardId, variantFor(resolveTier(user)), 300);
 }
 
+/** [yardIdx, id] of the car with this id or VIN in the scan's index, or null.
+ * The index is stored as text since 2026-12-28 (dir.vindexText) and searched by
+ * the database, which hands over the piece behind the token. Before, every
+ * look-up read and unzipped a ~110 KB block: two thirds of its 7.7 ms, and
+ * with a crawler on the /car/ pages Cloudflare cut requests off (ops/hub.md
+ * 12-26). `"token":` can only be a key (jsonpick.js), and the value behind it
+ * is shorter than the piece. An index from an older push is a gzip block; the
+ * form this directory does not name is asked when its own is not there (the
+ * directory is up to 30 s older than the blocks). */
+async function indexEntry(env, dir, token) {
+  const bucket = String(vindexBucket(token, dir.vindexMod || 64));
+  const inText = async () => {
+    const needle = JSON.stringify(token) + ':';
+    const row = await env.DB.prepare(
+      `SELECT substr(body, instr(body, ?2), ?3) AS cut FROM inv_shards
+        WHERE kind = 'vindex' AND key = ?1 AND variant = 'text'`
+    ).bind(bucket, needle, needle.length + 2 * MAX_CAR_ID).first();
+    return row ? pickKey(row.cut, token) || null : undefined;
+  };
+  const inBlock = async () => {
+    const row = await env.DB.prepare(
+      `SELECT ${BLOCK} FROM inv_shards WHERE kind = ?1 AND key = ?2 AND variant = ?3`
+    ).bind('vindex', bucket, 'all').first();
+    if (!row) return undefined;
+    // Pick the one entry out of the bucket text; a miss falls back to the
+    // full parse, so the picker can cost CPU but never a car.
+    const text = await gunzipToText(blockBytes(row));
+    const hit = pickKey(text, token);
+    return Array.isArray(hit) ? hit : JSON.parse(text)[token] || null;
+  };
+  const [own, other] = dir.vindexText ? [inText, inBlock] : [inBlock, inText];
+  let hit = await own();
+  if (hit === undefined) hit = await other();
+  return Array.isArray(hit) ? hit : null;
+}
+
 /** Vehicle detail by scraper id or VIN — powers #car= deep links and the
  * website's /car/ pages without the client holding the full dataset.
- * Resolves the yard via the vindex bucket, then picks the one row out of ONE
+ * Resolves the yard via the index, then picks the one row out of ONE
  * yard shard (jsonpick.js; up to ~770 KB of JSON, which a full parse turned
  * into ~15 ms of CPU, over the free plan's 10 ms). */
 export async function handleVehicleDetail(req, env, user, token) {
   const dir = await getDirectory(env);
   if (!dir) return err(503, 'no_inventory', 'No inventory has been uploaded yet.');
-  if (!token || token.length > 32) return err(400, 'bad_id', 'Pass a vehicle id or VIN.');
+  if (!token || token.length > MAX_CAR_ID) return err(400, 'bad_id', 'Pass a vehicle id or VIN.');
 
   // The token as given first: most scraper ids carry lowercase letters
   // ("pap-…", "pns-…"; 215,229 of 336,835 cars on 2026-11-18) and are stored
@@ -149,18 +188,9 @@ export async function handleVehicleDetail(req, env, user, token) {
   // upper-case form, for a VIN typed or linked in lower case.
   const tokens = [token];
   if (/[a-z]/.test(token)) tokens.push(token.toUpperCase());
-  const mod = dir.vindexMod || 64;
   let hit = null;
   for (const t of tokens) {
-    const bucketRow = await env.DB.prepare(
-      'SELECT body FROM inv_shards WHERE kind = ?1 AND key = ?2 AND variant = ?3'
-    ).bind('vindex', String(vindexBucket(t, mod)), 'all').first();
-    if (!bucketRow) continue;
-    // Pick the one entry out of the bucket text; a miss falls back to the
-    // full parse, so the picker can cost CPU but never a car.
-    const indexText = await gunzipToText(bucketRow.body);
-    hit = pickKey(indexText, t);
-    if (!Array.isArray(hit)) hit = JSON.parse(indexText)[t] || null;
+    hit = await indexEntry(env, dir, t);
     if (hit) { token = t; break; }
   }
   if (!hit) return err(404, 'not_found', 'Vehicle not found in the current inventory.');
@@ -168,11 +198,11 @@ export async function handleVehicleDetail(req, env, user, token) {
 
   const tier = resolveTier(user);
   const shardRow = await env.DB.prepare(
-    'SELECT body FROM inv_shards WHERE kind = ?1 AND key = ?2 AND variant = ?3'
+    `SELECT ${BLOCK} FROM inv_shards WHERE kind = ?1 AND key = ?2 AND variant = ?3`
   ).bind('yard', String(yardIdx), variantFor(tier)).first();
   if (!shardRow) return err(404, 'not_found', 'Vehicle not found in the current inventory.');
 
-  const shardText = await gunzipToText(shardRow.body);
+  const shardText = await gunzipToText(blockBytes(shardRow));
   const f = dir.fields; // [id, vin, year, make, model, row, dateAdded, yard, partSet, maxValue, premium]
   let row = pickRow(shardText, id, f.length);
   let vpic = row ? pickVpic(shardText, row[0]) : null;

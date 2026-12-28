@@ -14,6 +14,7 @@ import { dispatchEmailAlerts } from './email_alerts.js';
 import { dispatchFreeEmailAlerts } from './free_email_alert.js';
 import { maybeSendCoverageDigest } from './coverage.js';
 import { dispatchSavedCarAlerts } from './saved_alerts.js';
+import { rememberDirectory } from './inventory.js';
 import { flushOps, countCarried, countMax, COMMIT_EXT_MAX_METRIC, COMMIT_SVC_MAX_METRIC } from './ops.js';
 
 async function checkSecret(req, env, header, envKey) {
@@ -30,8 +31,10 @@ export const requireAdmin = (req, env) => checkSecret(req, env, 'x-admin-secret'
 /* ===== Inventory ingestion (called by scraper/push_inventory.py) ===== */
 
 const VALID_KINDS = new Set(['yard', 'partsets', 'vindex']);
-const VALID_VARIANTS = new Set(['free', 'pro', 'all']);
-const MAX_SHARD_BYTES = 4 * 1024 * 1024; // gzipped; largest real shard ≈ 60KB
+const VALID_VARIANTS = new Set(['free', 'pro', 'all', 'text']);
+const MAX_TEXT = 1_900_000;              // one D1 value holds 2 MB; an index block is ~500 KB of text
+const MAX_SHARD_BYTES = 950_000;         // gzipped, read back as hex (util.js BLOCK), and one D1 value
+                                         // holds 2 MB; largest real one: the Pro part lists, 318 KB
 
 /** Current manifest — lets the push script upload only changed shards. */
 export async function handleManifest(req, env) {
@@ -39,6 +42,7 @@ export async function handleManifest(req, env) {
   return json({
     manifest: meta ? JSON.parse(meta.manifest) : {},
     updatedAt: meta?.updated_at || null,
+    accepts: ['vindex/text'],   // push_inventory.py sends the id/VIN index as text to a Worker that says so
   });
 }
 
@@ -46,13 +50,25 @@ export async function handlePutShard(req, env, kind, key, variant) {
   if (!VALID_KINDS.has(kind) || !VALID_VARIANTS.has(variant) || !/^[a-zA-Z0-9_-]{1,16}$/.test(key)) {
     return err(400, 'bad_shard_ref', 'Invalid kind/key/variant.');
   }
-  const body = await req.arrayBuffer();
-  if (body.byteLength < 10 || body.byteLength > MAX_SHARD_BYTES) {
-    return err(400, 'bad_size', 'Shard body missing or too large.');
-  }
-  const head = new Uint8Array(body, 0, 2);
-  if (head[0] !== 0x1f || head[1] !== 0x8b) {
-    return err(400, 'not_gzip', 'Shard body must be gzip-compressed JSON.');
+  let body, bytes;
+  if (variant === 'text') {
+    // The id/VIN index as plain JSON text: the database searches it
+    // (inventory.js indexEntry), so no request reads and unzips a block.
+    if (kind !== 'vindex') return err(400, 'bad_shard_ref', 'Only the index is stored as text.');
+    body = await req.text();
+    bytes = body.length;
+    if (bytes < 2 || bytes > MAX_TEXT) return err(400, 'bad_size', 'Index block missing or too large.');
+    if (body[0] !== '{' || body.at(-1) !== '}') return err(400, 'not_json', 'Index block must be a JSON object.');
+  } else {
+    body = await req.arrayBuffer();
+    bytes = body.byteLength;
+    if (bytes < 10 || bytes > MAX_SHARD_BYTES) {
+      return err(400, 'bad_size', 'Shard body missing or too large.');
+    }
+    const head = new Uint8Array(body, 0, 2);
+    if (head[0] !== 0x1f || head[1] !== 0x8b) {
+      return err(400, 'not_gzip', 'Shard body must be gzip-compressed JSON.');
+    }
   }
   // sha256 of the UNcompressed content, computed by the pusher; used as the
   // ETag and for change detection. The pusher owns data integrity (it is the
@@ -67,7 +83,7 @@ export async function handlePutShard(req, env, kind, key, variant) {
      ON CONFLICT (kind, key, variant) DO UPDATE
        SET sha256 = ?4, body = ?5, updated_at = ?6`
   ).bind(kind, key, variant, sha, body, isoNow()).run();
-  return json({ ok: true, kind, key, variant, sha256: sha, bytes: body.byteLength });
+  return json({ ok: true, kind, key, variant, sha256: sha, bytes });
 }
 
 /** Finalize an upload: store the directory + manifest, prune shards that are
@@ -90,6 +106,7 @@ export async function handleCommit(req, env, ctx) {
     `INSERT INTO inv_meta (id, directory, manifest, updated_at) VALUES (1, ?1, ?2, ?3)
      ON CONFLICT (id) DO UPDATE SET directory = ?1, manifest = ?2, updated_at = ?3`
   ).bind(JSON.stringify(directory), JSON.stringify(manifest), isoNow()).run();
+  rememberDirectory(directory);
 
   // Prune orphans (yards that disappeared between scans), in one round trip
   // per 100.

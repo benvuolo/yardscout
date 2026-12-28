@@ -90,6 +90,10 @@ const PNP_PRICES = [
   { description: 'AIR BAGWE DO NOT SELL\r\n            AIR CLEANER', price: '14.00', corePrice: '0.00' },
   { description: 'CATALYTIC CONVERTER', price: '99.00', corePrice: '0.00' }, { description: 'Reimbursement', price: '5662.80', corePrice: '0.00' },
 ];
+// Cars without a VIN, under the ids two scans give them (2026-12-28: 5,628
+// such cars had "Not a car link"). Only the API's look-up knows them here.
+const LONG_ID = 'marioncounty-belleview-25902d927be3', ODD_ID = 'eichelbergers-springgrove-70092 3.0-good 6spd-good 4dr 260k black no damage 10/15/25';
+const LONG_ID_CARS = [[LONG_ID, '', 2003, 'Ford', 'Ranger', '7', daysAgo(3), 0, 0, 0, 0], [ODD_ID, '', 2001, 'BMW', '330i', '8', daysAgo(3), 0, 0, 0, 0]];
 let dataDown = true;
 globalThis.fetch = async (u) => {
   u = String(u);
@@ -104,7 +108,7 @@ globalThis.fetch = async (u) => {
   if (m) return SHARDS[m[1]] ? json(SHARDS[m[1]]) : json({ vehicles: [], vpic: {} });
   m = u.match(/\/v1\/vehicles\/([^/]+)$/);
   if (m) {
-    const row = SHARDS[0].vehicles.find((r) => r[1] === m[1] || String(r[0]) === m[1]);
+    const row = [...SHARDS[0].vehicles, ...LONG_ID_CARS].find((r) => r[1] === m[1] || String(r[0]) === decodeURIComponent(m[1]));
     if (!row) return json({ error: 'not_found' }, 404);
     const [id, vin, year, make, model, rowNo, dateAdded] = row; const y = DIRECTORY.yards[0];
     return json({ scrapedAt: DIRECTORY.scrapedAt, tier: 'free', vehicle: { id, vin, year, make, model, row: rowNo, dateAdded, yard: 0 }, vpic: SHARDS[0].vpic[id] || null, yard: { id: 0, location: y[0], city: y[1], state: y[2], lat: y[3], lng: y[4] } });
@@ -364,8 +368,15 @@ check('car: app link keeps the car and its app path, tagged', r.html.includes('h
 r = await get('/car/1HGCM56405A000000');
 check('gone car → 404 noindex, one <h1>, no JSON-LD', r.status === 404 && /content="noindex"/.test(r.html) && h1s(r.html).join() === 'This car is no longer listed' && ldBlocks(r.html).length === 0);
 check('gone car: links to the hubs (its yard and make are no longer known)', ['/junkyards', '/yards', '/landed'].every((p) => r.html.includes(`href="https://yardscout.io${p}"`)));
-r = await get('/car/not%20a%20car');
-check('bad car link → 404 noindex with one <h1>', r.status === 404 && h1s(r.html).length === 1 && /content="noindex"/.test(r.html));
+for (const bad of ['not%20a%20car', '%3Cb%3E1', 'x'.repeat(101), '%E0%A4%A']) {
+  r = await get('/car/' + bad);
+  check(`bad car link (${bad.slice(0, 14)}) → 404 noindex with one <h1>`, r.status === 404 && h1s(r.html).length === 1 && /content="noindex"/.test(r.html), r.status);
+}
+for (const [id, h1] of [[LONG_ID, '2003 Ford Ranger at Pick-n-Pull - Dallas South'], [ODD_ID, '2001 BMW 330i at Pick-n-Pull - Dallas South']]) {
+  r = await get('/car/' + encodeURIComponent(id));
+  check(`a car without a VIN opens under its id (${id.length} characters)`, r.status === 200 && h1s(r.html).join() === h1 && r.html.includes(`<link rel="canonical" href="https://yardscout.io/car/${encodeURIComponent(id)}"`)
+    && r.html.includes(`#car=${encodeURIComponent(id)}"`), [r.status, h1s(r.html)]);
+}
 
 /* ---------- /prices: a chain with one list (per-yard chains: prices_unit.mjs) ---------- */
 r = await get('/prices/pick-n-pull');
