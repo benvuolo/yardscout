@@ -15309,7 +15309,7 @@ function watchStripBodyHtml(nCars) {
       _falertRefocus = !!(document.activeElement && document.activeElement.closest('#live-grid .fa-code'));
       return `<div class="watch-strip watching strip-code" style="grid-column:1/-1;">${ICON.check}
         <div class="mail-ask strip-ask">
-          <div class="strip-head"><span class="mail-line">Watching <strong>${escapeHtml(sc.label)}</strong>; new ones light up in Alerts.${stripWiderNote()}</span>
+          <div class="strip-head"><span class="mail-line">Watching <strong>${escapeHtml(sc.label)}</strong>; new ones light up in Alerts.${stripWiderNote(sc)}</span>
             <button type="button" class="linklike" onclick="jhOpenAlertsTab()">Manage</button></div>
           ${falertWaitHtml(fa)}
         </div></div>`;

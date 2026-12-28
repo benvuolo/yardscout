@@ -83,7 +83,11 @@ const setFormModels = async (page, models) => {
   await page.click('#alert-model-done');
   await page.waitForTimeout(150);
 };
-const shot = async (page, name, el) => { if (process.env.SHOTS) await (el ? page.locator(el) : page).screenshot({ path: path.join(process.env.SHOTS, name + '.png') }); };
+const shot = async (page, name, el) => {
+  if (!process.env.SHOTS) return;
+  if (el) { await page.locator(el).first().evaluate((n) => n.scrollIntoView({ block: 'center' })); await page.waitForTimeout(600); }
+  await page.screenshot({ path: path.join(process.env.SHOTS, name + '.png') });
+};
 const scale = process.env.SHOTS ? 2 : 1;
 
 let skipped = '';
@@ -120,7 +124,7 @@ try {
   f = await form(page);
   check('a year picked after it leaves the engine as it is', f.value === '2.7' && !f.off, f);
   await page.selectOption('#alert-yr-min', '');
-  await shot(page, '1-form', '#alert-add-panel');
+  await shot(page, '1-form', '#alert-engine');
   await page.click('#alert-add-btn');
   await page.waitForTimeout(400);
   let w = await stored(page), r = await rows(page);
@@ -133,7 +137,7 @@ try {
   const seeded = await page.evaluate(() => { const a = loadAlerted(); return liveInventory.filter(v => v.make === 'Toyota' && v.model === 'Tacoma' && haversineMiles(40.7557, -111.8967, v.lat, v.lng) <= 250 && !a[`${v.id || v.vin || ''}:${v.year}:${v.make}:${v.model}`]).length; });
   check('no Tacoma already on a lot counts as an arrival later, whatever its listing says then', seeded === 0, seeded);
   check('no forecast under it (the history counts every engine)', await page.evaluate(() => watchForecastCtx(loadWatchlist()[0]) === null));
-  await shot(page, '2-watch', '#alert-watches-sec');
+  await shot(page, '2-watch', '#alert-watchlist');
 
   // 2. Edit
   await page.click('#alert-watchlist .wl-edit');
