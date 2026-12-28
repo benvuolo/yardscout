@@ -6318,7 +6318,16 @@ Now "Briefly unavailable", as on the other pages.
   05:05 UTC has committed, the old blocks serve. Stored blocks are read as hex instead of a list of numbers.
 - Tried with today's full data on a local server: 670 blocks up in the old form, then 64 changed and 64 removed; 264 of 266
   keys of every kind found their own car, the other two are cars whose "VIN" is the word N0V1N.
-- **To check after the next scan:** `/v1/yards` carries `vindexText: 1`, car pages open, a second sample.
+- **Checked after the scan of 08:23 UTC (52256165476, committed 09:13 UTC):** 670 blocks up, 64 pruned (the old index blocks), no
+  error. Three car pages open (a VIN, a 33-character id, a 68-character id with spaces), so look-ups are answered from the text
+  blocks: the database holds no others. (`/v1/yards` never shows `vindexText`; it answers a fixed list of fields.)
+- **Second sample 52269143561 (12 min from 09:46 UTC, 60 requests):** `GET /v1/vehicles/:id` median 6 ms (before 8), 90% under
+  8 (before 12), 1 of 16 over 10 ms (before 8 of 42), the highest 18 (before 17). Lighter, but only 16 look-ups: the Cloudflare line
+  in the daily email shows over the next days whether anything is still cut off.
+- **Idea, no hurry:** 8 of the last 12 scans had to send all 670 blocks, the other four 158 to 444. Between the last two scans only
+  27 of 302 yards had other rows (6 of them the same cars in another order); what moved is the yards' place in the list
+  (133 of 302) and the numbers of the part lists. If the
+  scan kept both, uploads, the repo's growth and what a returning visitor loads again would all shrink. The upload takes 24 s today.
 
 **5. Alerts by engine: branch `hub/engine-alerts-1228`** (replaces -1223; on main of 05:05 UTC; migration
 `0022_watch_engine_filter.sql`, cache name `jh-v273`)
