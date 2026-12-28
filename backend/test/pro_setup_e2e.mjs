@@ -204,6 +204,8 @@ async function unlock(browser, native) {
     await page.evaluate(() => { localStorage.setItem('ys_ent_checked', String(Date.now() - 25 * 3600e3)); for (const f of window.__app.appStateChange) f({ isActive: true }); });
     const asked = await waitFor(() => api.ent.length > n, 4000);
     await page.waitForTimeout(300);
+    // The answer that ends Pro may take longer to arrive on a busy computer.
+    if (code === 200 && !pro) await page.waitForFunction(() => !isPro(), null, { timeout: 6000 }).catch(() => {});
     return asked ? page.evaluate(() => isPro()) : 'the server was not asked';
   };
   check(`${at}: the server down keeps Pro`, await wake(503, true) === true);

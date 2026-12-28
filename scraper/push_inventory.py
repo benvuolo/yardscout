@@ -426,7 +426,8 @@ def main() -> int:
         raise SystemExit(f"FATAL: {len(failed)} shard uploads failed — not committing")
 
     arrivals = build_arrivals(data, load_body_styles(args.file), load_engines(args.file, data))
-    print(f"{len(arrivals)} arrivals in the last {ARRIVAL_WINDOW_DAYS} days ride along for alert dispatch")
+    print(f"{len(arrivals)} arrivals in the last {ARRIVAL_WINDOW_DAYS} days ride along for alert dispatch, "
+          f"{sum('engine' in a for a in arrivals)} with their engine")
     sale_events = build_sale_events(data, args.file)
     print(f"{len(sale_events)} per-yard sale events ride along for sale alerts")
 
