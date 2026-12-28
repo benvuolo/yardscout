@@ -6376,3 +6376,27 @@ off 0 requests in the 24 h to 07:13 UTC. iPhone 1.13.9 still waits for Apple.
 the problem. The app can see that renewal is switched off (Play Billing tells it); a small card could then ask once, one tap: found my
 part / nothing near me / too expensive / something else. That says what to fix. It also fits a pass for a fixed time (3 months,
 paid once) if "found my part" wins. A new product is the owner's decision.
+
+## 2026-12-28 22:05 UTC (hub) Alerts by engine are on (Pro, website)
+
+The owner said "Yep" (21:45 UTC) to: write the lost engine test again, run it, turn alerts by engine on if it passes. It passes; main
+is 8afabcb66, the site `jh-v273` (next free: v274), migration `0022_watch_engine_filter.sql` applied (next free: 0023).
+
+- **What it does:** with Pro, a watch for one model can ask for one engine ("2.7L 4-cyl", every 6-cylinder, every diesel). The choices
+  come from what the cars across the country list (`engines` in models.json, written by each scan: 590 models have two or more). Each new
+  car goes to the alert server with its engine. A car whose listing or VIN names none never rings: of the 3,451 new cars in the scan of
+  18:21 UTC, 3,160 (92%) name one.
+- **The test:** `scraper/test_engine_text.py`. Every answer written out, then the app's own functions (in Node) and the alert server's
+  against the scan's reader: 451 texts, 4,000 made-up models, all 2,084 models of the last scan (329,986 cars), 2.3 million times "does
+  this watch ring for this car, and does the Cars list show it for that engine". With one rule broken on purpose (seven, one at a time)
+  it failed each time. It runs with the scraper tests on GitHub (run 52394912997: 108 of 108).
+- **Run on the merged code:** 63 unit tests, 41 browser tests, 5 server suites, the photo and free-alert tests in parts, the layout test
+  for the new screens (6 widths, light and dark, normal and double text). One browser test (`pro_setup_e2e`) failed first: it gave the
+  page 0.3 s to take the server's answer, too short on a busy computer. It now waits for it and passes. **Not run:** `map_regions_e2e`
+  (12 minutes, needs outside map tiles; the map is not touched) and the Python browser tests (their browser package is not here).
+- **Only the website for now.** The apps get it with the version after 1.13.9. Watches live in the browser or app that made them, so an
+  older app never sees one with an engine. **With that version** also change the store text, both stores: "Watches by drivetrain and
+  trim" to "Watches by engine, drivetrain and trim" (`fastlane/metadata`, line 30 of each description).
+- **Counting:** usage-stats has a line "alerts by engine": new cars that carry an engine, watches that ask for one (apps / emails). The
+  scan's log says how many new cars went out with their engine.
+- The branches `hub/engine-alerts-1223` and `-1228` on GitHub are merged and no longer needed.
