@@ -593,6 +593,24 @@ def arrival_history(first_seen_from: str, scan_group_floor: int = 40) -> dict:
     return {"rows": rows, "first_scan": first_scan, "scan_groups": scan_groups}
 
 
+def first_sightings(since: str) -> dict:
+    """What the alerts need to know a car that is new to us, whatever date its
+    yard gives it (push_inventory.py):
+      ids          {vehicle id: first_seen} for every car first seen at or
+                   after `since` (ISO)
+      first_scan, scan_groups   as in arrival_history()
+    Read-only; all empty while there is no history file (a laptop, a test)."""
+    if not DB_FILE.exists():
+        return {"ids": {}, "first_scan": {}, "scan_groups": {}}
+    hist = arrival_history(since)
+    conn = _connect()
+    try:
+        ids = dict(conn.execute("SELECT vehicle_id, first_seen FROM vehicles WHERE first_seen >= ?", (since,)))
+    finally:
+        conn.close()
+    return {"ids": ids, "first_scan": hist["first_scan"], "scan_groups": hist["scan_groups"]}
+
+
 def summary() -> str:
     """Quick human-readable DB status."""
     conn = _connect()

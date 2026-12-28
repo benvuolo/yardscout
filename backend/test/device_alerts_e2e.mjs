@@ -35,9 +35,11 @@ const fcmTok = (label) => `${label}:APA91b${'x'.repeat(100)}`;
 const uuid = () => crypto.randomUUID();
 
 const OGDEN = { location: 'Utah Pick-A-Part - Ogden', city: 'Ogden', state: 'UT', lat: 41.19, lng: -111.94 };
+const dayAgo = (n) => new Date(Date.now() - n * 86400_000).toISOString().slice(0, 10);
+const SET_OUT = dayAgo(0);   // new cars; an older date changes the words (alertTitle, 2026-12-28)
 const arrival = (id, overrides = {}) => ({
   id, year: 1998, make: 'Toyota', model: '4Runner', row: '42',
-  dateAdded: '2026-10-20', ...OGDEN, ...overrides,
+  dateAdded: SET_OUT, ...OGDEN, ...overrides,
 });
 let lastScan = null;   // the scan stamp of the latest commit (rides in the push as data.scan)
 const commit = (newArrivals) => api('/v1/admin/inventory/commit',
@@ -93,7 +95,7 @@ if (proSends.length) {
   const cars = carsOf(proSends[0]);
   check('push carries the alerted car as JSON text (data.cars)',
     Array.isArray(cars) && cars.length === 1 && cars[0].id === '9001' && cars[0].year === 1998 && cars[0].make === 'Toyota'
-      && cars[0].model === '4Runner' && cars[0].yard === OGDEN.location && cars[0].row === '42' && cars[0].setOut === '2026-10-20',
+      && cars[0].model === '4Runner' && cars[0].yard === OGDEN.location && cars[0].row === '42' && cars[0].setOut === SET_OUT,
     JSON.stringify(cars));
 }
 
@@ -293,6 +295,20 @@ check('two flags: the unflagged-in-effect watch (240) gets no instant push', (aw
 const proV = await tokensSent(proVolvoTok);
 check('pro still gets every match at any distance', proV.length === 1 && /Far South/.test(proV[0].body) && /740/.test(proV[0].body), proV[0]?.body);
 
+/* a car its yard set out days ago that reached us only now rings too, and says
+ * so; one whose yard gives no date rings like a new one (an 850: only the Pro
+ * device's any-Volvo watch takes it) */
+await commit([arrival(9607, { make: 'Volvo', model: '850', row: '9', dateAdded: dayAgo(8), ...FAR })]);
+await waitDispatch();
+const lateV = (await tokensSent(proVolvoTok))[1];
+check('a car set out 8 days ago: "found at the yard", and its day', lateV?.title === '1 watched car found at the yard'
+  && /Far South.* \(row 9\), set out [A-Z][a-z]{2} \d{1,2}$/.test(lateV?.body || ''), `${lateV?.title} | ${lateV?.body}`);
+await commit([arrival(9608, { make: 'Volvo', model: '850', row: '10', dateAdded: '', ...FAR })]);
+await waitDispatch();
+const noDate = (await tokensSent(proVolvoTok))[2];
+check('a car without a date: rings, no day in the words', noDate?.title === '1 watched car just hit the yard'
+  && /\(row 10\)$/.test(noDate?.body || '') && carsOf(noDate)?.[0]?.setOut == null, `${noDate?.title} | ${noDate?.body} | ${noDate?.data?.cars}`);
+
 r = await api('/v1/admin/device-digest/run', { method: 'POST', headers: ADMIN });
 inst = await tokensSent(instTok);
 const instWeekly = inst[1];
@@ -345,9 +361,12 @@ await api('/v1/device/register', J({}, { deviceId: saabFreeId, fcmToken: saabFre
   watches: [{ make: 'Saab', model: '900', ...SLC, radiusMi: 100, instant: true }] }));
 // The production path (commit → waitUntil dispatch), so the car is also stored for Monday.
 await commit([arrival(9701, { make: 'Saab', model: '900', row: '11' })]);
-await new Promise((res) => setTimeout(res, 5000));
 let proGot = 0;
-for (const tok of saabPro) proGot += (await tokensSent(tok)).length;
+const saabSent = async () => (await sentList()).filter((s) => saabPro.includes(s.token)).length;
+// Wait for the pushes, not for a fixed time (a busy computer needs longer), then a moment more for one too many.
+for (let t = 0; t < 40 && proGot < 25; t++) { await new Promise((res) => setTimeout(res, 500)); proGot = await saabSent(); }
+await new Promise((res) => setTimeout(res, 2000));
+proGot = await saabSent();
 check('tight budget: every Pro device pushed', proGot === 25, `got ${proGot}`);
 check('tight budget: free instant device not pushed (Pro used all 25 outside calls of the commit)', (await tokensSent(saabFreeTok)).length === 0);
 r = await api('/v1/admin/device-alerts/dispatch', J(ADMIN, { arrivals: [arrival(9702, { make: 'Saab', model: '900', row: '12' })] }));

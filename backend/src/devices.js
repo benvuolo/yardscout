@@ -34,7 +34,7 @@ import { sendFcm, fcmConfigured, fcmSendCost } from './fcm.js';
 import { hasRoom, ownCap } from './commit_budget.js';
 import {
   watchMatches, digestText, digestUpsell, salesForWatches, fmtSaleRange, loadArrivals, sanitizeVpicFilters,
-  alertCars, alertScan,
+  alertCars, alertScan, alertTitle,
 } from './alerts.js';
 import { sanitizeSaved } from './saved_alerts.js';
 import { countOk, FREE_INSTANT_METRIC } from './ops.js';
@@ -279,8 +279,8 @@ async function pushArrivals(env, d, watches, arrivals, { dry = false, scan = nul
   if (!fresh.length) return 'skip';
   if (dry || !roomForPush(env, d, markSentCost(fresh.length))) return 'carry';
   const res = await sendDevicePush(env, d, {
-    title: `${fresh.length} watched car${fresh.length === 1 ? '' : 's'} just hit the yard`,
-    body: digestText(fresh),
+    title: alertTitle(fresh),
+    body: digestText(fresh, Date.now()),
     // Deep link to the (first) alerted car: the app bypasses its inventory
     // cache on alert entry and opens the car's card (#alert= routes there).
     // Backward-compatible — shipped app versions ignore the url key.

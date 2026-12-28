@@ -56,6 +56,17 @@ IDX_YEAR, IDX_MAKE, IDX_MODEL, IDX_ROW, IDX_DATE = 2, 3, 4, 5, 6
 # a missed scan never silently drops an arrival either.
 ARRIVAL_WINDOW_DAYS = 3
 MAX_ARRIVALS = 4000
+# A yard's date alone misses cars that are new to us (2026-12-28: 1,376 in four
+# days): 18 yards publish no dates, some list a car days after setting it out,
+# and a yard that could not be read for a while comes back with older cars.
+# Those ride along too when OUR history first saw them inside the window. What
+# counts is the rule of the "how often does my car land" forecast
+# (junkyard_scraper._arrival_day and its flush rule; test_new_to_us.py
+# compares them): not the scan that first read the yard, not a scan that
+# changed a big part of its list at once, not a date more than LATE_DAYS
+# before we saw the car (an old car listed again).
+LATE_DAYS = 10
+LATE_FLUSH_MIN, LATE_FLUSH_SHARE = 40, 0.35
 
 # Free tier matches the app's existing free contract (see the card renderer in
 # docs/app.js): part names, rarity, trim caveat, and sell channel stay visible;
@@ -229,12 +240,50 @@ def load_engines(inventory_path: str, data: dict) -> dict[str, str]:
     return out
 
 
+def load_sightings() -> dict:
+    """The history's first sightings inside the alert window (db.py); {} when
+    it cannot be read: then a yard's own date decides alone, as before."""
+    from datetime import datetime, timedelta, timezone
+    since = (datetime.now(timezone.utc) - timedelta(days=ARRIVAL_WINDOW_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        try:
+            import db
+        except ImportError:
+            from scraper import db  # pragma: no cover
+        return db.first_sightings(since)
+    except Exception as e:  # noqa: BLE001 -- never block the push
+        print(f"WARN no scan history for alerts ({e}); a yard's own date decides alone", file=sys.stderr)
+        return {}
+
+
+def new_to_us(location: str, date_added, first_seen: str | None, sightings: dict,
+              flush_at: str | None = None) -> bool:
+    """A car whose own date does not make it new (older than the window, or
+    none), but which we first saw inside the window. Pure."""
+    from datetime import date, timedelta
+    if not first_seen or not location:
+        return False
+    if first_seen == (sightings.get("first_scan") or {}).get(location) or first_seen == flush_at:
+        return False
+    n, listed = (sightings.get("scan_groups") or {}).get((location, first_seen), (0, 0))
+    if n > max(LATE_FLUSH_MIN, LATE_FLUSH_SHARE * listed):
+        return False
+    d = str(date_added or "").strip()[:10]
+    try:
+        return date.fromisoformat(d) >= date.fromisoformat(first_seen[:10]) - timedelta(days=LATE_DAYS)
+    except ValueError:
+        return True   # no date, or none that can be read: new on the list as of that scan
+
+
 def build_arrivals(data: dict, bodies: dict[str, str] | None = None,
-                   engines: dict[str, str] | None = None) -> list[dict]:
+                   engines: dict[str, str] | None = None, sightings: dict | None = None) -> list[dict]:
     """Recent arrivals expanded into self-contained dicts (with yard coords)
     for the Worker's watch matching — it never has to parse shards. `bodies`
     (load_body_styles) lets a "Versa Sedan" watch find a car listed "Versa";
-    `engines` (load_engines) is what a watch for one engine is matched on."""
+    `engines` (load_engines) is what a watch for one engine is matched on.
+    `sightings` (load_sightings) adds the cars that are new to us though their
+    yard dates them earlier or not at all, and decides who goes first when
+    there are more than MAX_ARRIVALS."""
     from datetime import datetime, timedelta, timezone
 
     yards = data["yards"]
@@ -247,15 +296,38 @@ def build_arrivals(data: dict, bodies: dict[str, str] | None = None,
     # list's flush (yard_freshness.py), is not a new arrival: no alert. The
     # car stays listed on its yard's page.
     held = arrival_held_fn(data)
+    sightings = sightings or {}
+    ids = sightings.get("ids") or {}
+    flush_i = yi.get("listFlushAt")
+
+    def rings(r) -> bool:
+        if held(r[IDX_YARD], str(r[IDX_DATE] or "")):
+            return False
+        if str(r[IDX_DATE] or "") >= cutoff:
+            return True
+        yard = yards[r[IDX_YARD]]
+        return new_to_us(yard[yi["location"]] if "location" in yi else "", r[IDX_DATE], ids.get(str(r[IDX_ID])), sightings,
+                         yard[flush_i] if flush_i is not None and flush_i < len(yard) else None)
+
     # vpic is keyed by global vehicle position, so carry the index along.
-    recent = [(i, r) for i, r in enumerate(data["vehicles"]) if str(r[IDX_DATE] or "") >= cutoff
-              and not held(r[IDX_YARD], str(r[IDX_DATE] or ""))]
-    # When the window overflows the cap, keep the NEWEST arrivals — those are
-    # the ones nobody has been alerted about yet.
+    recent = [(i, r) for i, r in enumerate(data["vehicles"]) if rings(r)]
     recent.sort(key=lambda ir: str(ir[1][IDX_DATE] or ""), reverse=True)
+    # More than the server takes at once: the cars this scan saw first, then
+    # those of the scan before, and so on. By the yards' dates alone a car
+    # listed two days late lost its place in every scan and never rang (1,075
+    # cars from 12-24 to 12-28, when up to 14,891 had a date in the window).
+    if len(recent) > MAX_ARRIVALS:
+        first = sorted(recent, key=lambda ir: ids.get(str(ir[1][IDX_ID]), ""), reverse=True)
+        cut = {ids.get(str(r[IDX_ID]), "") for _, r in first[MAX_ARRIVALS:]}
+        print(f"{len(recent)} new cars in the window, the server takes {MAX_ARRIVALS}: left out {len(recent) - MAX_ARRIVALS}, "
+              f"first seen {('up to ' + max(cut)) if max(cut) else 'before the window'}")
+        if ids and max(cut) == max(ids.values()):
+            print("WARN some of them are new in this very scan: they never reach the alerts", file=sys.stderr)
+        keep = {i for i, _ in first[:MAX_ARRIVALS]}
+        recent = [ir for ir in recent if ir[0] in keep]
 
     out: list[dict] = []
-    for i, row in recent[:MAX_ARRIVALS]:
+    for i, row in recent:
         yard = yards[row[IDX_YARD]]
         # VIN decode [trim, trimQuality, series, driveType] — the Worker's
         # trim/drivetrain watch filters (Pro) match against it. Omitted when
@@ -425,9 +497,10 @@ def main() -> int:
             print(f"  FAILED {key}: {msg}", file=sys.stderr)
         raise SystemExit(f"FATAL: {len(failed)} shard uploads failed — not committing")
 
-    arrivals = build_arrivals(data, load_body_styles(args.file), load_engines(args.file, data))
+    arrivals = build_arrivals(data, load_body_styles(args.file), load_engines(args.file, data), load_sightings())
     print(f"{len(arrivals)} arrivals in the last {ARRIVAL_WINDOW_DAYS} days ride along for alert dispatch, "
-          f"{sum('engine' in a for a in arrivals)} with their engine")
+          f"{sum('engine' in a for a in arrivals)} with their engine, "
+          f"{sum(not a['dateAdded'] for a in arrivals)} without a date from their yard")
     sale_events = build_sale_events(data, args.file)
     print(f"{len(sale_events)} per-yard sale events ride along for sale alerts")
 

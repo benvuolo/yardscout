@@ -33,7 +33,7 @@
 import { json, err, isoNow, unseenItems, unseenCost, runBatched } from './util.js';
 import { hasRoom, ownCap } from './commit_budget.js';
 import { resendFetch } from './ops.js';
-import { watchMatches, loadArrivals, sanitizeVpicFilters } from './alerts.js';
+import { watchMatches, loadArrivals, sanitizeVpicFilters, alertTitle, setOutLate } from './alerts.js';
 import { sanitizeSaved, savedKey, savedKeyForms } from './saved_alerts.js';
 
 const MAX_WATCHES = 20;                 // per browser; mirrors MAX_WATCHES_PER_USER / device cap
@@ -259,12 +259,15 @@ async function sendAlertEmail(env, email, matches) {
   const n = matches.length;
   const shown = matches.slice(0, MAX_VEHICLES_PER_EMAIL);
   const more = n - shown.length;
+  const title = alertTitle(matches);   // no "just hit the yard" when all were set out days ago
 
-  const textLines = shown.map((v) =>
-    `• ${fmtCar(v)} — ${v.location || 'unknown yard'}${v.row ? ` (Row ${v.row})` : ''}\n  ${carUrl(env, v)}`);
+  const textLines = shown.map((v) => {
+    const late = setOutLate(v);
+    return `• ${fmtCar(v)} — ${v.location || 'unknown yard'}${v.row ? ` (Row ${v.row})` : ''}${late ? `, set out ${late}` : ''}\n  ${carUrl(env, v)}`;
+  });
   if (more > 0) textLines.push(`…and ${more} more on the site.`);
   const text =
-    `${n} watched car${n === 1 ? '' : 's'} just showed up at the yard — found by the latest inventory scan:\n\n` +
+    `${matches.every((v) => setOutLate(v)) ? title : `${n} watched car${n === 1 ? '' : 's'} just showed up at the yard`} — found by the latest inventory scan:\n\n` +
     textLines.join('\n\n') +
     `\n\nYards crush cars within weeks — fresh arrivals are your best odds.\n` +
     `Scans run about every 4 hours, so you hear the same day a car is listed.\n\n` +
@@ -280,7 +283,7 @@ async function sendAlertEmail(env, email, matches) {
     `<!doctype html><body style="margin:0;background:#141414;color:#eee;font-family:system-ui,-apple-system,sans-serif;">
 <div style="max-width:540px;margin:0 auto;padding:24px 16px;">
   <p style="color:#bbb;font-size:14px;margin:0 0 4px;">YardScout alert</p>
-  <h2 style="margin:0 0 14px;font-size:19px;color:#fff;">${n} watched car${n === 1 ? '' : 's'} just hit the yard</h2>
+  <h2 style="margin:0 0 14px;font-size:19px;color:#fff;">${title}</h2>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${htmlRows}</table>
   ${more > 0 ? `<p style="color:#999;font-size:13px;">…and ${more} more on the site.</p>` : ''}
   <p style="color:#999;font-size:13px;line-height:1.6;margin:16px 0 0;">
@@ -307,7 +310,7 @@ async function sendAlertEmail(env, email, matches) {
     body: JSON.stringify({
       from: env.EMAIL_ALERTS_FROM || 'YardScout Alerts <alerts@yardscout.io>',
       to: [email],
-      subject: `${n} watched car${n === 1 ? '' : 's'} just hit the yard`,
+      subject: title,
       text, html,
       headers: {
         'List-Unsubscribe': `<${unsub}>`,

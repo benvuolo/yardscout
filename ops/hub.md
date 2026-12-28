@@ -6407,3 +6407,51 @@ is 8afabcb66, the site `jh-v273` (next free: v274), migration `0022_watch_engine
   minute, at the few locations whose script expires first. **Rule from this:** do not take a field out of the page in the same deploy as
   the code that used it (the new page with the old script lasts up to 5 minutes).
 - **Before the next scan** the Engine choice is there but empty ("Any"); checked live at 22:08 UTC, no page errors, locked without Pro.
+
+### 2026-12-28 23:45 UTC (hub) First scan with alerts by engine works; about one new car in three never reached the alerts, fixed
+
+**Alerts by engine.** Scan of 22:23 UTC (52398473453, published 23:13): 302 yards, 329,507 cars, 670 of 670 blocks uploaded, "4000
+arrivals ... ride along for alert dispatch, 3738 with their engine". `models.json` offers engines for 590 models. Live as a phone with
+Pro: Tacoma offers all 4-cyl, all 6-cyl, 2.4, 2.7, 3.4, 3.5, 4.0; no page errors. No watch with an engine yet (usage-stats 23:16 UTC).
+
+**1. The server kept a new car exactly as the first scan knew it** (`storeArrivals`: ON CONFLICT DO NOTHING). Cars stored before
+this scan had no engine in the table (737 of 4,451 had one). A new watch is compared with that table to leave out cars already on the
+lot, and the Monday email reads it: a new engine watch could ring for a car that was there before. The same for trim and drive when a
+later scan decoded the VIN. Fixed (e75099afe, live 23:27 UTC): a later scan's trim, drive, body and engine are taken over when they
+say at least as much, the first sighting stays, and a car that says the same again writes no row (D1 bills written rows).
+Test: `backend/test/arrivals_details_unit.mjs`, fails on the old code. The next scan fills in the stored cars once.
+
+**2. New cars that never rang.** Measured on the 33 scans from 12-24 19:56 to 12-28 23:09 UTC (published files in git):
+
+| | cars |
+|---|---|
+| new to us at yards we already read, by the forecast's rule | 7,686 |
+| left out in every scan by the limit of 4,000 per scan (dated 2 to 3 days back) | 1,075 |
+| not looked at: the yard gives no date (243) or a date 4 to 10 days back (1,133) | 1,376 |
+
+- **The limit:** a scan sends at most 4,000 new cars to the alert server (its computing time). They were picked by the yards' dates,
+  newest first. Since Pick Your Part came in (12-22) up to 14,891 cars had a date in the window, so a car that turned up with a date two
+  days old lost its place every time: Youngstown 398, eight Pull-N-Save yards 430, Fredericksburg 88, and others, nearly all in the
+  night to 12-25. A normal weekday now brings about 2,500 new cars, so it would have come back every week.
+- **No date:** 18 yards with 20,258 cars publish none (Jalopy Jungle x5, Paul's x4, U-Pull-It Kennewick, Pasco and Yakima, C&C, Ewe
+  Pullet, Kiker's, OKC, Pic N Save, Trusty), and new cars of some others come without one at first. No car there could ring.
+- **Late date:** yards that list a car days after setting it out, and yards that were out for a while (Pull-N-Save's bot check).
+- **What it cost** is an estimate: 266 car alerts went to phones in the last 14 days, roughly one per hundred new cars, so some 20 to 30
+  alerts in these four days. It is not known which ones.
+
+**Fixed:** `scraper/push_inventory.py`. A car also rings when our own history (`db.first_sightings`) saw it for the first time inside the
+three days, by the rule the "how often does my car land" forecast already uses: not the scan that first read the yard, not a scan that
+changed more than 35% of its list at once, not a frozen list or a list's sudden jump, not a date more than 10 days back (an old car
+listed again). Over the limit, the cars this scan saw first go first, then those of the scan before. Of the 1,376 cars only 2 look like
+a car that was there before under another id. Without the history file it works as before.
+
+- **Words** (`alertTitle`, `setOutLate` in backend/src/alerts.js): a car set out more than 3 days ago says ", set out Dec 20", and an
+  alert with only such cars is titled "found at the yard", not "just hit the yard". Everything else reads as before.
+- **Tests:** `scraper/test_new_to_us.py` (real history code on a scratch database; the rule compared with the forecast's for every
+  date), `backend/test/alert_words_unit.mjs`, two cars more in `device_alerts_e2e.mjs`. Before the push: 109 of 109 scraper tests, 65 of 65
+  unit tests, e2e-devices, e2e-email, e2e-ops, e2e-coverage and e2e all pass. Rehearsed with three real scans of 330,000 cars: history
+  read in 0.2 s, list built in 0.3 s.
+- **First run:** the next scan also sends what turned up since 12-26 this way (a few hundred cars), so some people get an alert for a
+  car up to three days after we first saw it. Cars from before are not sent again.
+- **Not covered:** a single scan with more than 4,000 new cars (a big new chain). The log then says "WARN some of them are new in this
+  very scan".

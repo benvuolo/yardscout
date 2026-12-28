@@ -74,12 +74,12 @@ check('uncertain data: no summary, no per-car lines', !/were found|pinged you/.t
 check('uncertain data: original upsell kept, one link', /Pro would have told you/.test(freeUncertain.text)
   && (freeUncertain.text.match(/#tab=alerts/g) || []).length === 1, freeUncertain.text);
 
-/* Pro instant fallback email is unchanged */
+/* Pro instant fallback email: no weekly extras; a car set out more than three days ago says its day (2026-12-28) */
 const pro = buildDigestEmail(env, 'p@test.dev', matches, { weekly: false, now: NOW, presence: allKnown });
-const expectedPro = `New arrivals matching your YardScout watches:\n\n${digestText(matches)}\n\n`
+const expectedPro = `New arrivals matching your YardScout watches:\n\n${digestText(matches, NOW)}\n\n`
   + `Open the app for rows, VINs, and part details:\nhttps://yardscout.io/\n\n`
   + `Yards crush cars within weeks — fresh arrivals are the best odds.`;
-check('Pro instant email: text identical to before, no html, no teaser', pro.text === expectedPro && !pro.html);
+check('Pro instant email: the cars and the closing lines, no html, no teaser', pro.text === expectedPro && !pro.html);
 check('Pro instant email subject unchanged', pro.subject === '3 watched cars just hit the yard');
 
 /* sale-only weekly: nothing about Pro */

@@ -942,9 +942,32 @@ export function alertScan(scan) {
   return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/.test(s) && Number.isFinite(Date.parse(s)) ? s : null;
 }
 
-export function digestText(matches) {
-  const lines = matches.slice(0, MAX_VEHICLES_PER_DIGEST).map((v) =>
-    `${v.year || ''} ${v.make} ${v.model} — ${v.location}${v.row ? ` (row ${v.row})` : ''}`.trim());
+/* A car can reach us days after its yard set it out: the yard lists late, or
+ * could not be read for a while. Since 2026-12-28 those cars ring too
+ * (scraper/push_inventory.py new_to_us), and the words say so: the day behind
+ * the car, and no "just hit the yard" when every car of an alert is an older
+ * one. A car without a date is new on its yard's list as of this scan. */
+const LATE_DAYS = 3;   // push_inventory.py ARRIVAL_WINDOW_DAYS
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "Dec 17" for a car its yard dates more than LATE_DAYS back, else ''. Pure. */
+export function setOutLate(v, now = Date.now()) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String((v && v.dateAdded) || ''));
+  if (!m || !MONTHS[+m[2] - 1] || m[0] >= new Date(now - LATE_DAYS * 86400_000).toISOString().slice(0, 10)) return '';
+  return `${MONTHS[+m[2] - 1]} ${+m[3]}`;
+}
+/** The title of an instant alert (push, web push, email). Pure. */
+export function alertTitle(matches, now = Date.now()) {
+  const n = matches.length;
+  return `${n} watched car${n === 1 ? '' : 's'} ${n && matches.every((v) => setOutLate(v, now)) ? 'found at the yard' : 'just hit the yard'}`;
+}
+
+/** One line per car. With `now` (instant alerts) a car set out days before it
+ * says so; the weekly summary leaves that out, there most cars are older. */
+export function digestText(matches, now = null) {
+  const lines = matches.slice(0, MAX_VEHICLES_PER_DIGEST).map((v) => {
+    const late = now ? setOutLate(v, now) : '';
+    return `${v.year || ''} ${v.make} ${v.model} — ${v.location}${v.row ? ` (row ${v.row})` : ''}${late ? `, set out ${late}` : ''}`.trim();
+  });
   const more = matches.length - MAX_VEHICLES_PER_DIGEST;
   if (more > 0) lines.push(`…and ${more} more`);
   return lines.join('\n');
@@ -1103,7 +1126,7 @@ export function buildDigestEmail(env, email, matches, { weekly = false, sales = 
   const subject = n
     ? (weekly
       ? `Your week at the yards — ${n} watched car${n === 1 ? '' : 's'} arrived`
-      : `${n} watched car${n === 1 ? '' : 's'} just hit the yard`)
+      : alertTitle(matches, now))
     : `Sale days coming up at ${sales.length} yard${sales.length === 1 ? '' : 's'} near you`;
   const intro = weekly
     ? 'Arrivals from the past week matching your YardScout watches:'
@@ -1117,8 +1140,8 @@ export function buildDigestEmail(env, email, matches, { weekly = false, sales = 
     `Yards crush cars within weeks — fresh arrivals are the best odds.`;
 
   if (!weekly) {
-    // Pro instant fallback — byte-for-byte what it was.
-    const text = (n ? `${intro}\n\n${digestText(matches)}` : 'Nothing new matched your watches this week, but:') +
+    // Pro instant fallback: plain text, none of the weekly extras.
+    const text = (n ? `${intro}\n\n${digestText(matches, now)}` : 'Nothing new matched your watches this week, but:') +
       salesTxt + outro;
     return { subject, text, to: email };
   }
@@ -1283,8 +1306,8 @@ export async function dispatchAlerts(env, arrivals, { scan = null } = {}) {
     if (!hasRoom(env, { ext: 1, svc: 3 + unseenCost(fresh.length) })) { stop('commit budget'); carried++; continue; }
 
     const payload = {
-      title: `${fresh.length} watched car${fresh.length === 1 ? '' : 's'} just hit the yard`,
-      body: digestText(fresh),
+      title: alertTitle(fresh),
+      body: digestText(fresh, Date.now()),
       // Deep link to the (first) alerted car — the app/PWA bypasses its
       // inventory cache on #alert= entry and focuses the card.
       url: '/#alert=' + encodeURIComponent(String(fresh[0].id)),
