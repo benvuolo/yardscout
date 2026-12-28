@@ -117,9 +117,10 @@ function sanitizeWatches(raw, tier) {
       if (lat == null || lng == null || !radiusMi) continue;
       radiusMi = Math.min(radiusMi, FREE_RADIUS_CAP_MI);
     }
-    // Trim / drivetrain filters are Pro — silently dropped for free devices
-    // (the client never shows them to free users; old clients never send them).
-    const { driveFilter, trimFilter } = tier === 'pro' ? sanitizeVpicFilters(w) : { driveFilter: '', trimFilter: '' };
+    // Trim / drivetrain / engine filters are Pro — silently dropped for free
+    // devices (the client never shows them to free users; old clients never
+    // send them).
+    const { driveFilter, trimFilter, engineFilter } = sanitizeVpicFilters(tier === 'pro' ? w : null);
     const kept = {
       make, model,
       year_min: Number.isFinite(+w.yearMin) && +w.yearMin > 1900 ? Math.floor(+w.yearMin) : null,
@@ -129,6 +130,7 @@ function sanitizeWatches(raw, tier) {
       radius_mi: radiusMi,
       drive_filter: driveFilter || null,
       trim_filter: trimFilter || null,
+      ...(engineFilter ? { engine_filter: engineFilter } : {}),
     };
     out.push(kept);
     // Free watches always have a centre and radius here (checked above).

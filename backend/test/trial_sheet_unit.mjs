@@ -161,8 +161,9 @@ const { proSheetPitch, setSheetTrial } = pctx.__p;
 const gates = new Set(['radius-500mi', 'radius-1000mi', 'radius-any-distance', 'sort-smart-profit', 'sort-gold-first', 'sort-fastest-sell', 'sort-leaving-soonest']);
 for (const m of (src + html2).matchAll(/openUpgradeSheet\(\\?'([a-z0-9-]+)\\?'[,)]/g)) gates.add(m[1]);
 for (const m of src.matchAll(/proBoxHtml\([^\n]*?, '([a-z]+(?:-[a-z]+)+)'/g)) gates.add(m[1]);
+for (const m of fn('stripProHtml').matchAll(/'(watch-[a-z]+)'/g)) gates.add(m[1]);   // the strip picks its gate by what the list is narrowed to
 for (const t of ['checkout-return', 'checkout-done', 'code-redeemed']) gates.delete(t);   // members, not prospects
-const known = ['header-pill', 'part-value', 'sample-note', 'yard-rows-value', 'pf-value', 'watch-limit', 'watch-anywhere', 'watch-toast', 'watch-near-miss', 'saved-cap', 'trim-filter', 'watch-trim', 'alerts-push', 'email-alerts'];
+const known = ['header-pill', 'part-value', 'sample-note', 'yard-rows-value', 'pf-value', 'watch-limit', 'watch-anywhere', 'watch-toast', 'watch-near-miss', 'saved-cap', 'trim-filter', 'watch-trim', 'watch-engine', 'alerts-push', 'email-alerts'];
 check('pitch: the known gates are found in the source', known.every(t => gates.has(t)), known.filter(t => !gates.has(t)).join(' '));
 const GENERAL = ['header-pill', 'alerts-push', 'email-alerts', 'watch-toast'];
 const bad = [];
@@ -179,7 +180,7 @@ for (const native of [true, false]) for (const t of gates) for (const car of t =
 check(`pitch: ${gates.size} gates, app and web: own headline, 2-3 benefits, right alert channel, no hype`, bad.length === 0, bad.slice(0, 6).join('\n      '));
 const wp = (t, o) => proSheetPitch(t, { native: false, ...o });
 check('pitch: names what was tapped', /500\s*mi/.test(wp('radius-500mi').title) && /more than 5 cars/.test(wp('watch-limit').title)
-  && /pull sheet/.test(wp('saved-cap').title) && /trim/.test(wp('trim-filter').title) && /leaving soonest/.test(wp('sort-leaving-soonest').title)
+  && /pull sheet/.test(wp('saved-cap').title) && /trim/.test(wp('trim-filter').title) && /engine/.test(wp('watch-engine').title) && /leaving soonest/.test(wp('sort-leaving-soonest').title)
   && /this car/.test(wp('part-value', { car: 'x' }).title));
 check('pitch: the saved cap also says the free way out', /Take one off/.test(wp('saved-cap').lead));
 check('pitch: free limits in the copy match the code', /const FREE_WATCH_LIMIT = 5;/.test(src) && /const FREE_SAVE_CAP = 5;/.test(src) && /const FREE_MAX_RADIUS_MI = 250;/.test(src));

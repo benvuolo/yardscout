@@ -3,10 +3,10 @@
  * Run: node test/watch_match_unit.mjs */
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { watchMatches, storedVpic } from '../src/alerts.js';
+import { watchMatches, storedVpic, sanitizeVpicFilters, engineFits } from '../src/alerts.js';
 
 let failures = 0;
-const check = (name, ok) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}`); if (!ok) failures++; };
+const check = (name, ok, d = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !d ? '' : '  ' + d}`); if (!ok) failures++; };
 const car = (make, model, year = 2008) => ({ make, model, year, lat: 40, lng: -111, vpic: null });
 const w = (make, model, extra = {}) => ({ make, model, ...extra });
 
@@ -89,10 +89,14 @@ const appMatcherSrc = [
   'function extrasFor(v) { return v.__ex || null; }',
   ...['canonicalMake', 'canonMakeLow', 'canonicalModel', 'haversineMiles', 'trimTokens', 'tokensContain', 'trimQueryVariants',
     'trimFilterMatches', 'vpicFilterMatches', 'carReadAs', 'ramPickupSeries', 'ramPickupVerdict', 'modelHoldsName', 'watchlistMatchesAs',
-    'bodyWatchName', 'bodyWatchReads', 'watchlistMatches'].map(appFn),
+    'bodyWatchName', 'bodyWatchReads', 'watchlistMatches',
+    'engineFits', 'watchEngineKey', 'engineTable', 'engineGroups', 'engineParts', 'engineOption', 'engineKey'].map(appFn),
+  // a watch for one engine reads it beside the model's other loaded cars
+  'let liveInventory = [], vehicleExtras = {}, _watchEng = new Map(), _watchEngOf = null, _watchEngEx = null; const _engTexts = new Map();',
 ];
 const appCtx = vm.createContext({});
-vm.runInContext([...appMatcherSrc, 'globalThis.__match = watchlistMatches;'].join('\n'), appCtx);
+vm.runInContext([...appMatcherSrc, 'globalThis.__match = watchlistMatches; globalThis.__fits = engineFits; globalThis.__key = watchEngineKey;',
+  'globalThis.__lot = (cars, ex = {}) => { liveInventory = cars; vehicleExtras = ex; };'].join('\n'), appCtx);
 const appMatches = appCtx.__match;
 
 // watch {make, model, yrMin, yrMax, lat, lng, radius, drive, trim}; car [make, model, year, vpic]
@@ -105,6 +109,65 @@ const asServerCar = ([make, model, year, vpic, body]) => ({ make, model, year, l
 const asAppCar = ([make, model, year, vpic, body]) => ({ make, model, year, lat: 40, lng: -111, __ex: body ? ['', '', '', '', '', body] : null,
   vpicTrim: vpic?.[0], vpicTrimQuality: vpic?.[1], vpicSeries: vpic?.[2], vpicDriveType: vpic?.[3] });
 const RAM = { make: 'Ram', model: '1500' };
+// 2026-12-23: a Pro watch for one engine. The server gets each new car's
+// engine as a key (scraper/engine_text.py), the app reads the listing's words
+// beside the model's other cars; engineFits is the one rule, in both files.
+{
+  const FITS = [
+    ['', '3.4:6', true, 'no engine asked for'], ['', '', true, 'no engine asked for, none listed'],
+    ['2.7', '2.7:4', true, 'that size'], ['2.7', '2.7:0', true, 'that size, cylinders not said'], ['2.7', '3.4:6', false, 'another size'],
+    ['2.7', '', false, 'the listing names none'], ['2.7', ':4', false, 'a 4-cylinder of no stated size'], ['2.7', '12.7:6', false, 'a size that ends the same'],
+    ['2.7', '2.7d:4', false, 'a diesel of that size'], ['2.7', '2.7?:4', false, 'gas or diesel not known'],
+    ['c6', '3.4:6', true, 'every 6-cylinder'], ['c6', ':6', true, 'a 6-cylinder of no stated size'], ['c6', '5.9?:6', true, 'a 6-cylinder, fuel not known'],
+    ['c6', '4.0:0', false, 'cylinders not known'], ['c6', '2.7:4', false, 'a 4-cylinder'], ['c10', '6.8:10', true, 'every 10-cylinder'], ['c4', 'ev:0', false, 'electric'],
+    ['d', '5.9d:6', true, 'every diesel'], ['d', 'd:0', true, 'a diesel, nothing else said'], ['d', '5.9?:6', false, 'gas or diesel not known'], ['d', '5.9:8', false, 'a gas engine'],
+    ['5.9d', '5.9d:6', true, 'that size in diesel'], ['5.9d', '5.9?:6', false, 'that size, fuel not known'], ['5.9d', '5.9:8', false, 'that size in gas'], ['5.9', '5.9:8', true, 'the gas one of two'],
+    ['ev', 'ev:0', true, 'electric'], ['ev', '2.0:4', false, 'a gas engine for an electric watch'],
+    ['2.7', '2.7', false, 'not a key'], ['2.7', 'x2.7:4', false, 'not a key either'], ['c6', null, false, 'nothing sent (an older scan)'],
+  ];
+  for (const [want, key, ok, why] of FITS) check(`engine "${want}" and a car read as "${key}" (${why}) → ${ok ? 'match' : 'no match'}`, engineFits(want, key) === ok && appCtx.__fits(want, key) === ok);
+  const serverSrc = fs.readFileSync(new URL('../src/alerts.js', import.meta.url), 'utf8');
+  check('engineFits is the same code in the app and the server', serverSrc.includes('export ' + appFn('engineFits')));
+
+  // Whole watches. A Tacoma lot in the listing's own words, and the keys the
+  // scan sends for the same cars.
+  const T = { make: 'Toyota', model: 'Tacoma' }, R = { make: 'Dodge', model: 'Ram 2500' };
+  const LOT = [   // [make, model, year, text, key]
+    ['Toyota', 'Tacoma', 2002, '2.7L 4-cyl', '2.7:4'], ['Toyota', 'Tacoma', 1999, '2.7L', '2.7:4'], ['Toyota', 'Tacoma', 2001, '3.4L 6-cyl', '3.4:6'],
+    ['Toyota', 'Tacoma', 2008, '4.0L 6-cyl', '4.0:6'], ['Toyota', 'Tacoma', 2003, '6-cyl', ':6'], ['Toyota', 'Tacoma', 2003, '', ''],
+    ['Dodge', 'Ram 2500', 2001, '5.9L 6-cyl Diesel', '5.9d:6'], ['Dodge', 'Ram 2500', 1999, '5.9L 8-cyl', '5.9:8'], ['Dodge', 'Ram 2500', 2002, '5.9L 6cyl', '5.9d:6'],
+    ['Dodge', 'Ram 2500', 2000, 'Diesel', 'd:0'], ['Dodge', 'Ram 2500', 2002, '5.9L 10cyl', '5.9?:10'],
+  ];
+  const appLot = LOT.map(([make, model, year, text]) => ({ ...asAppCar([make, model, year]), __ex: ['', '', text] }));
+  const serverLot = LOT.map(([make, model, year, , key]) => ({ ...asServerCar([make, model, year]), engine: key }));
+  appCtx.__lot(appLot);
+  check('the app reads the same key the scan sends, car by car', appLot.every((v, i) => appCtx.__key(v) === LOT[i][4]), appLot.map((v) => appCtx.__key(v)).join(' '));
+  const WATCHES = [   // [name, watch, engine, the cars it takes]
+    ['a Tacoma watch without an engine takes them all, as before', T, '', [0, 1, 2, 3, 4, 5]],
+    ['Tacoma, 2.7L only', T, '2.7', [0, 1]], ['Tacoma, any 6-cylinder', T, 'c6', [2, 3, 4]], ['Tacoma, 4.0L only', T, '4.0', [3]],
+    ['Tacoma, 2.7L only, 2000 and up', { ...T, yrMin: 2000 }, '2.7', [0]], ['Tacoma, an engine none has', T, '5.7', []],
+    ['Ram 2500, the 5.9 diesel', R, '5.9d', [6, 8]], ['Ram 2500, the 5.9 gas engine', R, '5.9', [7]], ['Ram 2500, any diesel', R, 'd', [6, 8, 9]],
+    ['any Toyota, 6-cylinder', { make: 'Toyota', model: '' }, 'c6', [2, 3, 4]],
+  ];
+  for (const [name, x, eng, want] of WATCHES) {
+    const sw = { ...asServerWatch(x), engine_filter: eng || null }, aw = { ...asAppWatch(x), ...(eng ? { engineFilter: eng } : {}) };
+    const s = LOT.map((_, i) => i).filter((i) => watchMatches(sw, serverLot[i])), a = LOT.map((_, i) => i).filter((i) => appMatches(aw, appLot[i]));
+    check(`server and app: ${name}`, String(s) === String(want) && String(a) === String(want), `server ${s} app ${a}`);
+  }
+  // Trim and drivetrain still apply beside it.
+  const td = { ...asServerWatch({ ...T, drive: '4x4' }), engine_filter: '3.4' };
+  check('engine and drivetrain together: both must fit', watchMatches(td, { ...asServerCar(['Toyota', 'Tacoma', 2001, ['', '', '', '4WD']]), engine: '3.4:6' })
+    && !watchMatches(td, { ...asServerCar(['Toyota', 'Tacoma', 2001, ['', '', '', 'RWD']]), engine: '3.4:6' }) && !watchMatches(td, { ...asServerCar(['Toyota', 'Tacoma', 2001, ['', '', '', '4WD']]), engine: '2.7:4' }));
+  appCtx.__lot(appLot, null);
+  check('the app before the engines are in: a watch for one engine lists nothing, a plain one lists on', !appMatches({ ...asAppWatch(T), engineFilter: '2.7' }, appLot[0]) && appMatches(asAppWatch(T), appLot[0]));
+  appCtx.__lot([]);
+
+  const E = (engineFilter) => sanitizeVpicFilters({ engineFilter }).engineFilter;
+  check('what a client may send: the option ids', ['2.7', '5.9d', '10.0', 'c6', 'c10', 'd', 'ev', 'EV', 'C4'].map(E).join() === '2.7,5.9d,10.0,c6,c10,d,ev,ev,c4');
+  check('anything else is "any engine"', ['', null, undefined, '2.7L', '2.7L 4-cyl', 'c', 'c123', '2.7dd', 'dd', 'v6', "2.7' OR 1", 7, {}].every((x) => E(x) === '') && sanitizeVpicFilters(null).engineFilter === '');
+  check('stored decode: the engine is the sixth item', storedVpic({ vpic: ['SR5', 'usable', '', '4WD'], body: 'pickup', engine: '2.7:4' }) === '["SR5","usable","","4WD","pickup","2.7:4"]');
+  check('stored decode: an engine without a decode or a body', storedVpic({ engine: '2.7:4' }) === '["","","","","","2.7:4"]');
+}
 // 2026-12-22 (owner: "Do that"): a watch named "<model> Sedan" reads a car
 // listed by its plain model when the VIN decode says sedan. Server and app.
 {
