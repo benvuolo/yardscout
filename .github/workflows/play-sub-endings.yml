@@ -1,0 +1,24 @@
+# Which Google Play subscriptions ended, when, and who ended them. Read only,
+# started by hand; prints counts and days only (tools/play_sub_endings.py).
+name: Play subscription endings
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q pyjwt cryptography requests
+      - run: python3 tools/test_play_sub_endings.py | tail -n 1
+      - name: Look
+        env:
+          PLAY_SA_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_REPORTS_BUCKET: ${{ vars.PLAY_REPORTS_BUCKET || secrets.PLAY_REPORTS_BUCKET }}
+          PLAY_PACKAGE: io.yardscout.app
+        run: python3 tools/play_sub_endings.py
