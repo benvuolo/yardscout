@@ -95,6 +95,31 @@ def active_from_report(text: str) -> tuple[int, str]:
     return total, newest
 
 
+def per_day(text: str) -> list[tuple[str, int, int, int]]:
+    """[(day, new, cancelled, active)] of one monthly report, all countries together.
+    For the log only: "active" minus the possible trials jumps when a trial starts
+    or ends, and the one number in the email cannot say which of the two it was."""
+    rows = list(csv.DictReader(io.StringIO(text)))
+    fields = list(rows[0].keys()) if rows else []
+    date_col = _col(fields, "date")
+    cols = [_col(fields, "new", avoid=("cancel", "active")), _col(fields, "cancel"),
+            _col(fields, "active", avoid=("cancel", "new"))]
+    if not date_col or not all(cols):
+        return []
+    days: dict[str, list[int]] = {}
+    for r in rows:
+        day = (r.get(date_col) or "").strip()[:10]
+        if not day:
+            continue
+        got = days.setdefault(day, [0, 0, 0])
+        for i, c in enumerate(cols):
+            try:
+                got[i] += int(float(r.get(c) or 0))
+            except ValueError:
+                pass
+    return [(d, *days[d]) for d in sorted(days)]
+
+
 def pick_report(names: list[str], package: str) -> str | None:
     """Newest month's subscriptions report for this package."""
     got = pick_reports(names, package)
@@ -246,6 +271,8 @@ def google_count(sa_json: str, bucket_raw: str, package: str) -> dict:
     except ValueError as e:
         return {"error": f"couldn't read {name.rsplit('/', 1)[-1]}: {e}"}
     out = {"active": active, "asOf": as_of, "file": name.rsplit("/", 1)[-1]}
+    for day, new, cancelled, act in per_day(text):
+        print(f"  Google Play {day}: {new} new, {cancelled} cancelled, {act} active", file=sys.stderr)
     # Free trial: is a free-trial offer live on Play? (androidpublisher, read only)
     trial_offer = None
     try:

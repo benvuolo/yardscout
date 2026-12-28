@@ -21,6 +21,9 @@ for label, raw in (("utf-16 with BOM", csv_text.encode("utf-16")), ("utf-8", csv
     check(f"{label}: newest date summed across countries", (n, day) == (3, "2026-11-02"), f"{n} {day}")
 check("active column is not 'New'/'Cancelled'", ss._col(["New Subscriptions", "Cancelled Subscriptions", "Active Subscriptions"], "active",
       avoid=("cancel", "new")) == "Active Subscriptions")
+check("per day: new, cancelled and active, countries together",
+      ss.per_day(csv_text.replace("US,1,0,2", "US,1,2,2")) == [("2026-11-01", 0, 0, 1), ("2026-11-02", 1, 2, 3)], ss.per_day(csv_text))
+check("per day: a report with other columns gives nothing", ss.per_day("Date,Installs\n2026-11-01,4\n") == [] and ss.per_day("") == [])
 names = ["financial-stats/subscriptions/subscriptions_io.yardscout.app_202610_country.csv",
          "financial-stats/subscriptions/subscriptions_io.yardscout.app_202611_country.csv",
          "financial-stats/subscriptions/subscriptions_com.other.app_202612_country.csv"]
