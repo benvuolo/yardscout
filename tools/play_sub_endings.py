@@ -145,14 +145,22 @@ def summary(all_facts: list[dict], today: dt.date) -> list[str]:
     return out
 
 
-def main() -> int:
-    import jwt       # pip install pyjwt cryptography requests (the workflow does)
+def paid_now(all_facts: list[dict], today: dt.date) -> dict:
+    """The exact count for the daily email: everyone who was charged at least once
+    and still has Pro, and how many of them switched the renewal off (with their
+    last days). Google's own daily report leaves those out of "active"."""
+    have = [f for f in all_facts if not f["test"] and f["end"] and f["end"] >= today and paid_months(f) > 0
+            and f["state"] in ("ACTIVE", "IN_GRACE_PERIOD", "CANCELED")]
+    off = sorted(str(f["end"]) for f in have if f["state"] == "CANCELED")
+    return {"active": len(have), "renewOff": len(off), "renewOffEnds": off, "exact": True, "asOf": today.isoformat()}
+
+
+def look_up(sa: dict, bucket: str, package: str, log=print) -> list[dict]:
+    """facts() of every subscription the last six sales reports name. Raises when
+    a report or an answer is missing: half a count is worse than none."""
+    import jwt       # pip install pyjwt cryptography requests (the workflows do)
     import requests
     from urllib.parse import quote
-    raw = os.environ["PLAY_SA_JSON"].strip()
-    sa, _ = json.JSONDecoder().raw_decode(raw[raw.find("{"):])
-    package = os.environ.get("PLAY_PACKAGE", "io.yardscout.app")
-    bucket = bucket_name(os.environ["PLAY_REPORTS_BUCKET"])
 
     def token(scope: str) -> dict:
         now = int(time.time())
@@ -166,23 +174,24 @@ def main() -> int:
     H = token("https://www.googleapis.com/auth/devstorage.read_only")
     r = requests.get(f"https://storage.googleapis.com/storage/v1/b/{bucket}/o", headers=H, timeout=30,
                      params={"prefix": "sales/", "fields": "items(name)"})
-    print(f"sales reports: HTTP {r.status_code}")
-    names = sorted(i["name"] for i in (r.json().get("items") or [])) if r.status_code == 200 else []
+    if r.status_code != 200:
+        raise RuntimeError(f"sales reports: HTTP {r.status_code}")
+    names = sorted(i["name"] for i in (r.json().get("items") or []))
     names = [n for n in names if re.search(r"salesreport_\d{6}\.zip$", n)][-6:]
     orders: set[str] = set()
     for n in names:
         b = requests.get(f"https://storage.googleapis.com/storage/v1/b/{bucket}/o/{quote(n, safe='')}", headers=H,
                          params={"alt": "media"}, timeout=60)
+        if b.status_code != 200:
+            raise RuntimeError(f"{n.rsplit('/', 1)[-1]}: HTTP {b.status_code}")
         got: set[str] = set()
-        if b.status_code == 200:
-            with zipfile.ZipFile(io.BytesIO(b.content)) as z:
-                for f in z.namelist():
-                    got |= subs_in_report(decode_report(z.read(f)), package)
-        print(f"  {n.rsplit('/', 1)[-1]}: HTTP {b.status_code}, {len(got)} subscriptions named")
+        with zipfile.ZipFile(io.BytesIO(b.content)) as z:
+            for f in z.namelist():
+                got |= subs_in_report(decode_report(z.read(f)), package)
+        log(f"  {n.rsplit('/', 1)[-1]}: {len(got)} subscriptions named")
         orders |= got
     if not orders:
-        print("no subscription orders found")
-        return 1
+        raise RuntimeError("no subscription orders in the sales reports")
 
     P = token("https://www.googleapis.com/auth/androidpublisher")
     found, codes = [], Counter()
@@ -196,7 +205,18 @@ def main() -> int:
         codes[f"subscriptionsv2 {r.status_code}"] += 1
         if r.status_code == 200:
             found.append(facts(r.json()))
-    print("answers:", ", ".join(f"{k}: {n}" for k, n in sorted(codes.items())))
+        elif r.status_code == 410:      # ended more than 60 days ago: Google no longer keeps it
+            continue
+    log("  answers: " + ", ".join(f"{k}: {n}" for k, n in sorted(codes.items())))
+    if any(k not in ("orders.get 200", "subscriptionsv2 200", "subscriptionsv2 410") for k in codes):
+        raise RuntimeError("an order could not be looked up")
+    return found
+
+
+def main() -> int:
+    raw = os.environ["PLAY_SA_JSON"].strip()
+    sa, _ = json.JSONDecoder().raw_decode(raw[raw.find("{"):])
+    found = look_up(sa, bucket_name(os.environ["PLAY_REPORTS_BUCKET"]), os.environ.get("PLAY_PACKAGE", "io.yardscout.app"))
     print("\n".join(summary(found, dt.datetime.now(dt.timezone.utc).date())))
     return 0
 

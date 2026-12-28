@@ -37,7 +37,7 @@ import { recapStats } from './recap_signup.js';
 import { freeAlertStats } from './free_email_alert.js';
 import { watchMatches, bodyWatchName } from './alerts.js';
 import { MARKS_SQL } from './attribution.js';
-import { buildScorecard, webTrialOf, subsFromLoaded, storeSubsSnapshot, scorecardTextLines, scorecardHtml, FUNNEL_V2_SINCE_SQL, FUNNEL_V4_SINCE_SQL,
+import { buildScorecard, webTrialOf, subsFromLoaded, renewOffText, storeSubsSnapshot, scorecardTextLines, scorecardHtml, FUNNEL_V2_SINCE_SQL, FUNNEL_V4_SINCE_SQL,
   CHECKOUT_TRY, CHECKOUT_END_PREFIX, PRODUCT_FAIL_PREFIX } from './scorecard.js';
 
 const H = 3600_000;
@@ -1571,7 +1571,8 @@ function watchCheckLines(c) {
  * Web (Stripe) subscribers and free comps: the entitlement records the site
  * Worker writes (ent:<email> in ENTITLEMENTS; source stripe / comp /
  * apple_iap / google_play). App Store and Google Play counts: each store's
- * own subscription report, pulled daily before this email by
+ * own subscription report (Google Play since 2026-12-28 order by order, with
+ * who switched off the renewal), pulled daily before this email by
  * .github/workflows/store-subscribers.yml into KV ops:store-subs. Store
  * reports count paid subscriptions only, so comps and test purchases never
  * inflate them. Counts only, never emails. */
@@ -1619,6 +1620,8 @@ function subscriberSummary(sb) {
       // store_subscribers.py gives Google's paid count with an upper bound.
       if (st.trial) notes.push(`${label}: ${st.trialUpTo ? 'up to ' : ''}${fmtInt(st.trial)} more in a free trial`);
       if (st.trialNote) notes.push(`${label}: ${st.trialNote}`);
+      // Counted with the paying ones: their paid time still runs.
+      if (key === 'google' && st.renewOff) notes.push(renewOffText(st.renewOff, st.active, st.renewOffEnds));
     } else {
       complete = false;
       parts.push([label, '?']);

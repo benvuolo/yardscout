@@ -185,6 +185,16 @@ def google_with_trials(active: int, new7: int | None, trial_offer: bool | None) 
     return {"active": active - up_to, "trial": up_to, "trialUpTo": True, "activeInReport": active}
 
 
+def with_exact(out: dict, exact: dict, charged_new: int) -> dict:
+    """The report's record with the exact count in it (pure). charged_new: how many
+    of the last 7 days' new subscriptions were already charged, so not in a trial."""
+    res = {**out, **exact, "reportActive": out.get("activeInReport", out.get("active"))}
+    res.pop("activeInReport", None)
+    if "trial" in res:
+        res["trial"] = max(0, res["trial"] - charged_new)
+    return res
+
+
 def play_trial_offer_active(headers: dict, package: str) -> bool | None:
     """True when any subscription base plan of the app has an ACTIVE offer whose
     first phase is free; False when none; None when Play could not be read."""
@@ -297,6 +307,16 @@ def google_count(sa_json: str, bucket_raw: str, package: str) -> dict:
         except ValueError:
             trial_offer = None
     out.update(google_with_trials(active, new7, trial_offer))
+    # The exact count, order by order (2026-12-28). The report drops a customer from
+    # "active" on the day the renewal is switched off, weeks before the paid time
+    # ends: on 12-27 it said 4 (3 after the trial guess) while 7 people had paid.
+    try:
+        import play_sub_endings as pe
+        today = dt.datetime.now(dt.timezone.utc).date()
+        found = pe.look_up(sa, bucket, package, log=lambda m: print(m, file=sys.stderr))
+        out = with_exact(out, pe.paid_now(found, today), sum(1 for f in found if f["start"] and (dt.date.fromisoformat(as_of) - f["start"]).days < PLAY_TRIAL_DAYS))
+    except Exception as ex:  # the report's own count stands
+        print(f"  exact Google Play count not possible: {type(ex).__name__}: {str(ex)[:120]}", file=sys.stderr)
     return out
 
 

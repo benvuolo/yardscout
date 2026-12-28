@@ -48,6 +48,9 @@ check("the survey is counted by category", "switched off by the customer: 3; Goo
 check("the days renewals were switched off", "switched off on: 2026-12-10 1, 2026-12-18 1, 2026-12-20 1" in out and "these began on: 2026-11-25 1, 2026-12-04 1, 2026-12-18 1" in out)
 check("a trial's first paid renewal is one paid month", pe.paid_months(pe.facts(subs[2])) == 1 and pe.paid_months(pe.facts(subs[1])) == 0)
 check("no order number and no customer's words in the log", "GPA" not in out and "private" not in out)
+now = pe.paid_now([pe.facts(x) for x in subs + [sub("ON_HOLD", "2026-10-05", "2027-01-05", "GPA.9-8..0")]], dt.date(2026, 12, 28))
+check("paid now: charged at least once and still has Pro; a trial, an ended one and a failed payment are not in it",
+      now == {"active": 2, "renewOff": 1, "renewOffEnds": ["2027-01-11"], "exact": True, "asOf": "2026-12-28"}, now)
 src = (Path(__file__).resolve().parent / "play_sub_endings.py").read_text(encoding="utf-8")
 check("the tool only reads", "requests.post(" in src and src.count("requests.post(") == 1 and "requests.delete" not in src and ":cancel" not in src and ":refund" not in src)
 print("\nALL PASS" if not fails else f"\n{len(fails)} FAILED"); sys.exit(1 if fails else 0)
