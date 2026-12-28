@@ -712,9 +712,12 @@ function carCard({ name, yardName, where, row, metaHtml, specs, clock, href, bad
   return `<div class="car-card match-card" style="--tier-color:var(--accent);">${href ? `<a class="car-link" href="${href}">${inner}</a>` : inner}</div>`;
 }
 
+/* A VIN or a scan's own id for a car without one. Until 2026-12-28 at most 32
+ * letters, digits and dashes: 5,628 cars on the lots had "Not a car link". */
+const CAR_KEY = /^[\w .#?/-]{1,100}$/;
 export async function renderCarPage(token) {
   token = safeDecode(token);
-  if (!token || token.length > 32 || !/^[A-Za-z0-9-]+$/.test(token)) {
+  if (!CAR_KEY.test(token)) {
     return layout({ title: 'YardScout', desc: 'Live self-service junkyard inventory.', canonical: SITE + '/', status: 404, robots: 'noindex', body: `<div class="car-card gone-card"><h1 class="car-name">Not a car link</h1><div class="share-sub" style="margin:.4rem 0 0">Car links look like yardscout.io/car/&lt;VIN or id&gt;.</div></div>${HUB_LINKS}` });
   }
   const canonical = `${SITE}/car/${encodeURIComponent(token)}`;

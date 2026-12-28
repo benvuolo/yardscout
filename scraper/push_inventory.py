@@ -13,7 +13,9 @@ parsing the 22MB file (the Workers free plan allows ~10ms CPU per request):
 
 Also builds:
   partsets/all/{free,pro} — the shared partSets lookup table
-  vindex/{0..63}/all      — id/VIN → yard index, for /v1/vehicles/:id deep links
+  vindex/{0..63}/text     — id/VIN → yard index, for /v1/vehicles/:id deep links:
+                            plain JSON the Worker's database searches (text_index);
+                            /all, gzipped, for a Worker that does not ask for text
 
 Only shards whose content hash changed since the last push are uploaded
 (the API keeps the manifest), then a commit finalizes the new directory.
@@ -90,6 +92,7 @@ def build_shards(data: dict, max_yards: int | None = None) -> tuple[dict, dict]:
 
     per_yard: dict[int, dict] = {i: {"vehicles": [], "vpic": {}} for i in kept_yards}
     vindex: dict[int, dict] = {b: {} for b in range(VINDEX_MOD)}
+    short_vins: dict[str, list] = {}
     n_vehicles = 0
 
     for i, row in enumerate(vehicles):
@@ -107,6 +110,14 @@ def build_shards(data: dict, max_yards: int | None = None) -> tuple[dict, dict]:
         vin = str(row[IDX_VIN] or "").strip().upper()
         if len(vin) >= 11:
             vindex[vindex_bucket(vin)][vin] = [y, row[IDX_ID]]
+        elif vin:
+            short_vins.setdefault(vin, []).append([y, row[IDX_ID]])
+
+    # A pre-1981 or cut VIN is the car's key in the app too (72 cars on
+    # 2026-12-28). It names a car only when no other car has it.
+    for vin, cars in short_vins.items():
+        if len(cars) == 1:
+            vindex[vindex_bucket(vin)].setdefault(vin, cars[0])
 
     shards: dict[str, tuple[bytes, str]] = {}
 
@@ -141,6 +152,22 @@ def build_shards(data: dict, max_yards: int | None = None) -> tuple[dict, dict]:
         "counts": {"yards": yard_cap, "vehicles": n_vehicles},
     }
     return directory, shards
+
+
+def text_index(directory: dict, shards: dict) -> bool:
+    """The id/VIN index as plain JSON text, in place: the Worker's database cuts
+    the one entry out itself (backend/src/inventory.js indexEntry) instead of
+    the Worker reading and unzipping a ~110 KB block for every car page. Only
+    for a Worker that says it takes it; left gzipped when a block would not fit
+    one database value (2 MB)."""
+    keys = [k for k in shards if k.startswith("vindex/")]
+    raw = {k: gzip.decompress(shards[k][0]) for k in keys}
+    if not keys or max(map(len, raw.values())) > 1_900_000:
+        return False
+    for k in keys:
+        shards[k.replace("/all", "/text")] = (raw[k], shards.pop(k)[1])
+    directory["vindexText"] = 1
+    return True
 
 
 def arrival_held_fn(data: dict):
@@ -336,6 +363,8 @@ def main() -> int:
 
     remote = _request(f"{api}/v1/admin/inventory/manifest", "GET", auth, None)
     remote_manifest = remote.get("manifest", {})
+    if "vindex/text" in (remote.get("accepts") or []):
+        text_index(directory, shards)
 
     manifest = {key: sha for key, (_, sha) in shards.items()}
     changed = [key for key, sha in manifest.items() if remote_manifest.get(key) != sha]

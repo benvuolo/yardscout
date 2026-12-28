@@ -88,6 +88,21 @@ export async function gunzipToText(buf) {
   return await new Response(stream).text();
 }
 
+/* D1 hands a BLOB over as a JSON list of numbers, and reading that list back
+ * cost up to 4 ms for a big yard (2026-12-28; a request may use 10). Asked for
+ * as hex it is one string, which the engine turns into bytes by itself. */
+const HEX = typeof Uint8Array.fromHex === 'function';
+/** The column to SELECT for a stored gzip block; blockBytes(row) reads it. */
+export const BLOCK = HEX ? 'hex(body) AS hex' : 'body';
+export function blockBytes(row) {
+  if (typeof row.hex === 'string') return Uint8Array.fromHex(row.hex);
+  return row.body instanceof ArrayBuffer || ArrayBuffer.isView(row.body) ? row.body : new Uint8Array(row.body);
+}
+
+/** The longest car id taken: a scan's ids run up to 84 characters (2026-12-28;
+ * 5,626 cars without a VIN had one over the 32 allowed until then, and no page). */
+export const MAX_CAR_ID = 100;
+
 export function haversineMiles(lat1, lng1, lat2, lng2) {
   const R = 3958.8;
   const toRad = (d) => (d * Math.PI) / 180;

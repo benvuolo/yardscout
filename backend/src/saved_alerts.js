@@ -10,13 +10,16 @@
  * ctx.waitUntil) next to the watch dispatches. For each owner's keys it
  * resolves the car exactly like handleVehicleDetail: vindex bucket shard →
  * ONE yard shard (never a scan of all vehicles), both memoized for the run.
- *   - key not in the vindex (or not in its yard shard) → "gone" alert, once,
- *     ever (saved_alerts_sent kind='gone' ends the key's story). Guarded by
- *     the saved yard still being in the directory, so a yard that dropped out
- *     of a scan doesn't read as "everything there got crushed".
+ *   - in neither the index nor its own yard's list, two scans in a row →
+ *     "gone" alert, once, ever (saved_alerts_sent kind='gone' ends the key's
+ *     story; kind='missing' holds the first scan without it: one short read
+ *     of a list is no proof, ops/data.md 2026-11-18). Guarded by the saved
+ *     yard still being in the directory, so a yard that dropped out of a scan
+ *     doesn't read as "everything there got crushed".
  *   - present and daysOn >= 0.8 × the yard's avgLifespanDays (and not past
  *     2× — the card stops claiming "leaving soon" there too) → "leaving soon"
- *     alert, once per key.
+ *     alert, once per key. Not at a yard whose list has stopped moving
+ *     (listState): the app shows no countdown there either.
  * Pro is enforced per owner: devices by tier, email watchers by the KV
  * entitlement at send time. Free users get nothing here.
  *
@@ -25,8 +28,8 @@
  * (~every 4 hours), which is well inside the "leaving soon" window.
  */
 
-import { json, err, isoNow } from './util.js';
-import { makeResolver } from './inv_resolve.js';
+import { json, err, isoNow, MAX_CAR_ID } from './util.js';
+import { makeResolver, savedOldKey } from './inv_resolve.js';
 import { getDirectory } from './inventory.js';
 import { sendDevicePush, devicePushConfigured, roomForPush } from './devices.js';
 import { hasRoom, ownCap } from './commit_budget.js';
@@ -40,14 +43,25 @@ const LEAVING_RATIO = 0.8;         // mirrors the card's "leavingSoon" rule
 const PAST_TYPICAL_RATIO = 2;      // past this the card stops claiming "soon"
 const SENT_RETENTION_DAYS = 180;
 
-/** A saved car's stored key, from an entry or from the bare key: a VIN
- * (uppercase) or a scraper id. '' when there is none. */
-export function savedKey(s) {
-  const key = String((s && typeof s === 'object' ? s.key : s) || '').trim().slice(0, 32);
-  return /[a-z]/.test(key) ? key.toUpperCase() : key;
-}
+/* Until 2026-12-28 a scraper id was put in capitals and cut at 32 characters
+ * like a VIN, and then never found: every car without a VIN (58,390 of 329,987
+ * that day, at 132 yards) was reported "pulled or crushed" at the scan after
+ * it was saved. What was told before this moment about a car without a VIN is
+ * looked at once more (eventsFor). */
+const IDS_KEPT_SINCE = '2026-12-28T08:00:00.000Z';
+const isVin = (key) => /^[A-Za-z0-9]{11,17}$/.test(key);
 
-/** Client payload → stored shape. Keys are VIN (uppercase) or scraper id. */
+/** A saved car's stored key, from an entry or from the bare key: a VIN in
+ * capitals, as the index has it, or the scraper id as it is. '' when there is none. */
+export function savedKey(s) {
+  const key = String((s && typeof s === 'object' ? s.key : s) || '').trim().slice(0, MAX_CAR_ID);
+  return isVin(key) ? key.toUpperCase() : key;
+}
+/** Both forms a key may be stored in: as savedKey has it, and as it was until then. */
+export const savedKeyForms = (k) => [savedKey(k), savedOldKey(String(k || '').trim())];
+
+/** Client payload → stored shape. Keys are VIN (uppercase) or scraper id. An
+ * entry still in the old form goes when the same car is there in the new one. */
 export function sanitizeSaved(raw) {
   if (!Array.isArray(raw)) return [];
   const out = [];
@@ -65,7 +79,8 @@ export function sanitizeSaved(raw) {
       location: String(s.location || '').trim().slice(0, 80),
     });
   }
-  return out;
+  const old = new Set(out.filter((s) => savedOldKey(s.key) !== s.key).map((s) => savedOldKey(s.key)));
+  return out.filter((s) => !old.has(s.key));
 }
 
 function parseSaved(rowJson) {
@@ -108,10 +123,10 @@ export function savedAlertPayload(ev) {
 
 async function sentFor(env, ownerKind, ownerId) {
   const rows = (await env.DB.prepare(
-    'SELECT vehicle_key, kind FROM saved_alerts_sent WHERE owner_kind = ?1 AND owner_id = ?2'
+    'SELECT vehicle_key, kind, sent_at FROM saved_alerts_sent WHERE owner_kind = ?1 AND owner_id = ?2'
   ).bind(ownerKind, ownerId).all()).results || [];
   const m = new Map();
-  for (const r of rows) m.set(r.vehicle_key + '|' + r.kind, true);
+  for (const r of rows) m.set(r.vehicle_key + '|' + r.kind, r.sent_at);
   return m;
 }
 
@@ -127,21 +142,40 @@ async function markSent(env, ownerKind, ownerId, events) {
 async function eventsFor(env, dir, resolve, ownerKind, ownerId, saved, budget) {
   const sent = await sentFor(env, ownerKind, ownerId);
   const yardByLoc = dir._yardByLoc;
-  const out = [];
+  const iState = (dir.yardFields || []).indexOf('listState');
+  const out = [], notes = [];
+  // Rows about a key that go with no message: set (kind, when) or taken back.
+  const note = (key, kind, at) => notes.push(at
+    ? env.DB.prepare(`INSERT INTO saved_alerts_sent (owner_kind, owner_id, vehicle_key, kind, sent_at) VALUES (?1, ?2, ?3, ?4, ?5)
+        ON CONFLICT (owner_kind, owner_id, vehicle_key, kind) DO UPDATE SET sent_at = ?5`).bind(ownerKind, ownerId, key, kind, at)
+    : env.DB.prepare('DELETE FROM saved_alerts_sent WHERE owner_kind = ?1 AND owner_id = ?2 AND vehicle_key = ?3 AND kind = ?4')
+      .bind(ownerKind, ownerId, key, kind));
   for (const s of saved) {
-    if (!s || !s.key || sent.has(s.key + '|gone')) continue;
+    if (!s || !s.key) continue;
+    // "Gone" is told once. Told about a car without a VIN before ids were kept
+    // as they are, it was told unseen: looked at once more, without a message.
+    const row = (kind) => savedKeyForms(s.key).find((k) => sent.has(k + '|' + kind));
+    const told = row('gone');
+    if (told && (isVin(s.key) || sent.get(told + '|gone') >= IDS_KEPT_SINCE)) continue;
     if (budget.keys <= 0) { budget.deferred++; continue; }
     budget.keys--;
-    const r = await resolve(s.key);
+    const r = await resolve(s.key, s);
     if (r.state === 'deferred') { budget.deferred++; continue; }
+    if (r.state === 'unknown') continue;
     if (r.state === 'gone') {
       // Only when the saved yard is still being tracked — otherwise the
       // whole yard vanished from the scan, which says nothing about the car.
-      if (s.location && yardByLoc.has(s.location)) out.push({ kind: 'gone', saved: s });
+      if (!s.location || !yardByLoc.has(s.location)) continue;
+      if (told) note(told, 'gone', isoNow() > IDS_KEPT_SINCE ? isoNow() : IDS_KEPT_SINCE);   // right: that stands
+      else if (!row('missing')) note(s.key, 'missing', dir.scrapedAt);
+      else if (sent.get(row('missing') + '|missing') !== dir.scrapedAt) out.push({ kind: 'gone', saved: s });
       continue;
     }
-    if (sent.has(s.key + '|leaving')) continue;
+    if (told) note(told, 'gone');                              // it is there after all
+    if (row('missing')) note(row('missing'), 'missing');       // back on the list
+    if (row('leaving')) continue;
     const y = dir.yards[r.yardIdx] || [];
+    if (iState >= 0 && (y[iState] === 'stale' || y[iState] === 'frozen')) continue;
     const avg = y[5];
     const daysOn = daysOnLot(r.dateAdded);
     if (!avg || daysOn == null) continue;
@@ -149,6 +183,7 @@ async function eventsFor(env, dir, resolve, ownerKind, ownerId, saved, budget) {
       out.push({ kind: 'leaving', saved: s, id: r.id, daysOn, avg, basis: y[6] || 'all' });
     }
   }
+  if (notes.length) await env.DB.batch(notes);
   return out;
 }
 
@@ -213,8 +248,8 @@ export async function dispatchSavedCarAlerts(env) {
     for (let i = 0; i < rows.length; i++) {
       const d = rows[i];
       if (stats.sends >= maxSends || budget.keys <= 0) break;
-      // Room for this owner's look-ups (one read, two per saved car)?
-      if (!hasRoom(env, { svc: 2 + 2 * MAX_SAVED_PER_OWNER })) { stats.unchecked += rows.length - i; break; }
+      // Room for this owner's look-ups (one read, two per saved car) and notes?
+      if (!hasRoom(env, { svc: 3 + 2 * MAX_SAVED_PER_OWNER })) { stats.unchecked += rows.length - i; break; }
       const events = await eventsFor(env, dir, resolve, 'device', d.id, parseSaved(d.saved_json), budget);
       const delivered = [];
       let cut = false;
@@ -243,7 +278,7 @@ export async function dispatchSavedCarAlerts(env) {
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
       if (stats.sends >= maxSends || budget.keys <= 0) break;
-      if (!hasRoom(env, { svc: 3 + 2 * MAX_SAVED_PER_OWNER })) { stats.unchecked += rows.length - i; break; }
+      if (!hasRoom(env, { svc: 4 + 2 * MAX_SAVED_PER_OWNER })) { stats.unchecked += rows.length - i; break; }
       const events = await eventsFor(env, dir, resolve, 'email', row.email, parseSaved(row.saved_json), budget);
       if (!events.length) continue;
       const ent = await env.ENTITLEMENTS.get('ent:' + row.email, 'json');
