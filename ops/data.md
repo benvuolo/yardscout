@@ -600,6 +600,10 @@ test_model_lifespan, test_junkyards_json, test_landed_models.
 
 ### Saved-car alerts (saved_alerts.js, not changed here; another builder owns it)
 
+**Done 2026-12-28 (hub):** both points, and the larger fault nobody had seen: every saved car without a VIN was told
+"gone" at the next scan (`ops/hub.md`, 2026-12-28). "Gone" now needs two scans in a row; at a yard that has just put its
+whole list up anew, a car without a VIN gets no word at all, because the softer sentence suggested below would be a guess.
+
 - "Leaving soon": skip it when the car's yard row has `listState` stale or
   frozen (read by `yardFields.indexOf('listState')` from the directory the
   dispatch already holds). The app and site already drop the typical-stay
