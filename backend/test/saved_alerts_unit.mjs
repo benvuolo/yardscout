@@ -10,7 +10,8 @@
  *  - "gone" only after two scans without the car, once, with the yard asked;
  *  - what was wrongly told before is taken back without a message, what was
  *    right is not told again;
- *  - two cars that could be the saved one: no word;
+ *  - two cars that could be the saved one, or a yard that re-lists everything
+ *    under new ids: no word;
  *  - "leaving soon", and none at a yard whose list stands still;
  *  - the look-up itself, index as text and as gzip block, and between the two.
  * Run: node backend/test/saved_alerts_unit.mjs */
@@ -39,11 +40,13 @@ const env = { DB: sqliteD1(), RESEND_API_KEY: 'x', EMAIL_UNSUB_SECRET: 's',
   ENTITLEMENTS: { get: async (k) => (k === 'tok:' + TOKEN ? { email: MAIL } : k === 'ent:' + MAIL ? { pro: true } : null) } };
 
 /* One scan, as push_inventory.py commits it (free blocks and the index). */
-let scanNo = 0;
-async function scan(cars, { form = 'text', yards = [OPEN, FROZEN] } = {}) {
+let scanNo = 0, relistedAt = null;
+async function scan(cars, { form = 'text', yards = [OPEN, FROZEN], relisted = '' } = {}) {
   scanNo++;
-  const dir = { schemaVersion: 2, scrapedAt: new Date(Date.UTC(2026, 11, 28, 8) + scanNo * 4 * 3600_000).toISOString(), fields: FIELDS, yardFields: YF, vindexMod: 64,
-    ...(form === 'text' ? { vindexText: 1 } : {}), yards: yards.map((n) => [n, 'Town', 'ST', 41, -111, 40, 'yard', '', n === FROZEN ? 'frozen' : '', '', '']) };
+  const scrapedAt = new Date(Date.UTC(2026, 11, 28, 8) + scanNo * 4 * 3600_000).toISOString();
+  if (relisted === 'now') relistedAt = scrapedAt;
+  const dir = { schemaVersion: 2, scrapedAt, fields: FIELDS, yardFields: YF, vindexMod: 64,
+    ...(form === 'text' ? { vindexText: 1 } : {}), yards: yards.map((n) => [n, 'Town', 'ST', 41, -111, 40, 'yard', '', n === FROZEN ? 'frozen' : '', '', relisted ? relistedAt : null]) };
   const put = async (kind, key, variant, obj) => {
     const raw = JSON.stringify(obj), body = variant === 'text' ? raw : gzipSync(raw);
     const r = await handlePutShard(new Request('https://x/', { method: 'PUT', body, headers: { 'x-content-sha256': 'a'.repeat(64) } }), env, kind, String(key), variant);
@@ -128,6 +131,18 @@ check('...one of them another model: it is the other one, on the lot', r.texts.l
 await store([saved(LONG, 2003, 'Ford', 'Ranger')]);
 await scan([M2]); await run(); await scan([M2]); r = await run();
 check('the whole id stored: a car that starts alike is not it', r.gone === 1, r);
+
+/* ---- 4b. the yard puts its whole list up under new ids ---- */
+await reset();
+await store([saved('harrys-1a', 2004, 'Ford', 'Ranger'), saved('4T1BE32K05U512345', 2005, 'Toyota', 'Camry')]);
+const NEW_ID = car(0, 'harrys-9z', '', 2004, 'Ford', 'Ranger');
+const re = [];
+for (const relisted of ['now', 'before', 'before']) { await scan([NEW_ID], { relisted }); re.push(await run()); }
+for (let i = 0; i < 3; i++) { await scan([NEW_ID]); re.push(await run()); }
+check('a list put up anew: no word about the car without a VIN, also later', re.every((x) => !x.texts.join().includes('Ranger')), re.map((x) => x.texts));
+check('...the car with a VIN that is not on it: told after two scans', re[0].gone === 0 && re[1].gone === 1 && re[1].texts[0].includes('Camry') && re.slice(2).every((x) => x.gone === 0), re.map((x) => x.gone));
+await scan([RANGER]); await run(); await scan([]); await run(); await scan([]); r = await run();
+check('...the old id comes back and then goes: told', r.gone === 1 && r.texts[0].includes('Ranger'), r);
 
 /* ---- 5. leaving soon ---- */
 await reset();

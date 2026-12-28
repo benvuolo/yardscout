@@ -15,7 +15,9 @@
  *     story; kind='missing' holds the first scan without it: one short read
  *     of a list is no proof, ops/data.md 2026-11-18). Guarded by the saved
  *     yard still being in the directory, so a yard that dropped out of a scan
- *     doesn't read as "everything there got crushed".
+ *     doesn't read as "everything there got crushed". A yard that has just
+ *     put its whole list up anew (listFlushAt) may have given its cars new
+ *     ids: for one without a VIN that is kind='unsure', and no word.
  *   - present and daysOn >= 0.8 × the yard's avgLifespanDays (and not past
  *     2× — the card stops claiming "leaving soon" there too) → "leaving soon"
  *     alert, once per key. Not at a yard whose list has stopped moving
@@ -41,7 +43,7 @@ const MAX_KEYS_PER_RUN = 300;      // ~2 resolves/ms worst case; well under the 
 const MAX_SENDS_PER_RUN = 20;      // outside a scan commit only (admin test route); a commit uses commit_budget.js
 const LEAVING_RATIO = 0.8;         // mirrors the card's "leavingSoon" rule
 const PAST_TYPICAL_RATIO = 2;      // past this the card stops claiming "soon"
-const SENT_RETENTION_DAYS = 180;
+const SENT_RETENTION_DAYS = 730;   // a car still on the saved list when its row goes would be told again
 
 /* Until 2026-12-28 a scraper id was put in capitals and cut at 32 characters
  * like a VIN, and then never found: every car without a VIN (58,390 of 329,987
@@ -142,7 +144,8 @@ async function markSent(env, ownerKind, ownerId, events) {
 async function eventsFor(env, dir, resolve, ownerKind, ownerId, saved, budget) {
   const sent = await sentFor(env, ownerKind, ownerId);
   const yardByLoc = dir._yardByLoc;
-  const iState = (dir.yardFields || []).indexOf('listState');
+  const [iState, iFlush] = ['listState', 'listFlushAt'].map((n) => (dir.yardFields || []).indexOf(n));
+  const relisted = (loc) => { const at = (dir.yards[yardByLoc.get(loc)] || [])[iFlush]; return !!at && Date.parse(dir.scrapedAt) - Date.parse(at) < 86400_000; };
   const out = [], notes = [];
   // Rows about a key that go with no message: set (kind, when) or taken back.
   const note = (key, kind, at) => notes.push(at
@@ -166,13 +169,15 @@ async function eventsFor(env, dir, resolve, ownerKind, ownerId, saved, budget) {
       // Only when the saved yard is still being tracked — otherwise the
       // whole yard vanished from the scan, which says nothing about the car.
       if (!s.location || !yardByLoc.has(s.location)) continue;
+      if (row('unsure')) continue;
       if (told) note(told, 'gone', isoNow() > IDS_KEPT_SINCE ? isoNow() : IDS_KEPT_SINCE);   // right: that stands
+      else if (!isVin(s.key) && relisted(s.location)) note(s.key, 'unsure', dir.scrapedAt);
       else if (!row('missing')) note(s.key, 'missing', dir.scrapedAt);
       else if (sent.get(row('missing') + '|missing') !== dir.scrapedAt) out.push({ kind: 'gone', saved: s });
       continue;
     }
     if (told) note(told, 'gone');                              // it is there after all
-    if (row('missing')) note(row('missing'), 'missing');       // back on the list
+    for (const kind of ['missing', 'unsure']) if (row(kind)) note(row(kind), kind);   // back on the list
     if (row('leaving')) continue;
     const y = dir.yards[r.yardIdx] || [];
     if (iState >= 0 && (y[iState] === 'stale' || y[iState] === 'frozen')) continue;
