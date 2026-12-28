@@ -1076,3 +1076,16 @@ count next to five of its own, with its version and build (from Capacitor's App 
 - **Next look 12-28 16:10 UTC** (`trig_014eT6hGhidVAkGQ7aA8UBr9`): the whole of 12-27, counts tagged `1-13-9-58`. Nothing
   broken: to everyone (`complete`, 58). The upload day itself says little, Google's test phones run the build then.
 - **iPhone:** 1.13.9 (66) still waits for review (asc-status 51973317490, 16:11 UTC); on sale by itself once approved.
+
+## 1.13.9 with everyone on Android (hub, 2026-12-28 16:20 UTC)
+
+- **Done** with `play-rollout.yml`, `complete`, versionCode 58 (run 52335191137, 16:18 UTC). play-status 52335322300: 1.13.9 (58)
+  completed, 100%. Covered by the owner's "Yes" of 12-25. `docs/app-version.json` says 1.13.9 for Android.
+- **Why** (usage-stats 52333751996, play-status 52333756347): build 58 ran on 2 phones on 12-27 and on 2 on 12-28 until 16:12 UTC
+  (one new each day), nothing failed; all Android phones together loaded the inventory 22 times, no failed price, checkout or load.
+- **The gap in that, and how it was closed:** nobody opened the Pro sheet on build 58 on those two days, and the one time on the
+  upload day the price did not load (Play code 3, no billing on the device: most likely one of Google's test phones). So the purchase
+  code was compared with 1.13.8 (eab48dfd6 against 481c110d6): `android/` and `native/` differ in the version number only, loading
+  the price is the same word for word, and the buy button differs only in the setup step that opens after a purchase.
+- **iPhone:** 1.13.9 (66) still WAITING_FOR_REVIEW (asc-status 52333761014, 16:11 UTC; sent 12-25 04:10 UTC). Next look with the
+  check of 12-29 17:10 UTC (`trig_01JbpUB779bu1NGHYahi1csP`), together with build 58's first day with everyone.
