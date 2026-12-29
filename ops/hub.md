@@ -6437,8 +6437,8 @@ Test: `backend/test/arrivals_details_unit.mjs`, fails on the old code. The next 
   Pullet, Kiker's, OKC, Pic N Save, Trusty), and new cars of some others come without one at first. No car there could ring.
 - **Late date:** yards that list a car days after setting it out, and yards that were out for a while (Pull-N-Save's bot check).
 - **What it cost** is an estimate: 266 car alerts went to phones in the last 14 days, roughly one per hundred new cars, so some 20 to 30
-  alerts in these four days. Most of the 266 are free phones' Monday summaries: the 14 Pro phones get about 25 cars a week together, so
-  perhaps half a dozen of the missed ones were theirs. It is not known which ones.
+  alerts in these four days. Most of the 266 went to free phones (Monday summary, one instant watch each): the 14 Pro phones get about 25
+  cars a week together, so perhaps half a dozen of the missed ones were theirs. It is not known which ones.
 
 **Fixed:** `scraper/push_inventory.py`. A car also rings when our own history (`db.first_sightings`) saw it for the first time inside the
 three days, by the rule the "how often does my car land" forecast already uses: not the scan that first read the yard, not a scan that
