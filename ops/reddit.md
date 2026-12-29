@@ -153,3 +153,12 @@ never in a code block; the plain-text version is only a fallback.
   the tool; the owner reads the rules first), or a big car subreddit. One place first, not several on one day.
 - Expect the question "where is the data from?": the carmakers' own part catalogs, 323 facelifts of 30 makes,
   1993 to 2022, "same" means the same part number on both sides of the facelift.
+
+## 2026-12-29 (hub) r/fordranger: only with the moderators' OK
+
+- The owner asked whether to make the Ranger post. A sample went to the moderators on 11-12 (ops/hub.md); their answer is not in the
+  notes or the mailbox (Reddit does not email moderator messages), so the owner has to look in Reddit's own inbox.
+- Advice given: they said yes, post and keep to what they asked for; never answered, one short follow-up and wait; they said no, leave
+  that subreddit out. Our one removal so far: r/Flipping, 10-14, "Self-promotion of tools, apps, or projects you built is not allowed".
+- Enough to list: 122 Rangers set out in the 7 days to 12-29, 26 states and provinces, 15 confirmed 4x4. Build the list right before
+  posting: `python3 tools/landed_post.py Ford Ranger --days 7`.
