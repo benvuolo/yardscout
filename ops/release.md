@@ -1113,16 +1113,25 @@ count next to five of its own, with its version and build (from Capacitor's App 
   to it from the store, a small card asks once: "You turned off Pro renewal. What was the main reason?" with Found my part, Nothing near
   me, Too expensive, Something else. One tap, a thank-you that says how long Pro stays on, never asked again for 180 days. Counted
   without a name as `renew-off/<answer>`, with `-trial` during the free trial.
-- **Where it is:** branch `hub/renew-question-1229`, not on `main`. Done there: the card, the iPhone look-up
-  (`PurchasesPlugin.renewal`), `backend/test/renew_ask_e2e.mjs`, two screens in `ui_no_truncation.mjs`, and a new workflow
-  `ios-purchases-test.yml` that runs the iPhone purchase code against Apple's test store on a simulator (no secrets, no upload).
+- **Where it is:** finished and on `main` since 12-29 (built on branch `hub/renew-question-1229`), website cache `jh-v274`. Nothing shows
+  on the website: only the apps can ask the store, so it reaches people with the next app version. The parts: the card, the look-up in
+  both shells (`PurchasesPlugin.renewal`), `backend/test/renew_ask_e2e.mjs`, two screens in `ui_no_truncation.mjs`, the privacy page's
+  sentence, one line in the daily email, and a new workflow `ios-purchases-test.yml` that runs the iPhone purchase code against Apple's
+  test store on a simulator (no secrets, no upload).
+- **Android half:** Play's own purchase record on the phone says `autoRenewing`; a record that does not say it counts as "not known" and
+  nobody is asked. `tools/test_android_billing_sim.py` has 8 cases for it (27 in all, pass), and the emulator test calls it: in the
+  shrunk release build it answers (run 52613586350, 21:10 UTC, ALL PASS). Play gives the app no end date, so on Android the thank-you
+  says "until your current period ends" (during the trial it knows the date).
+- **Daily email:** under "Paying subscribers", from the first person asked: "why renewal was switched off (asked 4 times in the apps since
+  Jan 3): found their part 2 (1 in the free trial) · too expensive 1 · no answer 1". All answers since the question exists, not one week
+  (`renewWhyText` in `backend/src/scorecard.js`).
 - **The iPhone test passed** (run 52605149341, 12-29 20:27 UTC, `macos-latest`, iOS 26.2 simulator): nothing bought, a pretend
   purchase, renewal switched off (still Pro, same end, `renews` false), on again, ended; and the app can call `renewal`. Apple's test
   store refuses purchases on the iOS 26.3 to 26.5 simulators when `xcodebuild` starts the test ("notEntitled"), so the test takes
   iOS 26.2; the Intel Macs (`macos-26-intel`) are too slow for it.
 - **GitHub's ARM Macs can be all taken:** a run then sits in "queued" and fails after 15 minutes with "not acquired by Runner"
   (12-24 the release build, 12-29 this test). Start it again.
-- **Missing, waiting for the owner's OK:** a privacy check on the session refused the edits to the Android purchase plugin with its
-  simulated tests, the privacy page's sentence, the daily email's line and the cache name (`jh-v274`). Without the Android half the
-  question never shows on Android; the card asks only when the shell says clearly that Pro won't renew.
-- **Expect few answers:** Google asks everyone who cancels, too; none of the three who did so on Android answered (12-28).
+- **The owner's OK for the refused edits:** a privacy check on the session had refused the Android half, the privacy sentence, the email
+  line and the cache name; "Finish the question too" (12-29, about 20:58 UTC) allowed them with the file editor.
+- **Expect few answers:** Google asks everyone who cancels, too; none of the three who did so on Android answered (12-28). Their Pro ends
+  January 9, 14 and 23: they see the question only if the next version is on their phone before that and they open the app.
