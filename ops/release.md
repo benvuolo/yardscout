@@ -1116,11 +1116,10 @@ count next to five of its own, with its version and build (from Capacitor's App 
 - **Where it is:** branch `hub/renew-question-1229`, not on `main`. Done there: the card, the iPhone look-up
   (`PurchasesPlugin.renewal`), `backend/test/renew_ask_e2e.mjs`, two screens in `ui_no_truncation.mjs`, and a new workflow
   `ios-purchases-test.yml` that runs the iPhone purchase code against Apple's test store on a simulator (no secrets, no upload).
-- **The iPhone test so far:** the app's Swift compiles with the release build's Xcode (26.6) and the app can call `renewal`
-  (run 52598712563). The pretend purchase has not gone through yet, so what the look-up answers after a purchase, a switch-off and an
-  end is not shown by a test. Reasons, none in our code: Apple's test store refuses purchases on the iOS 26.3 to 26.5 simulators when
-  `xcodebuild` starts the test ("notEntitled"), so the test takes iOS 26.2; and the Intel Macs (`macos-26-intel`) are too slow for it.
-  It runs on `macos-latest` again.
+- **The iPhone test passed** (run 52605149341, 12-29 20:27 UTC, `macos-latest`, iOS 26.2 simulator): nothing bought, a pretend
+  purchase, renewal switched off (still Pro, same end, `renews` false), on again, ended; and the app can call `renewal`. Apple's test
+  store refuses purchases on the iOS 26.3 to 26.5 simulators when `xcodebuild` starts the test ("notEntitled"), so the test takes
+  iOS 26.2; the Intel Macs (`macos-26-intel`) are too slow for it.
 - **GitHub's ARM Macs can be all taken:** a run then sits in "queued" and fails after 15 minutes with "not acquired by Runner"
   (12-24 the release build, 12-29 this test). Start it again.
 - **Missing, waiting for the owner's OK:** a privacy check on the session refused the edits to the Android purchase plugin with its

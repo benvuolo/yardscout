@@ -154,13 +154,29 @@ never in a code block; the plain-text version is only a fallback.
 - Expect the question "where is the data from?": the carmakers' own part catalogs, 323 facelifts of 30 makes,
   1993 to 2022, "same" means the same part number on both sides of the facelift.
 
-## 2026-12-29 (hub) r/fordranger: only with the moderators' OK
+## What moderators said (write it here the day the owner tells us)
 
-- The owner asked whether to make the Ranger post. A sample went to the moderators on 11-12 (ops/hub.md); their answer is not in the
-  notes or the mailbox (Reddit does not email moderator messages), so the owner has to look in Reddit's own inbox.
-- Advice given: they said yes, post and keep to what they asked for; never answered, one short follow-up and wait; they said no, leave
-  that subreddit out. Our one removal so far: r/Flipping, 10-14, "Self-promotion of tools, apps, or projects you built is not allowed".
-- Enough to list: 121 Rangers set out in the 7 days to 12-29, 26 states and provinces, 15 confirmed 4x4. Build the list right before
-  posting: `python3 tools/landed_post.py Ford Ranger --days 7 --one-link`. `--one-link` (new) says who runs the site and links to it
-  once, for a subreddit whose moderators were asked.
-- The tool now leaves out cars whose row the yard calls hold, unprocessed or processing: they are not out for pulling yet.
+Reddit does not email moderator messages, so nothing else keeps them. Until 2026-12-29 the notes had none of this, and the hub nearly
+suggested a post the moderators had already refused.
+
+| Subreddit | Asked | Answer |
+|---|---|---|
+| r/fordranger | 10-29, sample list 11-12 | **No**, final, 11-12: no self-promotion, no exceptions. Answering people who look for parts is fine. |
+| r/3rdGen4Runner | October | Yes to the first list (the owner wrote so on 10-29). Lists there: late October and 11-20. |
+| r/XTerra, r/CherokeeXJ, r/1stGenTacomas | not known | Lists on 11-12, 12-14 and 12-22; the mailbox shows no removal. |
+| r/Flipping | not asked | Post removed 10-14: tools you built are not allowed as a post of their own. |
+
+- **r/fordranger, for the hourly reply drafts too:** no list there, neither by the owner nor by friends asked to do it. When someone
+  there looks for a part, the owner may answer with the nearest trucks: no link and no app name.
+- **Lists by model:** `--one-link` in `tools/landed_post.py` says who runs the site and links to it once, for a subreddit whose
+  moderators were asked. Cars whose row the yard calls hold, unprocessed or processing are left out: not out for pulling yet.
+
+## 2026-12-29 (hub) Where the next lists go
+
+- **Back to a subreddit that liked it, about once a month.** Commenters asked for a monthly one in r/CherokeeXJ and r/1stGenTacomas.
+  - r/3rdGen4Runner is due (last list 11-20). In the 30 days to 12-29: 107 set out and still there, 26 states, 37 confirmed 4x4.
+    `python3 tools/landed_post.py Toyota 4Runner --years 1996-2002 --label "3rd gen" --days 30`, right before the owner posts.
+  - r/CherokeeXJ from mid-January, r/1stGenTacomas around January 22 (Canada included, as asked).
+- **New, moderators first:** r/CrownVictoria (rules read 10-22: parts may be sold, no ban on tools found, AI-written text banned, so the
+  owner writes the words). Crown Victorias, Grand Marquis and Town Cars: 128 set out in the 7 days to 12-29 in 27 states, 2,466 on the
+  lots. The tool takes one model at a time and needs a list of models before that post.
