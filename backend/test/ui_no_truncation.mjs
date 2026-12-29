@@ -2169,6 +2169,19 @@ const SCREENS = [
       applyProGates(); renderLive();
     });
   }]),
+  // Why Pro won't renew (2026-12-29, apps): the four answers, and the longest
+  // of the lines after the tap.
+  ...[['renew-ask', false], ['renew-ask-thanks', true]].map(([name, tapped]) => [name, async (page) => {
+    await tab(page, 'live');
+    await page.evaluate((tapped) => {
+      showRenewAsk(0, false);
+      if (tapped) document.querySelector('#watch-toast [data-answer="nothing-near"]').click();
+      clearTimeout(_watchToastTimer);
+      const el = document.getElementById('watch-toast'), n = el.querySelectorAll('[data-act="answer"]').length;
+      if (n !== (tapped ? 0 : 4) || (tapped && !/^Thanks/.test(el.textContent.trim()))) throw new Error('not the card meant: ' + el.textContent);
+    }, tapped);
+    await settle(page, 300);
+  }, async (page) => { await page.evaluate(() => { clearTimeout(_watchToastTimer); document.getElementById('watch-toast').classList.remove('show'); }); }]),
   // Notable trims (2026-11-13): a card carrying three badges (trim, Manual,
   // New / Leaving soon) and the Filters panel with Trim picked and its
   // "no single trim" note.

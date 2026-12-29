@@ -21,6 +21,9 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -40,6 +43,10 @@ import java.util.concurrent.atomic.AtomicInteger;
  *        else the base plan's; see OfferChoice)
  *   restore()                  -> { entitled }
  *   isEntitled({ productId })  -> { entitled }
+ *   renewal({ productId })     -> { entitled, renews? }
+ *       (renews false: cancelled in the Play Store, Pro runs to its paid end;
+ *        left out when Play's record does not say. The app asks once why.
+ *        iOS adds `expires`; Play's records on the phone carry no end date)
  *   getPurchaseToken({ productId }) -> { entitled, purchaseToken?, orderId? }
  *       (the Play twin of iOS getTransactionJws — hands the JS layer the
  *        proof-of-purchase it POSTs to /api/ent/verify-android to link an
@@ -668,6 +675,47 @@ public class PurchasesPlugin extends Plugin implements PurchasesUpdatedListener 
         // queryPurchasesAsync reads Play's cache for the signed-in account,
         // which Play keeps synced — the Android analog of AppStore.sync().
         checkEntitled(call, productId(call));
+    }
+
+    /** Is Pro set to renew? Read from Play's purchase records, so it works
+     *  offline too. With several records of the product (cancelled, then
+     *  bought again) one that renews decides; `renews` is left out when a
+     *  record does not say and none renews, so nobody is asked by mistake. */
+    @PluginMethod
+    public void renewal(PluginCall call) {
+        String id = productId(call);
+        queryPurchases(1, (purchases, failure) -> {
+            if (failure != null) {
+                rejectBilling(call, failure);
+                return;
+            }
+            boolean entitled = false;
+            boolean on = false;
+            boolean unknown = false;
+            for (Purchase p : purchases) {
+                if (!p.getProducts().contains(id)
+                        || p.getPurchaseState() != Purchase.PurchaseState.PURCHASED) continue;
+                entitled = true;
+                Boolean renews = renews(p);
+                if (renews == null) unknown = true;
+                else if (renews) on = true;
+            }
+            JSObject out = new JSObject();
+            out.put("entitled", entitled);
+            if (entitled && (on || !unknown)) out.put("renews", on);
+            call.resolve(out);
+        });
+    }
+
+    /** Whether this record renews, null when it does not say
+     *  (Purchase.isAutoRenewing() would answer false then). */
+    private static Boolean renews(Purchase p) {
+        try {
+            JSONObject record = new JSONObject(p.getOriginalJson());
+            return record.has("autoRenewing") ? (Boolean) record.getBoolean("autoRenewing") : null;
+        } catch (JSONException e) {
+            return null;
+        }
     }
 
     /** Proof-of-purchase for the cross-device email link (the Android analog

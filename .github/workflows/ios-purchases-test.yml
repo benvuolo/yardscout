@@ -1,0 +1,66 @@
+# The iPhone app's purchase code (ios/App/App/PurchasesPlugin.swift) against
+# Apple's own test store on a simulator, the counterpart of
+# tools/test_android_billing_sim.py: a subscription bought, its renewal
+# switched off and on again, ended. It also shows that the Swift compiles,
+# without using up a TestFlight build number. No secrets, nothing uploaded.
+# Project and test: tools/ios_purchases_test/.
+name: iPhone purchases test
+
+on:
+  push:
+    paths:
+      - "ios/App/App/PurchasesPlugin.swift"
+      - "ios/App/Products.storekit"
+      - "tools/ios_purchases_test/**"
+      - ".github/workflows/ios-purchases-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-purchases-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # The release build's machine. When all of them are taken GitHub gives up
+    # after 15 minutes ("not acquired by Runner", 12-24 and 12-29): start it
+    # again. macos-26-intel is free at once but too slow: its simulated iPhone
+    # took five minutes to start and the test never began (12-29).
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ios
+            tools/ios_purchases_test
+
+      - name: Make the test project
+        run: ruby tools/ios_purchases_test/make_project.rb
+
+      - name: Test on a simulator
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          # The newest iPhone simulator this Mac has, but not iOS 26.3 to 26.5:
+          # there Apple's test store refuses every purchase ("notEntitled",
+          # SKInternalErrorDomain 3) when a test is started by xcodebuild.
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          runs = json.load(sys.stdin)["devices"]
+          phones = [([int(n) for n in re.findall(r"\d+", r.split("iOS-")[-1])], d["name"], d["udid"], r)
+                    for r, ds in runs.items() if ".iOS-" in r for d in ds if d["name"].startswith("iPhone")]
+          best = max([p for p in phones if not [26, 3] <= p[0][:2] <= [26, 5]] or phones)
+          print("simulator:", best[1], best[3].split(".")[-1], file=sys.stderr)
+          print(best[2])')
+          xcrun simctl bootstatus "$udid" -b
+          log="$RUNNER_TEMP/test.log"
+          # A test that hangs is stopped after two minutes and named.
+          xcodebuild test -project tools/ios_purchases_test/PurchasesTest.xcodeproj -scheme Host \
+            -destination "id=$udid" -parallel-testing-enabled NO -collect-test-diagnostics never -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 120 2>&1 | tee "$log" \
+            | grep --line-buffered -E "error:|PurchasesPlugin.swift.*warning:|Test Case|Executed|\*\* TEST" || true
+          grep -q "\*\* TEST SUCCEEDED \*\*" "$log" || { echo "::error::the iPhone purchase code did not pass"; tail -60 "$log"; exit 1; }

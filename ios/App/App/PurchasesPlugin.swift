@@ -14,6 +14,7 @@ import StoreKit
 ///   purchase({ productId })          -> { entitled, trial?, expires? }
 ///   restore()                        -> { entitled, trial?, expires? }
 ///   isEntitled({ productId })        -> { entitled, trial?, expires? }
+///   renewal({ productId })           -> { entitled, renews?, expires? }
 ///   getTransactionJws({ productId }) -> { entitled, jws? }   (ships with 1.4)
 ///
 /// Free trial (2026-11-30): the App Store introductory offer on the Pro
@@ -34,6 +35,7 @@ public class PurchasesPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "isEntitled", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "renewal", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getTransactionJws", returnType: CAPPluginReturnPromise),
     ]
 
@@ -100,6 +102,36 @@ public class PurchasesPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
                 return out
             }
+        }
+        return ["entitled": false]
+    }
+
+    /// Will Pro renew? { entitled, renews?, expires? } for the one question to
+    /// someone who switched the renewal off (docs/app.js WHY PRO WON'T RENEW,
+    /// 2026-12-29). A subscription cancelled in iOS Settings stays a current
+    /// entitlement until its paid time or its trial ends (expires, ms since
+    /// 1970). renews is left out when StoreKit does not say, so "not known" is
+    /// never read as "no", and for a purchase shared by the family, which is
+    /// somebody else's to cancel. Only looks: no sign-in sheet, no refresh.
+    static func renewalInfo(productId: String) async -> [String: Any] {
+        for await entitlement in Transaction.currentEntitlements {
+            guard case .verified(let transaction) = entitlement,
+                  transaction.productID == productId,
+                  transaction.revocationDate == nil else { continue }
+            var out: [String: Any] = ["entitled": true]
+            if let exp = transaction.expirationDate {
+                out["expires"] = (exp.timeIntervalSince1970 * 1000).rounded()
+            }
+            guard transaction.ownershipType == .purchased,
+                  let group = transaction.subscriptionGroupID,
+                  let statuses = try? await Product.SubscriptionInfo.status(for: group) else { return out }
+            for status in statuses {
+                guard case .verified(let latest) = status.transaction,
+                      latest.originalID == transaction.originalID,
+                      case .verified(let info) = status.renewalInfo else { continue }
+                out["renews"] = info.willAutoRenew
+            }
+            return out
         }
         return ["entitled": false]
     }
@@ -199,6 +231,13 @@ public class PurchasesPlugin: CAPPlugin, CAPBridgedPlugin {
         let id = productId(from: call)
         Task {
             call.resolve(await Self.entitlementInfo(productId: id))
+        }
+    }
+
+    @objc func renewal(_ call: CAPPluginCall) {
+        let id = productId(from: call)
+        Task {
+            call.resolve(await Self.renewalInfo(productId: id))
         }
     }
 

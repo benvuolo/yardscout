@@ -16,6 +16,8 @@
  *   narrowing      "How people narrowed the Cars list (7 days)": routes add up,
  *                  no data (no v3 client) vs 0, "counting starts <date>",
  *                  website only until an app reports, per-platform lines
+ *   renewal off    item 5's "why renewal was switched off (asked 4 times ...)":
+ *                  the apps' one-tap answers added up since the question exists
  *   by link        emails given and confirmed per tagged link
  *   outcomes       item 4's "of 7 checkout taps: 0 bought · 5 cancelled · …
  *                  · 1 no result recorded": maths, no data (no v4 client) vs
@@ -30,7 +32,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import {
-  computeScorecard, scorecardWindows, rateText, changeText, subscriberChange, renewOffText, storeSubsSnapshot,
+  computeScorecard, scorecardWindows, rateText, changeText, subscriberChange, renewOffText, renewWhyText, storeSubsSnapshot,
   scorecardTextLines, scorecardHtml, scorecardItems, narrowingItems, loadScorecardEvents, buildScorecard, subsFromLoaded, webTrialOf, trialPaidLines, SUBS_HISTORY_KEY,
 } from '../src/scorecard.js';
 import { buildDailyReport } from '../src/ops_monitor.js';
@@ -222,6 +224,27 @@ check('admin endpoint with no history: does not claim today starts tracking', /n
   check('exact Google count missing on one day: said, not compared', x.change.text === "change: Google Play's exact count is missing today", x.change.text);
   check('renewal switched off, in words', renewOffText(3, 7, ['2027-01-09', '2027-01-14', '2027-01-23']) === '3 of the 7 on Google Play have switched off renewal (last day: Jan 9, Jan 14, Jan 23)'
     && renewOffText(1, 4, []) === '1 of the 4 on Google Play has switched off renewal' && renewOffText(0, 4, []) === '', renewOffText(3, 7, ['2027-01-09']));
+}
+{ // Why it was switched off: the one-tap question in the apps (2026-12-29).
+  const q = (event, n, since = '2027-01-03') => ({ event: 'renew-off/' + event, n, since });
+  const cases = [
+    ['nobody asked yet', [], ''], ['no rows at all', undefined, ''],
+    ['asked, closed without an answer', [q('shown', 1), q('closed', 1)], 'why renewal was switched off (asked once in the apps since Jan 3): no answer 1'],
+    ['answers, most often first; the trial named; the rest without an answer',
+      [q('shown', 3), q('shown-trial', 2, '2027-01-05'), q('too-expensive', 1), q('found-part', 1), q('found-part-trial', 1, '2027-01-05'), q('closed', 1)],
+      'why renewal was switched off (asked 5 times in the apps since Jan 3): found their part 2 (1 in the free trial) · too expensive 1 · no answer 2'],
+    ['only in the free trial', [q('shown-trial', 1), q('nothing-near-trial', 1)], 'why renewal was switched off (asked once in the apps since Jan 3): nothing near them 1 (in the free trial)'],
+    ['more answers than questions counted (a count got lost)', [q('other', 2)], 'why renewal was switched off (asked twice in the apps since Jan 3): something else 2'],
+    ['names nobody knows and empty counters are left out', [q('shown', 1), q('hacked', 9), q('found-part-trial-trial', 4), q('other', 0), { event: 'renew-off/', n: 3 }], 'why renewal was switched off (asked once in the apps since Jan 3): no answer 1'],
+  ];
+  const wrong = cases.filter(([, rows, want]) => renewWhyText(rows) !== want).map(([k, rows]) => `${k}: ${renewWhyText(rows)}`);
+  check('why renewal was switched off, in words', !wrong.length, wrong.join('\n'));
+  const subs7 = { apple: 5, google: 7, web: 1, googleExact: true, renewOff: 3, renewOffEnds: ['2027-01-09'] };
+  const five = (more) => scorecardItems(computeScorecard({ today: '2027-01-06', subs: subs7, ...more })).items[4].lines;
+  const L = five({ renewWhy: [q('shown', 1), q('found-part', 1)] });
+  check('the answers stand right under the line that counts the switched-off renewals', /^3 of the 7 on Google Play/.test(L[1]) && L[2] === 'why renewal was switched off (asked once in the apps since Jan 3): found their part 1', JSON.stringify(L));
+  check('no line before anybody was asked, none when the counters cannot be read', !five({}).some((l) => /why renewal/.test(l))
+    && !scorecardTextLines(computeScorecard({ today: '2027-01-06', subs: subs7, eventsError: 'D1 down', renewWhy: [q('shown', 1)] })).some((l) => /why renewal/.test(l)));
 }
 s = subscriberChange('2026-11-26', { error: 'KV down' }, null);
 check('subscribers unreadable -> no data', s.now === null && s.change.kind === 'no-data');
@@ -603,6 +626,17 @@ check('D1: the markers are not counted as narrowing or as funnel events', I.visi
   const lines = scorecardTextLines(computeScorecard({ today: '2026-11-26', ...evP, subs: null }));
   const pc = lines.find((l) => /Google Play's codes/.test(l)) || '';
   check('D1: the daily email names the Play codes (checkout and price)', /Android app: .*checkout billing unavailable \(3\) 2/.test(pc) && /price billing unavailable \(3\) 3/.test(pc), pc || lines.filter((l) => /Android/.test(l)).join(' | '));
+}
+{ // The answers of the one-tap question: everything since it exists, never today's half day.
+  const dbW = new DatabaseSync(':memory:');
+  for (const f of readdirSync(mdir).filter((x) => x.endsWith('.sql')).sort()) dbW.exec(readFileSync(new URL(f, mdir), 'utf8'));
+  const insW = dbW.prepare('INSERT INTO events_daily (day, event, source, campaign, medium, platform, n) VALUES (?, ?, ?, ?, ?, ?, ?)');
+  for (const [d, e, p, n] of [['2026-12-20', 'shown', 'ios', 7], ['2027-01-04', 'shown', 'android', 1], ['2027-01-04', 'found-part', 'android', 1],
+    ['2027-02-20', 'shown-trial', 'ios', 1], ['2027-02-20', 'nothing-near-trial', 'ios', 1], ['2027-02-21', 'shown', 'ios', 1], ['2027-02-22', 'shown', 'ios', 5]]) insW.run(d, 'renew-off/' + e, '', '', '', p, n);
+  const evW = await loadScorecardEvents({ DB: d1(dbW) }, '2027-02-22');
+  const L = scorecardItems(computeScorecard({ today: '2027-02-22', ...evW, subs: subsA })).items[4].lines;
+  check('D1: the answers of both apps are added up since the question exists, older weeks too, without today', L.includes('why renewal was switched off (asked 3 times in the apps since Jan 4): '
+    + 'found their part 1 · nothing near them 1 (in the free trial) · no answer 1'), JSON.stringify([evW.renewWhy, L]));
 }
 
 // The whole daily email: stores, entitlements and public files as fixtures.

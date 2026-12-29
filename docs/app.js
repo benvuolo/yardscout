@@ -131,6 +131,10 @@ const REASON_EVENTS = {
   // right after Pro starts and the tap on it; pro-setup/<on|refused|failed>:
   // what came of turning its alerts on. See RIGHT AFTER PRO STARTS.
   'pro-setup': 'pro-setup',
+  // renew-off/<shown|found-part|nothing-near|too-expensive|other|closed>
+  // (2026-12-29, apps), with -trial at the end during a free trial: the one
+  // question to someone who switched Pro's renewal off. See WHY PRO WON'T RENEW.
+  'renew-off': 'renew-off',
 };
 // Local copies and automated browsers never count: the e2e tests run this
 // exact bundle from 127.0.0.1 and were posting real-looking first visits and
@@ -4576,9 +4580,13 @@ function proSetupAtStart() {
   if (!isPro() || !proAlertsCan()) return;
   try { if (localStorage.getItem(PRO_SETUP_KEY)) return; } catch (e) { return; }
   const k = !IS_NATIVE && window.ysEmailAlertsKnown();
-  if ((k && k.synced && !k.on) || !proSetupNow().button) return;
-  if (alertArrival || document.querySelector('#upgrade-sheet.open, #saved-sheet.open, #prices-sheet.open, .update-required, #update-toast, #watch-toast.show')) return;
+  if ((k && k.synced && !k.on) || !proSetupNow().button || cardSpotTaken()) return;
   showProSetup('start');
+}
+/* A card nobody asked for never covers something: an alert just tapped, a
+ * sheet, the update notice, another card in the same spot. */
+function cardSpotTaken() {
+  return !!(alertArrival || document.querySelector('#upgrade-sheet.open, #saved-sheet.open, #prices-sheet.open, .update-required, #update-toast, #watch-toast.show'));
 }
 const PRO_SETUP_START_MS = 7000;   // after the update check (4 s), which has the same spot on screen
 
@@ -16492,7 +16500,7 @@ function showWatchToast(label, opts = {}) {
   const falertPick = recapEntries.length ? falertToastPick(recapEntries) : null;
   if (opts.message) {
     head = opts.message;
-    next = opts.ask || opts.next || '';   // ask: a field (falertCodeToast); next: right after Pro starts (showProSetup), its one step
+    next = opts.ask || opts.next || '';   // ask: a field (falertCodeToast) or answers to tap (renewAsk); next: right after Pro starts (showProSetup), its one step
   } else if (falertPick) {
     recapAsk = true;
     next = falertToastHtml(falertPick.e);
@@ -16558,6 +16566,8 @@ function showWatchToast(label, opts = {}) {
     // These end in a new card of their own, so this one goes first.
     if (act.dataset.act === 'setup' && opts.setup) { hide(); opts.setup(); return; }
     if (act.dataset.act === 'mail-on') { hide(); proSetupGo('toast'); return; }
+    if (act.dataset.act === 'answer' && opts.answer) { hide(); opts.answer(act.dataset.answer); return; }
+    if (act.dataset.act === 'close' && opts.closed) opts.closed();
     if (act.dataset.act === 'recap-add') {
       recapAddAll(el, recapEntries, () => { clearTimeout(_watchToastTimer); _watchToastTimer = setTimeout(hide, 6000); });
       return;
@@ -18016,15 +18026,18 @@ function showUpdateAvailable(info) {
  *   - 'alert-car'  the person opened a car from a watch alert and it's there
  *   - 'third-day'  the app was opened on a third distinct day
  * Never on launch itself, never within 10 minutes of the paywall, never
- * while a required-update screen is up, and at most once every 120 days.
+ * within a week of being asked why Pro won't renew (whatever the answer was),
+ * never while a required-update screen is up, and at most once every 120 days.
  * All state is local to the phone; the only thing sent is the funnel
  * event 'review-prompt/<reason>' so the daily email can show how often
  * it fires. */
 const REVIEW_MIN_GAP_MS = 120 * 86400_000;
 const REVIEW_PAYWALL_GAP_MS = 10 * 60_000;
-function reviewPromptDue(askedAt, lastPaywall, now) {
+const REVIEW_RENEW_GAP_MS = 7 * 86400_000;
+function reviewPromptDue(askedAt, lastPaywall, now, renewAsked = 0) {
   if (askedAt && now - askedAt < REVIEW_MIN_GAP_MS) return false;
   if (lastPaywall && now - lastPaywall < REVIEW_PAYWALL_GAP_MS) return false;
+  if (renewAsked && now - renewAsked < REVIEW_RENEW_GAP_MS) return false;
   return true;
 }
 function maybeAskForReview(reason) {
@@ -18032,11 +18045,12 @@ function maybeAskForReview(reason) {
   if (!R || typeof R.requestReview !== 'function') return;
   let askedAt = 0;
   try { askedAt = Number(localStorage.getItem('ys_review_asked_at')) || 0; } catch (e) { /* private mode */ }
-  if (!reviewPromptDue(askedAt, lastPaywallAt, Date.now())) return;
+  const due = () => reviewPromptDue(askedAt, lastPaywallAt, Date.now(), renewAskedAt());
+  if (!due()) return;
   if (document.querySelector('.update-required')) return;
   // Let the screen settle on the thing they came for before the sheet.
   setTimeout(() => {
-    if (document.querySelector('.update-required') || document.querySelector('#upgrade-sheet.open, #saved-sheet.open')) return;
+    if (!due() || document.querySelector('.update-required') || document.querySelector('#upgrade-sheet.open, #saved-sheet.open')) return;
     try { localStorage.setItem('ys_review_asked_at', String(Date.now())); } catch (e) { /* private mode */ }
     sendEvent('review-prompt/' + reason);
     Promise.resolve(R.requestReview()).catch(() => {});
@@ -18249,10 +18263,13 @@ function revokeNativePro() {
   // a lapsed subscription does not stay Pro until the next cold start.
   try {
     const AppP = nativePlugin('App');
-    if (AppP) AppP.addListener('appStateChange', (st) => {
+    if (AppP) AppP.addListener('appStateChange', async (st) => {
       if (!st || !st.isActive) return;
       const te = trialEndAt();
-      if ((te && Date.now() > te) || Date.now() - lastEntCheck > 6 * 3600 * 1000) checkEntitlement();
+      if ((te && Date.now() > te) || Date.now() - lastEntCheck > 6 * 3600 * 1000) await checkEntitlement();
+      // Perhaps back from the store's page with the renewal switched off
+      // (WHY PRO WON'T RENEW). The start itself has its own turn.
+      if (performance.now() > RENEW_ASK_START_MS) setTimeout(renewAsk, 1500);
     });
   } catch (e) { /* older shell */ }
 
@@ -18332,6 +18349,60 @@ function revokeNativePro() {
     }
   });
 })();
+
+/* ===== WHY PRO WON'T RENEW (apps, 2026-12-29) =====
+ * Owner, 2026-12-29: "add the question". Someone who switches Pro's renewal
+ * off in the App Store or Google Play keeps Pro until the time they paid for
+ * ends. The next time the app is in front of them, one card asks why: four
+ * answers, one tap, nothing to type, and × closes it. Shown once (again only
+ * for another switch-off half a year later), never over something else on
+ * screen or while they type (then the next time), never to someone whose Pro
+ * came with an emailed code: that is billed elsewhere.
+ * The phone's store says whether Pro renews (PurchasesPlugin renewal()). An
+ * older shell, a phone offline and a store that does not say ask nothing.
+ * Counted without a name, as renew-off/<shown|answer|closed>. */
+const RENEW_ASKED_KEY = 'ys_renew_asked_at';   // when the card was shown (ms)
+const RENEW_ASK_GAP_MS = 180 * 86400000;
+const RENEW_ASK_START_MS = PRO_SETUP_START_MS + 2000;   // after the setup card had its turn in the same spot
+const RENEW_REASONS = [['found-part', 'Found my part'], ['nothing-near', 'Nothing near me'], ['too-expensive', 'Too expensive'], ['other', 'Something else']];
+/* What the card says after the tap: thanks, and how long Pro stays. endMs: the
+ * end the store or the trial gives, 0 when it is not known (Google Play tells
+ * the app no date). Pure (tested). */
+function renewThanks(endMs, trial, nowMs) {
+  if (!(endMs > nowMs)) return 'Thanks, that helps. Pro stays on until your current period ends.';
+  const d = new Date(endMs).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return trial ? `Thanks, that helps. Your free trial stays on until ${d}.` : `Thanks, that helps. Pro stays on until ${d}.`;
+}
+function renewAskedAt() {
+  try { return Number(localStorage.getItem(RENEW_ASKED_KEY)) || 0; } catch (e) { return 0; }
+}
+let _renewLooking = false;
+async function renewAsk() {
+  if (!IS_NATIVE || _renewLooking || !isPro() || localStorage.getItem('jh_pro_source') !== 'iap') return;
+  if (Date.now() - renewAskedAt() < RENEW_ASK_GAP_MS) return;
+  _renewLooking = true;
+  let r = null;
+  try { r = await nativePlugin('Purchases').renewal({ productId: IAP_PRODUCT_ID }); } catch (e) { /* older shell, offline */ }
+  _renewLooking = false;
+  if (!r || !r.entitled || r.renews !== false) return;
+  const at = document.activeElement;
+  if (document.visibilityState !== 'visible' || cardSpotTaken() || (at && /^(INPUT|SELECT|TEXTAREA)$/.test(at.tagName))) return;
+  // Remembered before it is shown: where that fails, it would ask at every start.
+  try { localStorage.setItem(RENEW_ASKED_KEY, String(Date.now())); } catch (e) { return; }
+  const trialEnd = trialEndAt(), trial = trialEnd > Date.now();
+  showRenewAsk(Number(r.expires) || (trial ? trialEnd : 0), trial);
+}
+/** The card itself. endMs: when Pro ends, 0 = not known. */
+function showRenewAsk(endMs, trial) {
+  const count = (what) => track('renew-off/' + what + (trial ? '-trial' : ''));
+  // Two answers to a row, in the row style of the watch card in Alerts.
+  const row = (list) => `<div class="watch-intent-row">${list.map(([id, text]) => `<button type="button" class="btn" data-act="answer" data-answer="${id}">${text}</button>`).join('')}</div>`;
+  showWatchToast('', { message: '<strong>You turned off Pro renewal.</strong> What was the main reason?',
+    ask: row(RENEW_REASONS.slice(0, 2)) + row(RENEW_REASONS.slice(2)),
+    answer: (id) => { count(id); showWatchToast('', { message: renewThanks(endMs, trial, Date.now()), ms: 8000 }); },
+    closed: () => count('closed') });
+  count('shown');
+}
 
 /* Native upgrade sheet: the StoreKit subscribe flow IS the offer — no
  * waitlist, ever. If the App Store product can't load right now, the button
@@ -18999,6 +19070,7 @@ async function refreshNativeIapUi() {
     } catch (e) { /* older shell */ }
   }
   setTimeout(proSetupAtStart, PRO_SETUP_START_MS);
+  if (IS_NATIVE) setTimeout(renewAsk, RENEW_ASK_START_MS);
 })();
 
 /* ===== EMAIL ALERTS (web Pro members) =====

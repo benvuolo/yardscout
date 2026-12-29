@@ -332,6 +332,7 @@ try {
     calls['Buzz.feel'] = await t(() => P.Buzz.feel({ kind: 'win' }));
     calls['Purchases.getProduct'] =await t(() => P.Purchases.getProduct({ productId: id }));
     calls['Purchases.isEntitled'] = await t(() => P.Purchases.isEntitled({ productId: id }));
+    calls['Purchases.renewal'] = await t(() => P.Purchases.renewal({ productId: id }));
     calls['Purchases.getPurchaseToken'] = await t(() => P.Purchases.getPurchaseToken({ productId: id }));
     calls['Review.requestReview'] = await t(() => P.Review.requestReview());
     // Permissions were granted with adb before launch, so these answer

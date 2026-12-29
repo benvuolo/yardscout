@@ -8,6 +8,8 @@ Capacitor stand-ins (tools/android_billing_sim/src), then runs BillingSim:
 Play's transient answers are retried, a payment Play recorded is not
 reported as a failure, "already owned" turns Pro on, every call answered
 exactly once). The plugin as shipped before the fix failed 15 of the 19.
+Since 2026-12-29 also 8 cases of renewal(), which tells the app whether Pro
+is set to renew (27 cases in all).
 
 Needs javac/java and, the first time, the network: Play Billing's aar from
 Google's Maven repository and org.json from Maven Central, checked against

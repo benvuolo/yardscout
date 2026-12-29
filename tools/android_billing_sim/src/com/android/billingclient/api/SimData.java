@@ -39,9 +39,16 @@ public final class SimData {
 
     /** A Play purchase record; {@code pending} = a slow payment method. */
     public static Purchase purchase(String productId, boolean pending, boolean acknowledged) {
+        return purchase(productId, pending, acknowledged, null);
+    }
+
+    /** The same with Play's "autoRenewing" (false once the customer cancelled
+     *  in the Play Store); null = the record does not say. */
+    public static Purchase purchase(String productId, boolean pending, boolean acknowledged, Boolean autoRenewing) {
         String json = "{\"orderId\":\"GPA.0000-0000-0000-00000\",\"packageName\":\"io.yardscout.app\","
             + "\"productId\":\"" + productId + "\",\"purchaseTime\":1,\"purchaseState\":" + (pending ? 4 : 0)
-            + ",\"purchaseToken\":\"sim-token\",\"acknowledged\":" + acknowledged + "}";
+            + ",\"purchaseToken\":\"sim-token\",\"acknowledged\":" + acknowledged
+            + (autoRenewing != null ? ",\"autoRenewing\":" + autoRenewing : "") + "}";
         try {
             return new Purchase(json, "sig");
         } catch (JSONException e) {
