@@ -24,9 +24,11 @@ concurrency:
 
 jobs:
   test:
-    # Same macOS and Xcode as the release build's macos-latest, on Intel: the
-    # ARM Macs were all taken for more than 15 minutes on 12-24 and 12-29.
-    runs-on: macos-26-intel
+    # The release build's machine. When all of them are taken GitHub gives up
+    # after 15 minutes ("not acquired by Runner", 12-24 and 12-29): start it
+    # again. macos-26-intel is free at once but too slow: its simulated iPhone
+    # took five minutes to start and the test never began (12-29).
+    runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
