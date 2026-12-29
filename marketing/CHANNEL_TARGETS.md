@@ -33,6 +33,7 @@
 
 | Subreddit | Subs | Why avoid (verbatim/near-verbatim rule) |
 |---|---|---|
+| r/fordranger | — | Moderators asked 10-29, final answer 2026-11-12: no self-promotion, no exceptions. Answering people who look for parts is fine, without a link (`ops/reddit.md`, "What moderators said"). |
 | r/MechanicAdvice | 2.2M | Rule: "**Absolutely no app/AI/Software promotion, free or otherwise.** … can result in an instant ban. Zero tolerance." |
 | r/Cartalk | 809K | Mod post (Mar 2026): "We've been **banning around five people a week** for advertising their … apps. Many claim to be free or claim they just want help testing them." |
 | r/Justrolledintotheshop | 2.1M | Submissions must be original content from *your own* work setting; "absolutely no sale site posts." No place for a tool post. |

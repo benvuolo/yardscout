@@ -1105,3 +1105,24 @@ count next to five of its own, with its version and build (from Capacitor's App 
 - **Next version** (nothing sent anywhere without the owner's "ship"): website changes since then, `jh-v270` to `jh-v273` (body style
   question and facelift years in the Parts tab, the Pro line in Alerts, the email code, alerts by engine), store text "Watches by engine,
   drivetrain and trim" in both stores, and the question for people who switch off Pro renewal if the owner wants it.
+
+## Next version: "Why did you turn off Pro renewal?" (hub, 2026-12-29)
+
+- **Owner, 12-29:** "add the question". That is a yes to building it into the next version, not a "ship".
+- **What it does:** someone switches off Pro's renewal in the App Store or in Google Play. The next time they open the app, or come back
+  to it from the store, a small card asks once: "You turned off Pro renewal. What was the main reason?" with Found my part, Nothing near
+  me, Too expensive, Something else. One tap, a thank-you that says how long Pro stays on, never asked again for 180 days. Counted
+  without a name as `renew-off/<answer>`, with `-trial` during the free trial.
+- **Where it is:** branch `hub/renew-question-1229`, not on `main`. Done there: the card, the iPhone look-up
+  (`PurchasesPlugin.renewal`), `backend/test/renew_ask_e2e.mjs`, two screens in `ui_no_truncation.mjs`, and a new workflow
+  `ios-purchases-test.yml` that runs the iPhone purchase code against Apple's test store on a simulator (no secrets, no upload).
+- **The iPhone test passed** (run 52605149341, 12-29 20:27 UTC, `macos-latest`, iOS 26.2 simulator): nothing bought, a pretend
+  purchase, renewal switched off (still Pro, same end, `renews` false), on again, ended; and the app can call `renewal`. Apple's test
+  store refuses purchases on the iOS 26.3 to 26.5 simulators when `xcodebuild` starts the test ("notEntitled"), so the test takes
+  iOS 26.2; the Intel Macs (`macos-26-intel`) are too slow for it.
+- **GitHub's ARM Macs can be all taken:** a run then sits in "queued" and fails after 15 minutes with "not acquired by Runner"
+  (12-24 the release build, 12-29 this test). Start it again.
+- **Missing, waiting for the owner's OK:** a privacy check on the session refused the edits to the Android purchase plugin with its
+  simulated tests, the privacy page's sentence, the daily email's line and the cache name (`jh-v274`). Without the Android half the
+  question never shows on Android; the card asks only when the shell says clearly that Pro won't renew.
+- **Expect few answers:** Google asks everyone who cancels, too; none of the three who did so on Android answered (12-28).

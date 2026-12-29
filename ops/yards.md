@@ -1948,3 +1948,11 @@ Scans took 60 to 65 min at night and 85 to 93 min in the US daytime (last 40 run
   in the daily ops email.
 - The scan of 07:23 UTC today met both intermittent bot checks (19 yards carried from their last copy, 330,391 cars published); all
   eight Pull-N-Save yards and the others answered again at 11:23 UTC.
+
+## 2026-12-29 (hub) Idea: say "not out on the rows yet" where the yard's own row says so
+
+- 419 cars at five yards have a row that is no row: A & A Auto Recycling HOLD-A/-B/-TEMP (267), Genesis Metal Recycling "ROW UNPROCESSED
+  SECTION" (112), All-N-1 HOLD (23), Chuck & Eddie's Southington "Back Holding" (15), Pick-A-Part Fredericksburg PROCESSING (2). We
+  publish them as the yard shows them, with "Row HOLD-B" and "Set out Dec 28", so someone may drive out for a car still on hold.
+- Suggestion: the app and the alerts say "Not out on the rows yet" for these instead of a row and a set-out day.
+- Genesis writes "ROW" into the field, so its 120 or so other cars read "Row ROW 5"; the reader should drop the word.
