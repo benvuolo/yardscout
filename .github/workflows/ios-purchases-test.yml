@@ -36,10 +36,7 @@ jobs:
             tools/ios_purchases_test
 
       - name: Make the test project
-        run: |
-          set -euo pipefail
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet xcodegen
-          cd tools/ios_purchases_test && xcodegen generate
+        run: ruby tools/ios_purchases_test/make_project.rb
 
       - name: Test on a simulator
         run: |
