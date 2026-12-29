@@ -1,0 +1,59 @@
+# The iPhone app's purchase code (ios/App/App/PurchasesPlugin.swift) against
+# Apple's own test store on a simulator, the counterpart of
+# tools/test_android_billing_sim.py: a subscription bought, its renewal
+# switched off and on again, ended. It also shows that the Swift compiles,
+# without using up a TestFlight build number. No secrets, nothing uploaded.
+# Project and test: tools/ios_purchases_test/.
+name: iPhone purchases test
+
+on:
+  push:
+    paths:
+      - "ios/App/App/PurchasesPlugin.swift"
+      - "ios/App/Products.storekit"
+      - "tools/ios_purchases_test/**"
+      - ".github/workflows/ios-purchases-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-purchases-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            ios
+            tools/ios_purchases_test
+
+      - name: Make the test project
+        run: |
+          set -euo pipefail
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet xcodegen
+          cd tools/ios_purchases_test && xcodegen generate
+
+      - name: Test on a simulator
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          # The newest iPhone simulator this Mac has.
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          runs = json.load(sys.stdin)["devices"]
+          phones = [([int(n) for n in re.findall(r"\d+", r.split("iOS-")[-1])], d["name"], d["udid"], r)
+                    for r, ds in runs.items() if ".iOS-" in r for d in ds if d["name"].startswith("iPhone")]
+          best = max(phones)
+          print("simulator:", best[1], best[3].split(".")[-1], file=sys.stderr)
+          print(best[2])')
+          log="$RUNNER_TEMP/test.log"
+          xcodebuild test -project tools/ios_purchases_test/PurchasesTest.xcodeproj -scheme Host \
+            -destination "id=$udid" > "$log" 2>&1 || true
+          grep -E "error:|PurchasesPlugin.swift.*warning:|Test Case|Executed|\*\* TEST" "$log" | sort -u || true
+          grep -q "\*\* TEST SUCCEEDED \*\*" "$log" || { echo "::error::the iPhone purchase code did not pass"; tail -60 "$log"; exit 1; }

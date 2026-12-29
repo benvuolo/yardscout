@@ -1,0 +1,47 @@
+# A small app and its test, made into an Xcode project by XcodeGen on GitHub's
+# Mac (.github/workflows/ios-purchases-test.yml). It compiles the app's own
+# ios/App/App/PurchasesPlugin.swift and asks it the way the app does, against
+# Apple's test store on a simulator (ios/App/Products.storekit).
+# Nothing here ends up in the app. The Capacitor version is the app's
+# (ios/App/CapApp-SPM/Package.swift).
+name: PurchasesTest
+options:
+  bundleIdPrefix: io.yardscout.purchasestest
+  deploymentTarget:
+    iOS: "17.0"   # the test store's purchase call; the app itself supports iOS 15
+settings:
+  SWIFT_VERSION: "5.0"
+  GENERATE_INFOPLIST_FILE: YES
+packages:
+  Capacitor:
+    url: https://github.com/ionic-team/capacitor-swift-pm.git
+    exactVersion: 8.5.2
+targets:
+  Host:
+    type: application
+    platform: iOS
+    sources:
+      - path: Host
+      - path: ../../ios/App/App/PurchasesPlugin.swift
+    dependencies:
+      - package: Capacitor
+        product: Capacitor
+      - package: Capacitor
+        product: Cordova
+  Tests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+      - path: ../../ios/App/Products.storekit
+        buildPhase: resources
+    dependencies:
+      - target: Host
+schemes:
+  Host:
+    build:
+      targets:
+        Host: all
+        Tests: [test]
+    test:
+      targets: [Tests]
