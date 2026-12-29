@@ -6437,7 +6437,8 @@ Test: `backend/test/arrivals_details_unit.mjs`, fails on the old code. The next 
   Pullet, Kiker's, OKC, Pic N Save, Trusty), and new cars of some others come without one at first. No car there could ring.
 - **Late date:** yards that list a car days after setting it out, and yards that were out for a while (Pull-N-Save's bot check).
 - **What it cost** is an estimate: 266 car alerts went to phones in the last 14 days, roughly one per hundred new cars, so some 20 to 30
-  alerts in these four days. It is not known which ones.
+  alerts in these four days. Most of the 266 are free phones' Monday summaries: the 14 Pro phones get about 25 cars a week together, so
+  perhaps half a dozen of the missed ones were theirs. It is not known which ones.
 
 **Fixed:** `scraper/push_inventory.py`. A car also rings when our own history (`db.first_sightings`) saw it for the first time inside the
 three days, by the rule the "how often does my car land" forecast already uses: not the scan that first read the yard, not a scan that
@@ -6451,7 +6452,10 @@ a car that was there before under another id. Without the history file it works 
   date), `backend/test/alert_words_unit.mjs`, two cars more in `device_alerts_e2e.mjs`. Before the push: 109 of 109 scraper tests, 65 of 65
   unit tests, e2e-devices, e2e-email, e2e-ops, e2e-coverage and e2e all pass. Rehearsed with three real scans of 330,000 cars: history
   read in 0.2 s, list built in 0.3 s.
-- **First run:** the next scan also sends what turned up since 12-26 this way (a few hundred cars), so some people get an alert for a
-  car up to three days after we first saw it. Cars from before are not sent again.
+- **First run, checked 03:17 UTC 12-29** (scan 52432715960, published 02:59; 302 yards, 330,147 cars, 670 of 670 blocks): "5227 new
+  cars in the window, the server takes 4000: left out 1227, first seen up to 2026-12-26T21:55:06Z", 113 without a date, no WARN. All 344
+  cars first seen in that scan went out. Of 587 late or undated cars of the last three days 361 went out with it (Ace Jacksonville 157,
+  Shelby 101, Pasco 40); 226 first seen on 12-26 did not fit and stay unsent. Pro phones got at most one car more than before, nobody a
+  pile. New cars with an engine in the server's table: 3,339 of 5,125 (before 737 of 4,451). Cloudflare cut off no request in 24 hours.
 - **Not covered:** a single scan with more than 4,000 new cars (a big new chain). The log then says "WARN some of them are new in this
   very scan".
