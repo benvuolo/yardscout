@@ -15,8 +15,10 @@ vehicle_extras.json beside it, shown only for a car with a full VIN (a reader
 of the 1st gen Tacoma post asked for it, 2026-12-22). The model must match exactly (ignoring case, spaces and
 hyphens), so "Cherokee" does not pull in "Grand Cherokee"; --contains loosens
 that. --gens is "<last model year>:<label>" pairs, in order. A car whose row
-the yard calls hold, unprocessed or processing is not out yet and is left out
-(the note at the end says how many).
+the yard calls hold, unprocessed or processing is not out yet and is left out,
+and so is every car of a yard whose own list has not moved for days (the note
+at the end says how many of each). A yard whose name does not say its town gets
+the town behind it: a reader of the 4Runner post could not find one (2026-11-20).
 
 --one-link is for a subreddit whose moderators were asked first: the end says
 who runs the site and holds one link instead of two.
@@ -91,6 +93,15 @@ def main():
         row = extras.get(str(v[F['id']])) or []
         m = re.match(r'(\d\.\d)L (\d+)-cyl', str(row[eng_at])) if len(row) > eng_at else None
         return f'{m.group(1)}L {m.group(2)}-cyl' if m and len(str(v[F['vin']] or '')) == 17 else ''
+    try:
+        towns = {r[0]: r[1] for r in json.load(open(args.data.with_name('junkyards.json'), encoding='utf8'))['yards']}
+    except (OSError, KeyError, IndexError, TypeError, ValueError):
+        towns = {}
+
+    def yard_name(y):
+        name = ' '.join(str(y[YF['location']]).replace(' - ', ' ').split())
+        town = str(towns.get(y[YF['location']]) or y[YF['city']] or '')
+        return name if norm(town) in norm(name) else f'{name} ({town})'
     scraped = datetime.datetime.fromisoformat(str(d['scrapedAt']).replace('Z', '+00:00'))
     today = scraped.date()
     since = today - datetime.timedelta(days=args.days)
@@ -113,7 +124,7 @@ def main():
 
     want_make, want_model = norm(args.make), norm(args.model)
     rows = []
-    not_out = 0
+    not_out = old_list = 0
     for idx, v in enumerate(d['vehicles']):
         if norm(v[F['make']]) != want_make:
             continue
@@ -133,10 +144,13 @@ def main():
             not_out += 1
             continue
         y = yards[v[F['yard']]]
+        if y[YF['listState']]:   # "stale" or "frozen" (scraper/yard_freshness.py)
+            old_list += 1
+            continue
         vp = vpic.get(str(idx)) or []
         drive = (vp[3] if len(vp) > 3 else '') or ''
         dr = '4x4' if ('4WD' in drive or '4x4' in drive.lower()) else '2WD' if '4x2' in drive.lower() else ''
-        rows.append(dict(year=year, yard=' '.join(str(y[YF['location']]).replace(' - ', ' ').split()), state=y[YF['state']] or '',
+        rows.append(dict(year=year, yard=yard_name(y), state=y[YF['state']] or '',
                          row=row_text(v[F['row']]), day=day, drive=dr, engine=engine(v)))
 
     name = f'{args.make} {args.model}'
@@ -156,7 +170,7 @@ def main():
     else:
         places = 'states and provinces' if any(s in ('AB', 'BC', 'MB', 'NB', 'NS', 'ON', 'QC', 'SK') for s in by_state) else 'states'
         lead = (f'I keep track of what self-service yards put out each day. Here is every {what}{span} that was set out in the last '
-                f'{args.days} days: {len(rows)} of them in {len(by_state)} {places}')
+                f'{args.days} days and is still on the lot: {len(rows)} of them in {len(by_state)} {places}')
         # A rare one: say how rare, from the same list.
         total = sum(1 for v in d['vehicles']
                     if since.isoformat() <= str(v[F['dateAdded']])[:10] <= today.isoformat())
@@ -168,7 +182,11 @@ def main():
         tail = (' The engine and 4x4 or 2WD come from the VIN. If one is missing, I could not tell.' if has_drive and has_engine
                 else ' 4x4 or 2WD comes from the VIN. If neither is shown, I could not tell.' if has_drive
                 else ' The engine comes from the VIN. If it is missing, I could not tell.' if has_engine else '')
-        L.append(f'{how} The row is whatever the yard posted, so check the board when you get there.{tail}')
+        # U-Pull-&-Pay became Pull-A-Part in these states; maps still carry the old name.
+        west = [STATES[s] for s in ('AZ', 'CO', 'NM') if any(r['yard'].startswith('Pull-A-Part') for r in by_state.get(s, []))]
+        maps = (f' The Pull-A-Parts in {", ".join(west[:-1]) + " and " if west[1:] else ""}{west[-1]} are the old U-Pull-&-Pays, '
+                'so your map may still show that name.' if west else '')
+        L.append(f'{how} The row is whatever the yard posted, so check the board when you get there.{tail}{maps}')
         for st in sorted(by_state, key=lambda s: (-len(by_state[s]), STATES.get(s, s))):
             L += ['', f'**{STATES.get(st, st or "State not listed")}**']
             cars = sorted(by_state[st], key=lambda r: (gen(r['year']), -r['day'].toordinal(), -r['year']))
@@ -199,12 +217,13 @@ def main():
         L += ['', f'I run the site this list comes from, {site}. It is free, needs no account, and shows the {what}s near you, '
                   'with photos where the yard posts them.']
     else:
-        L += ['', f'To see the {what}s near you, with photos where the yard posts them: {site}',
+        L += ['', f'I built the site this list comes from. To see the {what}s near you, with photos where the yard posts them: {site}',
               '', 'It is free and needs no account. The iPhone and Android apps are at '
                   f'[yardscout.io/app](https://yardscout.io/app?{tags}) if you want an alert when the next one lands.']
     text = '\n'.join(L) + '\n'
     note = (f'data as of {scraped:%Y-%m-%d %H:%M} UTC | {len(rows)} cars, {len(by_state)} states/provinces, '
-            f'{n4} confirmed 4x4' + (f' | left out, not out on the rows yet: {not_out}' if not_out else ''))
+            f'{n4} confirmed 4x4' + (f' | left out, not out on the rows yet: {not_out}' if not_out else '')
+            + (f' | left out, the yard has not updated its list for days: {old_list}' if old_list else ''))
     if args.out:
         args.out.write_text(text, encoding='utf8')
         print(note, '| wrote', args.out, file=sys.stderr)
