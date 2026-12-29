@@ -24,7 +24,9 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-latest
+    # Same macOS and Xcode as the release build's macos-latest, on Intel: the
+    # ARM Macs were all taken for more than 15 minutes on 12-24 and 12-29.
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
