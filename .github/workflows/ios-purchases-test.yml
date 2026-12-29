@@ -39,6 +39,7 @@ jobs:
         run: ruby tools/ios_purchases_test/make_project.rb
 
       - name: Test on a simulator
+        timeout-minutes: 15
         run: |
           set -euo pipefail
           xcodebuild -version
@@ -51,8 +52,11 @@ jobs:
           best = max(phones)
           print("simulator:", best[1], best[3].split(".")[-1], file=sys.stderr)
           print(best[2])')
+          xcrun simctl bootstatus "$udid" -b
           log="$RUNNER_TEMP/test.log"
+          # A test that hangs is stopped after two minutes and named.
           xcodebuild test -project tools/ios_purchases_test/PurchasesTest.xcodeproj -scheme Host \
-            -destination "id=$udid" > "$log" 2>&1 || true
-          grep -E "error:|PurchasesPlugin.swift.*warning:|Test Case|Executed|\*\* TEST" "$log" | sort -u || true
+            -destination "id=$udid" -parallel-testing-enabled NO -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 120 2>&1 | tee "$log" \
+            | grep --line-buffered -E "error:|PurchasesPlugin.swift.*warning:|Test Case|Executed|\*\* TEST" || true
           grep -q "\*\* TEST SUCCEEDED \*\*" "$log" || { echo "::error::the iPhone purchase code did not pass"; tail -60 "$log"; exit 1; }
