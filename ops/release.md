@@ -1135,3 +1135,20 @@ count next to five of its own, with its version and build (from Capacitor's App 
   line and the cache name; "Finish the question too" (12-29, about 20:58 UTC) allowed them with the file editor.
 - **Expect few answers:** Google asks everyone who cancels, too; none of the three who did so on Android answered (12-28). Their Pro ends
   January 9, 14 and 23: they see the question only if the next version is on their phone before that and they open the app.
+
+## 1.13.10 test builds are ready (hub, 2026-12-29 21:57 UTC)
+
+- **Android: versionCode 59** in Google Play's internal track (release-android 52615296995; play-status 21:31 UTC). **iPhone: build 70**
+  in TestFlight, VALID, internal testing, group "Main Tester" (release-ios 52620781619; asc-status 52622271612). Same app code in
+  both, `jh-v274`. Nothing has gone to the stores: the owner has been asked "ship?" and has not answered yet.
+- **New since 1.13.9:** alerts by engine, the Parts tab's body style question and facelift years, "Verified" for engine parts only for the
+  same size, the Pro line in Alerts, the renewal question.
+- **Notes, both stores:** "Alerts by engine (Pro): hear only about the 2.7L, not every Tacoma. The Parts tab asks for your body style, and
+  body panels come only from the years that fit yours. Small fixes."
+- **On the owner's "ship":** iPhone `release-ios.yml` with `submit_only` true, `build_number` 70, the notes above. Android
+  `release-android.yml` with `track=production`, 20% first (it builds again with the next versionCode and runs the emulator test before the
+  upload), then `play-rollout.yml` `complete` after a look at the counts. Once it is with everyone: `store-listing.yml` and
+  `play-subscription-listing.yml` for the new store text.
+- **By when:** the three Android customers who switched off renewal lose Pro on January 9, 14 and 23. Google's review plus the 20% step
+  took two days for 1.13.9.
+- **Two iPhone runs never began** (52615293772, 52618169738: no free Mac for 15 minutes); the third got one at once.
