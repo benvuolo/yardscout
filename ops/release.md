@@ -1089,3 +1089,15 @@ count next to five of its own, with its version and build (from Capacitor's App 
   the price is the same word for word, and the buy button differs only in the setup step that opens after a purchase.
 - **iPhone:** 1.13.9 (66) still WAITING_FOR_REVIEW (asc-status 52333761014, 16:11 UTC; sent 12-25 04:10 UTC). Next look with the
   check of 12-29 17:10 UTC (`trig_01JbpUB779bu1NGHYahi1csP`), together with build 58's first day with everyone.
+
+## 1.13.9 on sale at Apple too (hub, 2026-12-29 17:20 UTC)
+
+- **iPhone 1.13.9 (66): READY_FOR_SALE** (asc-status 17:11 UTC; the public store lookup says 1.13.9). It went on sale between 13:05 UTC
+  (app-store-version still read 1.13.8) and 17:11 UTC, four and a half days after it was sent in. `docs/app-version.json` says 1.13.9 for
+  iPhone since 17:14 UTC (app-store-version started by hand), so older iPhone versions show the update card.
+- **Android 1.13.9 (58), first day with everyone** (usage-stats 17:11 UTC): 6 phones on 12-28, 5 on 12-29 so far, 3 new ones each day,
+  the Pro sheet opened twice, no failed price, checkout or inventory load. One Android free trial was started on 12-28.
+- **iPhone build 66 on 12-29:** 4 phones, all first visits, the Pro sheet opened twice, nothing failed (some may be Apple's reviewers).
+- **Next version** (nothing sent anywhere without the owner's "ship"): website changes since then, `jh-v270` to `jh-v273` (body style
+  question and facelift years in the Parts tab, the Pro line in Alerts, the email code, alerts by engine), store text "Watches by engine,
+  drivetrain and trim" in both stores, and the question for people who switch off Pro renewal if the owner wants it.
