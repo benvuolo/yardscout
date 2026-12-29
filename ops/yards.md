@@ -1939,3 +1939,12 @@ Scans took 60 to 65 min at night and 85 to 93 min in the US daytime (last 40 run
   24 h in a row gets the note to its host.
 - Otherwise fine: 329,697 cars at 302 yards, nothing renamed. Six cars without a VIN lost their basics for this one scan
   (`scraper/PARTS_GAPS_2026-11.md` §54).
+
+## 2026-12-29 17:21 UTC (hub) Pick Your Part: no New Year sale announced
+
+- The scan's sale watch found no sale words (`docs/data/sale_events.json`: 0 events, 0 unparsed, updated 12:04 UTC). The look by hand
+  (`pyp-probe.yml`, `sales`): no sale on the home page and none on the page of the Sun Valley yard, `/deals` still ends in a 404, all 61
+  yards are in their list. Nothing entered in `scraper/sale_events_manual.json`. The sale watch goes on with every scan; a find shows up
+  in the daily ops email.
+- The scan of 07:23 UTC today met both intermittent bot checks (19 yards carried from their last copy, 330,391 cars published); all
+  eight Pull-N-Save yards and the others answered again at 11:23 UTC.
