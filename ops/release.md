@@ -1116,6 +1116,10 @@ count next to five of its own, with its version and build (from Capacitor's App 
 - **Where it is:** branch `hub/renew-question-1229`, not on `main`. Done there: the card, the iPhone look-up
   (`PurchasesPlugin.renewal`), `backend/test/renew_ask_e2e.mjs`, two screens in `ui_no_truncation.mjs`, and a new workflow
   `ios-purchases-test.yml` that runs the iPhone purchase code against Apple's test store on a simulator (no secrets, no upload).
+- **The iPhone test, what to know:** GitHub's ARM Macs (`macos-latest`) were not to be had for more than 15 minutes on 12-24 and on
+  12-29 ("not acquired by Runner"); the test uses `macos-26-intel`, same system and Xcode, free at once but slow (about 7 minutes to the
+  first test). Apple's test store refuses purchases on the iOS 26.3 to 26.5 simulators when `xcodebuild` starts the test, so it takes
+  iOS 26.2. If `release-ios.yml` hangs in "queued" like that, start it again; the second attempt on 12-24 got a Mac in 3 seconds.
 - **Missing, waiting for the owner's OK:** a privacy check on the session refused the edits to the Android purchase plugin with its
   simulated tests, the privacy page's sentence, the daily email's line and the cache name (`jh-v274`). Without the Android half the
   question never shows on Android; the card asks only when the shell says clearly that Pro won't renew.

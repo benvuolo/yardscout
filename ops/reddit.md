@@ -160,5 +160,7 @@ never in a code block; the plain-text version is only a fallback.
   notes or the mailbox (Reddit does not email moderator messages), so the owner has to look in Reddit's own inbox.
 - Advice given: they said yes, post and keep to what they asked for; never answered, one short follow-up and wait; they said no, leave
   that subreddit out. Our one removal so far: r/Flipping, 10-14, "Self-promotion of tools, apps, or projects you built is not allowed".
-- Enough to list: 122 Rangers set out in the 7 days to 12-29, 26 states and provinces, 15 confirmed 4x4. Build the list right before
-  posting: `python3 tools/landed_post.py Ford Ranger --days 7`.
+- Enough to list: 121 Rangers set out in the 7 days to 12-29, 26 states and provinces, 15 confirmed 4x4. Build the list right before
+  posting: `python3 tools/landed_post.py Ford Ranger --days 7 --one-link`. `--one-link` (new) says who runs the site and links to it
+  once, for a subreddit whose moderators were asked.
+- The tool now leaves out cars whose row the yard calls hold, unprocessed or processing: they are not out for pulling yet.
