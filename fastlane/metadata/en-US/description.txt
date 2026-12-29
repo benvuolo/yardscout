@@ -27,7 +27,7 @@ YARDSCOUT PRO
 - Price list before you drive: what the yard charges vs what the same used part goes for online, on nearly every car
 - Alerts on every watch: a push within hours of a watched car hitting a yard in your radius, plus sale-day alerts
 - Saved-car alerts — a push when a car on your visit list leaves the yard, or passes the yard's typical stay
-- Watches by drivetrain and trim — 4WD only, "SR5", "TRD" — confirmed from the VIN
+- Watches by engine, drivetrain and trim — just the 2.7L, 4WD only, "SR5", "TRD" — from the car's VIN or listing
 - Which parts get picked over fast, and sorting by leaving-soonest — get there before the crusher
 - Unlimited radius, nationwide search and email alerts
 
