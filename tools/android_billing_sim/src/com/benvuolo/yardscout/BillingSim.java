@@ -3,6 +3,7 @@ package com.benvuolo.yardscout;
 import com.android.billingclient.api.BillingClient;
 import com.android.billingclient.api.BillingClient.BillingResponseCode;
 import com.android.billingclient.api.FakeBillingClient;
+import com.android.billingclient.api.Purchase;
 import com.android.billingclient.api.SimData;
 import com.getcapacitor.PluginCall;
 import java.util.ArrayList;
@@ -102,6 +103,24 @@ public final class BillingSim {
             failures.add(current + ": threw " + e);
         }
         done(before);
+    }
+
+    /** One renewal() call with these purchase records on the phone. */
+    private static void renewal(String name, boolean entitled, Boolean want, Purchase... records) {
+        scenario(() -> {
+            SimPlugin p = start("renewal: " + name, (i, f) -> f.owned.addAll(Arrays.asList(records)));
+            PluginCall ask = new PluginCall(ID);
+            p.renewal(ask);
+            Loop.drain();
+            answeredOnce(ask);
+            eq(entitled, r(ask, "entitled"), "entitled");
+            eq(want, r(ask, "renews"), "renews");
+        });
+    }
+
+    /** A paid Pro record with this "autoRenewing" (null: Play does not say). */
+    private static Purchase pro(Boolean autoRenewing) {
+        return SimData.purchase(ID, false, true, autoRenewing);
     }
 
     public static void main(String[] args) {
@@ -363,6 +382,27 @@ public final class BillingSim {
             } finally {
                 com.getcapacitor.Plugin.simActivity = saved;
             }
+        });
+
+        // renewal(): the app asks once why somebody switched off Pro's renewal
+        renewal("Pro renews", true, true, pro(true));
+        renewal("cancelled in the Play Store, still Pro", true, false, pro(false));
+        renewal("cancelled, then bought again -> renews", true, true, pro(false), pro(true));
+        renewal("a record that does not say -> no answer", true, null, pro(null));
+        renewal("one cancelled, one that does not say -> no answer", true, null, pro(false), pro(null));
+        renewal("no Pro", false, null);
+        renewal("only a pending payment and another product -> not Pro", false, null,
+            SimData.purchase(ID, true, false, true), SimData.purchase("another_product", false, true, false));
+
+        scenario(() -> {
+            SimPlugin p = start("renewal: offline -> rejected, code 12 (nobody is asked)", (i, f) ->
+                f.purchasesAnswers.addAll(Arrays.asList(12, 12, 12, 12)));
+            PluginCall ask = new PluginCall(ID);
+            p.renewal(ask);
+            Loop.drain();
+            answeredOnce(ask);
+            eq(3, p.fake().purchaseQueries, "records reads");
+            rejectedWith(ask, 12, OFFLINE);
         });
 
         System.out.println();

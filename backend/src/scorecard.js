@@ -51,6 +51,10 @@
  *               app's own counter, and "how many started paying" is said to
  *               be unknown, never estimated.
  *
+ * Why renewal was switched off (2026-12-29), in item 5, one line once somebody
+ * was asked: the answers people tapped in the apps, all of them added up
+ * (renewWhyText).
+ *
  * computeScorecard is pure (fixture-tested in test/scorecard_unit.mjs);
  * loadScorecardInputs does the reads; the renderers take its output. */
 
@@ -173,7 +177,7 @@ function notComparableText(name, c) {
  * subs:     null | {error} | {apple, google, web, complete, asOf}  (today's live counts)
  * history:  {days: {day: {apple, google, web, total, complete}}} stored snapshots (before today's)
  */
-export function computeScorecard({ today, rows = [], presence = [], v2 = {}, v3 = {}, v3Presence = [], v4 = {}, v4Presence = [], androidTrial = null, subs = null, history = null, eventsError = null, storingToday = true }) {
+export function computeScorecard({ today, rows = [], presence = [], v2 = {}, v3 = {}, v3Presence = [], v4 = {}, v4Presence = [], androidTrial = null, renewWhy = [], subs = null, history = null, eventsError = null, storingToday = true }) {
   const w = scorecardWindows(today);
   const inWin = (day, win) => day >= win.from && day <= win.to;
   const winOf = (day) => (inWin(day, w.current) ? 'current' : inWin(day, w.prior) ? 'prior' : null);
@@ -276,6 +280,7 @@ export function computeScorecard({ today, rows = [], presence = [], v2 = {}, v3 
 
   const subscribers = { ...subscriberChange(today, subs, history, { storingToday }),
     renewOff: subs && !subs.error ? renewOffText(subs.renewOff, subs.google, subs.renewOffEnds) : '',
+    renewWhy: eventsError ? '' : renewWhyText(renewWhy),
     trials: { ...((subs && subs.trials) || { web: null, apple: null }), android: eventsError ? null : androidTrial } };
 
   // Which platforms' weeks include days before the fixed counting (for one plain note).
@@ -542,6 +547,37 @@ export function renewOffText(n, of, ends = []) {
   return `${fmt(n)} of the ${fmt(of)} on Google Play ${n === 1 ? 'has' : 'have'} switched off renewal${days.length ? ` (last day: ${days.join(', ')})` : ''}`;
 }
 
+/* Why people switched Pro's renewal off (2026-12-29, the apps from the version
+ * after 1.13.9): the app asks once, one tap (docs/app.js WHY PRO WON'T RENEW),
+ * counted without a name as renew-off/<shown|answer|closed>, '-trial' while
+ * the free trial runs. Few answers ever come, so the line adds up everything
+ * since the question exists instead of one week. */
+export const RENEW_ASK_FROM = '2026-12-29';
+export const RENEW_ANSWERS = [['found-part', 'found their part'], ['nothing-near', 'nothing near them'],
+  ['too-expensive', 'too expensive'], ['other', 'something else']];
+
+/** "why renewal was switched off (asked 4 times in the apps since Jan 3): found
+ * their part 2 (1 in the free trial) · too expensive 1 · no answer 1", or ''
+ * when nobody was asked yet. rows: [{event, n, since}], one per counter. */
+export function renewWhyText(rows) {
+  const all = {}, inTrial = {};
+  let since = '';
+  for (const r of rows || []) {
+    const m = /^renew-off\/([a-z-]+?)(-trial)?$/.exec(String(r.event)), n = Number(r.n) || 0;
+    if (!m || !n || (m[1] !== 'shown' && !RENEW_ANSWERS.some(([k]) => k === m[1]))) continue;
+    all[m[1]] = (all[m[1]] || 0) + n;
+    if (m[2]) inTrial[m[1]] = (inTrial[m[1]] || 0) + n;
+    if (r.since && (!since || r.since < since)) since = r.since;
+  }
+  const said = RENEW_ANSWERS.filter(([k]) => all[k]).sort((a, b) => all[b[0]] - all[a[0]]);
+  const answered = said.reduce((n, [k]) => n + all[k], 0), asked = Math.max(all.shown || 0, answered);
+  if (!asked) return '';
+  const bits = said.map(([k, words]) => `${words} ${fmt(all[k])}`
+    + (!inTrial[k] ? '' : inTrial[k] === all[k] ? ' (in the free trial)' : ` (${fmt(inTrial[k])} in the free trial)`));
+  if (asked > answered) bits.push(`no answer ${fmt(asked - answered)}`);
+  return `why renewal was switched off (asked ${asked === 1 ? 'once' : asked === 2 ? 'twice' : `${fmt(asked)} times`} in the apps${since ? ` since ${scDay(since)}` : ''}): ${bits.join(' · ')}`;
+}
+
 /** One web entitlement record: null (never a web trial), 'running' (in the
  * trial, or charged less than a day ago: the first charge can still fail),
  * 'paid' (a paid month followed the trial) or 'ended' (it did not). Records
@@ -587,7 +623,7 @@ export const FUNNEL_V4_SINCE_SQL = `SELECT platform, MIN(day) AS since FROM even
 
 export async function loadScorecardEvents(env, today) {
   const w = scorecardWindows(today);
-  const [rows, presence, v2Rows, v3Rows, v3Presence, v4Rows, v4Presence, androidTrials] = (await env.DB.batch([
+  const [rows, presence, v2Rows, v3Rows, v3Presence, v4Rows, v4Presence, androidTrials, renewWhy] = (await env.DB.batch([
     env.DB.prepare(
       `SELECT day, event, source, campaign, medium, platform, SUM(n) AS n FROM events_daily
         WHERE day >= ?1 AND day <= ?2 AND (event IN (${[...EVENTS, ...NARROW_EVENTS, CHECKOUT_TRY].map((e) => `'${e}'`).join(', ')})
@@ -607,13 +643,14 @@ export async function loadScorecardEvents(env, today) {
       `SELECT day, platform FROM events_daily WHERE event = '${FUNNEL_V4_MARK}' AND day >= ?1 AND day <= ?2 GROUP BY day, platform`
     ).bind(w.current.from, w.current.to),
     env.DB.prepare(`SELECT SUM(n) AS n, MIN(day) AS since FROM events_daily WHERE event = 'checkout-end/trial' AND platform = 'android' AND day <= ?1`).bind(w.current.to),
+    env.DB.prepare(`SELECT event, SUM(n) AS n, MIN(day) AS since FROM events_daily WHERE event LIKE 'renew-off/%' AND day >= '${RENEW_ASK_FROM}' AND day <= ?1 GROUP BY event`).bind(w.current.to),
   ])).map((r) => r.results || []);
   const v2 = {}, v3 = {}, v4 = {};
   const at = androidTrials[0], androidTrial = at && Number(at.n) ? { n: Number(at.n), since: at.since } : null;
   for (const r of v2Rows) v2[r.platform] = r.since;
   for (const r of v3Rows) v3[r.platform] = r.since;
   for (const r of v4Rows) v4[r.platform] = r.since;
-  return { rows, presence, v2, v3, v3Presence, v4, v4Presence, androidTrial };
+  return { rows, presence, v2, v3, v3Presence, v4, v4Presence, androidTrial, renewWhy };
 }
 
 export async function loadSubsHistory(env) {
@@ -773,7 +810,7 @@ export function scorecardItems(card) {
   if (!s.now) items.push({ title: 'Paying subscribers', value: 'no data', lines: [`could not load (${s.error})`] });
   else {
     items.push({ title: 'Paying subscribers', value: `${s.now.complete ? '' : 'at least '}${fmt(s.now.total)}`,
-      lines: [`App Store ${nd(s.now.apple)} · Google Play ${nd(s.now.google)} · Web ${nd(s.now.web)}`, ...(s.renewOff ? [s.renewOff] : []), s.change.text,
+      lines: [`App Store ${nd(s.now.apple)} · Google Play ${nd(s.now.google)} · Web ${nd(s.now.web)}`, ...(s.renewOff ? [s.renewOff] : []), ...(s.renewWhy ? [s.renewWhy] : []), s.change.text,
       ...(s.trials && (s.trials.web || s.trials.apple || s.trials.android) ? trialPaidLines(s.trials, s.trials.android) : [])] });
   }
   // A number nobody reported in either week gets one short line, not a column of "no data".
