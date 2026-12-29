@@ -512,7 +512,7 @@ async function webAlertLine(browser) {
   check('turned off from an email: the switch is off, and no line says otherwise', !s.on && s.line === '', JSON.stringify(s));
   // The switch is moved while an older answer ("off") is still on its way, and the tab is drawn again (cars coming in).
   api.statusWait = 400;
-  api.syncWait = 1000;
+  api.syncWait = 3000;   // well after the look at 650 ms, also on a busy computer
   await page.evaluate(() => renderAlerts());
   await page.click('#email-alerts-toggle', { force: true });
   await page.waitForTimeout(100);
