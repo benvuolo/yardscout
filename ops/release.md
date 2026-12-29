@@ -1098,6 +1098,10 @@ count next to five of its own, with its version and build (from Capacitor's App 
 - **Android 1.13.9 (58), first day with everyone** (usage-stats 17:11 UTC): 6 phones on 12-28, 5 on 12-29 so far, 3 new ones each day,
   the Pro sheet opened twice, no failed price, checkout or inventory load. One Android free trial was started on 12-28.
 - **iPhone build 66 on 12-29:** 4 phones, all first visits, the Pro sheet opened twice, nothing failed (some may be Apple's reviewers).
+- **One iPhone checkout on 12-29 has no end recorded** (usage-stats 17:22 UTC: 1 `checkout-try`, no `checkout-end`; every iPhone attempt
+  since 12-01 had one). An attempt has no end when the app is closed at Apple's payment screen. Against a bug: `ios/` and `native/` differ
+  from 1.13.8 (eab48dfd6) in the version number only, and on 12-25, when one phone ran build 66 and opened the Pro sheet, the day's only
+  iPhone checkout ended normally ("cancelled"). Next look 12-30 17:10 UTC, after the first full day on sale.
 - **Next version** (nothing sent anywhere without the owner's "ship"): website changes since then, `jh-v270` to `jh-v273` (body style
   question and facelift years in the Parts tab, the Pro line in Alerts, the email code, alerts by engine), store text "Watches by engine,
   drivetrain and trim" in both stores, and the question for people who switch off Pro renewal if the owner wants it.
