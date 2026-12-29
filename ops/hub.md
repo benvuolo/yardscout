@@ -6459,3 +6459,25 @@ a car that was there before under another id. Without the history file it works 
   pile. New cars with an engine in the server's table: 3,339 of 5,125 (before 737 of 4,451). Cloudflare cut off no request in 24 hours.
 - **Not covered:** a single scan with more than 4,000 new cars (a big new chain). The log then says "WARN some of them are new in this
   very scan".
+
+## 2026-12-29 20:57 UTC (hub) Owner: Apple's payment came back, what is owed and when; "Finish the question too"
+
+- **Apple's payment for October was returned** (it went to the owner's old bank account). Answered from Apple's help pages; the sums
+  went to the owner in the chat, they are not kept here. For the next time somebody asks:
+  - **Where:** App Store Connect, Payments and Financial Reports. "Select Reports at the top of the page" and the month in the middle;
+    the arrow beside the name at the top left switches between the two legal entities: the owner's own name (sales until 11-05) and
+    YardScout LLC (since then). A returned payment shows an alert with the reason there. Our API key cannot open that page; it reads
+    the daily sales reports only (`usage-stats.yml` prints units and proceeds a day for both).
+  - **When:** Apple says a returned payment goes out again with a regular payment, within two payment cycles of the bank details being
+    fixed, and pays within 45 days of the end of its month. It publishes no dates. Public calendars put the payment for November between
+    December 31 and January 4 and the one for December on February 4. Bank details changed after Apple has begun a payment count for
+    the next one only.
+  - **Bank details:** App Store Connect, Business, Agreements, Bank Accounts. The account has to belong to the legal entity.
+  - **Not known:** whether the old name's returned money follows to the LLC's bank account by itself. Apple's pages don't say. If it is
+    not there after the January payment, the owner asks Apple.
+- **The renewal question is finished** and on `main` (53c3d22a4, `jh-v274`; ops/release.md, "Next version"). Live check 21:14 UTC:
+  the site opens on a phone without errors, the question does not appear on the website, the privacy page has the sentence, the API
+  answers, the daily email's line stays out until somebody has been asked.
+- **1.13.10 test builds started 21:14 UTC** (release-ios 52615293772, release-android 52615296995, `internal`): nothing goes to the
+  stores without the owner's "ship". Store text "Watches by engine, drivetrain and trim" is in `fastlane/metadata`; it goes to Apple
+  with the submission, to Google with `store-listing.yml` and `play-subscription-listing.yml` once the version is with everyone.
