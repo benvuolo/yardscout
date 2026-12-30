@@ -179,6 +179,7 @@ suggested a post the moderators had already refused.
 - **Back to a subreddit that liked it, about once a month.** Commenters asked for a monthly one in r/CherokeeXJ and r/1stGenTacomas.
   - r/3rdGen4Runner (last list 11-20): the owner got a new one on 12-29 ("4runner list"): 30 days, 106 trucks still on the lots, 26
     states, 37 confirmed 4x4, both links opened as iPhone, Android and computer.
+    Posted 12-29 (tag `4runner-3rdgen`). By 12-30 17:16 UTC: 29 first visits, 10 zips (the list of 11-20 brought about 44 and 11, and 2 watches).
     `python3 tools/landed_post.py Toyota 4Runner --years 1996-2002 --label "3rd gen" --days 30`, right before the owner posts.
   - r/CherokeeXJ from mid-January, r/1stGenTacomas around January 22 (Canada included, as asked).
 - **New, moderators first:** r/CrownVictoria (rules read 10-22: parts may be sold, no ban on tools found, AI-written text banned, so the

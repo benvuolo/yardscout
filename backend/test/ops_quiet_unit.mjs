@@ -38,14 +38,24 @@ cases.push(
   ['the week before Christmas counts as ever: Mon 09:00 -> Wed 23:00: 3', '2026-12-21T09:00Z', '2026-12-23T23:00Z', 3],
 );
 for (const [name, a, b, want] of cases) { const got = f(t(a), t(b)); check(name, got === want, `got ${got}, want ${want}`); }
-// Through the function the email uses: five yards of a chain closed for
-// Christmas are quiet; the same standstill after a working Monday is an issue.
-const chain = (scrapedAt) => yardFlags({ scrapedAt, yards: Object.fromEntries(['A', 'B', 'C', 'D', 'E'].map((c) => [`Closed Yards - ${c}`,
+// Through the function the email uses: a chain closed for Christmas is quiet;
+// the same standstill after a working Monday is an issue, for a chain under
+// ten yards only after the Tuesday as well.
+const chain = (scrapedAt, yards = 10) => yardFlags({ scrapedAt, yards: Object.fromEntries([...'ABCDEFGHIJ'].slice(0, yards).map((c) => [`Closed Yards - ${c}`,
   { count: 100, lastChangedAt: '2026-12-24T05:17:00Z', listChangedAt: '2026-12-24T05:17:00Z', unchangedScans: 12 }])) });
 const xmas = chain('2026-12-26T11:22:31Z'), after = chain('2026-12-28T22:30:00Z');
 check('the email, 12-26: the chain is listed as quiet, no early warning either',
   xmas.chainFrozen.length === 1 && xmas.chainFrozen[0].quiet === true && xmas.frozenSoon.length === 0, JSON.stringify(xmas));
 check('the email, after Monday 12-28 without a change: an issue', after.chainFrozen.length === 1 && after.chainFrozen[0].quiet === false, JSON.stringify(after.chainFrozen));
+for (const [yards, scrapedAt, quiet, what] of [
+  [5, '2026-12-28T22:30:00Z', true, 'five yards after that Monday: a slow day'],
+  [5, '2026-12-29T21:59:00Z', true, 'five yards, the Tuesday not over yet'],
+  [5, '2026-12-29T22:30:00Z', false, 'five yards after the Tuesday as well: an issue'],
+  [9, '2026-12-28T22:30:00Z', true, 'nine yards count as a small chain'],
+]) {
+  const c = chain(scrapedAt, yards).chainFrozen;
+  check(`the email, ${what}`, c.length === 1 && c[0].total === yards && c[0].quiet === quiet, JSON.stringify(c));
+}
 // Both sides hold the same days, 2026 to 2040.
 const scraper = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'scraper');
 const theirs = execFileSync('python3', ['-c', `import sys; sys.path.insert(0, sys.argv[1])

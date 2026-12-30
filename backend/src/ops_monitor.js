@@ -57,6 +57,14 @@ const FROZEN_WEEKDAYS = 3;
 const CHAIN_MIN_YARDS = 5;
 const CHAIN_STUCK_SCANS = 6;      // one day of 4-hourly scans
 const CHAIN_FROZEN_SHARE = 0.8;
+/* Under this many yards, one business day without a change is a slow day, not
+ * a frozen feed; the second one is an issue. Replayed on the scans behind the
+ * 60 daily emails of 2026-11-01 to 12-30: an issue on 22 mornings, 16 of them
+ * naming only chains of 5 to 7 yards, 15 after one such day; none of those
+ * stood still for a third. With this: 7 mornings, and all five of the one real
+ * freeze (Pick-n-Pull, 48 of 48 yards from 12-11), which stays same-day. */
+const CHAIN_SMALL_YARDS = 10;
+const CHAIN_QUIET_WHY = `normal overnight, over a weekend or a holiday, and for one business day at a chain under ${CHAIN_SMALL_YARDS} yards`;
 // A chain whose yards mostly could not be read for two scans in a row (scans
 // are 4 to 5 h apart): an open issue the same day, before the 12 h yard rule.
 const CHAIN_UNREAD_MIN_YARDS = 3;
@@ -667,8 +675,9 @@ export function yardFlags(h) {
     .filter((c) => c.total >= CHAIN_MIN_YARDS && c.stuck / c.total >= CHAIN_FROZEN_SHARE)
     // Same-day detection stays, but a chain unchanged only across a weekend,
     // a holiday or overnight (no full business day since) is "quiet": listed
-    // for information, not an issue. It becomes one once a business day passes.
-    .map((c) => ({ ...c, quiet: !!c.since && fullBusinessDaysBetween(Date.parse(c.since), scraped) === 0 }))
+    // for information, not an issue. It becomes one once a business day passes,
+    // a small chain once two have (CHAIN_SMALL_YARDS).
+    .map((c) => ({ ...c, quiet: !!c.since && fullBusinessDaysBetween(Date.parse(c.since), scraped) < (c.total < CHAIN_SMALL_YARDS ? 2 : 1) }))
     .sort((a, b) => b.total - a.total);
   return { scrapedAt: h.scrapedAt || null, yards: Object.keys(h.yards).length, dormant, frozen, frozenSoon, listMode, carried, missing, chainFrozen, chainYards,
     renames: renameEvents(h.renames) };
@@ -1064,7 +1073,7 @@ function composeDaily(r) {
     const frozenChains = (yh.chainFrozen || []).filter((c) => !c.quiet);
     const quietChains = (yh.chainFrozen || []).filter((c) => c.quiet);
     if (frozenChains.length) L.push(`  CHAIN FEED FROZEN (same-day): ${frozenChains.map(chainLine).join('; ')}`);
-    if (quietChains.length) L.push(`  Quiet since the last business day (normal over a weekend, a holiday or overnight, not an issue): ${quietChains.map(chainLine).join('; ')}`);
+    if (quietChains.length) L.push(`  Quiet chains, not an issue (${CHAIN_QUIET_WHY}): ${quietChains.map(chainLine).join('; ')}`);
     if (yh.listMode) {
       L.push(`  Marked on the site, list unchanged 3+ business days (frozen = 10+, cars held from new and alerts): ${yh.frozen.length}${yh.frozen.length ? ' — ' + nameList(yh.frozen, (y) => `${y.name} (${String(y.lastChangedAt).slice(5, 10)}${y.state === 'frozen' ? ', frozen' : ''}${y.notRead ? ', not read' : ''})`) : ''}`);
       L.push(`  Early warning, not on the site yet (unchanged 3+ weekdays): ${yh.frozenSoon.length}${yh.frozenSoon.length ? ' — ' + nameList(yh.frozenSoon, (y) => `${y.name} (${String(y.lastChangedAt).slice(5, 10)})`) : ''}`);
@@ -1354,7 +1363,7 @@ export function composeDailyHtml(r) {
       parts.push(hList(frozenChains.map(chainItem)));
     }
     if (quietChains.length) {
-      parts.push(`<div style="font-size:14px;margin:10px 0 2px;"><strong>${quietChains.length}</strong> chain${quietChains.length === 1 ? '' : 's'} quiet since the last business day <span style="color:${C.dim};">(normal over a weekend, a holiday or overnight, not an issue)</span></div>`);
+      parts.push(`<div style="font-size:14px;margin:10px 0 2px;"><strong>${quietChains.length}</strong> chain${quietChains.length === 1 ? '' : 's'} quiet, not an issue <span style="color:${C.dim};">(${CHAIN_QUIET_WHY})</span></div>`);
       parts.push(hList(quietChains.map(chainItem)));
     }
     if (yh.carried.length) {

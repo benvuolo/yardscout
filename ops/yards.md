@@ -733,7 +733,8 @@ jh-v150+. The first message is kept below for the record.
 2. Re-check Harold's Ario feed for fresh set-outs (one `_ario_live_post` call).
 3. After each monthly sweep: review tiers A–B in `coverage_sweep.md`, verify
    each has self-service inventory online before adding.
-4. Chains frozen for 6+ scans show in the daily email as `chain-frozen:<chain>`.
+4. Chains frozen for 6+ scans show in the daily email as `chain-frozen:<chain>` (a chain under 10 yards after two full business days without
+   a change, since 2026-12-30).
 6. From the 2026-11-17 pass: re-check Pull N' Go (503) once; add Andersen Self-Service when its set dates move past 2026-08-22; build Davie after a person has looked at its pages; finish Express Pull-N-Save, Carolina Pick N Pull and Kenny U-Pull only on a yes from the yard; the Ario question is the owner's.
 5. Photos: Rupert's and Chuck & Eddie's non-expiring YardSmart URLs (yardconnect parser, per-URL exp check). Pull-N-Save checker is PAUSED (2026-11-07); watch the backlog in the scan log only once un-paused ("[Pull-N-Save photos] … still unchecked"). After the next scan, confirm `photoSources` in `inv/manifest.json` and real PnP/WAP code counts; compare PnP/WAP URLs across scans. Sample the Ario, CRUSH and remaining chains, and re-check WAP URL stability after a few scans.
 

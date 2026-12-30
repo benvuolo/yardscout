@@ -1163,3 +1163,20 @@ count next to five of its own, with its version and build (from Capacitor's App 
   the shrunk build ran first on the same commit: every plugin registered, `Purchases.renewal` answers, permissions work, ALL PASS.
 - **Next looks:** 12-30 17:10 UTC (`trig_0186tPUb4wWk7VFU9xkx1UfU`: iPhone 1.13.9's first full day, 1.13.10's state at both stores);
   12-31 16:10 UTC (`trig_018u3kJRLXbBTcmNuj8scL5i`): nothing broken, then `complete` (60) and the new store text on Google Play.
+- **Look of 12-30 17:10 UTC** (asc-status 52799493808, play-status 52799497547, usage-stats 52799490129): Apple WAITING_FOR_REVIEW, Google
+  production 1.13.10 (60) at 20%. Newest scan 302 yards, 328,834 cars, no WARN.
+  - **iPhone 1.13.9, first full day (12-29):** 6 phones, the price loaded on every Pro screen, 1 checkout tap without a recorded end; on
+    12-30 no tap so far. One says nothing (an app closed at Apple's sheet sends no end), a second one would.
+  - **Android, counted up to 12-30 17:16 UTC. Subtract these at the next look:**
+
+    | Build | Phones (per day) | First visits | Pro screens | Price failed | Checkout failed |
+    |---|---:|---:|---:|---:|---:|
+    | 60, 20% of the store, 12-30 | 4 | 5 | 3 | 3 | 1 |
+    | 59, test track only, 12-29 and 12-30 | 4 | 4 | 5 | 5 | 0 |
+    | 58 (1.13.9), the store, 12-30 | 8 | 4 | 4 | 0 | 0 |
+
+  - Reads as Google's test phones again: no customer can get 59 and it fails the same way (Play codes -2, -3, 12), every phone on 60 was a
+    fresh install, and since 1.13.9 the purchase code only gained `renewal`, asked of Pro members alone. The failed checkout is "Google Play
+    said no" without Play's number, which the app sends along each time: that count got lost, so it is not settled whose tap it was.
+  - **Before it goes to everyone:** a failure on 60 beyond these is looked into first. About 8 to 14 Android phones open the app a day, so 20%
+    is two or three of them.

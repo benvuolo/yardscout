@@ -25,6 +25,10 @@ const now = Date.now();
 const iso = (ms) => new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z');
 const day = (ms) => new Date(ms).toISOString().slice(0, 10);
 const D = 86400_000;
+// A chain of n yards: all but the last unchanged since ~1.2 days.
+const stuckChain = (name, n) => Object.fromEntries([...'ABCDEFGHIJ'].slice(0, n).map((c, i) => [`${name} - ${c}`, i === n - 1
+  ? { count: 500, lastChangedAt: iso(now - 3600_000), newestDateAdded: day(now - D), unchangedScans: 0 }
+  : { count: 500, lastChangedAt: iso(now - (i < 3 ? 1.3 : 1.2) * D), newestDateAdded: day(now - 2 * D), unchangedScans: i < 3 ? 8 : 7 }]));
 // Fixture: one healthy yard, one dormant (newest car 200 d old), one frozen
 // (unchanged for 5 d), one both.
 const YARD_HEALTH = {
@@ -36,15 +40,13 @@ const YARD_HEALTH = {
     'Ghost Yard - Lehi': { count: 60, lastChangedAt: iso(now - 9 * D), newestDateAdded: day(now - 300 * D), unchangedScans: 54 },
     'Lull Yard - Sandy': { count: 700, lastChangedAt: iso(now - 1.5 * D), newestDateAdded: day(now - 2 * D), unchangedScans: 9 },   // 1.5 d = at most 2 weekdays: an ordinary lull, NOT frozen
     'Carried Yard - Bartow': { count: 900, lastChangedAt: iso(now - 6 * D), newestDateAdded: day(now - 7 * D), unchangedScans: 36, carried: true },
-    // Chain feed freeze: 5 of 6 "Big Chain" yards unchanged 8 scans (~1.3 d:
-    // not yet 3 weekdays, so NOT frozen per-yard) -> chain-frozen. "Tiny
-    // Chain" has only 2 yards, both stuck: below the chain minimum.
-    'Big Chain - A': { count: 500, lastChangedAt: iso(now - 1.3 * D), newestDateAdded: day(now - 2 * D), unchangedScans: 8 },
-    'Big Chain - B': { count: 500, lastChangedAt: iso(now - 1.3 * D), newestDateAdded: day(now - 2 * D), unchangedScans: 8 },
-    'Big Chain - C': { count: 500, lastChangedAt: iso(now - 1.3 * D), newestDateAdded: day(now - 2 * D), unchangedScans: 8 },
-    'Big Chain - D': { count: 500, lastChangedAt: iso(now - 1.2 * D), newestDateAdded: day(now - 2 * D), unchangedScans: 7 },
-    'Big Chain - E': { count: 500, lastChangedAt: iso(now - 1.2 * D), newestDateAdded: day(now - 2 * D), unchangedScans: 7 },
-    'Big Chain - F': { count: 500, lastChangedAt: iso(now - 3600_000), newestDateAdded: day(now - D), unchangedScans: 0 },
+    // Chain feed freeze: 9 of 10 "Big Chain" yards unchanged 7-8 scans (~1.2 d:
+    // not yet 3 weekdays, so NOT frozen per-yard) -> chain-frozen. "Small
+    // Chain" stands still as long with 5 of 6 yards: under 10 yards that takes
+    // two full business days, which 1.2 d never hold. "Tiny Chain" has only 2
+    // yards, both stuck: below the chain minimum.
+    ...stuckChain('Big Chain', 10),
+    ...stuckChain('Small Chain', 6),
     'Tiny Chain - X': { count: 50, lastChangedAt: iso(now - 1.3 * D), newestDateAdded: day(now - 2 * D), unchangedScans: 9 },
     'Tiny Chain - Y': { count: 50, lastChangedAt: iso(now - 1.3 * D), newestDateAdded: day(now - 2 * D), unchangedScans: 9 },
     'Renamed Yard - Old Name': { count: 400, lastChangedAt: iso(now - 6 * D), unchangedScans: 10, missingScans: 8, missingReason: 'renamed to Renamed Yard - New Name' },

@@ -135,7 +135,7 @@ const before = (await opsSent()).length;
 r = await dailyRun({ dryRun: true });
 const d = r.data;
 const text = d.email?.text || '';
-// "Big Chain" froze ~1.3 days before the run. Depending on the weekday the
+// "Big Chain" froze ~1.2 days before the run. Depending on the weekday the
 // test runs, that window may hold no full business day (e.g. a Monday
 // morning): then it is listed as quiet, not as an issue. Expect whichever is true.
 const bigChain = (d.yardHealth?.chainFrozen || []).find((c) => c.chain === 'Big Chain');
@@ -153,15 +153,19 @@ check('daily: frozen yards listed (3+ d; a 2.5 d lull is not frozen; missing/car
 check('daily: carried yards listed separately', JSON.stringify(d.yardHealth?.carried?.map((y) => y.name)) === JSON.stringify(['Carried Yard - Bartow']), JSON.stringify(d.yardHealth?.carried));
 check('daily: renamed/retired yards not listed anywhere', !JSON.stringify(d.yardHealth).includes('Renamed Yard') && !JSON.stringify(d.yardHealth).includes('Retired Yard'), JSON.stringify(d.yardHealth));
 check('daily: blocked yard listed as missing with its reason', d.yardHealth?.missing?.length === 1 && d.yardHealth.missing[0].name === 'Blocked Yard - Toledo' && /blocked/.test(d.yardHealth.missing[0].reason), JSON.stringify(d.yardHealth?.missing));
-check('daily: chain-wide freeze flagged same day (5 of 6 Big Chain yards stuck; Tiny Chain below the minimum)',
-  JSON.stringify(d.yardHealth?.chainFrozen?.map((c) => [c.chain, c.stuck, c.total])) === JSON.stringify([['Big Chain', 5, 6]]), JSON.stringify(d.yardHealth?.chainFrozen));
+check('daily: chain-wide freeze flagged same day (9 of 10 Big Chain yards stuck; Tiny Chain below the minimum)',
+  JSON.stringify(d.yardHealth?.chainFrozen?.map((c) => [c.chain, c.stuck, c.total])) === JSON.stringify([['Big Chain', 9, 10], ['Small Chain', 5, 6]]), JSON.stringify(d.yardHealth?.chainFrozen));
 if (bigQuiet) {
   check('daily: quiet chain (no full business day since) is NOT an open issue', !d.openConditions?.some((c) => c.id === 'chain-frozen:Big Chain'), JSON.stringify(d.openConditions));
-  check('daily: quiet chain listed as quiet in the email text', /Quiet since the last business day \(normal over a weekend, a holiday or overnight, not an issue\): Big Chain — 5 of 6 yards/.test(text) && !/CHAIN FEED FROZEN/.test(text));
+  check('daily: quiet chain listed as quiet in the email text', /Quiet chains, not an issue \([^)]*\): Big Chain — 9 of 10 yards/.test(text) && !/CHAIN FEED FROZEN/.test(text));
 } else {
-  check('daily: chain freeze is an open issue with the chain name', d.openConditions?.some((c) => c.id === 'chain-frozen:Big Chain' && /5 of 6 yards/.test(c.title)), JSON.stringify(d.openConditions));
-  check('daily: chain freeze in the email text', /CHAIN FEED FROZEN \(same-day\): Big Chain — 5 of 6 yards/.test(text));
+  check('daily: chain freeze is an open issue with the chain name', d.openConditions?.some((c) => c.id === 'chain-frozen:Big Chain' && /9 of 10 yards/.test(c.title)), JSON.stringify(d.openConditions));
+  check('daily: chain freeze in the email text', /CHAIN FEED FROZEN \(same-day\): Big Chain — 9 of 10 yards/.test(text));
 }
+check('daily: a small chain unchanged for one business day at most is listed as quiet, never an issue',
+  !d.openConditions?.some((c) => c.id === 'chain-frozen:Small Chain')
+  && /Quiet chains, not an issue \(normal overnight, over a weekend or a holiday, and for one business day at a chain under 10 yards\): .*Small Chain — 5 of 6 yards/.test(text)
+  && /chains? quiet, not an issue/.test(d.email?.html || ''), text.split('\n').find((l) => l.includes('Quiet chains')) || '(no line)');
 check('daily: missing yard counted as an open issue', d.openConditions?.some((c) => c.id === 'yards-missing' && /Blocked Yard - Toledo/.test(c.title)), JSON.stringify(d.openConditions));
 check('daily: a sale named on a yard\u2019s site is an open issue, in its own words, safe in the html',
   d.openConditions?.some((c) => c.id === 'sale-notes' && c.title === "Pick Your Part's site mentions a sale that is not in the app yet: \"SAVE! New Year's Half-Price Days <Dec 31> - January 2\" (reads like 50% off, 2026-12-31 to 2027-01-02)")

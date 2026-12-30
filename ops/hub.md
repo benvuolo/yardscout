@@ -6489,3 +6489,13 @@ a car that was there before under another id. Without the history file it works 
   Pomona, Stockton, Fresno, Havelock and Chesapeake changed again; the other Foss yards last changed 12-23 to 12-27. Nothing to do.
 - **Standing still longer** (scan of 12-30 01:33 UTC): frozen Colorado Auto & Parts, S&S Lebanon, Wrench-A-Part Holland and, new,
   Standard Auto Wreckers Toronto (since 12-12); 14 more are marked "list unchanged".
+
+## 2026-12-30 17:25 UTC (hub) Daily email: one slow day at a small chain is no issue any more
+
+- The emails of 12-29 and 12-30 said "2 issues", both times small chains whose lists had not changed for one working day (Foss, iPull-uPull,
+  U-Pull-It Auto Parts). Nothing was wrong at any of them.
+- Measured on the scans behind the 60 daily emails since 11-01: "feed looks frozen" was an issue on 22 mornings, on 15 of them only for a
+  chain of 5 to 7 yards after a single such day. The one real freeze, Pick-n-Pull from 12-11 to 12-15, was 48 of 48 yards.
+- **Now** (`CHAIN_SMALL_YARDS` in `backend/src/ops_monitor.js`): a chain under 10 yards is an issue after two full business days, a larger one
+  after one, as before. Until then it stands in the email under "Quiet chains, not an issue". On the same 60 days: 7 mornings instead of 22,
+  the freeze on all five. The site's own marks ("list unchanged", 3 business days per yard) are untouched.
