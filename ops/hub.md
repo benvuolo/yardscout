@@ -6481,3 +6481,11 @@ a car that was there before under another id. Without the history file it works 
 - **1.13.10 test builds started 21:14 UTC** (release-ios 52615293772, release-android 52615296995, `internal`): nothing goes to the
   stores without the owner's "ship". Store text "Watches by engine, drivetrain and trim" is in `fastlane/metadata`; it goes to Apple
   with the submission, to Google with `store-listing.yml` and `play-subscription-listing.yml` once the version is with everyone.
+
+## 2026-12-30 03:05 UTC (hub) Owner "Yes": 1.13.10 shipped
+
+- iPhone build 70 waits for Apple's review, Android versionCode 60 went to 20% on Google Play; details at the end of ops/release.md.
+- **The two issues in the daily email of 12-29** ("feed looks frozen": Foss 5 of 6 yards, iPull-uPull 5 of 5) were the holidays. Since then
+  Pomona, Stockton, Fresno, Havelock and Chesapeake changed again; the other Foss yards last changed 12-23 to 12-27. Nothing to do.
+- **Standing still longer** (scan of 12-30 01:33 UTC): frozen Colorado Auto & Parts, S&S Lebanon, Wrench-A-Part Holland and, new,
+  Standard Auto Wreckers Toronto (since 12-12); 14 more are marked "list unchanged".

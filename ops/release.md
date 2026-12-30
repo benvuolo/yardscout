@@ -1140,7 +1140,7 @@ count next to five of its own, with its version and build (from Capacitor's App 
 
 - **Android: versionCode 59** in Google Play's internal track (release-android 52615296995; play-status 21:31 UTC). **iPhone: build 70**
   in TestFlight, VALID, internal testing, group "Main Tester" (release-ios 52620781619; asc-status 52622271612). Same app code in
-  both, `jh-v274`. Nothing has gone to the stores: the owner has been asked "ship?" and has not answered yet.
+  both, `jh-v274`. Shipped the same night, see below.
 - **New since 1.13.9:** alerts by engine, the Parts tab's body style question and facelift years, "Verified" for engine parts only for the
   same size, the Pro line in Alerts, the renewal question.
 - **Notes, both stores:** "Alerts by engine (Pro): hear only about the 2.7L, not every Tacoma. The Parts tab asks for your body style, and
@@ -1152,3 +1152,14 @@ count next to five of its own, with its version and build (from Capacitor's App 
 - **By when:** the three Android customers who switched off renewal lose Pro on January 9, 14 and 23. Google's review plus the 20% step
   took two days for 1.13.9.
 - **Two iPhone runs never began** (52615293772, 52618169738: no free Mac for 15 minutes); the third got one at once.
+
+## 1.13.10 shipped (hub, 2026-12-30 02:55 UTC)
+
+- Owner "Yes" (12-30, about 02:53 UTC) to "Should I ship 1.13.10 to the App Store and Google Play?"
+- **Before it:** no app code changed since the test builds; the four Android checks pass again here.
+- **iPhone:** release-ios 52666603386 (`submit_only`, build 70): submitted 02:56 UTC, WAITING_FOR_REVIEW (asc-status 52666905667). It goes
+  on sale by itself once Apple approves it. 1.13.9 took four and a half days over the holidays.
+- **Android:** release-android 52666605660, versionCode **60**, uploaded 03:02 UTC to production at **20%**, same notes. The emulator test of
+  the shrunk build ran first on the same commit: every plugin registered, `Purchases.renewal` answers, permissions work, ALL PASS.
+- **Next looks:** 12-30 17:10 UTC (`trig_0186tPUb4wWk7VFU9xkx1UfU`: iPhone 1.13.9's first full day, 1.13.10's state at both stores);
+  12-31 16:10 UTC (`trig_018u3kJRLXbBTcmNuj8scL5i`): nothing broken, then `complete` (60) and the new store text on Google Play.
