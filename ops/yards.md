@@ -1957,3 +1957,11 @@ Scans took 60 to 65 min at night and 85 to 93 min in the US daytime (last 40 run
   publish them as the yard shows them, with "Row HOLD-B" and "Set out Dec 28", so someone may drive out for a car still on hold.
 - Suggestion: the app and the alerts say "Not out on the rows yet" for these instead of a row and a set-out day.
 - Genesis writes "ROW" into the field, so its 120 or so other cars read "Row ROW 5"; the reader should drop the word.
+
+## 2026-12-31 (hub) S&W U-Pull, U-Save Lithonia: their own list has stood still since 12-29
+
+- Their site calls its list "stale" (last synced 2026-12-29 12:02 UTC), most likely the holidays: it comes from the yard's daily report. Our
+  reader publishes nothing under that flag, on purpose, so the 580 cars of the last good reading (12-31 00:19 UTC) stay on the site, marked as
+  not read. It comes back by itself with their next report.
+- The last copy is kept for 120 hours, until about 2027-01-05 00:19 UTC; after that the yard would drop off the site. Still stale on
+  January 4: tell the owner, who has the contact there (they publish no email address).

@@ -1180,3 +1180,22 @@ count next to five of its own, with its version and build (from Capacitor's App 
     said no" without Play's number, which the app sends along each time: that count got lost, so it is not settled whose tap it was.
   - **Before it goes to everyone:** a failure on 60 beyond these is looked into first. About 8 to 14 Android phones open the app a day, so 20%
     is two or three of them.
+
+## 1.13.10 with everyone on Android (hub, 2026-12-31 16:20 UTC)
+
+- **Done** with `play-rollout.yml`, `complete`, versionCode 60 (run 52998227984, 16:19 UTC). play-status 52998355457: 1.13.10 (60) completed,
+  100%. Covered by the owner's "Yes" of 12-30. `docs/app-version.json` says 1.13.10 for Android, so older versions show the update card.
+- **Why** (usage-stats 52997004283, play-status 52997008241): since the look of 12-30 17:16 UTC build 60 ran on more phones, one of them on
+  12-31 not for the first time (so customers have it), and nothing failed: 12-30 ended with the same 3 failed prices and 1 failed checkout,
+  12-31 has none until 16:14 UTC.
+- **The gap in that, as with 1.13.9:** nobody opened the Pro screen on build 60 since, so its price has not been seen loading on a customer's
+  phone yet. Compared with 1.13.9 (481c110d6 against 83d33680d): 963 lines of the app differ, none in loading the price, the buy button or
+  turning Pro on; the Android purchase plugin only gained `renewal`. The emulator test of this very build asked it for the price and got
+  Google's own answer ("no billing on this device").
+- **Google Play text:** `store-listing.yml` (52998358149) and `play-subscription-listing.yml` (52998361108) sent, both accepted: "Watches by
+  engine, drivetrain and trim" and "Watch by engine, trim and 4WD".
+- **iPhone:** 1.13.10 (70) WAITING_FOR_REVIEW (asc-status 52997011707). 1.13.9 on 12-31 until 16:14 UTC: 18 phones, 5 Pro screens, the price
+  loaded each time, 1 checkout, cancelled at Apple's sheet and counted as that. So the tap of 12-29 without an end stays the only one.
+- **Next look 2027-01-01 17:10 UTC:** the first day with everyone on Android (Pro screens on 60 against failed prices), Apple's state.
+- **Small thing for the next store text:** `store-listing.yml` runs on Ruby 3.3 and fastlane says it will want 3.4. It keeps working (the
+  older fastlane is installed then); set `ruby-version` to 3.4 with the next text change, that run tests it.
