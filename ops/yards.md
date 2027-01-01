@@ -1965,3 +1965,4 @@ Scans took 60 to 65 min at night and 85 to 93 min in the US daytime (last 40 run
   not read. It comes back by itself with their next report.
 - The last copy is kept for 120 hours, until about 2027-01-05 00:19 UTC; after that the yard would drop off the site. Still stale on
   January 4: tell the owner, who has the contact there (they publish no email address).
+- **Back by itself:** their list is current again since the scan of 2026-12-31 17:29 UTC (555 cars). Nothing to do.

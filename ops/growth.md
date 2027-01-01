@@ -2300,3 +2300,18 @@ browser. The confirmation email now carries a code to type on the page the visit
   (case 12; `ONLY=12` runs just that), five screens in `ui_no_truncation`.
 - **Next, if it helps:** the same code for the Monday email's confirmation; a hint for mistyped mail domains
   (gmial.com) before the mail goes out.
+
+## 2027-01-01 17:20 UTC (hub) The step after buying Pro: offered three times, tapped by nobody yet
+
+- `usage-stats.yml` has a new line, "after Pro starts" (first run 53171753830): purchases and trials with the gate they came from, the setup
+  step shown and tapped, what turning alerts on came to, the `renew-off` answers; per day and platform.
+- Since the step is in the apps (1.13.9) it came up three times and nobody tapped it: 12-29 Android "pick the car", 12-30 iPhone "turn alerts
+  on", 01-01 Android "Want a push when the next <car> lands?", right after a free trial that started from a locked part price.
+- Three times says little about the words, but it shows the hole: the card goes after 30 seconds and does not come back by itself
+  (`proSetupAtStart` stops once `ys_pro_setup` is set); after that only the member's own Pro sheet has it. Someone who just unlocked the
+  prices looks at the prices first.
+- Why it matters: three of the seven on Google Play have switched off renewal, and an alert that arrives is the best reason to stay.
+- **Suggested to the owner:** while nothing is set up, show the card again when the app is opened on a later day, at most twice more. On the
+  website at once, in the apps with the version after 1.13.10.
+- Free trials since December 4, by what opened the Pro screen: locked part price 3, the Pro button at the top 3, a wider radius 1, not known 1
+  (Android 6, iPhone 2).

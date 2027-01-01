@@ -1199,3 +1199,7 @@ count next to five of its own, with its version and build (from Capacitor's App 
 - **Next look 2027-01-01 17:10 UTC:** the first day with everyone on Android (Pro screens on 60 against failed prices), Apple's state.
 - **Small thing for the next store text:** `store-listing.yml` runs on Ruby 3.3 and fastlane says it will want 3.4. It keeps working (the
   older fastlane is installed then); set `ruby-version` to 3.4 with the next text change, that run tests it.
+- **Look of 2027-01-01 17:12 UTC (usage-stats 53171176348, asc-status 53171178952): settled.** Today a customer opened the Pro screen on build
+  60, the price loaded, and they started a free trial (the only Pro screen on Android that day, so it is this build; they came from a locked
+  part price). No failed price and no failed checkout since the upload day. Build 60 was on 3 phones on 01-01, 1.13.9 on 4: Google Play hands
+  the update out over days. No `renew-off` count yet. Apple: 1.13.10 (70) still WAITING_FOR_REVIEW, since 12-30 02:56 UTC.
